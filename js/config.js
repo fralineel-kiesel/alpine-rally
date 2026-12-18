@@ -1207,6 +1207,27 @@ export const CONFIG = {
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------
+  // M11c: querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung: periode,
+  // phase, bergseite, seed). Fester Takt nur aus der Rennzeit (ohne Strafzeit): jeder Lauf gleich, Bestzeiten fair
+  querung: {
+    start: 50,                 // Weg: beginnt so weit (m) hinter dem Bankett oben am Hang ...
+    ende: 20,                  // ... und endet so weit hinter dem Bankett unten (dort verschwindet er)
+    tempo: 7.5,                // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.5 s, mit Bankett 2.0 s
+    folge: 0.15,               // Abstand (s) zwischen den Skifahrern einer Gruppe (1 bis 3, fest je Takt; fast nebeneinander: kurz belegt)
+    spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
+    diag: 10,                  // schräg: auf dem ganzen Weg so viele Meter längs der Strasse
+    schwung: 2.5, boegen: 6,   // Schwünge am Hang (nicht auf der Strasse): so breit (m), so viele je Weg
+    groesse: 3.4,              // so hoch (m; wie die Pisten-Skifahrer überhöht)
+    sichtAb: 50,               // weiter weg als so viele Meter wächst die Figur mit der Entfernung (bleibt auf dem Bildschirm ca.
+                               // 6 Pixel hoch: aus 100 m sichtbar; nur Optik, die Trefferzone bleibt radius)
+    wegPunkte: 96,             // Weg vorberechnet mit so vielen Punkten je Spur
+    jacken: ['#ff3a1c', '#1f6fff', '#ffd21a', '#22c44a', '#d23ae0', '#ff8a1c'], // bunte Jacken
+    radius: 0.6,               // Treffer: Skifahrer-Kreis (m) gegen die Auto-Front
+    strafe: 2,                 // Strafzeit je getroffenem Skifahrer (s, auf die Rennzeit)
+    wandWinkel: 45,            // Tempoverlust wie ein mittlerer Wandtreffer: Einschlag mit so viel Grad (js/wand.js, 48 %)
+    // Fall-Animation: purzeln (so viele Bilder in so vielen s), liegen, dann den Hang hinunter rutschen (m/s), weg nach s
+    fall: { purzeln: 0.5, bilder: 4, liegen: 1.2, rutschen: 9, weg: 7 },
+  },
   skigebietDeko: {
     stufeHoehe: 0.5, stufeTiefe: 0.9, // Tribüne: Stufen (Meter)
     segment: 2.4,              // je so viele Meter eine Gruppe von 4 gemalten Zuschauern

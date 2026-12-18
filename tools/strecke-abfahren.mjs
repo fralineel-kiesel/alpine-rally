@@ -283,6 +283,7 @@ for (const profil of STILE) {
     const e = f.fahreEtappe(A, profil, proSchritt);
     const wasserBad = A.wasserBad ? A.wasserBad.anzahl - wb0 : 0;
     const abstuerze = A.absturz ? A.absturz.anzahl - ab0 : 0;
+    const skifahrer = A.stat ? (A.stat.skifahrer || 0) : 0, strafzeitSki = A.stat ? (A.stat.strafzeit || 0) : 0;
     if (grasAn != null) gras.push([grasAn, A.rennen.letztesS]);
     if (wandAn != null) wand.push([wandAn, A.rennen.letztesS]);
     // Tempoprofil: Anteil der gefahrenen Meter (Start bis Ziel) nahe dem Höchsttempo des Laufs (ab 90 %), Schnitt
@@ -299,10 +300,10 @@ for (const profil of STILE) {
     }
     const tempoMarken = MARKEN.map((m) => ({ ...m, kmh: tempo[Math.round(m.s)] || 0 }));
     const tempoKanten = Z.map((z) => ({ name: z.name, s: z.kante, kmh: Math.max(...[-3, -2, -1, 0].map((d) => tempo[Math.round(z.kante) + d] || 0)) }));
-    return { ...e, ab, gras, wand, stand, wandKontakte, schneewallKontakte, wasserBad, abstuerze, motorStrafen, strafeZeit, zeitBei: Array.from(zeitBei), stellen, spruenge, ausserhalb, luftSchritte, tempoMarken, tempoKanten, checkpoints: A.checkpoints.map((c) => c.s), wandGrenze: C.grenze.wandGrenze,
+    return { ...e, ab, gras, wand, stand, wandKontakte, schneewallKontakte, wasserBad, abstuerze, skifahrer, strafzeitSki, motorStrafen, strafeZeit, zeitBei: Array.from(zeitBei), stellen, spruenge, ausserhalb, luftSchritte, tempoMarken, tempoKanten, checkpoints: A.checkpoints.map((c) => c.s), wandGrenze: C.grenze.wandGrenze,
       tempoProfil: { vMax, nahAnteil: n ? nah / n : 0, gefahren: sZ - sA, profil100, zeit100 } };
   }, [profil, MARKEN]);
-  sprungStat.push({ stil: profil, zeit: r.ziel ? r.zeit : null, cps: r.cps, aufpralle: r.aufpralle.length, aufprallListe: r.aufpralle, wandKontakte: r.wandKontakte, schneewallKontakte: r.schneewallKontakte, motorStrafen: r.motorStrafen, strafeZeit: r.strafeZeit, zeitBei: r.zeitBei, wasserBad: r.wasserBad, abstuerze: r.abstuerze, gras: r.gras, spruenge: r.spruenge, ausserhalb: r.ausserhalb, luftSchritte: r.luftSchritte, tempoMarken: r.tempoMarken, tempoKanten: r.tempoKanten });
+  sprungStat.push({ stil: profil, zeit: r.ziel ? r.zeit : null, cps: r.cps, aufpralle: r.aufpralle.length, aufprallListe: r.aufpralle, wandKontakte: r.wandKontakte, schneewallKontakte: r.schneewallKontakte, motorStrafen: r.motorStrafen, strafeZeit: r.strafeZeit, zeitBei: r.zeitBei, wasserBad: r.wasserBad, abstuerze: r.abstuerze, skifahrer: r.skifahrer, strafzeitSki: r.strafzeitSki, gras: r.gras, spruenge: r.spruenge, ausserhalb: r.ausserhalb, luftSchritte: r.luftSchritte, tempoMarken: r.tempoMarken, tempoKanten: r.tempoKanten });
   zeiten.push(r.ziel ? fmt(r.zeit) : 'NICHT IM ZIEL');
   const m = (l) => l.map(([a, b]) => `${Math.round(a)}–${Math.round(b)} m`).join(', ') || 'keine';
   zeilen.push('', `${profil}: ${r.ziel ? fmt(r.zeit) : 'NICHT IM ZIEL'}`,

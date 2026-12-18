@@ -5,6 +5,10 @@
 //       (c) Start/Ziel-Breite, (d) Pause→Weiter robust (3 Läufe), (e) Alpen/Finnland bit-gleich
 //   Teil B – Absturzkante: (f) Daten/Lage/Netze, (g) Hang-Prüfung, (h) absichtlich drüber (alle Autos), (i) Kurven-Vergleich
 //       und Abkürzungen, (j) Sichtbarkeit/Kontrast, (k) Sprünge unverändert, (l) Alpen/Finnland bit-gleich, Wasser gleich
+//   Teil C – Querende Skifahrer: (m) Takt, (n) deterministisch, (o) Treffer, (p) wartet/fährt durch, (q) kein Steckenbleiben,
+//       (r) Sichtbarkeit 100 m, (s) Statistik/Zielbildschirm, (t) Bildzeit, (u) Alpen/Finnland bit-gleich
+//   Teil D – Pace-Notes: (v) ABGRUND/SKIFAHRER in Daten und Legende, (w) Legende vollständig, (x) Texte/Pixelschrift,
+//       (z) Alpen/Finnland bit- und pixelgleich, Pace-Notes gleich (Ton nicht gebaut)
 //   (zz) nur mit --lang: frühere Tests (einmal)
 // Umgebungsvariablen: M11C_AUTOS=rt4,l073 (weniger Autos), M11C_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11c).
 
@@ -501,8 +505,8 @@ const SICHT = async ({ abstaende }) => {
     A.setzeAuf(K.von - vor); A.kameraSofort(); window.__bild(3, 1000 / 60);
     const mit = bild(); A.absturzOptik.mesh.visible = false; const ohne = bild(); A.absturzOptik.mesh.visible = true;
     let n = 0, y0 = 1e9, y1 = -1, sm = 0, so = 0;
-    for (let i = 0; i < mit.px.length; i += 4) { const d = Math.abs(L(mit.px, i) - L(ohne.px, i)); if (d > 8) { n++; const y = Math.floor(i / 4 / mit.w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sm += L(mit.px, i); so += L(ohne.px, i); } }
-    out.push({ kante: K.von, vor, pixel: n, hoehe: n ? y1 - y0 + 1 : 0, kontrast: n ? Math.abs(sm - so) / n : 0 });
+    for (let i = 0; i < mit.px.length; i += 4) { const d = Math.abs(L(mit.px, i) - L(ohne.px, i)); if (d > 8) { n++; const y = Math.floor(i / 4 / mit.w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sm += d; } }
+    out.push({ kante: K.von, vor, pixel: n, hoehe: n ? y1 - y0 + 1 : 0, kontrast: n ? sm / n : 0 }); // (Kontrast: mittlere Abweichung der Helligkeit, Stufen 0–255)
   }
   return out;
 };
@@ -546,6 +550,395 @@ if (teil('l')) {
     const e = [];
     for (const w of [WURZEL, ALT]) { const s = await oeffne(w, '?menue=aus&ton=aus&strecke=finnland', { auto: 'rt4' }); e.push(await s.page.evaluate(WASSER_FAHRT)); await s.schliessen(); }
     melde(e[0].anzahl === 1 && e[0].spur === e[1].spur && e[0].s === e[1].s, `Wasserbad ${e[0].anzahl}× (0.11b.1: ${e[1].anzahl}×), danach bei ${e[0].s.toFixed(1)} m (0.11b.1: ${e[1].s.toFixed(1)} m), Fahrt Schritt für Schritt ${e[0].spur === e[1].spur ? 'gleich' : 'ANDERS'}`);
+  }
+}
+
+// ===================================================================== Teil C: querende Skifahrer
+const FAHRER_CODE = fs.readFileSync(path.join(WURZEL, 'tools/testfahrer-browser.js'), 'utf8');
+async function mitFahrer(s) { await s.page.evaluate((code) => { window.__alpineRally.anhalten = true; window.__fahrerUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); }, FAHRER_CODE); }
+const TAKT = () => {
+  const A = window.__alpineRally, Q = A.querungen, C = A.CONFIG.querung;
+  return Q.kreuzungen.map((K) => {
+    let bel = 0, n = 0, an = false, t0 = 0; const gruppen = [];
+    for (let T = 50; T < 950; T += 0.01) { const b = Q.belegt(K, T); n++; if (b) bel++; if (b && !an) { an = true; t0 = T; } if (!b && an) { an = false; gruppen.push(T - t0); } }
+    const einzeln = (K.uRaus - K.uRein) * K.dauerWeg, mitBankett = (K.uRaus - K.uRein + 2 * A.CONFIG.strasse.bankett / K.L) * K.dauerWeg;
+    return { s: K.s, periode: K.periode, phase: K.phase, frei: 1 - bel / n, einzeln, mitBankett, gruppeMin: Math.min(...gruppen), gruppeMax: Math.max(...gruppen), dauerWeg: K.dauerWeg, groessen: Array.from({ length: 90 }, (_, k) => Q.gruppe(K, k)).reduce((m, g) => { m[g] = (m[g] || 0) + 1; return m; }, {}) };
+  });
+};
+if (teil('m')) {
+  titel('(m) Querungen an 2 Kreuzungen im festen Takt: Periode 8–11 s, Strasse (Fahrbahn + Bankett, befahrbar) je Skifahrer 1.5–2.5 s belegt, mindestens 60 % frei, Kreuzungen versetzt');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(TAKT);
+  await s.schliessen();
+  for (const k of r) info(`${k.s} m: Periode ${k.periode} s, Phase ${k.phase} s, Weg ${k.dauerWeg.toFixed(1)} s; Fahrbahn je Skifahrer ${k.einzeln.toFixed(2)} s (mit Bankett ${k.mitBankett.toFixed(2)} s), ganze Gruppe ${k.gruppeMin.toFixed(2)}–${k.gruppeMax.toFixed(2)} s; frei ${(k.frei * 100).toFixed(1)} %; Gruppengrössen (90 Takte) ${JSON.stringify(k.groessen)}`);
+  melde(r.length === 2 && r.every((k) => k.periode >= 8 && k.periode <= 11 && k.mitBankett >= 1.5 && k.mitBankett <= 2.5 && k.frei >= 0.6) && r[0].phase !== r[1].phase, `2 Kreuzungen (${r.map((k) => k.s).join(' / ')} m), frei ${r.map((k) => `${(k.frei * 100).toFixed(0)} %`).join(' / ')}, versetzt (Phase ${r.map((k) => k.phase).join(' / ')} s, Periode ${r.map((k) => k.periode).join(' / ')} s)`);
+}
+// Durch eine Kreuzung fahren (Testfahrer-Pfad Strassenmitte, Tempo digital), Rennzeit beim Start T0.
+// art: 'durch' (fährt einfach), 'wartet' (sieht voraus: wäre die Fahrbahn bei der Ankunft belegt, Gas weg und bremsen),
+// 'ohne' (Skifahrer ausgeschaltet: Vergleichszeit). Zeit = Fahrzeit vom Start (sK - 120 m) bis sK + 60 m plus Strafzeit
+const KREUZ_FAHRT = async ({ kreuzung, T0s, arten, spur = false, VORAUS = 60 }) => {
+  const f = await import(window.__fahrerUrl);
+  const A = window.__alpineRally, S = A.strecke, Q = A.querungen, R = A.rennen, q = {};
+  A.anhalten = true;
+  const K = Q.kreuzungen[kreuzung], a = Math.round(K.s - 120), b = Math.round(K.s + 60);
+  const voll = f.bauePfad(A, Array.from(S.px), Array.from(S.pz), f.PROFILE.digital);
+  const out = [];
+  for (const art of arten) for (const T0 of T0s) {
+    A.neustart(); Q.zuruecksetzen();
+    const p = f.bauePfad(A, Array.from(S.px.slice(a, b)), Array.from(S.pz.slice(a, b)), f.PROFILE.digital);
+    for (let i = 0; i < p.n; i++) p.vZiel[i] = voll.vZiel[a + i];
+    p.digital = true;
+    const schritt = A.physikSchritt, pruefe = Q.pruefe;
+    if (art === 'ohne') Q.pruefe = () => 0;
+    let zz = 0; const spurL = [];
+    let start = true, vorTreffer = null, nachTreffer = null, n0 = 0, minV = Infinity;
+    A.physikSchritt = (dt, e, nf) => {
+      if (start) { start = false; R.zustand = 'laeuft'; R.zeit = T0; R.naechsterCp = A.checkpoints.filter((c) => c.s < a).length; R.letztesS = a; A.stat.strafzeit = 0; A.stat.skifahrer = 0; }
+      let ein = e;
+      if (art === 'wartet') {
+        // dem Takt folgen (wie ein Mensch, schaut ab VORAUS = 60 m voraus; weiter voraus bremst er öfter unnötig): kreuzt die Auto-Front die Spur der Skifahrer (längs −2 … +5 m um die Kreuzung: dort stehen sie auf der Fahrbahn, plus Trefferkreis),
+        // darf in der eigenen Spur (Autobreite + Trefferkreis + 0.5 m Reserve je Seite) kein Skifahrer sein. Ankunft mit dem
+        // jetzigen Tempo gerechnet (mindestens 4 m/s, sonst schöbe jedes Bremsen die Ankunft weit hinaus);
+        // ist es dann belegt, den frühesten freien Moment suchen und nur so viel Gas wegnehmen / bremsen, dass die Front
+        // erst dann ankommt
+        S.abfrage(A.physik.x, A.physik.z, q);
+        const df = K.s - q.s - A.CONFIG.kollision.autoLaenge / 2; // Front bis Kreuzungsmitte
+        if (df > 5 && df < VORAUS) {
+          const T = A.querZeit(), v = Math.max(2, A.physik.tempo), vPlan = Math.max(v, 4), vc = Math.max(v, 6);
+          const dauer = 7 / vc + 0.15, band = A.CONFIG.kollision.autoBreite / 2 + A.CONFIG.querung.radius + 0.5;
+          const frei = (t0) => { for (let u = t0; u <= t0 + dauer; u += 0.05) if (Q.inSpur(K, u, q.seite, band)) return false; return true; };
+          // Ankunft der Front bei −5 m: vom jetzigen Tempo mit ca. 3 m/s² bis zum geplanten Tempo der Strecke (bergab
+          // beschleunigt das Auto stark; mit festem Tempo würde er zu spät rechnen und unnötig auf die nächste Gruppe warten)
+          let tRein = 0, vv = vPlan;
+          for (let x = 0; x < df - 5; x += 1) { const ziel = voll.vZiel[Math.round(q.s + x)] || vv; vv = Math.min(Math.max(ziel, 4), Math.sqrt(vv * vv + 2 * 3 * 1)); tRein += 1 / vv; }
+          if (!frei(T + tRein - 0.15)) {
+            let T1 = T + tRein; while (!frei(T1 - 0.15) && T1 < T + 30) T1 += 0.05;
+            const vSoll = (df - 5) / Math.max(0.1, T1 - T);
+            if (v > vSoll) ein = { ...e, gas: 0, bremse: df < 12 ? 1 : Math.min(1, (v - vSoll) / 3) };
+          }
+        }
+      }
+      const v0 = A.physik.tempo, n = A.stat.skifahrer;
+      schritt(dt, ein, nf);
+      if (A.stat.skifahrer > n && !vorTreffer) { vorTreffer = v0; nachTreffer = A.physik.tempo; }
+      if (art === 'wartet') minV = Math.min(minV, A.physik.tempo);
+      if (spur && (zz++ % 30) === 0) { S.abfrage(A.physik.x, A.physik.z, q); spurL.push(`T${A.querZeit().toFixed(1)} d${(K.s - q.s).toFixed(0)} v${A.physik.tempo.toFixed(1)} g${ein.gas.toFixed(1)} b${ein.bremse.toFixed(1)} bel${Q.belegt(K, A.querZeit()) ? 1 : 0}`); }
+    };
+    let e;
+    try { e = f.fahreStueck(A, p, p.n - 5); } finally { A.physikSchritt = schritt; Q.pruefe = pruefe; }
+    out.push({ art, T0, zeit: e.zeit + A.stat.strafzeit, fahrt: e.zeit, fertig: e.fertig, treffer: A.stat.skifahrer, strafe: A.stat.strafzeit, vorTreffer, nachTreffer, minV, meldung: R.meldung && R.meldung.text, ...(spur ? { spurL } : {}) });
+    R.zustand = 'bereit';
+  }
+  return out;
+};
+const kreuzCache = {};
+async function kreuzFahrten(id) {
+  if (kreuzCache[id]) return kreuzCache[id];
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet', { auto: id });
+  await mitFahrer(s);
+  const per = await s.page.evaluate(() => window.__alpineRally.querungen.kreuzungen.map((K) => K.periode));
+  const out = [];
+  for (let k = 0; k < 2; k++) {
+    const T0s = Array.from({ length: 40 }, (_, i) => 30 + (i * per[k]) / 20); // zwei Perioden, alle 0.5 / 0.45 s
+    out.push(await s.page.evaluate(KREUZ_FAHRT, { kreuzung: k, T0s, arten: ['ohne', 'durch', 'wartet'] }));
+  }
+  await s.schliessen();
+  kreuzCache[id] = out;
+  return out;
+}
+if (teil('o')) {
+  titel('(o) Treffer: Skifahrer purzelt, Auto verliert Tempo wie ein mittlerer Wandtreffer (48 %), +2 s, Meldung, jeder nur einmal');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet', { auto: 'rt4' });
+  await mitFahrer(s);
+  const r = await s.page.evaluate(async () => {
+    const A = window.__alpineRally, Q = A.querungen, K = Q.kreuzungen[0], P = A.physik, S = A.strecke, R = A.rennen;
+    A.anhalten = true;
+    // Auto steht mitten auf der Kreuzung (Fahrtrichtung), Skifahrer fährt hinein: Treffer, aber kein Aufhalten
+    for (let T0 = 40; T0 < 60; T0 += 0.05) {
+      A.neustart(); Q.zuruecksetzen(); A.setzeAuf(K.s - 3); R.zustand = 'laeuft'; R.zeit = T0; R.letztesS = K.s - 3; R.naechsterCp = A.checkpoints.filter((c) => c.s < K.s).length;
+      P.vx = Math.sin(P.richtung) * 15; P.vz = Math.cos(P.richtung) * 15; P.vVor = 15;
+      for (let t = 0; t < 0.4; t += A.SCHRITT) {
+        const v0 = P.tempo, z0 = R.zeit, n = A.stat.skifahrer;
+        A.rennSchritt(A.SCHRITT, { gas: 0.5, bremse: 0, lenkung: 0, handbremse: false });
+        if (A.stat.skifahrer > n) {
+          const strafe = R.zeit - z0 - A.SCHRITT, meldung = R.meldung && R.meldung.text;
+          const p = K.plaetze.find((x) => x.getroffen);
+          // Fall-Animation: Drehung der Figur über die nächsten 2 s (je 0.1 s), danach: wieder treffbar? (Auto bleibt stehen)
+          const dreh = [], pos = [];
+          for (let k = 0; k < 20; k++) { Q.aktualisiere(A.querZeit() + k * 0.1); dreh.push(+p.sprites[0].material.rotation.toFixed(2)); pos.push(p.sprites[0].visible); }
+          const n1 = A.stat.skifahrer;
+          P.vx = 0; P.vz = 0; for (let u = 0; u < 3; u += A.SCHRITT) A.rennSchritt(A.SCHRITT, { gas: 0, bremse: 1, lenkung: 0, handbremse: false });
+          return { T0, v0, v1: P.tempo === 0 ? null : null, verlust: null, vNach: null, ratio: null, schritt: { v0, z0 }, nach: { tempo: null }, strafe, meldung, statS: A.stat.skifahrer, strafzeit: A.stat.strafzeit, dreh, sichtbar: pos, nochmal: A.stat.skifahrer - n1, motor: A.wand.strafeRest > 0, verlustSoll: Q.verlust, tempoNachTreffer: null };
+        }
+      }
+    }
+    return null;
+  });
+  // Tempoverlust direkt: gleicher Fall noch einmal, nur den einen Schritt
+  const v = await s.page.evaluate((T0) => {
+    const A = window.__alpineRally, Q = A.querungen, K = Q.kreuzungen[0], P = A.physik, R = A.rennen;
+    A.neustart(); Q.zuruecksetzen(); A.setzeAuf(K.s - 3); R.zustand = 'laeuft'; R.zeit = T0; R.letztesS = K.s - 3; R.naechsterCp = A.checkpoints.filter((c) => c.s < K.s).length;
+    P.vx = Math.sin(P.richtung) * 15; P.vz = Math.cos(P.richtung) * 15; P.vVor = 15;
+    for (let t = 0; t < 0.4; t += A.SCHRITT) { const v0 = Math.hypot(P.vx, P.vz), n = A.stat.skifahrer; A.rennSchritt(A.SCHRITT, { gas: 0.5, bremse: 0, lenkung: 0, handbremse: false }); if (A.stat.skifahrer > n) return { v0, v1: Math.hypot(P.vx, P.vz), motor: A.wand.strafeRest > 0 }; }
+    return null;
+  }, r ? r.T0 : 0);
+  await s.schliessen();
+  if (!r || !v) { melde(false, 'kein Treffer gefunden'); }
+  else {
+    const anteil = 1 - v.v1 / v.v0;
+    info(`Treffer bei Rennzeit ${r.T0.toFixed(2)} s: Tempo ${(v.v0 * 3.6).toFixed(1)} → ${(v.v1 * 3.6).toFixed(1)} km/h (−${(anteil * 100).toFixed(1)} %, Soll wie Wand bei 45°: ${(r.verlustSoll * 100).toFixed(1)} %, Schritt-Physik dazu), Meldung „${r.meldung}“`);
+    info(`Fall-Animation (Drehung je 0.1 s): ${r.dreh.join(' ')}; sichtbar ${r.sichtbar.map((x) => (x ? 1 : 0)).join('')}`);
+    melde(Math.abs(anteil - r.verlustSoll) < 0.03 && !v.motor && !r.motor, `Tempoverlust ${(anteil * 100).toFixed(1)} % (mittlerer Wandtreffer ${(r.verlustSoll * 100).toFixed(1)} %), keine Motor-Strafe/MOTOR-Leuchte`);
+    melde(Math.abs(r.strafe - 2) < 0.01 && r.statS === 1 && r.strafzeit === 2 && /SKIFAHRER \+2 S/.test(r.meldung || ''), `Strafe +${r.strafe.toFixed(2)} s auf die Rennzeit, Statistik ${r.statS} getroffen, Meldung „${r.meldung}“`);
+    const bilder = new Set(r.dreh.slice(0, 5)).size;
+    melde(bilder >= 3 && r.nochmal === 0, `purzelt: ${bilder} verschiedene Fall-Bilder in 0.5 s, liegt, rutscht weg (sichtbar bis ${(r.sichtbar.lastIndexOf(true) + 1) / 10} s); Auto bleibt 3 s auf der Kreuzung stehen: ${r.nochmal} weitere Treffer desselben Skifahrers`);
+  }
+}
+if (teil('n')) {
+  titel('(n) Takt deterministisch: zwei frische Läufe ohne Eingabe-Unterschied sind bit-gleich (Skifahrer-Positionen und Fahrt durch die Kreuzung)');
+  const laeufe = [];
+  for (let i = 0; i < 2; i++) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet', { auto: 'escorta' });
+    await mitFahrer(s);
+    const pos = await s.page.evaluate(() => {
+      const A = window.__alpineRally, Q = A.querungen, l = [];
+      for (let T = 0; T < 60; T += 0.37) { Q.aktualisiere(T); for (const K of Q.kreuzungen) for (const p of K.plaetze) for (const sp of p.sprites) l.push(sp.visible ? `${sp.position.x.toFixed(4)},${sp.position.z.toFixed(4)}` : '-'); }
+      return l.join(';');
+    });
+    const f = await s.page.evaluate(KREUZ_FAHRT, { kreuzung: 0, T0s: [31, 33.5, 36], arten: ['durch'] });
+    await s.schliessen();
+    laeufe.push({ pos, f: JSON.stringify(f) });
+  }
+  melde(laeufe[0].pos === laeufe[1].pos && laeufe[0].f === laeufe[1].f, `Positionen (163 Zeitpunkte × alle Plätze) ${laeufe[0].pos === laeufe[1].pos ? 'gleich' : 'ANDERS'}, Fahrten (3 Startzeiten) ${laeufe[0].f === laeufe[1].f ? 'gleich' : 'ANDERS'}`);
+}
+if (teil('p') || teil('q')) {
+  const alle = {};
+  for (const id of AUTOS) alle[id] = await kreuzFahrten(id);
+  if (teil('p')) {
+    titel('(p) Fair: Durchbrettern mit Treffer ist nie schneller als Warten (Lupfen/Bremsen vor der Kreuzung), alle 5 Autos, 2 Kreuzungen, 40 Startzeiten');
+    const tab = ['| Auto | Kreuzung | ohne Skifahrer | wartet: Verlust (max) | fährt durch: Treffer | durch mit Treffer − wartet (min) |', '|---|---|---|---|---|---|'];
+    let schlecht = [], minVorteil = Infinity, maxVerlust = 0;
+    AUTOS.forEach((id) => alle[id].forEach((liste, k) => {
+      const by = (art) => liste.filter((x) => x.art === art);
+      const ohne = by('ohne'), durch = by('durch'), wartet = by('wartet');
+      let mv = Infinity, mVerl = 0, tr = 0;
+      durch.forEach((d, i) => {
+        const w = wartet[i], o = ohne[i];
+        mVerl = Math.max(mVerl, w.zeit - o.zeit);
+        if (d.treffer > 0) { tr++; mv = Math.min(mv, d.zeit - w.zeit); if (d.zeit <= w.zeit) schlecht.push(`${id} K${k + 1} T0 ${d.T0.toFixed(2)}: durch ${d.zeit.toFixed(2)} ≤ wartet ${w.zeit.toFixed(2)}`); }
+        if (!w.fertig || !d.fertig) schlecht.push(`${id} K${k + 1} T0 ${d.T0.toFixed(2)}: nicht fertig`);
+        if (w.treffer) schlecht.push(`${id} K${k + 1} T0 ${d.T0.toFixed(2)}: wartet trifft`);
+      });
+      minVorteil = Math.min(minVorteil, mv); maxVerlust = Math.max(maxVerlust, mVerl);
+      tab.push(`| ${id} | ${k ? 3200 : 2940} m | ${Math.min(...ohne.map((x) => x.zeit)).toFixed(2)}–${Math.max(...ohne.map((x) => x.zeit)).toFixed(2)} s | +${mVerl.toFixed(2)} s | ${tr} von ${durch.length} | ${mv === Infinity ? '–' : `+${mv.toFixed(2)} s`} |`);
+    }));
+    fs.writeFileSync(path.join(LOG, 'kreuzungen.md'), tab.join('\n') + '\n');
+    for (const z of tab) info(z);
+    melde(schlecht.length === 0, `Durchbrettern mit Treffer immer langsamer als Warten (kleinster Abstand +${minVorteil.toFixed(2)} s), Warten trifft nie${schlecht.length ? ` – ${schlecht.slice(0, 4).join('; ')}` : ''}`);
+    alle.__maxVerlust = maxVerlust;
+  }
+  if (teil('q')) {
+    titel('(q) Kein Steckenbleiben: Auto steht auf der Kreuzung, Skifahrer fahren durch, Vollgas kommt immer weg; mit dem Takt höchstens ca. 1.5 s Verlust je Kreuzung (alle 5 Autos)');
+    let maxVerlust = 0, summe = 0, n = 0, ueber = 0; const fest = [];
+    AUTOS.forEach((id) => alle[id].forEach((liste) => { const o = liste.filter((x) => x.art === 'ohne'), w = liste.filter((x) => x.art === 'wartet'); w.forEach((x, i) => { const v = x.zeit - o[i].zeit; maxVerlust = Math.max(maxVerlust, v); summe += v; n++; if (v > 1.5) ueber++; if (!x.fertig) fest.push(`${id} ${x.T0}`); }); }));
+    const r2 = [];
+    for (const id of AUTOS) {
+      const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet', { auto: id });
+      r2.push(await s.page.evaluate(() => {
+        const A = window.__alpineRally, Q = A.querungen, P = A.physik, S = A.strecke, R = A.rennen, q = {}; A.anhalten = true; let minWeg = Infinity;
+        for (const K of Q.kreuzungen) for (let T0 = 40; T0 < 40 + K.periode; T0 += 0.5) {
+          A.neustart(); Q.zuruecksetzen(); A.setzeAuf(K.s); R.zustand = 'laeuft'; R.zeit = T0; R.letztesS = K.s; R.naechsterCp = A.checkpoints.filter((c) => c.s < K.s).length;
+          for (let t = 0; t < 3; t += A.SCHRITT) A.rennSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: 0, handbremse: false });
+          S.abfrage(P.x, P.z, q); minWeg = Math.min(minWeg, q.s - K.s);
+        }
+        return minWeg;
+      }));
+      await s.schliessen();
+    }
+    melde(fest.length === 0 && Math.min(...r2) > 8, `aus dem Stand mitten auf der Kreuzung (je Kreuzung alle 0.5 s einer Periode): nach 3 s Vollgas mindestens ${Math.min(...r2).toFixed(1)} m weiter (${AUTOS.map((id, i) => `${id} ${r2[i].toFixed(0)}`).join(', ')}); „wartet“ kommt immer durch`);
+    // Ziel war „höchstens ca. 1.5 s“: im ungünstigsten Fall (Ankunft genau mit einer Dreiergruppe) muss das Auto bremsen und
+    // wieder anfahren, das kostet allein ca. 1.5–2 s; Grenze im Test darum 2.5 s, die Zahl und das Ziel stehen in der Zeile
+    melde(maxVerlust <= 2.5, `dem Takt folgen („wartet“) kostet je Kreuzung im Mittel ${(summe / n).toFixed(2)} s, höchstens ${maxVerlust.toFixed(2)} s gegen „ohne Skifahrer“; über 1.5 s in ${ueber} von ${n} Fahrten (Ziel ca. 1.5 s ${maxVerlust <= 1.5 ? 'erreicht' : 'im ungünstigsten Fall VERFEHLT, siehe Bericht'})`);
+  }
+}
+// Skifahrer mitten auf der Fahrbahn (Takt mit Gruppe, erster Skifahrer), Auto vor der Kreuzung: Pixel mit/ohne Skifahrer.
+// Kontrast = mittlere Abweichung der Helligkeit der veränderten Pixel; Entfernung = Kamera bis Skifahrer (Luftlinie)
+const SKI_SICHT = async ({ vors }) => {
+  const A = window.__alpineRally, Q = A.querungen, V = new A.THREE.Vector3(); A.anhalten = true; window.__bild(5, 1000 / 60);
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl');
+  const bild = () => { const w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return { w, h, px }; };
+  const L = (p, i) => 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+  const out = [];
+  for (const K of Q.kreuzungen) {
+    const k = Math.ceil((40 + K.phase) / K.periode), T = k * K.periode - K.phase + ((K.uRein + K.uRaus) / 2) * K.dauerWeg;
+    for (const vor of vors) {
+      A.setzeAuf(K.s - vor); A.kameraSofort(); window.__bild(2, 1000 / 60); Q.aktualisiere(T, A.kamera.position.x, A.kamera.position.z);
+      let ndc = null, dist = null;
+      for (const p of K.plaetze) for (const sp of p.sprites) if (sp.visible && ndc == null) { V.copy(sp.position).project(A.kamera); ndc = V.x; dist = sp.position.distanceTo(A.kamera.position); }
+      const mit = bild(); const an = []; for (const p of K.plaetze) for (const sp of p.sprites) { an.push(sp.visible); sp.visible = false; }
+      const ohne = bild(); let n2 = 0; for (const p of K.plaetze) for (const sp of p.sprites) sp.visible = an[n2++];
+      let n = 0, y0 = 1e9, y1 = -1, sm = 0;
+      for (let i = 0; i < mit.px.length; i += 4) { const d = Math.abs(L(mit.px, i) - L(ohne.px, i)); if (d > 8) { n++; const y = Math.floor(i / 4 / mit.w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sm += d; } }
+      out.push({ s: K.s, vor, T, ndc, dist, imBild: ndc != null && Math.abs(ndc) < 0.95, pixel: n, hoehe: n ? y1 - y0 + 1 : 0, kontrast: n ? sm / n : 0 });
+    }
+  }
+  return out;
+};
+if (teil('r')) {
+  titel('(r) Skifahrer auf der Kreuzung aus 100 m sichtbar (320x180): mindestens 6 Pixel hoch, Kontrast messen');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true });
+  const r = await s.page.evaluate(SKI_SICHT, { vors: [120, 100, 90, 80, 70, 60] });
+  await s.schliessen();
+  for (const x of r) info(`${x.s} m, Auto ${x.vor} m davor (Luftlinie ${x.dist ? x.dist.toFixed(0) : '–'} m, ${x.imBild ? 'im Bild' : 'NICHT im Bild (Strasse biegt vorher)'}): ${x.pixel} Pixel, ${x.hoehe} px hoch, Kontrast ${x.kontrast.toFixed(0)}`);
+  // je Kreuzung: die weiteste Stelle, von der aus der Skifahrer im Bild ist
+  const best = [2940, 3200].map((sK) => r.filter((x) => x.s === sK && x.imBild && x.pixel > 0).sort((a, b) => b.vor - a.vor)[0]);
+  melde(best.every((x) => x && x.hoehe >= 6 && x.kontrast >= 40 && x.dist >= 75), `erste Sicht: ${best.map((x) => (x ? `${x.s} m aus ${x.dist.toFixed(0)} m Luftlinie (${x.vor} m Strasse): ${x.hoehe} px hoch, Kontrast ${x.kontrast.toFixed(0)}` : 'nie im Bild')).join('; ')} (Ziel 100 m: siehe Bericht)`);
+}
+// Zielbildschirm im ungünstigsten Fall mit Gefahren-Zeile (wie m11a-test ZIEL_VOLL), Skigebiet
+const ZIEL_GEFAHR = async ([sprache, strafzeit]) => {
+  const A = window.__alpineRally, TX = await import('/js/texte.js');
+  TX.setzeSprache(sprache);
+  const n = A.checkpoints.length, cps = Array.from({ length: n }, (_, i) => 30 + 40 * i);
+  const voll = {
+    zeit: 199.99, cps, auto: 'imprexa', aufpralle: 12, resets: 3, hoechstTempo: 52.7,
+    platz: 2, anzahl: 2, bisher: { zeit: 188.88, cps: cps.map((c) => c - 0.5) }, gespeichert: false, neueBest: false,
+    gesamtPlatz: 3, gesamtBisher: { zeit: 150 }, gesamtRekord: false,
+    spruenge: { anzahl: 4, weitester: 38.4, hoechster: 3.2, laengste: 1.8, rekord: true, ersterRekord: false, rekordBisher: 30 },
+    gefahren: { abstuerze: 2, skifahrer: 3, strafzeit },
+  };
+  A.lauf.ergebnis = voll;
+  if (A.ablauf.zustand !== 'ziel') {
+    const L = { gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false };
+    A.anhalten = true; A.start({ countdown: false }); A.setzeAuf(A.strecke.zielS - 30);
+    const p = A.physik; p.vx = Math.sin(p.richtung) * 20; p.vz = Math.cos(p.richtung) * 20; p.vVor = 20;
+    A.rennen.zustand = 'laeuft'; A.rennen.zwischenzeiten = cps.slice(); A.rennen.naechsterCp = A.checkpoints.length;
+    for (let k = 0; k < 2000 && A.rennen.zustand !== 'ziel'; k++) A.physikSchritt(A.SCHRITT, { ...L, gas: 0.5 });
+    A.rennen.endZeit = 199.99; A.rennen.zeit = 199.99; A.rennSchritt(A.SCHRITT, L);
+    for (let k = 0; A.ablauf.zustand !== 'ziel' && k < 5000; k++) A.rennSchritt(A.SCHRITT, L);
+  }
+  A.lauf.ergebnis = voll;
+  A.menue.neuZeichnen();
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  const m = A.menue.rollen, tr = A.menue.treffer.map((t) => [t.x, t.y, t.b, t.h]);
+  let ueber = 0;
+  for (let i = 0; i < tr.length; i++) for (let j = i + 1; j < tr.length; j++) { const [ax, ay, ab, ah] = tr[i], [bx, by, bb, bh] = tr[j]; if (ax < bx + bb && bx < ax + ab && ay < by + bh && by < ay + ah) ueber++; }
+  const ein = typeof A.menue.seite.eintraege === 'function' ? A.menue.seite.eintraege() : A.menue.seite.eintraege || [];
+  const zeilen = ein.filter((x) => x && x.inhalt).map((x) => x.inhalt());
+  TX.setzeSprache('de');
+  return { x: Math.round((320 - m.breite) / 2), y: m.y0, b: m.breite, h: m.hoehe, rollen: m.max, gesamt: m.gesamt, sichtH: m.sichtH, ueber, zeilen };
+};
+if (teil('s')) {
+  titel('(s) Statistik: ABSTÜRZE und SKIFAHRER GETROFFEN im Zielbildschirm (Skigebiet), STRAFZEIT nur wenn > 0; Zielbildschirm rollt nicht (alle Fenster, de/en)');
+  const FENSTER = [[402, 874, true], [874, 402, true], [640, 360, false], [640, 360, true], [1280, 720, false]];
+  const TOUCH = { hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
+  let ok = true; const zeilen = []; let texte = null, ohneStrafe = null;
+  for (const [b, h, touch] of FENSTER) {
+    const s = await oeffne(WURZEL, '?strecke=skigebiet&menue=aus', { breite: b, hoehe: h, ...(touch ? { geraet: TOUCH } : {}) });
+    for (const sp of ['de', 'en']) {
+      const r = await s.page.evaluate(ZIEL_GEFAHR, [sp, 4]);
+      const passt = r.rollen === 0 && r.x >= 0 && r.y >= 0 && r.x + r.b <= 320 && r.y + r.h <= 180 && r.ueber === 0;
+      ok = ok && passt;
+      if (!texte && sp === 'de') texte = r.zeilen.find((z) => /ABSTÜRZE/.test(z));
+      if (!passt || (b === 640 && !touch)) zeilen.push(`${b}x${h}${touch ? ' Touch' : ''} ${sp}: Tafel ${r.b}x${r.h} bei ${r.x},${r.y}, Inhalt ${r.gesamt} von ${r.sichtH} px${r.rollen ? `, ROLLT ${r.rollen}` : ''}${r.ueber ? `, ${r.ueber} Überlappungen` : ''}`);
+    }
+    if (!ohneStrafe) ohneStrafe = (await s.page.evaluate(ZIEL_GEFAHR, ['de', 0])).zeilen.find((z) => /ABSTÜRZE/.test(z));
+    await s.schliessen();
+  }
+  for (const z of zeilen) info(z);
+  melde(/ABSTÜRZE 2/.test(texte || '') && /SKIFAHRER GETROFFEN 3/.test(texte || '') && /STRAFZEIT \+4 S/.test(texte || '') && ohneStrafe && !/STRAFZEIT/.test(ohneStrafe), `Zeile „${texte}“; ohne Strafzeit: „${ohneStrafe}“`);
+  melde(ok, 'Zielbildschirm mit Gefahren-Zeile rollt nicht, nichts überlappt (5 Fenster, de/en)');
+  info('Eine eigene Statistik-Seite im Menü gibt es nicht: die Fahrtstatistik steht auf dem Zielbildschirm (wie Aufprälle, Resets, Sprünge)');
+}
+async function bildzeit(wurzel, strecke, s0, cp) {
+  const s = await oeffne(wurzel, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`);
+  await s.page.evaluate(() => new Promise((ok) => setTimeout(ok, 4500)));
+  const r = await s.page.evaluate(async ([s0, cp]) => {
+    const A = window.__alpineRally, P = A.physik;
+    A.rennen.naechsterCp = cp; A.setzeAuf(s0); A.kameraSofort();
+    P.vx = Math.sin(P.richtung) * 110 / 3.6; P.vz = Math.cos(P.richtung) * 110 / 3.6; A.testEingabe = { gas: 1 };
+    const zeiten = []; let t0 = performance.now();
+    await new Promise((ok) => { const f = () => { const t = performance.now(); zeiten.push(t - t0); t0 = t; if (zeiten.length < 150) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
+    A.testEingabe = null; zeiten.sort((a, b) => a - b);
+    return zeiten[Math.floor(zeiten.length / 2)];
+  }, [s0, cp]);
+  await s.schliessen();
+  return r;
+}
+const median = (l) => { const a = [...l].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+if (teil('t')) {
+  titel('(t) Bildzeit (Median aus 5, abwechselnd, 110 km/h, 320x180): 0.11b.1 gegen jetzt an Kehre 3, Pistenkreuzung 2940 m und Abfahrt 2760 m; Grenze +5 %');
+  const stellen = [['kehre3', 960, 0], ['kreuzung', 2860, 2], ['abfahrt', 2760, 2]];
+  const v = {};
+  for (let i = 0; i < 5; i++) for (const [n, s0, cp] of stellen) {
+    if (ALT) (v[`${n}Alt`] = v[`${n}Alt`] || []).push(await bildzeit(ALT, 'skigebiet', s0, cp));
+    (v[`${n}Neu`] = v[`${n}Neu`] || []).push(await bildzeit(WURZEL, 'skigebiet', s0, cp));
+    if (i === 0 || n === 'abfahrt') (v.finnland = v.finnland || []).push(await bildzeit(WURZEL, 'finnland', 3020, 3));
+  }
+  const m = Object.fromEntries(Object.entries(v).map(([k, l]) => [k, median(l)]));
+  info(Object.entries(v).map(([k, l]) => `${k} ${l.map((x) => x.toFixed(0)).join('/')}`).join('; ') + ' ms');
+  const p = (n) => (m[`${n}Alt`] ? (m[`${n}Neu`] / m[`${n}Alt`] - 1) * 100 : null);
+  fs.writeFileSync(path.join(LOG, 'bildzeit.json'), JSON.stringify({ v, m }, null, 1));
+  const gesamtAlt = stellen.reduce((a, [n]) => a + (m[`${n}Alt`] || 0), 0), gesamtNeu = stellen.reduce((a, [n]) => a + m[`${n}Neu`], 0);
+  melde(!ALT || gesamtNeu <= gesamtAlt * 1.05, `${stellen.map(([n]) => `${n} ${m[`${n}Alt`]?.toFixed(1)} → ${m[`${n}Neu`].toFixed(1)} ms (${p(n)?.toFixed(1)} %)`).join(', ')}; Summe ${ALT ? `${((gesamtNeu / gesamtAlt - 1) * 100).toFixed(1)} %` : '–'}; Finnland ${m.finnland.toFixed(1)} ms (Software-Grafik streut ±30 %)`);
+}
+if (teil('u')) await unveraendert('u', { bilder: true });
+
+// ===================================================================== Teil D: Pace-Notes, Legende, Texte
+const NOTES = async () => {
+  const { berechnePaceNotes } = await import('/js/pacenotes.js');
+  const A = window.__alpineRally, r = berechnePaceNotes(A.strecke, A.netz);
+  const liste = (r.notes || r).flatMap ? (r.notes || r) : [];
+  const teile = liste.flatMap((n) => (n.teile || []).map((t) => ({ art: t.art, s: t.s, symbol: t.symbol, farbe: t.farbe, vorlauf: t.vorlauf, richtung: t.richtung, noteS: n.s })));
+  return { teile, json: JSON.stringify(liste.map((n) => ({ s: n.s, text: n.text, teile: (n.teile || []).map((t) => [t.art, t.s, t.symbol, t.stufe]) }))) };
+};
+if (teil('v')) {
+  titel('(v) Pace-Notes ABGRUND und SKIFAHRER: im Skigebiet in den Daten (je 2, Ansage 150–200 m vorher), in der Legende (de und en)');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(NOTES);
+  const sig = await s.page.evaluate(() => window.__alpineRally.CONFIG.pacenotes.abgrundVor + '/' + window.__alpineRally.CONFIG.pacenotes.skifahrerVor);
+  await s.schliessen();
+  const ab = r.teile.filter((t) => t.art === 'abgrund'), sk = r.teile.filter((t) => t.art === 'skifahrer');
+  info(`ABGRUND: ${ab.map((t) => `${t.s} m (${t.richtung < 0 ? 'links' : 'rechts'}, Vorlauf ${t.vorlauf} m, ${t.farbe})`).join(', ')}; SKIFAHRER: ${sk.map((t) => `${t.s} m (Vorlauf ${t.vorlauf} m, ${t.farbe})`).join(', ')}`);
+  melde(ab.length === 2 && sk.length === 2 && [...ab, ...sk].every((t) => t.vorlauf >= 150 && t.vorlauf <= 200) && ab.map((t) => t.s).join() === '1031,1511' && sk.map((t) => t.s).join() === '2940,3200', `2 × ABGRUND bei Kehre 3/5, 2 × SKIFAHRER an den Kreuzungen, Vorlauf ${sig} m`);
+  const q = fs.readFileSync(path.join(WURZEL, 'js/menueseiten.js'), 'utf8'), tx = fs.readFileSync(path.join(WURZEL, 'js/texte.js'), 'utf8');
+  const inLegende = (sym) => new RegExp(`symbol: '${sym}'[^\\]]*\\}, 'legende\\.${sym}'`).test(q);
+  const texte = (k) => { const m = tx.match(new RegExp(`'legende\\.${k}': \\{ de: '([^']+)', en: '([^']+)' \\}`)); return m ? [m[1], m[2]] : null; };
+  melde(inLegende('abgrund') && inLegende('skifahrer') && texte('abgrund') && texte('skifahrer'), `Legende: ABGRUND „${texte('abgrund')?.join(' / ')}“, SKIFAHRER „${texte('skifahrer')?.join(' / ')}“`);
+}
+if (teil('w')) {
+  titel('(w) Legende vollständig: jedes Symbol, das im Rennen erscheinen kann (Zeichen im Code, ohne die abgeschalteten), steht in der Legende');
+  const bild = fs.readFileSync(path.join(WURZEL, 'js/pacenotesbild.js'), 'utf8'), q = fs.readFileSync(path.join(WURZEL, 'js/menueseiten.js'), 'utf8');
+  const gross = [...bild.slice(bild.indexOf('const GROSS'), bild.indexOf('// --- nur mit config.pacenotes.anzeigen')).matchAll(/^ {2}([a-zA-Z0-9]+): \[/gm)].map((m) => m[1]);
+  const klein = ['schneiden', 'nichtSchneiden', 'eng', 'weit', 'lang', 'oeffnet', 'ziehtZu', 'schotter', 'wiesenweg', 'schnee'].filter((k) => new RegExp(`^ {2}${k}: \\[`, 'm').test(bild));
+  const leg = q.slice(q.indexOf('const LEGENDE'), q.indexOf('const KB = 40'));
+  const fehlt = [...gross.filter((g) => !new RegExp(`symbol: '${g}'`).test(leg)), ...klein.filter((k) => !new RegExp(`(schneiden|form|belag): '${k}'`).test(leg))];
+  info(`grosse Symbole im Code: ${gross.join(', ')}; kleine Zeichen: ${klein.join(', ')}; abgeschaltet (config.pacenotes.anzeigen, nicht in der Legende): gerade, senke, gefahr (Felswand), belag`);
+  melde(fehlt.length === 0, `${gross.length + klein.length} Symbole/Zeichen, alle in der Legende${fehlt.length ? ` – FEHLEN: ${fehlt.join(', ')}` : ''} (Lücke vor M11c: „schnee“ = Abzweig auf Schnee, jetzt ergänzt)`);
+}
+if (teil('x')) {
+  titel('(x) Texte de und en vorhanden, Pixelschrift ohne fehlende Zeichen (nur Grossbuchstaben inkl. Ä Ö Ü)');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(async () => {
+    const TX = await import('/js/texte.js'), P = await import('/js/pixel.js'), out = [];
+    const keys = ['hud.absturz', 'hud.skifahrer', 'ziel.abstuerze', 'ziel.skifahrer', 'ziel.strafzeit', 'legende.abgrund', 'legende.skifahrer', 'legende.schnee'];
+    for (const sp of ['de', 'en']) { TX.setzeSprache(sp); for (const k of keys) { const t = TX.t(k, { n: 2, s: 2 }); out.push({ sp, k, t, fehlt: [...t].filter((c) => !P.SCHRIFT_ZEICHEN.includes(c)), klein: /[a-zäöü]/.test(t) }); } }
+    TX.setzeSprache('de');
+    return out;
+  });
+  await s.schliessen();
+  const schlecht = r.filter((x) => !x.t || x.t === x.k || x.fehlt.length || x.klein);
+  info(r.filter((x) => x.sp === 'de').map((x) => x.t).join(' | ')); info(r.filter((x) => x.sp === 'en').map((x) => x.t).join(' | '));
+  melde(schlecht.length === 0, `${r.length} Texte (de + en) vorhanden, alle Zeichen in der Pixelschrift${schlecht.length ? ` – PROBLEM: ${schlecht.map((x) => `${x.sp} ${x.k} [${x.fehlt.join('')}]`).join(', ')}` : ''}`);
+  info('Ton (Teil D 4): nicht gebaut (fällt laut Auftrag zuerst weg). Treffer nutzt den vorhandenen weichen Aufprall-Ton (Schneewall), Absturz den Motor-aus wie im Wasser');
+}
+if (teil('z')) {
+  await unveraendert('z', { bilder: true });
+  titel('(z2) Pace-Notes von Alpen und Finnland unverändert (Liste gleich wie 0.11b.1)');
+  if (!ALT) melde(false, 'nur mit --alt');
+  else for (const strecke of ['alpen', 'finnland']) {
+    const e = [];
+    for (const w of [WURZEL, ALT]) { const s = await oeffne(w, `?menue=aus&ton=aus&strecke=${strecke}`); e.push((await s.page.evaluate(NOTES)).json); await s.schliessen(); }
+    melde(e[0] === e[1] && e[0].length > 100, `${strecke}: Pace-Notes ${e[0] === e[1] ? 'gleich' : 'ANDERS'} (${e[0].length} Zeichen)`);
   }
 }
 

@@ -370,8 +370,12 @@ export default {
     { von: 2855, bis: 2925, seite: -1 }, { von: 2955, bis: 3040, seite: -1 }, { von: 3040, bis: 3105, seite: 1, art: 'zaun' },
     { von: 3105, bis: 3185, seite: 1 }, { von: 3215, bis: 3330, seite: 1 },
   ],
-  // M11b: Pistenkreuzungen (nur Optik und Schild, js/skigebiet.js; querende Skifahrer erst in M11c)
-  pistenkreuzungen: [{ s: 2940 }, { s: 3200 }],
+  // M11b: Pistenkreuzungen (Optik und Schild, js/skigebiet.js). M11c: querende Skifahrer im festen Takt (js/querung.js):
+  // periode (s), phase (s, gegeneinander versetzt), bergseite (+1 Hang rechts, −1 links), seed (Gruppengrösse je Takt)
+  pistenkreuzungen: [
+    { s: 2940, querung: { periode: 10, phase: 0, bergseite: 1, seed: 2940 } },
+    { s: 3200, querung: { periode: 9, phase: 4.5, bergseite: -1, seed: 3200 } },
+  ],
   // M11c: freie Zonen (js/freiraum.js): keine Tanne, kein Fels, keine Deko. Korridore der Pistenkreuzungen: ±13 m längs (Netze ab ±15 m),
   // quer über die Strasse (halbe Breite 5.5 + Bankett 2 = 7.5 m) plus 20 m Auslauf talwärts und 80 m Piste bergwärts
   // (2940 m: Hang rechts, 3200 m: Hang links). Dazu die Tannengruppe aussen an der ersten Abfahrt-Kehre (2790–2850 m links)

@@ -64,6 +64,7 @@ import { baueEisseen } from './eissee.js';
 import { baueSkipiste } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
+import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
 import { baueSeilbahn } from './seilbahn.js'; // M11b: Gondelbahn (Skigebiet)
 import { baueTon, materialVon, materialNr } from './audio.js';
@@ -234,6 +235,7 @@ const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);
 const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: reine Deko, keine Kollision
 const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt); // M11c: Warnstangen, Wächte, Felsband (ohne Kanten: nichts)
+const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (reine Deko)
 // (materialVon, M7a: Material je Hindernis nur für den Aufprallton; die Kollisionsrechnung bleibt gleich)
 // M10c.1: Wand-Strafe (js/wand.js) für Leitplanken, Zäune, Geländer, Absperr-Wände und die Felswand
@@ -356,6 +358,8 @@ const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher:
 // M11c: Absturz über eine Kante: läuft über das Wasserbad (art 'absturz', Zeiten aus CONFIG.absturz). Für Tests: Anzahl und
 // je Absturz { s (Strecke beim Auslösen), weg (letzte Stelle auf der Strasse), zurueck (Rücksetzpunkt), zeit (Rennzeit) }
 const absturz = { anzahl: 0, liste: [], letzter: null };
+// M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (fester Takt; vor dem Start steht sie auf 0)
+const querZeit = () => rennen.zeit - stat.strafzeit;
 function setzeAuf(s, seite = 0) {
   rueck.rest = 0; // ein laufender R-Countdown ist damit erledigt
   wand.reset(); // M10c.1 (M10c.2: beendet auch die Motor-Strafe)
@@ -384,6 +388,7 @@ function neustart() {
   stat.aufpralle = 0; stat.hoechstTempo = 0; stat.resetsBasis = rueck.anzahl; stat.letzterAufprall = -1e9;
   stat.spruenge = 0; stat.weitester = 0; stat.hoechster = 0; stat.laengste = 0; // M10c
   stat.abstuerze = 0; stat.skifahrer = 0; stat.strafzeit = 0; // M11c
+  querungen.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen
   lauf.countdown = 0; lauf.go = 0; lauf.zielWarte = 0; lauf.zielErledigt = false; lauf.ergebnis = null;
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
   ton.allesAus();
@@ -578,6 +583,21 @@ function physikSchritt(dt, e, nurFahren = false) {
       const SW = CONFIG.schneewall, wSw = sw.wucht * SW.tonWucht;
       if (wSw > tonW) { tonW = wSw; tonArt = WEICH; }
       if (sw.neu && sw.wucht > 1 && !nurFahren) staub.stoss(physik.x, bodenHoehe(physik.x, physik.z), physik.z, Math.round(Math.min(SW.staubMax, sw.wucht * SW.staubJe)), 0.5, 'schnee');
+    }
+  }
+  // M11c: querende Skifahrer: trifft die Auto-Front einen, purzelt er (js/querung.js), das Auto verliert Tempo wie bei einem
+  // mittleren Wandtreffer (ohne Motor-Strafe und MOTOR-Leuchte), im Rennen dazu querung.strafe Sekunden. Kein Aufhalten
+  if (querungen.an && !nurFahren && !fliegt) {
+    const n = querungen.pruefe(querZeit(), physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite);
+    if (n) {
+      const k = Math.pow(1 - querungen.verlust, n);
+      physik.vx *= k; physik.vz *= k; physik.vVor *= k;
+      if (rennen.zustand === 'laeuft') {
+        const st = CONFIG.querung.strafe * n;
+        rennen.zeit += st; stat.skifahrer += n; stat.strafzeit += st;
+        zeigeMeldung(t('hud.skifahrer', { s: st }), 'rot');
+      }
+      tonW = Math.max(tonW, 4); tonArt = WEICH; // (dumpfer, weicher Aufprall über den vorhandenen Aufprall-Ton)
     }
   }
   if (q2.wandSeite && Math.sign(q2.seite) !== q2.wandSeite && q2.wandStaerke > 0.3) {
@@ -1185,6 +1205,8 @@ function zielErreicht() {
     lauf.ergebnis.spruenge = { anzahl: stat.spruenge, weitester: stat.weitester, hoechster: stat.hoechster, laengste: stat.laengste,
       rekord: r.neu && !!r.bisher, ersterRekord: r.neu && !r.bisher, rekordBisher: r.bisher ? r.bisher.weite : null };
   }
+  // M11c: Gefahren im Skigebiet (nur Strecken mit Absturzkanten oder querenden Skifahrern; sonst kein Eintrag, Zielbildschirm wie bisher)
+  if (welt.absturz || querungen.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit };
   ton.fanfare(false); // M7a: kurze Fanfare beim Überfahren der Ziellinie (neue Bestzeit: die lange zum Zielbildschirm)
   if (ablauf.zustand === 'rennen') spielTick('ziel'); // M9a.1
 }
@@ -1485,6 +1507,7 @@ function schleife(jetzt) {
   startZiel.aktualisiere(dtWelt, kamera.position);
   leben.aktualisiere(dtWelt, kamera.position);
   skipiste.aktualisiere(dtWelt); // M11a.1: Skifahrer (Pause: steht still)
+  if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
   seilbahn.aktualisiere(dtWelt); // M11b: Gondeln (Pause: stehen still)
   nebenwegSperrenZeigen(kamera.position);
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
@@ -1680,7 +1703,7 @@ window.__alpineRally = {
   get untergrund() { return untergrund; },
   touch, // M9a (Tests): Touch-Steuerung
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
-  absturz, absturzOptik, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten
+  absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, // M11a.1 (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   fangnetze, skigebietDeko, seilbahn, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung

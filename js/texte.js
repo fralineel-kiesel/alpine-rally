@@ -317,6 +317,9 @@ export const TEXTE = {
   'ziel.spruenge': { de: 'SPRÜNGE {n}', en: 'JUMPS {n}' }, // M10c
   'ziel.weitester': { de: 'WEITESTER {w} M', en: 'LONGEST {w} M' },
   'ziel.sprungRekord': { de: 'REKORD!', en: 'RECORD!' },
+  'ziel.abstuerze': { de: 'ABSTÜRZE {n}', en: 'FALLS {n}' }, // M11c: über die Absturzkante (Skigebiet)
+  'ziel.skifahrer': { de: 'SKIFAHRER GETROFFEN {n}', en: 'SKIERS HIT {n}' }, // M11c: querende Skifahrer getroffen
+  'ziel.strafzeit': { de: 'STRAFZEIT +{s} S', en: 'PENALTY +{s} S' }, // M11c: nur wenn grösser 0
   'ziel.hoechster': { de: 'HÖCHSTER {h} M', en: 'HIGHEST {h} M' },
   'ziel.laengsterFlug': { de: 'LÄNGSTER FLUG {z} S', en: 'LONGEST AIRTIME {z} S' },
   'ziel.resets': { de: 'RESETS', en: 'RESETS' },
