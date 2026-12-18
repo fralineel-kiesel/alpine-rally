@@ -34,6 +34,9 @@ import { pathToFileURL } from 'node:url';
 import { schreibeErzeugt, STRECKEN_DATEI } from './strecke-erzeugt.mjs';
 // M10d: fester Vorlauf der SPRUNG-Ansage (js/config.js paceNotes.sprungVor; config.js lädt nur im Browser, darum aus dem Text)
 const SPRUNG_VOR = +(/sprungVor:\s*([\d.]+)/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8')) || [0, 175])[1];
+// M11c: ABGRUND und SKIFAHRER sind feste Ansagen wie SPRUNG/EIS (eigener Vorlauf paceNotes.abgrundVor / skifahrerVor)
+const FEST_VOR = Object.fromEntries(['abgrund', 'skifahrer'].map((a) => [a, +(new RegExp(`${a}Vor:\\s*([\\d.]+)`).exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8')) || [0, 175])[1]]));
+const FESTE = ['sprung', 'eis', 'abgrund', 'skifahrer'];
 
 const schreiben = process.argv.includes('--schreiben');
 const PRUEF_WINKEL = 25;    // (a): Richtungsänderung (Grad) auf ...
@@ -265,7 +268,8 @@ console.log(`Zusammengefasst ("UND"): ${d.notes.filter((n) => n.text.includes(' 
   // M11a.1 (Entscheidung „Erwartung alt → anpassen“): SPRUNG und EIS sind feste Ansagen mit eigenem Vorlauf und eigener
   // Kachel (js/pacenotes.js FEST); sie werden nie mit einer Kurve zusammengefasst. Die 25-m-Regel gilt nur zwischen
   // den übrigen Ansagen (Finnland: Kurve 1812 m und SPRUNG 1830 m, beide Kacheln stehen nebeneinander).
-  const nurFest = (n) => n.teile.length > 0 && n.teile.every((t) => t.art === 'sprung' || t.art === 'eis');
+  // M11c (Erwartung alt): ABGRUND und SKIFAHRER sind ebenso feste Ansagen (Kehre 5 bei 1512 m, ABGRUND bei 1511 m: zwei Kacheln)
+  const nurFest = (n) => n.teile.length > 0 && n.teile.every((t) => FESTE.includes(t.art));
   for (let i = 1; i < d.notes.length; i++) {
     if (nurFest(d.notes[i]) || nurFest(d.notes[i - 1])) continue;
     const a = d.notes[i].s - d.notes[i - 1].s;
@@ -329,7 +333,9 @@ melde(d.json === d.json2 && d.json === dNeu.json, `(f) Liste bei zwei Läufen gl
           const fenster = Math.min(P.vorlaufMax, Math.max(P.vorlaufMin, v * P.vorlaufZeit)) * (g.bremsen ? P.vorlaufBremsen : 1);
           // M10d: SPRUNG hat einen festen Vorlauf (paceNotes.sprungVor, wie in Finnland seit M10c), kein Zeitfenster
           // M11a: EIS ebenso (paceNotes.eisVor), auch die Kurve in derselben Gruppe kommt dann mit dem festen Vorlauf
-          const fest = kk.art === 'sprung' || kk.art === 'eis' || (g.vorlauf && kacheln[g.von] && kacheln[g.von].art === 'eis');
+          // M11c: ABGRUND und SKIFAHRER ebenso (feste Ansage; die Gruppe kommt mit ihrem festen Vorlauf)
+          const FEST_ARTEN = ['sprung', 'eis', 'abgrund', 'skifahrer']; // (im Browser: wie FESTE oben)
+          const fest = FEST_ARTEN.includes(kk.art) || (g.vorlauf && kacheln[g.von] && FEST_ARTEN.includes(kacheln[g.von].art));
           if (!fest && g.anker - s > fenster + 1) zuFrueh.push(`${notes[kk.note].text} ${Math.round(g.anker - s)} m (Fenster ${Math.round(fenster)} m)`);
         }
         if (jetzt[i] && weg[i]) flackern.push(`${notes[kk.note].text} bei ${Math.round(s)} m wieder da`);
@@ -391,7 +397,7 @@ melde(d.json === d.json2 && d.json === dNeu.json, `(f) Liste bei zwei Läufen gl
   melde(r.ersteNachNeustart === 0, `(g) nach dem Neustart wieder von vorn (erste Kachel: ${r.ersteNachNeustart})`);
   // (h)
   // M10d: SPRUNG (Alpen seit M10d) kommt fest paceNotes.sprungVor (175 m) vor der Kante, wie in Finnland
-  const grenze = (k) => (k.art === 'sprung' ? SPRUNG_VOR : k.bremsen ? 200 : 160);
+  const grenze = (k) => (k.art === 'sprung' ? SPRUNG_VOR : FEST_VOR[k.art] ? FEST_VOR[k.art] : k.bremsen ? 200 : 160); // (M11c: ABGRUND/SKIFAHRER 175 m)
   const zuWeit = r.kacheln.filter((k) => k.erst && k.erst.d > grenze(k) + 0.5).map((k) => `${Math.round(k.s)} ${k.art} ${Math.round(k.erst.d)} m`);
   for (const [kmh, ff] of Object.entries(r.festeFahrt)) {
     const max = Math.max(...ff.d.filter((x) => x != null));

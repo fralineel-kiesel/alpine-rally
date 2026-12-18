@@ -9,6 +9,7 @@
 //       (r) Sichtbarkeit 100 m, (s) Statistik/Zielbildschirm, (t) Bildzeit, (u) Alpen/Finnland bit-gleich
 //   Teil D – Pace-Notes: (v) ABGRUND/SKIFAHRER in Daten und Legende, (w) Legende vollständig, (x) Texte/Pixelschrift,
 //       (z) Alpen/Finnland bit- und pixelgleich, Pace-Notes gleich (Ton nicht gebaut)
+//   Teil E: (t2) reine Zeichenzeit, (e2) revision 3, (h2) Testfahrer Skigebiet, (zz) volle Regression (nur mit --lang)
 //   (zz) nur mit --lang: frühere Tests (einmal)
 // Umgebungsvariablen: M11C_AUTOS=rt4,l073 (weniger Autos), M11C_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11c).
 
@@ -939,6 +940,66 @@ if (teil('z')) {
     const e = [];
     for (const w of [WURZEL, ALT]) { const s = await oeffne(w, `?menue=aus&ton=aus&strecke=${strecke}`); e.push((await s.page.evaluate(NOTES)).json); await s.schliessen(); }
     melde(e[0] === e[1] && e[0].length > 100, `${strecke}: Pace-Notes ${e[0] === e[1] ? 'gleich' : 'ANDERS'} (${e[0].length} Zeichen)`);
+  }
+}
+
+// ===================================================================== Teil E
+// Reine Zeichenzeit (renderer.render, ohne Bildtakt): die rAF-Bildzeit liegt auf dieser Maschine am 60-Hz-Anschlag (16.7 ms)
+if (teil('t2')) {
+  titel('(t2) Reine Zeichenzeit (renderer.render + readPixels, Minimum aus 41 je Stelle, Median über 5 Durchgänge abwechselnd, 320x180): 0.11b.1 gegen jetzt; Grenze +5 %');
+  const stellen = [[1000, 0], [1500, 0], [2900, 46.5], [3180, 46.5], [2760, 0]];
+  const v = { alt: [], neu: [] };
+  for (let d = 0; d < 5; d++) for (const [k, w] of [['alt', ALT], ['neu', WURZEL]]) {
+    if (!w) continue;
+    const s = await oeffne(w, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true });
+    const r = await s.page.evaluate(async ({ stellen, n }) => {
+      const A = window.__alpineRally; A.anhalten = true; window.__bild(5, 1000 / 60);
+      const echt = () => (window.__perf || (window.__perf = Object.getPrototypeOf(performance).now.bind(performance)))();
+      const out = [];
+      for (const [s0, T] of stellen) {
+        A.setzeAuf(s0); A.kameraSofort();
+        if (A.querungen && A.querungen.an) { A.rennen.zeit = T; A.querungen.aktualisiere(T, A.kamera.position.x, A.kamera.position.z); }
+        const g = A.renderer.getContext(), px = new Uint8Array(4), z = [];
+        for (let i = 0; i < n; i++) { const a = echt(); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); z.push(echt() - a); }
+        z.sort((x, y) => x - y); out.push(z[0]); // (Minimum: die Zeiten springen zweigeteilt ~17 / ~25 ms – Takt der Software-Grafik, nicht Arbeit)
+      }
+      return out;
+    }, { stellen, n: 41 });
+    await s.schliessen();
+    v[k].push(r);
+  }
+  const med = (k, i) => median(v[k].map((r) => r[i]));
+  const zeilen = stellen.map(([s0], i) => `${s0} m ${v.alt.length ? med('alt', i).toFixed(2) : '–'} → ${med('neu', i).toFixed(2)} ms`);
+  const sa = v.alt.length ? stellen.reduce((a, _, i) => a + med('alt', i), 0) : null, sn = stellen.reduce((a, _, i) => a + med('neu', i), 0);
+  fs.writeFileSync(path.join(LOG, 'zeichenzeit.json'), JSON.stringify(v, null, 1));
+  melde(!sa || sn <= sa * 1.05, `${zeilen.join(', ')}; Summe ${sa ? `${sa.toFixed(2)} → ${sn.toFixed(2)} ms (${((sn / sa - 1) * 100).toFixed(1)} %)` : sn.toFixed(2)}`);
+}
+if (teil('e2')) {
+  titel('(e2) Skigebiet revision 3, Bestzeiten-Schlüssel skigebiet-r3 (alte Skigebiet-Bestzeiten zählen nicht mehr), Länge 4329 m');
+  const q = fs.readFileSync(G_DATEI, 'utf8');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
+  await s.schliessen();
+  melde(/revision: 3,/.test(q) && Math.abs(L - 4329) <= 43.3, `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m`);
+}
+if (teil('h2')) await skiTestfahrer('h2', 'neuE');
+if (teil('zz') && process.argv.includes('--lang')) {
+  titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');
+  const laeufe = [
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']], ['kommentar-waechter.mjs', []],
+  ];
+  for (const [datei, a] of laeufe) {
+    const r = werkzeug(datei, a);
+    fs.writeFileSync(path.join(LOG, `zz-${datei.replace('.mjs', '')}${a.length ? '-' + a.join('').replace(/[^a-z0-9]/gi, '') : ''}.log`), r.text);
+    const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x));
+    const rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 160));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${a.join(' ')}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}`);
   }
 }
 

@@ -8,7 +8,7 @@ Referenz 0.11b.1 = b15aaa3 (`git worktree add /tmp/alt-0111b1 b15aaa3`). Tests: 
   Strasse verlassen wurde (≤ 20 m). Absturz +10.2…+11.1 s langsamer; Hang 0 + 2 Absicht; Sicht 100 m 4 px, Kontrast 67–69.
 - **C:** js/querung.js, Takt 10 s (2940 m) / 9 s, Phase 0 / 4.5 s, Gruppe 1–3, Strasse je Skifahrer 2.0 s belegt, 81–84 % frei.
   Treffer −48 %, +2 s. Durch mit Treffer ≥ +1.48 s langsamer als warten; warten Mittel +0.14 s, max 2.07 s (Ziel 1.5 verfehlt).
-- Bildzeit (rAF) am 60-Hz-Anschlag (16.7 ms alt = neu): in E die reine Zeichenzeit messen.
+- Bildzeit am 60-Hz-Anschlag; Zeichenzeit (Minimum) 83.2 → 82.7 ms: Kosten nicht messbar.
 - C-Commit hatte diese Datei mit 18 Zeilen (Fehler, ohne Force-Push nicht änderbar): in D gekürzt.
 - **D:** ABGRUND (rot) / SKIFAHRER (gelb), 175 m Vorlauf, je 2; Legende 23 Symbole vollständig (Lücke „schnee“ ergänzt); Ton nicht gebaut.
-- Offen: E (Regression --lang, Bilder, Bericht, Version 0.11c, PR).
+- **E:** 80/80 + t/t2 grün; Regression: pacenotes/m11a1 nachgeführt (Erwartung alt), overlay-Wackler auch in 0.11b.1. PR.
