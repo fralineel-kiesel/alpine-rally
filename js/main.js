@@ -63,6 +63,8 @@ import { baueSchneewall } from './schneewall.js';
 import { baueEisseen } from './eissee.js';
 import { baueSkipiste } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
+import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
+import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
 import { baueSeilbahn } from './seilbahn.js'; // M11b: Gondelbahn (Skigebiet)
 import { baueTon, materialVon, materialNr } from './audio.js';
@@ -232,6 +234,8 @@ const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...s
 const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);
 const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: reine Deko, keine Kollision
+const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt); // M11c: Warnstangen, Wächte, Felsband (ohne Kanten: nichts)
+const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (reine Deko)
 // (materialVon, M7a: Material je Hindernis nur für den Aufprallton; die Kollisionsrechnung bleibt gleich)
 // M10c.1: Wand-Strafe (js/wand.js) für Leitplanken, Zäune, Geländer, Absperr-Wände und die Felswand
@@ -312,6 +316,8 @@ const stat = {
   letzterAufprall: -1e9, // rennen.uhr beim letzten gezählten Aufprall (Sperrzeit)
   // M10c: Sprünge (nur gültige: gelandet auf Strasse, Bankett oder Schulter, nicht im Wald oder Wasser)
   spruenge: 0, weitester: 0, hoechster: 0, laengste: 0,
+  // M11c: Skigebiet-Gefahren: Abstürze über die Kante, getroffene Skifahrer, Strafzeit (Sekunden, nur Skifahrer)
+  abstuerze: 0, skifahrer: 0, strafzeit: 0,
 };
 // M10c: so weit neben der Strassenmitte zählt eine Landung als gültig (Fahrbahn, Bankett, Schulter der Böschung)
 const SPRUNG_GUELTIG = CONFIG.strasse.breite / 2 + CONFIG.strasse.bankett + ((STRECKE.umgebung && STRECKE.umgebung.boeschung && STRECKE.umgebung.boeschung.schulter) || 0);
@@ -348,7 +354,12 @@ const optik = { neigX: 0, neigZ: 0 }; // Neigung zum Gelände (seit M8a: Nicken 
 
 // M10b.2: Wasserbad (zu tief ins Wasser): aktiv = Schwarzbild läuft, t = Zeit seitdem, sicherS = letzte sichere Stelle
 // auf der Strasse (dorthin geht es zurück, nicht zum nächsten Strassenpunkt über den See hinweg), anzahl (Tests)
-const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher: 0, anzahl: 0, nass: false, spritzer: 0 };
+const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher: 0, anzahl: 0, nass: false, spritzer: 0, art: 'wasser' };
+// M11c: Absturz über eine Kante: läuft über das Wasserbad (art 'absturz', Zeiten aus CONFIG.absturz). Für Tests: Anzahl und
+// je Absturz { s (Strecke beim Auslösen), weg (letzte Stelle auf der Strasse), zurueck (Rücksetzpunkt), zeit (Rennzeit) }
+const absturz = { anzahl: 0, liste: [], letzter: null };
+// M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (fester Takt; vor dem Start steht sie auf 0)
+const querZeit = () => rennen.zeit - stat.strafzeit;
 function setzeAuf(s, seite = 0) {
   rueck.rest = 0; // ein laufender R-Countdown ist damit erledigt
   wand.reset(); // M10c.1 (M10c.2: beendet auch die Motor-Strafe)
@@ -376,6 +387,8 @@ function neustart() {
   // M5b: Statistik und Ziel zurück
   stat.aufpralle = 0; stat.hoechstTempo = 0; stat.resetsBasis = rueck.anzahl; stat.letzterAufprall = -1e9;
   stat.spruenge = 0; stat.weitester = 0; stat.hoechster = 0; stat.laengste = 0; // M10c
+  stat.abstuerze = 0; stat.skifahrer = 0; stat.strafzeit = 0; // M11c
+  querungen.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen
   lauf.countdown = 0; lauf.go = 0; lauf.zielWarte = 0; lauf.zielErledigt = false; lauf.ergebnis = null;
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
   ton.allesAus();
@@ -572,6 +585,21 @@ function physikSchritt(dt, e, nurFahren = false) {
       if (sw.neu && sw.wucht > 1 && !nurFahren) staub.stoss(physik.x, bodenHoehe(physik.x, physik.z), physik.z, Math.round(Math.min(SW.staubMax, sw.wucht * SW.staubJe)), 0.5, 'schnee');
     }
   }
+  // M11c: querende Skifahrer: trifft die Auto-Front einen, purzelt er (js/querung.js), das Auto verliert Tempo wie bei einem
+  // mittleren Wandtreffer (ohne Motor-Strafe und MOTOR-Leuchte), im Rennen dazu querung.strafe Sekunden. Kein Aufhalten
+  if (querungen.an && !nurFahren && !fliegt) {
+    const n = querungen.pruefe(querZeit(), physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite);
+    if (n) {
+      const k = Math.pow(1 - querungen.verlust, n);
+      physik.vx *= k; physik.vz *= k; physik.vVor *= k;
+      if (rennen.zustand === 'laeuft') {
+        const st = CONFIG.querung.strafe * n;
+        rennen.zeit += st; stat.skifahrer += n; stat.strafzeit += st;
+        zeigeMeldung(t('hud.skifahrer', { s: st }), 'rot');
+      }
+      tonW = Math.max(tonW, 4); tonArt = WEICH; // (dumpfer, weicher Aufprall über den vorhandenen Aufprall-Ton)
+    }
+  }
   if (q2.wandSeite && Math.sign(q2.seite) !== q2.wandSeite && q2.wandStaerke > 0.3) {
     // Abhang auf der anderen Seite
     const ueber = Math.abs(q2.seite) - g.abhangGrenze;
@@ -661,6 +689,7 @@ function physikSchritt(dt, e, nurFahren = false) {
 
   // M10b.2: Wasser (nur Strecken mit Wasser)
   if (welt.wasser.an && !flug.inLuft) wasserSchritt(dt, q2); // (M10c: in der Luft über dem Wasser nichts)
+  if (welt.absturz && !flug.inLuft) absturzSchritt(dt, q2); // M11c: Absturzkanten (nur Strecken mit absturzkanten)
 
   // R-Countdown abgelaufen: zurück auf die Strassenmitte, Tempo 0
   if (rueck.rest > 0) {
@@ -677,26 +706,31 @@ function physikSchritt(dt, e, nurFahren = false) {
 // Bild schwarz (HUD bleibt), Steuerung gesperrt; nach abblenden + dauer steht das Auto auf der letzten sicheren Stelle
 // der Strasse (Blick in Fahrtrichtung, Tempo 0, Checkpoints bleiben), dann wird es wieder hell. Die Zeit läuft weiter.
 // Flaches Wasser: Spritzer und Plätschern, sonst nichts. Auf Strasse und Brücke zählt kein Wasser.
+// Schwarzbild läuft (Wasser oder Absturz, W = Zeiten): bremsen, nach abblenden + dauer auf die sichere Stelle setzen,
+// dann einblenden. (M11c: aus wasserSchritt herausgelöst, Rechnung unverändert)
+function badSchritt(dt, W) {
+  wasserBad.t += dt;
+  const k = Math.exp(-W.bremsen * dt);
+  physik.vx *= k; physik.vz *= k; physik.drehrate *= k;
+  const umsetzen = W.abblenden + W.dauer;
+  if (!wasserBad.versetzt && wasserBad.t >= umsetzen - 1e-9) {
+    const t = wasserBad.t;
+    setzeAuf(wasserBad.sicherS); // (beendet das Wasserbad: gleich wieder an, jetzt zum Einblenden)
+    wasserBad.aktiv = true; wasserBad.t = t; wasserBad.versetzt = true;
+  }
+  if (wasserBad.t >= umsetzen + W.einblenden - 1e-9) wasserBad.aktiv = false;
+}
 function wasserSchritt(dt, q) {
   const W = CONFIG.wasser.bad;
   if (wasserBad.aktiv) {
-    wasserBad.t += dt;
-    const k = Math.exp(-W.bremsen * dt);
-    physik.vx *= k; physik.vz *= k; physik.drehrate *= k;
-    const umsetzen = W.abblenden + W.dauer;
-    if (!wasserBad.versetzt && wasserBad.t >= umsetzen - 1e-9) {
-      const t = wasserBad.t;
-      setzeAuf(wasserBad.sicherS); // (beendet das Wasserbad: gleich wieder an, jetzt zum Einblenden)
-      wasserBad.aktiv = true; wasserBad.t = t; wasserBad.versetzt = true;
-    }
-    if (wasserBad.t >= umsetzen + W.einblenden - 1e-9) wasserBad.aktiv = false;
+    badSchritt(dt, W);
     return;
   }
   if (rennen.zustand !== 'laeuft') return;
   const b = welt.bodenBei(physik.x, physik.z);
   const tiefe = imGelaende(b.art) ? wasserTiefe(welt.wasser, physik.x, physik.z, b.h) : -Infinity;
   if (tiefe > W.tiefe) {
-    wasserBad.aktiv = true; wasserBad.t = 0; wasserBad.versetzt = false; wasserBad.anzahl++;
+    wasserBad.aktiv = true; wasserBad.t = 0; wasserBad.versetzt = false; wasserBad.anzahl++; wasserBad.art = 'wasser';
     // M10c.1: See mit "zurueck" (Seekehre): zurück vor die Kehre, nicht mitten in die Kurve
     const ns = nahSee(welt.wasser, physik.x, physik.z);
     if (ns && ns.see.zurueck != null && ns.d < 2 && wasserBad.sicherS > ns.see.zurueck && wasserBad.sicherS < ns.see.zurueck + 250) wasserBad.sicherS = ns.see.zurueck;
@@ -717,10 +751,35 @@ function wasserSchritt(dt, q) {
     }
   } else if (b.art !== 'bankett' && q.abstand <= netz.halbBei(q.s)) wasserBad.sicherS = q.s; // sichere Stelle: auf der Etappe
 }
+// M11c: Absturzkante. Liegt die Auto-Mitte (seitlicher Abstand zur Strasse, nicht die Höhe) mehr als absturz.ausloesen
+// hinter der Kante: Auto kippt nach vorne hinunter (autoZeichnen), Bild schwarz (HUD bleibt), Steuerung gesperrt, Motor
+// aus, dann steht es auf der Strasse an der Stelle, wo es sie verlassen hat (höchstens 20 m zurück, nie weiter vorne als
+// beim Absturz), Blick in Fahrtrichtung, Tempo 0, Checkpoints bleiben. Die Zeit läuft weiter (wie im Wasser).
+function absturzSchritt(dt, q) {
+  const A = CONFIG.absturz;
+  if (wasserBad.aktiv) {
+    if (wasserBad.art === 'absturz') badSchritt(dt, A);
+    return;
+  }
+  if (rennen.zustand !== 'laeuft') return;
+  const d = welt.absturz.hinter(q.s, q.seite, q.abstand);
+  if (d != null && d > A.ausloesen) {
+    const zurueck = begrenze(wasserBad.sicherS, q.s - 20, q.s); // nie weiter vorne, höchstens 20 m zurück
+    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: bodenHoehe(physik.x, physik.z) };
+    absturz.liste.push(absturz.letzter); absturz.anzahl++;
+    stat.abstuerze++;
+    wasserBad.aktiv = true; wasserBad.art = 'absturz'; wasserBad.t = 0; wasserBad.versetzt = false;
+    wasserBad.sicherS = zurueck;
+    rueck.rest = 0; // ein laufender R-Countdown ist erledigt
+    zeigeMeldung(t('hud.absturz'), 'rot');
+    return;
+  }
+  if (q.abstand <= netz.halbBei(q.s)) wasserBad.sicherS = q.s; // sichere Stelle: auf der Fahrbahn der Etappe
+}
 // Wie weit ist das Bild im Wasserbad schwarz (0..1)? Für das Zeichnen (auch in der Pause eingefroren)
 function wasserSchwarz() {
   if (!wasserBad.aktiv) return 0;
-  const W = CONFIG.wasser.bad, t = wasserBad.t, u = W.abblenden + W.dauer;
+  const W = wasserBad.art === 'absturz' ? CONFIG.absturz : CONFIG.wasser.bad, t = wasserBad.t, u = W.abblenden + W.dauer; // (M11c: Absturz)
   if (t < W.abblenden) return t / W.abblenden;
   if (t < u) return 1;
   return Math.max(0, 1 - (t - u) / W.einblenden);
@@ -831,6 +890,12 @@ function autoZeichnen(dt, wegStrecke) {
     optik.neigX += (Math.atan2(hv - hh, 2.6) - optik.neigX) * k;
     optik.neigZ += (Math.atan2(hl - hr, 1.6) - optik.neigZ) * k;
     y = Math.max(hm, (hv + hh) / 2);
+  }
+  // M11c: Absturz: das Auto fällt und kippt mit der Nase nach unten (nur Optik, bis es auf die Strasse gesetzt wird)
+  if (wasserBad.aktiv && wasserBad.art === 'absturz' && !wasserBad.versetzt) {
+    const A = CONFIG.absturz, tf = wasserBad.t;
+    y -= 0.5 * A.fallG * tf * tf;
+    optik.neigX = -Math.min(A.kippenMax, A.kippen * tf);
   }
   auto.objekt.position.set(x, y, z);
   auto.objekt.rotation.set(-optik.neigX, yaw, optik.neigZ, 'YXZ');
@@ -1140,6 +1205,8 @@ function zielErreicht() {
     lauf.ergebnis.spruenge = { anzahl: stat.spruenge, weitester: stat.weitester, hoechster: stat.hoechster, laengste: stat.laengste,
       rekord: r.neu && !!r.bisher, ersterRekord: r.neu && !r.bisher, rekordBisher: r.bisher ? r.bisher.weite : null };
   }
+  // M11c: Gefahren im Skigebiet (nur Strecken mit Absturzkanten oder querenden Skifahrern; sonst kein Eintrag, Zielbildschirm wie bisher)
+  if (welt.absturz || querungen.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit };
   ton.fanfare(false); // M7a: kurze Fanfare beim Überfahren der Ziellinie (neue Bestzeit: die lange zum Zielbildschirm)
   if (ablauf.zustand === 'rennen') spielTick('ziel'); // M9a.1
 }
@@ -1440,6 +1507,7 @@ function schleife(jetzt) {
   startZiel.aktualisiere(dtWelt, kamera.position);
   leben.aktualisiere(dtWelt, kamera.position);
   skipiste.aktualisiere(dtWelt); // M11a.1: Skifahrer (Pause: steht still)
+  if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
   seilbahn.aktualisiere(dtWelt); // M11b: Gondeln (Pause: stehen still)
   nebenwegSperrenZeigen(kamera.position);
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
@@ -1635,6 +1703,7 @@ window.__alpineRally = {
   get untergrund() { return untergrund; },
   touch, // M9a (Tests): Touch-Steuerung
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
+  absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, // M11a.1 (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   fangnetze, skigebietDeko, seilbahn, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung

@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.11b.1';
+export const VERSION = '0.11c';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -135,6 +135,7 @@ export const CONFIG = {
   startZiel: {
     an: true,                  // false = alles wie vor M3c (Strasse hört an Start und Ziel auf)
     seed: Z.startZiel,  // Zufallszahl für Zuschauer, Strohballen, Bäume (Streckendatei)
+    breite: S.startZiel.breite || null, // M11c: Fahrbahnbreite an Start und Ziel (Streckendatei, fehlt = 7 m wie bisher): Bogen, Band, Stroh, Banden und Zuschauer rücken mit
     zielBremse: 0.6,           // nach dem Ziel bremst das Auto von selbst so stark (0..1; bis M3c 0.35). Aus 180 km/h
                                // steht es so nach ca. 130 m (Ausrollstrecke bis zur Absperrung: ca. 200 m)
     start: S.startZiel.start,  // Verlängerung hinter dem Start (Form, Absperrung): Streckendatei
@@ -221,6 +222,41 @@ export const CONFIG = {
       // Klang Platsch (wie die Aufprall-Klänge, js/audio.js klangRezept): dumpfer Schlag, Rauschen, Tropfen-Knistern
       platsch: { laenge: 1.3, knall: [0.7, 0.12, 1600], schlag: [95, 40, 0.2, 0.8], rascheln: [0.5, 0.9, 260, 2400] },
     },
+  },
+  // M11c: Absturzkanten (Streckendatei "absturzkanten", js/absturz.js; nur Skigebiet, Kehre 3 und 5). Wer über die Kante
+  // fährt, stürzt ab: Auto kippt nach vorne hinunter, Bild schwarz (HUD bleibt), zurück auf die Strasse an der Stelle, wo
+  // es sie verlassen hat. Ablauf und Strafe wie beim Wasser: keine eigene Strafzeit, die Zeit läuft weiter
+  // (abblenden + dauer + einblenden = 3.6 s wie wasser.bad)
+  absturz: {
+    rand: 3.5,                 // Tiefschnee zwischen Bankett und Kante (Meter)
+    tiefe: 12,                 // so tief (m unter der Strasse) liegt das Gelände hinter der Kante
+    wand: 2.5,                 // auf so vielen Metern fällt es an der Kante ab (Gelände-Raster 4 m: steiler geht nicht)
+    weit: 40,                  // so weit (m) hinter der Kante bleibt es tief (Ausblick ins Tal) ...
+    auslauf: 45,               // ... und geht dann über so viele Meter zurück ins natürliche Gelände
+    enden: 6,                  // an den Enden der Kante (längs) weicher Übergang (m)
+    ausloesen: 0.3,            // Auto-Mitte so weit (m) hinter der Kante: Absturz (seitlicher Abstand, nicht Höhe)
+    abblenden: 0.6,            // so lange (s) kippt das Auto und das Bild wird schwarz
+    dauer: 2.7,                // so lange (s) bleibt es schwarz (zusammen mit ab- und einblenden 3.6 s wie im Wasser)
+    einblenden: 0.3,           // so lange (s) wird es danach wieder hell (Auto steht schon auf der Strasse)
+    bremsen: 0.6,              // beim Kippen bremst das Auto so stark (1/s; rollt noch etwas über die Kante)
+    fallG: 9.81,               // so schnell fällt das Auto (m/s², nur Optik)
+    kippen: 2.4,               // so schnell kippt die Nase nach unten (Bogenmass/s, nur Optik) ...
+    kippenMax: 1.2,            // ... höchstens so weit (ca. 70°)
+    // Optik der Kante
+    stangenAbstand: 5,         // rote Warnstangen alle so viele Meter ...
+    stangeVorKante: 0.8,       // ... so weit vor der Kante (keine Kollision)
+    stangeHoehe: 2.2, stangeBreite: 0.16, // (aus 100 m sonst dünner als ein Pixel)
+    stangeRot: '#e01818', stangeWeiss: '#f4f4f4', fahne: '#ff2a10', fahneHoehe: 0.6, fahneLaenge: 0.9,
+    // Warntafel am Anfang der Kante (rot mit weissem Pfeil nach unten), schaut zum anfahrenden Auto
+    // (hoch auf Masten: aus 100 m verdeckt das Gelände alles unter ca. 3 m über der Strasse)
+    tafel: { vor: 4, breite: 3.0, hoehe: 2.2, unten: 3.0, rot: '#d41a1a', weiss: '#f8f8f8', pfosten: '#3a3f48' },
+    waechte: '#f6f9ff',        // Schneewächte (weisse Lippe über der Kante)
+    waechteInnen: 1.2,         // Wächte beginnt so weit vor der Kante (auf Strassenhöhe: deckt den Knick des 4-m-Geländerasters) ...
+    waechteUeber: 0.7,         // ... und ragt so weit über sie hinaus
+    waechteHoehe: 0.25,        // Lippe so hoch über der Strassenhöhe (Innenkante: 0.2 m unter der Strasse)
+    fels: '#2b2f38', felsDunkel: '#1b1e25', // Abbruch unter der Wächte (dunkles Felsband)
+    felsBand: 3.5,             // Felsband so hoch (m, nach unten)
+    eigenLicht: 0.12,          // etwas Eigenlicht (die Kante liegt oft im Schatten der Kehre)
   },
 
   // --- Kunst-Schatten (M10b.2, js/schatten.js): nur auf Strecken mit dem Feld "schatten" (Sonne, Länge, Dunkelheit; seit M10d Finnland und Alpen) ---
@@ -1171,6 +1207,27 @@ export const CONFIG = {
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------
+  // M11c: querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung: periode,
+  // phase, bergseite, seed). Fester Takt nur aus der Rennzeit (ohne Strafzeit): jeder Lauf gleich, Bestzeiten fair
+  querung: {
+    start: 50,                 // Weg: beginnt so weit (m) hinter dem Bankett oben am Hang ...
+    ende: 20,                  // ... und endet so weit hinter dem Bankett unten (dort verschwindet er)
+    tempo: 7.5,                // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.5 s, mit Bankett 2.0 s
+    folge: 0.15,               // Abstand (s) zwischen den Skifahrern einer Gruppe (1 bis 3, fest je Takt; fast nebeneinander: kurz belegt)
+    spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
+    diag: 10,                  // schräg: auf dem ganzen Weg so viele Meter längs der Strasse
+    schwung: 2.5, boegen: 6,   // Schwünge am Hang (nicht auf der Strasse): so breit (m), so viele je Weg
+    groesse: 3.4,              // so hoch (m; wie die Pisten-Skifahrer überhöht)
+    sichtAb: 50,               // weiter weg als so viele Meter wächst die Figur mit der Entfernung (bleibt auf dem Bildschirm ca.
+                               // 6 Pixel hoch: aus 100 m sichtbar; nur Optik, die Trefferzone bleibt radius)
+    wegPunkte: 96,             // Weg vorberechnet mit so vielen Punkten je Spur
+    jacken: ['#ff3a1c', '#1f6fff', '#ffd21a', '#22c44a', '#d23ae0', '#ff8a1c'], // bunte Jacken
+    radius: 0.6,               // Treffer: Skifahrer-Kreis (m) gegen die Auto-Front
+    strafe: 2,                 // Strafzeit je getroffenem Skifahrer (s, auf die Rennzeit)
+    wandWinkel: 45,            // Tempoverlust wie ein mittlerer Wandtreffer: Einschlag mit so viel Grad (js/wand.js, 48 %)
+    // Fall-Animation: purzeln (so viele Bilder in so vielen s), liegen, dann den Hang hinunter rutschen (m/s), weg nach s
+    fall: { purzeln: 0.5, bilder: 4, liegen: 1.2, rutschen: 9, weg: 7 },
+  },
   skigebietDeko: {
     stufeHoehe: 0.5, stufeTiefe: 0.9, // Tribüne: Stufen (Meter)
     segment: 2.4,              // je so viele Meter eine Gruppe von 4 gemalten Zuschauern
@@ -1709,6 +1766,8 @@ export const CONFIG = {
     // --- Sprung (M10c) ---
     sprungVor: 175,            // "SPRUNG" so viele Meter vor der Absprungkante (Kuppen/Senken in der Sprungzone ersetzt er)
     eisVor: 150,               // M11a: "EIS" (Schneeflocke) so viele Meter vor dem Anfang einer Eisstelle
+    abgrundVor: 175,           // M11c: "ABGRUND" so viele Meter vor dem Anfang einer Absturzkante (Streckendatei absturzkanten)
+    skifahrerVor: 175,         // M11c: "SKIFAHRER" so viele Meter vor einer Pistenkreuzung mit querenden Skifahrern
 
     // --- Zusammenfassen ---
     zusammen: 28,              // Ansagen näher beisammen (Meter) werden intern eine Ansage (Text mit "UND")
@@ -1760,6 +1819,7 @@ export const CONFIG = {
       schneiden: 'SCHNEIDEN', nichtSchneiden: 'NICHT SCHNEIDEN', sprung: 'SPRUNG',
       eng: 'ENG', weit: 'WEIT', lang: 'LANG', oeffnet: 'ÖFFNET', ziehtZu: 'ZIEHT ZU',
       schnee: 'SCHNEE', eis: 'EIS', // M11a
+      abgrund: 'ABGRUND', skifahrer: 'SKIFAHRER', // M11c
     },
   },
 

@@ -8,7 +8,7 @@ export default {
   format: 1,
   id: 'skigebiet',
   etappe: 'skigebiet',        // Kennung für Bestzeiten und letzten Lauf – nie ändern (sonst sind die Bestzeiten weg)
-  revision: 2,                 // (M11b.1: 2, breite Piste, Belag und Rand neu) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
+  revision: 3,                 // (M11b.1: 2, breite Piste, Belag und Rand neu; M11c: 3, Absturzkanten, querende Skifahrer, Start/Ziel 10 m) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
   name: { de: 'SKIGEBIET', en: 'SKI RESORT' },
   beschreibung: { de: 'SCHNEE, STEIL, SPRÜNGE', en: 'SNOW, STEEP, JUMPS' },
   untergrundInfo: { de: 'SCHNEE', en: 'SNOW' },
@@ -44,9 +44,10 @@ export default {
   // Kehren, Bergstation und Grat 9.5 m, Abfahrt und Funpark 11 m (bis vor die Einmündung in die Zielarena, die wie der
   // Startbereich 7 m bleibt). Zwischen den Abschnitten je 25 m Übergang (CONFIG.strassenBreiteRampe)
   strassenBreite: [
-    { von: 95, bis: 200, breite: 10 },
+    { von: 0, bis: 200, breite: 10 },  // (M11c: ab 0 statt 95 – Startbereich jetzt auch 10 m, siehe startZiel.breite)
     { von: 290, bis: 2480, breite: 9.5 },
     { von: 2480, bis: 4115, breite: 11 },
+    { von: 4205, bis: 4400, breite: 10 }, // M11c: Zielbereich 10 m (Einmündung bei 4178 m bleibt 7 m wie bisher)
   ],
 
   // M11b Teil D: Sprünge (Format "Sprünge", js/sprung.js): ein natürlicher Sprung über eine Kuppe am Steilhang der
@@ -356,7 +357,7 @@ export default {
   strasse: { startBeiMeter: 25, zielVorEnde: 45, spawnBeiMeter: 10 },
   // Rand (M11a.1): keine Leitplanken; neben der Strasse Tiefschnee (bremst stark, keine Strafe, wie Gras in den Alpen),
   // Schneestangen markieren den Rand; der weiche Schneewall (js/schneewall.js) steht nur noch in den Hohlwegen als Bank
-  strassenrand: { ohnePlanke: [[0, 4400, -1], [0, 4400, 1]], ohneZaun: true, tiefschnee: true, schneewall: { an: true, ohne: [], nurHohlwege: true, pistenStangen: true } },
+  strassenrand: { ohnePlanke: [[0, 4400, -1], [0, 4400, 1]], ohneZaun: true, tiefschnee: true, schneewall: { an: true, ohne: [[1025, 1087, -1], [1505, 1567, -1]], nurHohlwege: true, pistenStangen: true } }, // (M11c: keine Pistenstangen an den Absturzkanten)
   // Checkpoints: nach der Anstiegsmitte, an der Bergstation, in der Abfahrt (nicht in Sprungzonen, 60 m Abstand)
   // M11b: Fangnetze (orange) und Fangzäune an der Talseite und aussen an den Kehren: Wand mit Wand-Strafe (js/fangnetz.js).
   // Offen bleiben die Aussenseiten von Kehre 3, Kehre 5 und der ersten Abfahrt-Kehre (Absturzkante in M11c), die
@@ -369,8 +370,29 @@ export default {
     { von: 2855, bis: 2925, seite: -1 }, { von: 2955, bis: 3040, seite: -1 }, { von: 3040, bis: 3105, seite: 1, art: 'zaun' },
     { von: 3105, bis: 3185, seite: 1 }, { von: 3215, bis: 3330, seite: 1 },
   ],
-  // M11b: Pistenkreuzungen (nur Optik und Schild, js/skigebiet.js; querende Skifahrer erst in M11c)
-  pistenkreuzungen: [{ s: 2940 }, { s: 3200 }],
+  // M11b: Pistenkreuzungen (Optik und Schild, js/skigebiet.js). M11c: querende Skifahrer im festen Takt (js/querung.js):
+  // periode (s), phase (s, gegeneinander versetzt), bergseite (+1 Hang rechts, −1 links), seed (Gruppengrösse je Takt)
+  pistenkreuzungen: [
+    { s: 2940, querung: { periode: 10, phase: 0, bergseite: 1, seed: 2940 } },
+    { s: 3200, querung: { periode: 9, phase: 4.5, bergseite: -1, seed: 3200 } },
+  ],
+  // M11c: freie Zonen (js/freiraum.js): keine Tanne, kein Fels, keine Deko. Korridore der Pistenkreuzungen: ±13 m längs (Netze ab ±15 m),
+  // quer über die Strasse (halbe Breite 5.5 + Bankett 2 = 7.5 m) plus 20 m Auslauf talwärts und 80 m Piste bergwärts
+  // (2940 m: Hang rechts, 3200 m: Hang links). Dazu die Tannengruppe aussen an der ersten Abfahrt-Kehre (2790–2850 m links)
+  freiraeume: [
+    { s: 2940, laengs: 13, quer: [-27.5, 87.5] },
+    { s: 3200, laengs: 13, quer: [-87.5, 27.5] },
+    { von: 2790, bis: 2850, seite: -1, lat: [10, 30] }, // (ab 10 m: die Kehren-Schilder am Bankett bleiben)
+    { von: 1015, bis: 1097, seite: -1, lat: [8, 75] }, // M11c Teil B: Sicht auf die Absturzkante Kehre 3 und Ausblick
+    { von: 1495, bis: 1577, seite: -1, lat: [8, 75] }, // M11c Teil B: Absturzkante Kehre 5
+  ],
+  // M11c: Absturzkanten aussen an Kehre 3 und Kehre 5 (js/absturz.js, Werte config.js absturz): 3.5 m Tiefschnee hinter
+  // dem Bankett, dann fällt der Hang 12 m tief ab. Wer drüber fährt, stürzt ab (wie Wasser: Schwarzbild, Zeit läuft,
+  // zurück auf die Strasse, wo man sie verlassen hat). Kein Fangnetz dort (die Netze enden bei 1020 und 1500 m)
+  absturzkanten: [
+    { von: 1031, bis: 1081, seite: -1 },
+    { von: 1511, bis: 1561, seite: -1 },
+  ],
   // M11b: kleine Tribüne in der Zielarena (Zuschauer auf die Stufen gemalt)
   tribuenen: [{ s: 4255, seite: -1, lat: 16, laenge: 24, reihen: 4 }],
   checkpoints: [1120, 2000, 3100],
@@ -486,6 +508,7 @@ export default {
 
   // --- Start (Talstation) und Ziel (Bergstation) ---
   startZiel: {
+    breite: 10, // M11c: Fahrbahn an Start und Ziel 10 m (fehlt = 7 m): Bogen, Band, Stroh, Banden, Zuschauer rücken mit
     start: {
       form: { gerade: 80, kurve: -40, radius: 60, rest: 50, kuppe: 0.5, abfall: 0.04, seitenschutz: 'zaun', sichtschutz: 0, sichtschutzSeed: 3601 },
       sperreBei: 34, sperreBogen: 1.6, sperreUeber: 0.3, sperreArt: 'band',
@@ -692,7 +715,7 @@ export default {
         { von: 3055, bis: 3122, kmh: 39.1 }, // links 134°, Radius 15 m, schnee, Kehre
         { von: 3354, bis: 3505, kmh: 103.3 }, // rechts 50°, Radius 121 m, schnee
         { von: 3910, bis: 4048, kmh: 117.3 }, // links 37°, Radius 166 m, schnee
-        { von: 4148, bis: 4223, kmh: 64.6 }, // links 96°, Radius 21 m, asphalt
+        { von: 4148, bis: 4223, kmh: 65.3 }, // links 96°, Radius 21 m, asphalt
       ],
     },
     // </erzeugt>

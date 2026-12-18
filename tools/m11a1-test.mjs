@@ -182,7 +182,8 @@ if (teil('a')) {
     return aus;
   });
   await s.schliessen();
-  for (const sp of ['de', 'en']) melde(r[sp].n === 20 && r[sp].farbig > 10, `${sp}: ${r[sp].n} Symbole (vorher 19), 8. Eintrag "${r[sp].text}" mit gemalter Schneeflocke (${r[sp].farbig} helle Pixel in der Kachel), Breite ${r[sp].breite} px (Seite 320)`);
+  // M11c: Erwartung alt – die Legende hat jetzt 23 Einträge (+ ABGRUND, SKIFAHRER, Abzweig auf Schnee), EIS bleibt der 8.
+  for (const sp of ['de', 'en']) melde(r[sp].n === 23 && r[sp].farbig > 10, `${sp}: ${r[sp].n} Symbole (vorher 19), 8. Eintrag "${r[sp].text}" mit gemalter Schneeflocke (${r[sp].farbig} helle Pixel in der Kachel), Breite ${r[sp].breite} px (Seite 320)`);
   melde(s.fehler.length === 0, `Konsole ohne Fehler (${s.fehler.length})`);
 }
 

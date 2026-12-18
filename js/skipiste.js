@@ -19,7 +19,7 @@ function pistenTextur(C) {
   return t;
 }
 // Skifahrer: 8x12 Pixel, zwei Haltungen (Schwung nach links / rechts), Jacke in der Farbe des Fahrers
-function fahrerTextur(jacke, rechts) {
+export function fahrerTextur(jacke, rechts) { // (M11c: auch für die querenden Skifahrer, js/querung.js)
   const l = leinwand(8, 12), J = hexZuRgb(jacke), H = hexZuRgb('#20242c'), K = hexZuRgb('#e8b896'), M = hexZuRgb('#d8262a'), S = hexZuRgb('#30343c');
   const p = (x, y, c) => setze(l, rechts ? 7 - x : x, y, c);
   p(3, 0, M); p(4, 0, M);                                   // Mütze

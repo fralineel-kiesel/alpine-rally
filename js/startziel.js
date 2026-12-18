@@ -101,7 +101,10 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
 
   // Punkt bei m Metern (Etappe; negativ = Verlängerung am Start, grösser als die Länge = am Ziel),
   // lat = seitlich (+ = rechts in Fahrtrichtung der Etappe). Richtung tx/tz = Fahrtrichtung der Etappe.
+  // M11c: breitere Strasse an Start und Ziel (Streckendatei startZiel.breite): alles seitlich um die halbe Mehrbreite nach aussen
+  const zusatz = C.breite ? (C.breite - CONFIG.belaege.asphalt.breite) / 2 : 0;
   function ort(m, lat = 0) {
+    if (zusatz && lat) lat += Math.sign(lat) * zusatz;
     if (m < 0 && startAst) {
       const p = startAst.punkt(-m, -lat);
       return { x: p.x, z: p.z, h: p.h, tx: -p.tx, tz: -p.tz };
@@ -131,7 +134,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   // Ist der Platz für einen Kreis (x, z, r) frei? (alte Hindernisse, Kühe, neue Objekte, Strassen)
   const qa = {};
   function frei(x, z, r, { strasse = CONFIG.strassenrand.abstand + 0.3, kuh = 3.5, objekt = 0.4 } = {}) {
-    if (N.abfrage(x, z, qa).abstand < strasse) return false;
+    if (N.abfrage(x, z, qa).abstand < strasse + zusatz) return false; // (M11c: + Mehrbreite)
     if (!kolAlt.frei(x, z, r)) return false;
     if (!kolKuh.frei(x, z, r + kuh)) return false;
     for (const o of belegt) {
@@ -221,7 +224,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   // Bogen quer über die Strasse bei m: zwei Gerüst-Pfosten, Querträger, Banner (vorne START/ZIEL)
   function bogen(m, art) {
     const p = ort(m), ux = p.tx, uz = p.tz, vx = -uz, vz = ux;   // v = nach rechts
-    const H = cb.hoehe, D = cb.dicke, L = cb.pfosten;
+    const H = cb.hoehe, D = cb.dicke, L = cb.pfosten + zusatz; // (M11c: Pfosten rücken mit der Breite nach aussen)
     for (const sd of [-1, 1]) {
       const x = p.x + vx * sd * L, z = p.z + vz * sd * L;
       const y = boden(x, z) - 0.05;
@@ -549,7 +552,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
           const lat = sd * (ZF.abstand[0] + Math.pow(rnd(), 1.6) * (ZF.abstand[1] - ZF.abstand[0]));
           if (m < mVon || m > mBis) continue;
           const p = ort(m, lat);
-          if (N.abfrage(p.x, p.z, qa).abstand < ZF.abstand[0]) continue;
+          if (N.abfrage(p.x, p.z, qa).abstand < ZF.abstand[0] + zusatz) continue;
           if (!frei(p.x, p.z, ZF.radius, { strasse: ZF.abstand[0], kuh: 3, objekt: 0.3 })) continue;
           if (liste.some((z) => (z.x - p.x) ** 2 + (z.z - p.z) ** 2 < ZF.dicht * ZF.dicht)) continue;
           // Blick zur Strasse (Richtung Linie leicht dazu), etwas zufällig
@@ -673,7 +676,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
         const tex = istLaub ? laubTex : tanneTex;
         const h = istLaub ? mische(...CONFIG.sprites.laubHoehe, rnd()) : mische(...CONFIG.sprites.tannenHoehe, rnd());
         const variante = Math.floor(rnd() * tex.varianten), hell = 0.82 + rnd() * 0.26, spiegeln = rnd() < 0.5;
-        if (N.abfrage(x, z, qa).abstand < cL.strasse) continue;
+        if (N.abfrage(x, z, qa).abstand < cL.strasse + zusatz) continue;
         if (!kolKuh.frei(x, z, 2.5) || !kolFest.frei(x, z, 1.2) || baumNah(x, z, 2.6)) continue;
         if (zuschauerListe.some((zz) => (zz.x - x) ** 2 + (zz.z - z) ** 2 < 4)) continue;
         if (belegt.some((o) => Math.hypot(x - o.x, z - o.z) < Math.hypot(o.l, o.b) + 1.5)) continue;

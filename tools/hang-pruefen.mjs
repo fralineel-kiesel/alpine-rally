@@ -82,6 +82,8 @@ export async function hangPruefen({ wurzel = WURZEL, strecke = STRECKE_ARG || 'a
           const x = p.x + rx * (hb + 2), z = p.z + rz * (hb + 2), q1 = N.abfrage(x, z, {}), q2 = {};
           if (q1.ast || (N.zweiteStrasse(x, z, q1, hb + 4, q2) && q2.ast)) wand = 'Kreuzung';
         }
+        // M11c: Absturzkante (Streckenfeld absturzkanten, nur an diesen Stellen): der steile Abbruch ist gewollt
+        if (!wand && W.absturz && W.absturz.kanten.some((k) => k.seite === sd && s >= k.von - C.absturz.enden - 8 && s <= k.bis + C.absturz.enden + 8)) wand = 'Absturz'; // (±enden + 8 m: auch die Stirnseiten der Senke)
         // Kehre: 15 m neben der Strasse liegt schon ein anderer Ast der Etappe (Serpentine, Hang von Strasse zu Strasse)
         let kehre = false;
         if (!wand) { const x = p.x + rx * (hb + 15), z = p.z + rz * (hb + 15); kehre = !!S.andererAst(x, z, s, 40, 25, {}); }
@@ -92,7 +94,7 @@ export async function hangPruefen({ wurzel = WURZEL, strecke = STRECKE_ARG || 'a
     return { laenge: S.laenge, punkte };
   }, GRENZEN);
   await spiel.schliessen();
-  const ABSICHT = ['Wand', 'Abhang', 'Brücke', 'Kreuzung'];
+  const ABSICHT = ['Wand', 'Abhang', 'Brücke', 'Kreuzung', 'Absturz']; // (M11c: Absturz = gewollte Absturzkante)
   const absicht = (x) => ABSICHT.includes(x.ursache);
   // Abschnitte bilden: aufeinanderfolgende Punkte derselben Seite über der Grenze
   const stellen = (grenze, wert) => {
@@ -122,7 +124,7 @@ export async function hangPruefen({ wurzel = WURZEL, strecke = STRECKE_ARG || 'a
 export function hangText(e) {
   const z = (x) => `${String(x.von).padStart(5)}–${String(x.bis).padEnd(5)} m ${x.seite < 0 ? 'links ' : 'rechts'}  max ${x.max.toFixed(2)} (${(Math.atan(x.max) * 180 / Math.PI).toFixed(0)}°) bei ${x.lat.toFixed(1)} m neben der Mitte  ${x.ursache}`;
   const l = [`Hang-Check ${e.strecke} (${e.laenge.toFixed(1)} m), Grenzen: Warnung ${GRENZEN.warnung}, Ziel ${GRENZEN.ziel}, Knick ${GRENZEN.knick}`,
-    `Stellen über ${GRENZEN.warnung}: ${e.fehler} (dazu ${e.absicht} mit Absicht: Wand/Abhang/Brücke/Kreuzung)`,
+    `Stellen über ${GRENZEN.warnung}: ${e.fehler} (dazu ${e.absicht} mit Absicht: Wand/Abhang/Brücke/Kreuzung/Absturz)`,
     `Stellen über ${GRENZEN.ziel}: ${e.fehlerZiel} ohne Absicht, Knicke über ${GRENZEN.knick}: ${e.fehlerKnick}`,
     `grösste Steigung ohne Absicht: ${e.maxOhne.toFixed(3)}, grösster Knick: ${e.maxKnick.toFixed(3)}`,
     `nach Ursache (über ${GRENZEN.warnung}): ${Object.entries(e.warn.reduce((m, x) => { m[x.ursache] = (m[x.ursache] || 0) + 1; return m; }, {})).map(([k, v]) => `${k} ${v}`).join(', ') || 'keine'}`,

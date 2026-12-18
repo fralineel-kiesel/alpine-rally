@@ -270,6 +270,8 @@ export const TEXTE = {
   'legende.kuppe': { de: 'KUPPE: DAHINTER SIEHT MAN NICHTS', en: 'CREST: YOU CANNOT SEE BEYOND' },
   'legende.sprung': { de: 'SPRUNG: HIER HEBT DAS AUTO AB', en: 'JUMP: THE CAR TAKES OFF HERE' }, // M10c
   'legende.eis': { de: 'SCHNEEFLOCKE: EIS VORAUS, SEHR RUTSCHIG', en: 'SNOWFLAKE: ICE AHEAD, VERY SLIPPERY' }, // M11a.1
+  'legende.abgrund': { de: 'ABGRUND: AUSSEN FÄLLT DER HANG AB', en: 'DROP: THE SLOPE FALLS AWAY OUTSIDE' }, // M11c
+  'legende.skifahrer': { de: 'SKIFAHRER QUEREN: LUPFEN, WARTEN', en: 'SKIERS CROSSING: LIFT OFF, WAIT' }, // M11c
   'legende.abzweig': { de: 'ABZWEIG: GERADEAUS IST GESPERRT', en: 'TURN-OFF: STRAIGHT ON IS CLOSED' },
   'legende.einmuendung': { de: 'EINMÜNDUNG: DIE ANDERE SEITE IST ZU', en: 'T-JUNCTION: THE OTHER WAY IS CLOSED' },
   'legende.ziel': { de: 'ZIEL', en: 'FINISH' },
@@ -282,6 +284,7 @@ export const TEXTE = {
   'legende.ziehtZu': { de: '>: KURVE ZIEHT ZU', en: '>: CURVE TIGHTENS' },
   'legende.schotter': { de: 'KÖRNER: ABZWEIG AUF SCHOTTER', en: 'GRAINS: TURN-OFF ONTO GRAVEL' },
   'legende.wiesenweg': { de: 'GRAS: ABZWEIG AUF WIESENWEG', en: 'GRASS: TURN-OFF ONTO MEADOW TRACK' },
+  'legende.schnee': { de: 'FLOCKE: ABZWEIG AUF SCHNEE', en: 'FLAKE: TURN-OFF ONTO SNOW' }, // M11c (fehlte seit M11a)
 
   // --- Credits ---
   'credits.titel': { de: 'CREDITS', en: 'CREDITS' },
@@ -317,6 +320,9 @@ export const TEXTE = {
   'ziel.spruenge': { de: 'SPRÜNGE {n}', en: 'JUMPS {n}' }, // M10c
   'ziel.weitester': { de: 'WEITESTER {w} M', en: 'LONGEST {w} M' },
   'ziel.sprungRekord': { de: 'REKORD!', en: 'RECORD!' },
+  'ziel.abstuerze': { de: 'ABSTÜRZE {n}', en: 'FALLS {n}' }, // M11c: über die Absturzkante (Skigebiet)
+  'ziel.skifahrer': { de: 'SKIFAHRER GETROFFEN {n}', en: 'SKIERS HIT {n}' }, // M11c: querende Skifahrer getroffen
+  'ziel.strafzeit': { de: 'STRAFZEIT +{s} S', en: 'PENALTY +{s} S' }, // M11c: nur wenn grösser 0
   'ziel.hoechster': { de: 'HÖCHSTER {h} M', en: 'HIGHEST {h} M' },
   'ziel.laengsterFlug': { de: 'LÄNGSTER FLUG {z} S', en: 'LONGEST AIRTIME {z} S' },
   'ziel.resets': { de: 'RESETS', en: 'RESETS' },
@@ -336,6 +342,8 @@ export const TEXTE = {
   'hud.ansagenAn': { de: 'ANSAGEN AN', en: 'PACE NOTES ON' },
   'hud.ansagenAus': { de: 'ANSAGEN AUS', en: 'PACE NOTES OFF' },
   'hud.ziel': { de: 'ZIEL!', en: 'FINISH!' },
+  'hud.absturz': { de: 'ABSTURZ!', en: 'OVER THE EDGE!' }, // M11c: über die Absturzkante (Zeit läuft weiter wie im Wasser)
+  'hud.skifahrer': { de: 'SKIFAHRER +{s} S', en: 'SKIER +{s} S' }, // M11c: Skifahrer getroffen (Strafzeit)
   // M6: Live-Vergleich (kleines Etikett vor der Zahl) und Taste H
   'hud.vergleichBest': { de: 'BEST', en: 'BEST' },
   'hud.vergleichLetzter': { de: 'LETZT', en: 'LAST' },

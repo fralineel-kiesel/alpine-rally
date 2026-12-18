@@ -133,6 +133,17 @@ Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bi
 | `umgebung.farben.pisteWeg`, `.pisteRille` | präparierte Piste statt Schneestrasse (`js/pixel.js` `pisteTextur`: Cord-Rillen, zwei Raupen-Bahnen) |
 | `strassenBreite` (M11b.1) | aneinanderliegende Einträge gehen über die Rampe weich ineinander über (gewichtetes Mittel) |
 
+## Skigebiet-Gefahren: freie Zonen, Start/Ziel-Breite (seit M11c)
+
+Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bit gleich.
+
+| Feld | Inhalt |
+|---|---|
+| `freiraeume` | Zonen ohne Tanne, Fels und Deko (`js/freiraum.js`): Rechteck `{ s, laengs, quer: [von, bis] }` (an der Strasse bei Meter s, längs ±laengs, quer von..bis, − links / + rechts) oder Streifen `{ von, bis, seite, lat: [von, bis] }` (nächster Strassenpunkt zwischen von und bis, seitlich lat Meter). Entfernt wird nach dem Würfeln (alle anderen Bäume bleiben gleich). Skigebiet: Korridore der Pistenkreuzungen, Abfahrt-Kehre |
+| `absturzkanten` | `[{ von, bis, seite, rand?, tiefe? }]`: Absturzkante aussen an einer Kehre (`js/absturz.js`, Werte `CONFIG.absturz`): nach `rand` m Tiefschnee hinter dem Bankett fällt das Gelände `tiefe` m tief ab (Wächte, Felsband, rote Warnstangen, Warntafel). Auto-Mitte seitlich hinter der Kante: Absturz wie im Wasser (Schwarzbild ausser HUD, 3.6 s, Zeit läuft, zurück auf die Strasse dort, wo sie verlassen wurde: höchstens 20 m zurück, nie weiter vorne). `hang-pruefen` zählt die Kante als Absicht (`Absturz`). Pistenstangen dort mit `strassenrand.schneewall.ohne` aussparen |
+| `pistenkreuzungen[].querung` | `{ periode, phase, bergseite, seed }`: querende Skifahrer (`js/querung.js`, Werte `CONFIG.querung`): im festen Takt (nur Rennzeit ohne Strafzeit, kein Zufall) fährt eine Gruppe von 1 bis 3 vom Hang (`bergseite` +1 rechts / −1 links) schräg über die Strasse. Auto-Front trifft einen (0.6 m): er purzelt, Tempo −48 % (Wand bei 45°), +2 s. Fehlt `querung`: nur Schild und Spuren wie M11b |
+| `startZiel.breite` | Fahrbahnbreite an Start und Ziel (Meter, fehlt = 7 wie bisher): Verlängerungen, Absperrung, Bogen, Band, Stroh, Banden und Zuschauer rücken um die halbe Mehrbreite nach aussen. Dazu `strassenBreite` für die Etappe dort |
+
 ## Sprünge (seit M10c, `js/sprung.js`)
 
 Ein Eintrag in `sprung` mit **`von`/`bis`** ist eine Sprungzone. Nur dort kann das Auto abheben (ausserhalb fährt es Bit für

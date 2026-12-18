@@ -504,6 +504,8 @@ export function baueSeiten(api) {
     [{ symbol: 'kuppe', richtung: 1, farbe: 'weiss' }, 'legende.kuppe'],
     [{ symbol: 'sprung', richtung: 1, farbe: 'weiss' }, 'legende.sprung'], // M10c
     [{ symbol: 'eis', richtung: 1, farbe: 'weiss' }, 'legende.eis'], // M11a.1: Schneeflocke = Eis voraus
+    [{ symbol: 'abgrund', richtung: 1, farbe: 'rot' }, 'legende.abgrund'], // M11c: Absturzkante
+    [{ symbol: 'skifahrer', richtung: 1, farbe: 'gelb' }, 'legende.skifahrer'], // M11c: querende Skifahrer
     [{ symbol: 'abzweig', richtung: 1, farbe: 'gelb', stufe: 3 }, 'legende.abzweig'],
     [{ symbol: 'einmuendung', richtung: 1, farbe: 'gelb', stufe: 4 }, 'legende.einmuendung'],
     [{ symbol: 'ziel', richtung: 1, farbe: 'weiss' }, 'legende.ziel'],
@@ -516,6 +518,7 @@ export function baueSeiten(api) {
     [{ symbol: 'kurve12', richtung: 1, farbe: 'rot', stufe: 2, form: 'ziehtZu' }, 'legende.ziehtZu'],
     [{ symbol: 'abzweig', richtung: 1, farbe: 'rot', stufe: 2, belag: 'schotter' }, 'legende.schotter'],
     [{ symbol: 'abzweig', richtung: -1, farbe: 'gelb', stufe: 3, belag: 'wiesenweg' }, 'legende.wiesenweg'],
+    [{ symbol: 'abzweig', richtung: -1, farbe: 'gelb', stufe: 3, belag: 'schnee' }, 'legende.schnee'], // M11c: fehlte (Skigebiet)
   ];
   const KB = 40; // Zeiger + Spalte für die Kachel
   const legendeSeite = {
@@ -728,6 +731,27 @@ export function baueSeiten(api) {
       },
     }));
   };
+  // M11c: Gefahren im Skigebiet: "ABSTÜRZE 1 · SKIFAHRER GETROFFEN 2 · STRAFZEIT +4 S" (Strafzeit nur, wenn grösser 0)
+  const gefahrTeile = (e) => {
+    const G = e.gefahren, l = [{ text: t('ziel.abstuerze', { n: G.abstuerze }), farbe: G.abstuerze ? M.farbeText : M.farbeGruppe }, { text: t('ziel.skifahrer', { n: G.skifahrer }), farbe: G.skifahrer ? M.farbeText : M.farbeGruppe }];
+    if (G.strafzeit > 0) l.push({ text: t('ziel.strafzeit', { s: Math.round(G.strafzeit) }), farbe: RA.farbeLangsamer });
+    return l;
+  };
+  const gefahrZeile = (e) => {
+    const LUECKE_S = 4, punkt = '·';
+    const breite = (teile) => teile.reduce((b, x) => b + textBreite(x.text), 0) + (teile.length - 1) * (textBreite(punkt) + 2 * LUECKE_S);
+    return {
+      typ: 'info', hoehe: 9, breite: () => breite(gefahrTeile(e)), inhalt: () => gefahrTeile(e).map((x) => x.text).join(' · '), farben: gefahrTeile(e).map((x) => x.farbe),
+      zeichne(c, x, y, b) {
+        const tl = gefahrTeile(e);
+        let xl = x + Math.round((b - breite(tl)) / 2);
+        tl.forEach((s, i) => {
+          if (i) { pixelText(c, punkt, xl + LUECKE_S, y + 1, 1, M.farbeHinweis); xl += textBreite(punkt) + 2 * LUECKE_S; }
+          pixelText(c, s.text, xl, y + 1, 1, s.farbe); xl += textBreite(s.text);
+        });
+      },
+    };
+  };
   // Zeile über der grossen Zeit (M8h): "PLATZ p VON n" (Liste des Autos) und/oder "GESAMT PLATZ 2" (nur 2 und 3, der
   // Rekord steht im Titel); beide in einer Zeile, damit die Seite nicht höher wird als bis 0.8g
   const platzZeile = (e) => {
@@ -770,10 +794,11 @@ export function baueSeiten(api) {
         vergleichZeile(e),
         leer(3),
         ...e.cps.map((_, n) => cpZeile(e, n)),
-        leer(e.spruenge ? 3 : 5),
+        leer(e.gefahren ? 2 : e.spruenge ? 3 : 5),
         statZeile(e),
-        ...(e.spruenge ? [leer(2), ...sprungZeilen(e)] : []), // M10c (Alpen ohne Sprünge: wie bisher)
-        ...(e.gespeichert ? [leer(e.spruenge ? 3 : 4)] : [leer(2), textZeile('ziel.nichtGespeichert', M.farbeHinweis, true)]),
+        ...(e.spruenge ? [leer(e.gefahren ? 1 : 2), ...sprungZeilen(e)] : []), // M10c (Alpen ohne Sprünge: wie bisher)
+        ...(e.gefahren ? [leer(1), gefahrZeile(e)] : []), // M11c (nur Skigebiet)
+        ...(e.gespeichert ? [leer(e.gefahren ? 1 : e.spruenge ? 3 : 4)] : [leer(e.gefahren ? 1 : 2), textZeile('ziel.nichtGespeichert', M.farbeHinweis, true)]),
         ...knoepfe,
       ];
     },

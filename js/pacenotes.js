@@ -17,7 +17,7 @@ const GRAD = 180 / Math.PI;
 
 // --- Krümmung je Streckenpunkt (1/Meter, + = Rechtskurve), geglättet -----------------------
 // M11a: Ansagen mit festem Vorlauf (SPRUNG seit M10c, EIS seit M11a): eigene Ansage, zuerst in ihrer Gruppe
-const FEST = (art) => art === 'sprung' || art === 'eis';
+const FEST = (art) => art === 'sprung' || art === 'eis' || art === 'abgrund' || art === 'skifahrer'; // (M11c: ABGRUND, SKIFAHRER)
 
 export function kruemmung(strecke, glaetten = CONFIG.pacenotes.glaetten) {
   const { tx, tz, anzahl: n } = strecke;
@@ -292,6 +292,17 @@ export function berechnePaceNotes(strecke, netz, P = CONFIG.pacenotes) {
     }
   }
 
+  // M11c: Absturzkante (rot, Seite der Kante) und querende Skifahrer an Pistenkreuzungen (gelb), mit festem Vorlauf; nur aus
+  // den Streckendaten (Alpen und Finnland haben die Felder nicht: keine Ansage, alles wie bisher)
+  if (T.abgrund) for (const k of STRECKE.absturzkanten || []) {
+    if (!imRennen(k.von)) continue;
+    teile.push({ art: 'abgrund', s: k.von, sEnde: k.von, richtung: k.seite, symbol: 'abgrund', farbe: 'rot', varianten: [T.abgrund, ''], vorlauf: P.abgrundVor });
+  }
+  if (T.skifahrer) for (const k of STRECKE.pistenkreuzungen || []) {
+    if (!k.querung || !imRennen(k.s)) continue;
+    teile.push({ art: 'skifahrer', s: k.s, sEnde: k.s, symbol: 'skifahrer', farbe: 'gelb', varianten: [T.skifahrer, ''], vorlauf: P.skifahrerVor });
+  }
+
   // 6. Felswand: nur wo eine Kurve im Felswand-Stück die Wand aussen hat
   {
     const n = strecke.anzahl;
@@ -438,7 +449,7 @@ function fertigeNote(nt, P) {
 // config.pacenotes.anzeigen. Ergebnis je Kachel: was zeichneKachel() braucht, dazu s (Anfang) und
 // mitte (beim Passieren dieser Stelle blendet die Kachel aus).
 export function kachelnAusNote(nt, P = CONFIG.pacenotes) {
-  const SYMBOL = { kuppe: 'kuppe', sprung: 'sprung', ziel: 'ziel', senke: 'senke', gerade: 'gerade', felswand: 'gefahr', belag: 'belag', eis: 'eis' };
+  const SYMBOL = { kuppe: 'kuppe', sprung: 'sprung', ziel: 'ziel', senke: 'senke', gerade: 'gerade', felswand: 'gefahr', belag: 'belag', eis: 'eis', abgrund: 'abgrund', skifahrer: 'skifahrer' }; // (M11c)
   const aus = [];
   for (const t of nt.teile) {
     if (P.anzeigen[t.art] === false) continue;

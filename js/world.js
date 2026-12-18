@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
 import { wasserFlaechen, wasserSchnitt, imWasser, uferAnstieg, flussAbstand, nahSee } from './wasser.js';
+import { absturzAn, baueAbsturzKanten } from './absturz.js'; // M11c: Absturzkanten (Streckendatei absturzkanten)
 import { planeEisseen } from './eissee.js';
 import { breiteAn } from './breite.js'; // M11b: Breite je Abschnitt
 import { zufall, fbm, glatt, mische, begrenze } from './util.js';
@@ -196,6 +197,9 @@ export function baueWelt(szene, strecke, netz) {
   // ---------------------------------------------------------------
   const q = {}, q2 = {};
   const ZONE = g.flachBis + g.uebergang + 6;
+  // M11c: Absturzkanten: Gelände hinter der Kante ausheben (ohne Streckenfeld: aus, nichts wird gerechnet)
+  const ABSTURZ = absturzAn && netz ? baueAbsturzKanten(strecke, netz.halbBei) : null;
+  welt.absturz = ABSTURZ;
   function hoehe(x, z) {
     const basis = basisHoehe(x, z);
     // Gewichtetes Mittel: Strassenhöhe + Profil, je näher desto wichtiger
@@ -246,6 +250,7 @@ export function baueWelt(szene, strecke, netz) {
     if (WASSER.an) h = wasserSchnitt(WASSER, x, z, h); // M10b: unter Seen und Flüssen ausheben
     if (BOESCHUNG && minD < BOESCHUNG.reichweite + 6) h = boeschungUnten(x, z, h); // M10b.2
     if (EIS.an && EIS.naheXZ(x, z)) h = seeFlach(x, z, h); // M11a.1
+    if (ABSTURZ) h = ABSTURZ.graben(x, z, h); // M11c: hinter der Absturzkante steil hinab
     return h;
   }
 
