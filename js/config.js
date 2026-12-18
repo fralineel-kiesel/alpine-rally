@@ -223,6 +223,41 @@ export const CONFIG = {
       platsch: { laenge: 1.3, knall: [0.7, 0.12, 1600], schlag: [95, 40, 0.2, 0.8], rascheln: [0.5, 0.9, 260, 2400] },
     },
   },
+  // M11c: Absturzkanten (Streckendatei "absturzkanten", js/absturz.js; nur Skigebiet, Kehre 3 und 5). Wer über die Kante
+  // fährt, stürzt ab: Auto kippt nach vorne hinunter, Bild schwarz (HUD bleibt), zurück auf die Strasse an der Stelle, wo
+  // es sie verlassen hat. Ablauf und Strafe wie beim Wasser: keine eigene Strafzeit, die Zeit läuft weiter
+  // (abblenden + dauer + einblenden = 3.6 s wie wasser.bad)
+  absturz: {
+    rand: 3.5,                 // Tiefschnee zwischen Bankett und Kante (Meter)
+    tiefe: 12,                 // so tief (m unter der Strasse) liegt das Gelände hinter der Kante
+    wand: 2.5,                 // auf so vielen Metern fällt es an der Kante ab (Gelände-Raster 4 m: steiler geht nicht)
+    weit: 40,                  // so weit (m) hinter der Kante bleibt es tief (Ausblick ins Tal) ...
+    auslauf: 45,               // ... und geht dann über so viele Meter zurück ins natürliche Gelände
+    enden: 6,                  // an den Enden der Kante (längs) weicher Übergang (m)
+    ausloesen: 0.3,            // Auto-Mitte so weit (m) hinter der Kante: Absturz (seitlicher Abstand, nicht Höhe)
+    abblenden: 0.6,            // so lange (s) kippt das Auto und das Bild wird schwarz
+    dauer: 2.7,                // so lange (s) bleibt es schwarz (zusammen mit ab- und einblenden 3.6 s wie im Wasser)
+    einblenden: 0.3,           // so lange (s) wird es danach wieder hell (Auto steht schon auf der Strasse)
+    bremsen: 0.6,              // beim Kippen bremst das Auto so stark (1/s; rollt noch etwas über die Kante)
+    fallG: 9.81,               // so schnell fällt das Auto (m/s², nur Optik)
+    kippen: 2.4,               // so schnell kippt die Nase nach unten (Bogenmass/s, nur Optik) ...
+    kippenMax: 1.2,            // ... höchstens so weit (ca. 70°)
+    // Optik der Kante
+    stangenAbstand: 5,         // rote Warnstangen alle so viele Meter ...
+    stangeVorKante: 0.8,       // ... so weit vor der Kante (keine Kollision)
+    stangeHoehe: 2.2, stangeBreite: 0.16, // (aus 100 m sonst dünner als ein Pixel)
+    stangeRot: '#e01818', stangeWeiss: '#f4f4f4', fahne: '#ff2a10', fahneHoehe: 0.6, fahneLaenge: 0.9,
+    // Warntafel am Anfang der Kante (rot mit weissem Pfeil nach unten), schaut zum anfahrenden Auto
+    // (hoch auf Masten: aus 100 m verdeckt das Gelände alles unter ca. 3 m über der Strasse)
+    tafel: { vor: 4, breite: 3.0, hoehe: 2.2, unten: 3.0, rot: '#d41a1a', weiss: '#f8f8f8', pfosten: '#3a3f48' },
+    waechte: '#f6f9ff',        // Schneewächte (weisse Lippe über der Kante)
+    waechteInnen: 1.2,         // Wächte beginnt so weit vor der Kante (auf Strassenhöhe: deckt den Knick des 4-m-Geländerasters) ...
+    waechteUeber: 0.7,         // ... und ragt so weit über sie hinaus
+    waechteHoehe: 0.25,        // Lippe so hoch über der Strassenhöhe (Innenkante: 0.2 m unter der Strasse)
+    fels: '#2b2f38', felsDunkel: '#1b1e25', // Abbruch unter der Wächte (dunkles Felsband)
+    felsBand: 3.5,             // Felsband so hoch (m, nach unten)
+    eigenLicht: 0.12,          // etwas Eigenlicht (die Kante liegt oft im Schatten der Kehre)
+  },
 
   // --- Kunst-Schatten (M10b.2, js/schatten.js): nur auf Strecken mit dem Feld "schatten" (Sonne, Länge, Dunkelheit; seit M10d Finnland und Alpen) ---
   schatten: {

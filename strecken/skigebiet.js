@@ -357,7 +357,7 @@ export default {
   strasse: { startBeiMeter: 25, zielVorEnde: 45, spawnBeiMeter: 10 },
   // Rand (M11a.1): keine Leitplanken; neben der Strasse Tiefschnee (bremst stark, keine Strafe, wie Gras in den Alpen),
   // Schneestangen markieren den Rand; der weiche Schneewall (js/schneewall.js) steht nur noch in den Hohlwegen als Bank
-  strassenrand: { ohnePlanke: [[0, 4400, -1], [0, 4400, 1]], ohneZaun: true, tiefschnee: true, schneewall: { an: true, ohne: [], nurHohlwege: true, pistenStangen: true } },
+  strassenrand: { ohnePlanke: [[0, 4400, -1], [0, 4400, 1]], ohneZaun: true, tiefschnee: true, schneewall: { an: true, ohne: [[1025, 1087, -1], [1505, 1567, -1]], nurHohlwege: true, pistenStangen: true } }, // (M11c: keine Pistenstangen an den Absturzkanten)
   // Checkpoints: nach der Anstiegsmitte, an der Bergstation, in der Abfahrt (nicht in Sprungzonen, 60 m Abstand)
   // M11b: Fangnetze (orange) und Fangzäune an der Talseite und aussen an den Kehren: Wand mit Wand-Strafe (js/fangnetz.js).
   // Offen bleiben die Aussenseiten von Kehre 3, Kehre 5 und der ersten Abfahrt-Kehre (Absturzkante in M11c), die
@@ -379,6 +379,15 @@ export default {
     { s: 2940, laengs: 13, quer: [-27.5, 87.5] },
     { s: 3200, laengs: 13, quer: [-87.5, 27.5] },
     { von: 2790, bis: 2850, seite: -1, lat: [10, 30] }, // (ab 10 m: die Kehren-Schilder am Bankett bleiben)
+    { von: 1015, bis: 1097, seite: -1, lat: [8, 75] }, // M11c Teil B: Sicht auf die Absturzkante Kehre 3 und Ausblick
+    { von: 1495, bis: 1577, seite: -1, lat: [8, 75] }, // M11c Teil B: Absturzkante Kehre 5
+  ],
+  // M11c: Absturzkanten aussen an Kehre 3 und Kehre 5 (js/absturz.js, Werte config.js absturz): 3.5 m Tiefschnee hinter
+  // dem Bankett, dann fällt der Hang 12 m tief ab. Wer drüber fährt, stürzt ab (wie Wasser: Schwarzbild, Zeit läuft,
+  // zurück auf die Strasse, wo man sie verlassen hat). Kein Fangnetz dort (die Netze enden bei 1020 und 1500 m)
+  absturzkanten: [
+    { von: 1031, bis: 1081, seite: -1 },
+    { von: 1511, bis: 1561, seite: -1 },
   ],
   // M11b: kleine Tribüne in der Zielarena (Zuschauer auf die Stufen gemalt)
   tribuenen: [{ s: 4255, seite: -1, lat: 16, laenge: 24, reihen: 4 }],

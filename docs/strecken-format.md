@@ -140,6 +140,7 @@ Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bi
 | Feld | Inhalt |
 |---|---|
 | `freiraeume` | Zonen ohne Tanne, Fels und Deko (`js/freiraum.js`): Rechteck `{ s, laengs, quer: [von, bis] }` (an der Strasse bei Meter s, längs ±laengs, quer von..bis, − links / + rechts) oder Streifen `{ von, bis, seite, lat: [von, bis] }` (nächster Strassenpunkt zwischen von und bis, seitlich lat Meter). Entfernt wird nach dem Würfeln (alle anderen Bäume bleiben gleich). Skigebiet: Korridore der Pistenkreuzungen, Abfahrt-Kehre |
+| `absturzkanten` | `[{ von, bis, seite, rand?, tiefe? }]`: Absturzkante aussen an einer Kehre (`js/absturz.js`, Werte `CONFIG.absturz`): nach `rand` m Tiefschnee hinter dem Bankett fällt das Gelände `tiefe` m tief ab (Wächte, Felsband, rote Warnstangen, Warntafel). Auto-Mitte seitlich hinter der Kante: Absturz wie im Wasser (Schwarzbild ausser HUD, 3.6 s, Zeit läuft, zurück auf die Strasse dort, wo sie verlassen wurde: höchstens 20 m zurück, nie weiter vorne). `hang-pruefen` zählt die Kante als Absicht (`Absturz`). Pistenstangen dort mit `strassenrand.schneewall.ohne` aussparen |
 | `startZiel.breite` | Fahrbahnbreite an Start und Ziel (Meter, fehlt = 7 wie bisher): Verlängerungen, Absperrung, Bogen, Band, Stroh, Banden und Zuschauer rücken um die halbe Mehrbreite nach aussen. Dazu `strassenBreite` für die Etappe dort |
 
 ## Sprünge (seit M10c, `js/sprung.js`)

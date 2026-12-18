@@ -336,6 +336,8 @@ export const TEXTE = {
   'hud.ansagenAn': { de: 'ANSAGEN AN', en: 'PACE NOTES ON' },
   'hud.ansagenAus': { de: 'ANSAGEN AUS', en: 'PACE NOTES OFF' },
   'hud.ziel': { de: 'ZIEL!', en: 'FINISH!' },
+  'hud.absturz': { de: 'ABSTURZ!', en: 'OVER THE EDGE!' }, // M11c: über die Absturzkante (Zeit läuft weiter wie im Wasser)
+  'hud.skifahrer': { de: 'SKIFAHRER +{s} S', en: 'SKIER +{s} S' }, // M11c: Skifahrer getroffen (Strafzeit)
   // M6: Live-Vergleich (kleines Etikett vor der Zahl) und Taste H
   'hud.vergleichBest': { de: 'BEST', en: 'BEST' },
   'hud.vergleichLetzter': { de: 'LETZT', en: 'LAST' },

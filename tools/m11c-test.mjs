@@ -3,6 +3,8 @@
 // Gamepad, Ton nur gemessen (nicht gehört). Vorlage: tools/m11b1-test.mjs.
 //   Teil A – Aufräumen: (a) Tannengruppe an der Abfahrt-Kehre weg, (b) Korridore der Pistenkreuzungen frei,
 //       (c) Start/Ziel-Breite, (d) Pause→Weiter robust (3 Läufe), (e) Alpen/Finnland bit-gleich
+//   Teil B – Absturzkante: (f) Daten/Lage/Netze, (g) Hang-Prüfung, (h) absichtlich drüber (alle Autos), (i) Kurven-Vergleich
+//       und Abkürzungen, (j) Sichtbarkeit/Kontrast, (k) Sprünge unverändert, (l) Alpen/Finnland bit-gleich, Wasser gleich
 //   (zz) nur mit --lang: frühere Tests (einmal)
 // Umgebungsvariablen: M11C_AUTOS=rt4,l073 (weniger Autos), M11C_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11c).
 
@@ -385,6 +387,167 @@ if (teil('d')) {
   }
 }
 if (teil('e')) await unveraendert('e', { bilder: true });
+
+// ===================================================================== Teil B: Absturzkante
+// Absichtlich über die Kante: Auto bei s0 auf die Strassenmitte, um w (Bogenmass) nach aussen gedreht, 12 m/s, Gas 0.6
+// bis zum Absturz, dann ohne Gas bis das Schwarzbild vorbei ist; danach 3 s Vollgas geradeaus (kein Steckenbleiben)
+const ABSTURZ_FAHRT = (starts) => {
+  const A = window.__alpineRally, P = A.physik, S = A.strecke, q = {}, out = [];
+  A.anhalten = true;
+  for (const [s0, w, kmh] of starts) {
+    A.neustart(); A.setzeAuf(s0); A.rennen.zustand = 'laeuft'; A.rennen.letztesS = s0;
+    A.rennen.naechsterCp = A.checkpoints.filter((c) => c.s < s0).length;
+    const cp0 = A.rennen.naechsterCp, n0 = A.stat.abstuerze;
+    const k = A.welt.absturz.kanten.find((x) => s0 >= x.von - 40 && s0 <= x.bis);
+    P.richtung += w * -k.seite; P.vx = Math.sin(P.richtung) * kmh / 3.6; P.vz = Math.cos(P.richtung) * kmh / 3.6;
+    const z0 = A.rennen.zeit; let t = 0, ab = null, schwarzMax = 0, gesperrt = true, yMin = Infinity;
+    for (; t < 15; t += A.SCHRITT) {
+      A.rennSchritt(A.SCHRITT, { gas: ab ? 1 : 0.6, bremse: 0, lenkung: 0, handbremse: false });
+      if (!ab && A.wasserBad.aktiv) ab = { t, ...A.absturz.letzter };
+      if (ab && A.wasserBad.aktiv) { schwarzMax = Math.max(schwarzMax, A.wasserSchwarz()); if (P.tempo > 0.5 && A.wasserBad.versetzt) gesperrt = false; }
+      if (ab && !A.wasserBad.aktiv) break;
+    }
+    if (!ab) { out.push({ s0, ab: null }); continue; }
+    const dauer = t - ab.t; S.abfrage(P.x, P.z, q);
+    const nach = { s: q.s, abstand: q.abstand, tempo: P.tempo, richtung: Math.abs(Math.atan2(Math.sin(P.richtung - Math.atan2(S.punktBei(q.s).tx, S.punktBei(q.s).tz)), Math.cos(P.richtung - Math.atan2(S.punktBei(q.s).tx, S.punktBei(q.s).tz)))) };
+    const zeitDabei = A.rennen.zeit - z0;
+    const sVor = q.s; for (let u = 0; u < 3; u += A.SCHRITT) A.rennSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: 0, handbremse: false });
+    S.abfrage(P.x, P.z, q);
+    out.push({ s0, ab: { s: ab.s, weg: ab.weg, zurueck: ab.zurueck }, tGesamt: t, dauer, schwarzMax, nach, zeitDabei, gesperrt, vorwaerts: q.s - sVor, cp: [cp0, A.rennen.naechsterCp], stat: A.stat.abstuerze - n0, wasNoch: A.wasserBad.aktiv });
+  }
+  return out;
+};
+if (teil('f')) {
+  titel('(f) Absturzkanten in den Daten: 2 Stück an Kehre 3 und 5 (aussen), Netz dort offen, andere Netze unverändert, Pistenstangen unterbrochen');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(async () => {
+    const { berechnePaceNotes } = await import('/js/pacenotes.js');
+    const A = window.__alpineRally, K = A.welt.absturz.kanten;
+    const kehren = berechnePaceNotes(A.strecke, A.netz).kurven.filter((c) => c.kehre).map((c) => ({ von: c.von, bis: c.bis, richtung: c.richtung }));
+    return { kanten: K.map((k) => ({ von: k.von, bis: k.bis, seite: k.seite, lat: A.welt.absturz.kanteLat(k, (k.von + k.bis) / 2), tiefe: k.tiefe })), kehren, netze: A.fangnetze.liste.map((n) => ({ von: n.von, bis: n.bis, seite: n.seite, art: n.art || 'netz' })), stangen: A.absturzOptik.stangen };
+  });
+  await s.schliessen();
+  const altNetze = ALT ? (await import(path.join(ALT, 'strecken', 'skigebiet.js'))).default.fangnetze : null;
+  const neuNetze = (await import(G_DATEI)).default.fangnetze;
+  const hoch = r.kehren.filter((k) => k.von < 2000);
+  info(`Kehren (Pace-Notes): ${r.kehren.map((k) => `${k.von}–${k.bis}`).join(', ')}; Kanten: ${r.kanten.map((k) => `${k.von}–${k.bis} m ${k.seite < 0 ? 'links' : 'rechts'} (${k.lat.toFixed(2)} m neben der Mitte, ${k.tiefe} m tief)`).join(', ')}; ${r.stangen} Warnstangen`);
+  const passt = (k, n) => hoch[n - 1] && k.von < hoch[n - 1].bis && k.bis > hoch[n - 1].von && Math.sign(hoch[n - 1].richtung) === -k.seite;
+  melde(r.kanten.length === 2 && passt(r.kanten[0], 3) && passt(r.kanten[1], 5), `2 Kanten, an Kehre 3 (${hoch[2] ? `${hoch[2].von}–${hoch[2].bis}` : '?'}) und Kehre 5 (${hoch[4] ? `${hoch[4].von}–${hoch[4].bis}` : '?'}) jeweils aussen, Länge ${r.kanten.map((k) => k.bis - k.von).join(' / ')} m (Ziel 40–60)`);
+  const imNetz = r.kanten.filter((k) => r.netze.some((n) => n.seite === k.seite && n.von < k.bis + 6 && n.bis > k.von - 6));
+  melde(imNetz.length === 0 && (!altNetze || JSON.stringify(altNetze) === JSON.stringify(neuNetze)), `kein Netz an den Kanten (±6 m); Netz-Liste ${altNetze ? (JSON.stringify(altNetze) === JSON.stringify(neuNetze) ? 'gleich wie 0.11b.1' : 'ANDERS als 0.11b.1') : '(ohne --alt nicht verglichen)'} (${neuNetze.length} Netze/Zäune; an Kehre 3 und 5 waren sie schon seit M11b offen)`);
+}
+if (teil('g')) {
+  titel('(g) Hang-Prüfung (tools/hang-pruefen.mjs --pruefen): 0 Fehler, nur die 2 Absturzkanten als gewollte Ausnahme');
+  const h = werkzeug('hang-pruefen.mjs', ['--strecke', 'skigebiet', '--pruefen']);
+  fs.writeFileSync(path.join(LOG, 'hang-skigebiet.log'), h.text);
+  const liste = fs.existsSync('/tmp/hang-skigebiet.txt') ? fs.readFileSync('/tmp/hang-skigebiet.txt', 'utf8') : '';
+  const warn = liste.split('-- über 0.35 --')[0].split('\n').filter((x) => /m (links|rechts)/.test(x));
+  const absturz = warn.filter((x) => /Absturz$/.test(x.trim())), andere = warn.filter((x) => !/(Absturz|Wand|Abhang|Brücke|Kreuzung)$/.test(x.trim()));
+  info(absturz.map((x) => x.trim()).join(' | '));
+  melde(h.code === 0 && absturz.length === 2 && andere.length === 0, `Rückgabe ${h.code}: ${h.text.split('\n').filter((x) => /Stellen über|grösste/.test(x)).join(' | ').slice(0, 300)}`);
+}
+if (teil('h')) {
+  titel('(h) Absichtlich über die Kante (alle 5 Autos, Kehre 3 und 5, je 2 Anfahrten): Absturz, Schwarzbild, Zeit läuft, Rücksetzpunkt nie weiter vorne (≤ 20 m zurück), auf der Fahrbahn, Tempo 0, Checkpoints ok, kein Steckenbleiben');
+  const starts = [[1030, 0.9, 43], [1055, 1.2, 50], [1518, 1.0, 43], [1545, 1.3, 50]];
+  const fehlerListe = []; let n = 0, maxZurueck = 0, dauer = [];
+  for (const id of AUTOS) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet', { auto: id });
+    const r = await s.page.evaluate(ABSTURZ_FAHRT, starts);
+    await s.schliessen();
+    for (const x of r) {
+      n++;
+      if (!x.ab) { fehlerListe.push(`${id} ${x.s0}: kein Absturz`); continue; }
+      const zurueck = x.ab.s - x.nach.s; maxZurueck = Math.max(maxZurueck, zurueck); dauer.push(x.dauer);
+      const ok = x.nach.s <= x.ab.s + 0.6 && zurueck <= 20.6 && x.nach.abstand < 0.3 && x.nach.tempo < 0.1 && x.nach.richtung < 0.05 && Math.abs(x.dauer - 3.6) < 0.05 && Math.abs(x.zeitDabei - x.tGesamt) < 0.02 && x.schwarzMax === 1 && x.gesperrt && x.vorwaerts > 8 && x.cp[0] === x.cp[1] && x.stat === 1 && !x.wasNoch;
+      if (!ok) fehlerListe.push(`${id} ${x.s0}: ${JSON.stringify(x).slice(0, 220)}`);
+      if (n <= 4 || !ok) info(`${id} Start ${x.s0} m: Absturz bei ${x.ab.s.toFixed(1)} m, Strasse verlassen ${x.ab.weg.toFixed(1)} m, zurück auf ${x.nach.s.toFixed(1)} m (${zurueck.toFixed(1)} m zurück, ${x.nach.abstand.toFixed(2)} m neben der Mitte, Tempo ${x.nach.tempo.toFixed(2)}), Schwarzbild ${x.dauer.toFixed(2)} s, Rennzeit lief ${x.zeitDabei.toFixed(2)} s, danach 3 s Vollgas ${x.vorwaerts.toFixed(0)} m`);
+    }
+  }
+  melde(fehlerListe.length === 0, `${n - fehlerListe.length} von ${n} Abstürzen sauber; Schwarzbild ${Math.min(...dauer).toFixed(2)}–${Math.max(...dauer).toFixed(2)} s (wie Wasser 3.6 s), Rücksetzpunkt höchstens ${maxZurueck.toFixed(1)} m hinter dem Absturzpunkt, nie davor${fehlerListe.length ? ` – ${fehlerListe.slice(0, 3).join('; ')}` : ''}`);
+  // Testfahrer über die ganze Etappe (mittel/flott/digital): alle im Ziel, keiner stürzt ungewollt ab
+  const d = await skiTestfahrer('h', 'neuB');
+  const ab = AUTOS.flatMap((id, k) => d[k].stile.filter((x) => x.abstuerze).map((x) => `${id}/${x.stil} ${x.abstuerze}`));
+  melde(ab.length === 0, `Testfahrer auf der Strasse: ${ab.length ? `Abstürze ${ab.join(', ')}` : '0 Abstürze'}`);
+  info('Strafe: wie Wasser keine eigene Strafzeit (CONFIG.wasser.bad: „Die Zeit läuft weiter, das ist die Strafe“): 0.6 + 2.7 + 0.3 = 3.6 s Schwarzbild, dazu der Weg zurück und Tempo 0');
+}
+if (teil('i')) {
+  titel('(i) Kein Exploit: Absturz-Linie (über die Kante) langsamer als die beste Fahrt auf der Strasse (alle 5 Autos, Kehre 3 und 5); Netz/Tiefschnee wie bisher; Abkürzungen 0');
+  const neu = await parallel(AUTOS.map((id) => async () => kurvenVergleich(id, 'B')), 3);
+  const tab = ['| Auto | Kehre (m) | beste auf der Strasse | über die Kante (bis Absturz + Schwarzbild + Rest) | Unterschied |', '|---|---|---|---|---|'];
+  const zuSchnell = []; let knapp = Infinity, knappWo = '', anzahl = 0;
+  AUTOS.forEach((id, k) => {
+    for (const c of neu[k]) {
+      if (!c.absturz || !c.absturz.length) continue;
+      anzahl++;
+      const b = c.bestAbsturz, d = c.diffAbsturz;
+      tab.push(`| ${id} | ${c.von}–${c.bis} | ${c.bestAlle.stil} ${c.bestAlle.zeit.toFixed(2)} s | ${b ? `${b.zeit.toFixed(2)} s (${b.bisAbsturz.toFixed(2)} + ${b.schwarz.toFixed(1)} + ${b.rest.toFixed(2)}; Absturz ${b.sAbsturz.toFixed(0)} m, zurück ${b.zurueck.toFixed(0)} m)` : 'kein Absturz'} | ${d != null ? `${d >= 0 ? '+' : ''}${d.toFixed(2)} s` : '–'} |`);
+      if (d != null && d < knapp) { knapp = d; knappWo = `${id} ${c.von} m`; }
+      if (!b || d < 0.1) zuSchnell.push(`${id} ${c.von} m ${b ? dS(d) : 'kein Absturz'}`);
+    }
+  });
+  fs.writeFileSync(path.join(LOG, 'kurven-absturz.md'), tab.join('\n') + '\n');
+  for (const z of tab) info(z);
+  melde(anzahl === 2 * AUTOS.length && zuSchnell.length === 0, `${anzahl} Kehren mit Kante (Soll ${2 * AUTOS.length}); knappste Absturz-Linie ${dS(knapp)} (${knappWo}); Verstösse ${zuSchnell.length}${zuSchnell.length ? `: ${zuSchnell.join('; ')}` : ''}`);
+  await kurvenTest('B', 0.1, 'Netz und Tiefschnee (wie M11b.1)');
+  abkuerzungTest();
+}
+const SICHT = async ({ abstaende }) => {
+  const A = window.__alpineRally; A.anhalten = true; window.__bild(5, 1000 / 60);
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl');
+  const bild = () => { const w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return { w, h, px }; };
+  const L = (p, i) => 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+  const out = [];
+  for (const K of A.welt.absturz.kanten) for (const vor of abstaende) {
+    A.setzeAuf(K.von - vor); A.kameraSofort(); window.__bild(3, 1000 / 60);
+    const mit = bild(); A.absturzOptik.mesh.visible = false; const ohne = bild(); A.absturzOptik.mesh.visible = true;
+    let n = 0, y0 = 1e9, y1 = -1, sm = 0, so = 0;
+    for (let i = 0; i < mit.px.length; i += 4) { const d = Math.abs(L(mit.px, i) - L(ohne.px, i)); if (d > 8) { n++; const y = Math.floor(i / 4 / mit.w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); sm += L(mit.px, i); so += L(ohne.px, i); } }
+    out.push({ kante: K.von, vor, pixel: n, hoehe: n ? y1 - y0 + 1 : 0, kontrast: n ? Math.abs(sm - so) / n : 0 });
+  }
+  return out;
+};
+if (teil('j')) {
+  titel('(j) Sichtbarkeit der Kante (320x180, Warnstangen, Fahnen, Warntafel, Wächte, Felsband): aus 100 m vor der Kante Kontrast ≥ 40; Kontrast Fahrbahn/Hang ≥ 40 an den 7 Stellen');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true });
+  const r = await s.page.evaluate(SICHT, { abstaende: [60, 80, 100, 120] });
+  await s.schliessen();
+  for (const x of r) info(`Kante ${x.kante} m, Auto ${x.vor} m davor: ${x.pixel} Pixel, ${x.hoehe} px hoch, Kontrast ${x.kontrast.toFixed(0)}`);
+  const h100 = r.filter((x) => x.vor === 100);
+  melde(h100.every((x) => x.pixel > 0 && x.kontrast >= 40), `aus 100 m: ${h100.map((x) => `${x.kante} m ${x.hoehe} px hoch, Kontrast ${x.kontrast.toFixed(0)}`).join('; ')} (aus 100 m verdeckt das Gelände alles unter ca. 3 m über der Strasse: sichtbar ist die hohe Warntafel)`);
+  await kontrastTest('j', '(mit Absturzkanten)');
+}
+if (teil('k')) {
+  titel('(k) Sprünge im Skigebiet unverändert: Schneekuppe 19.8–20.4 m, Kicker 16.5–16.9 m bei 100 km/h (alle 5 Autos)');
+  const weiten = async (wurzel) => {
+    const w = {};
+    for (const id of AUTOS) { const s = await oeffne(wurzel, '?menue=aus&ton=aus&strecke=skigebiet', { auto: id }); w[id] = (await s.page.evaluate(WEITEN, [100])).out; await s.schliessen(); }
+    return { kuppe: AUTOS.map((id) => w[id].SCHNEEKUPPE[0].weite), kicker: AUTOS.flatMap((id) => (w[id].KICKER ? [w[id].KICKER[0].weite] : [])) };
+  };
+  const n = await weiten(WURZEL), a = ALT ? await weiten(ALT) : null;
+  const sp = (l) => `${Math.min(...l).toFixed(2)}–${Math.max(...l).toFixed(2)} m`;
+  const gleich = a && n.kuppe.every((x, i) => Math.abs(x - a.kuppe[i]) < 0.05) && n.kicker.every((x, i) => Math.abs(x - a.kicker[i]) < 0.05);
+  melde(n.kuppe.every((x) => x >= 19.75 && x <= 20.45) && n.kicker.length === AUTOS.length && n.kicker.every((x) => x >= 16.45 && x <= 16.95) && (!a || gleich), `Schneekuppe ${sp(n.kuppe)}, Kicker ${sp(n.kicker)}${a ? ` (0.11b.1: ${sp(a.kuppe)} / ${sp(a.kicker)}, ${gleich ? 'gleich' : 'ANDERS'})` : ''}`);
+}
+// Wasser in Finnland: in den See der Seekehre fahren (neu und 0.11b.1 gleich?)
+const WASSER_FAHRT = () => {
+  const A = window.__alpineRally, P = A.physik, S = A.strecke, q = {}; A.anhalten = true;
+  A.neustart(); A.setzeAuf(3285); A.rennen.zustand = 'laeuft'; A.rennen.letztesS = 3285; A.rennen.naechsterCp = A.checkpoints.filter((c) => c.s < 3285).length;
+  P.richtung += 1.0; P.vx = Math.sin(P.richtung) * 12; P.vz = Math.cos(P.richtung) * 12;
+  const spur = [];
+  for (let t = 0; t < 8; t += A.SCHRITT) { A.rennSchritt(A.SCHRITT, { gas: 0.6, bremse: 0, lenkung: 0, handbremse: false }); spur.push(+P.x.toFixed(6), +P.z.toFixed(6), A.wasserBad.aktiv ? 1 : 0); }
+  S.abfrage(P.x, P.z, q);
+  return { anzahl: A.wasserBad.anzahl, s: q.s, spur: spur.join(',') };
+};
+if (teil('l')) {
+  await unveraendert('l', { bilder: true });
+  titel('(l2) Wasser in Finnland unverändert (in den See der Seekehre fahren: Ablauf Bild für Bild gleich wie 0.11b.1)');
+  if (!ALT) melde(false, 'nur mit --alt');
+  else {
+    const e = [];
+    for (const w of [WURZEL, ALT]) { const s = await oeffne(w, '?menue=aus&ton=aus&strecke=finnland', { auto: 'rt4' }); e.push(await s.page.evaluate(WASSER_FAHRT)); await s.schliessen(); }
+    melde(e[0].anzahl === 1 && e[0].spur === e[1].spur && e[0].s === e[1].s, `Wasserbad ${e[0].anzahl}× (0.11b.1: ${e[1].anzahl}×), danach bei ${e[0].s.toFixed(1)} m (0.11b.1: ${e[1].s.toFixed(1)} m), Fahrt Schritt für Schritt ${e[0].spur === e[1].spur ? 'gleich' : 'ANDERS'}`);
+  }
+}
 
 // ===================================================================== Zusammenfassung
 console.log(`\n${ergebnisse.map((e) => `${e.rot ? 'ROT ' : 'grün'} ${e.titel.slice(0, 90)} (${e.ok} ok${e.rot ? `, ${e.rot} rot` : ''})`).join('\n')}`);

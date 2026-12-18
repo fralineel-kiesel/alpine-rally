@@ -56,8 +56,9 @@ if (process.argv.includes('--kurven-vergleich')) {
     const voll = {};
     for (const st of ['flott', 'digital', 'mittel']) voll[st] = f.bauePfad(A, Array.from(S.px), Array.from(S.pz), f.PROFILE[st]);
     // sanftAb (Meter): ab dort Gas höchstens wie die Leistungskurve der Motor-Strafe (0.25 → 1 in sanftDauer s, smoothstep)
-    const lauf = (vZ, a, b, v0, gasMax = 1, sanftAb = null, sanftDauer = 3.5) => {
-      const xs = Array.from(S.px.slice(a, b)), zs = Array.from(S.pz.slice(a, b));
+    // (M11c: linie = eigene Linie { xs, zs } über die ganze Strecke, ohne die Strassenmitte zu tauschen)
+    const lauf = (vZ, a, b, v0, gasMax = 1, sanftAb = null, sanftDauer = 3.5, linie = null) => {
+      const xs = Array.from((linie ? linie.xs : S.px).slice(a, b)), zs = Array.from((linie ? linie.zs : S.pz).slice(a, b));
       const p = f.bauePfad(A, xs, zs, f.PROFILE.digital);
       for (let i = 0; i < p.n; i++) p.vZiel[i] = vZ[a + i];
       p.vZiel[0] = v0;
@@ -144,13 +145,54 @@ if (process.argv.includes('--kurven-vergleich')) {
         const bestAb = abkuerzen.filter((x) => x.fertig && x.kontakt).reduce((m, x) => (!m || x.zeit < m.zeit ? x : m), null);
         if (bestAb && (!w.fertig || bestAb.zeit < w.zeit)) w = bestAb;
       }
-      out.push({ von: c.von, bis: c.bis, winkel: Math.round(c.winkel), kehre: c.kehre, kmh: Math.round(v0 * 3.6), ohne, best, ersatz, bestDosiert, bestAlle, wand: w, abkuerzen,
+      // M11c: Absturzkante in dieser Kurve: Linie nach aussen über die Kante (Kante + 1.5 / + 4 m, weich ein- und
+      // ausgeblendet). Gefahren mit laufendem Rennen bis zum Absturz; Zeit = bis zum Absturz + Schwarzbild (abblenden +
+      // dauer + einblenden) + Rest ab dem Rücksetzpunkt aus dem Stand (beste Strassen-Linie). Muss langsamer sein als die
+      // beste Fahrt auf der Strasse
+      const absturz = [];
+      const K = A.welt.absturz ? A.welt.absturz.kanten.find((k) => k.von < c.bis + 20 && k.bis > c.von - 20) : null;
+      if (K && bestAlle) {
+        const R = A.rennen, AB = A.CONFIG.absturz, schwarz = AB.abblenden + AB.dauer + AB.einblenden;
+        const merk = { z: R.zustand, cp: R.naechsterCp, zeit: R.zeit, letzt: R.letztesS };
+        const lat = A.welt.absturz.kanteLat(K, (K.von + K.bis) / 2);
+        for (const d of [lat + 1.5, lat + 4]) {
+          const xs = Array.from(S.px), zs = Array.from(S.pz);
+          for (let i = a; i < b; i++) {
+            const t = Math.min(Math.max(0, Math.min(1, (i - (K.von - 25)) / 25)), Math.max(0, Math.min(1, ((K.bis + 25) - i) / 25)));
+            const l = K.seite * d * t * t * (3 - 2 * t);
+            xs[i] = S.px[i] - S.tz[i] * l; zs[i] = S.pz[i] + S.tx[i] * l;
+          }
+          const p = f.bauePfad(A, xs.slice(a, b), zs.slice(a, b), f.PROFILE.digital).vZiel;
+          const vz = new Float64Array(S.anzahl); for (let i = 0; i < p.length; i++) vz[a + i] = p[i];
+          const schrittA = A.physikSchritt, n0 = A.absturz.anzahl;
+          let tAb = 0, ab = null;
+          R.zustand = 'laeuft'; R.naechsterCp = A.checkpoints.filter((cp) => cp.s < a).length; R.letztesS = a;
+          let maxAussen = 0; const qd = {};
+          A.physikSchritt = (dt, e, nf) => {
+            if (R.zustand === 'bereit') R.zustand = 'laeuft'; // (fahreStueck setzt "bereit": der Absturz zählt nur im Rennen)
+            schrittA(dt, e, nf); tAb += dt;
+            S.abfrage(A.physik.x, A.physik.z, qd); if (Math.sign(qd.seite) === K.seite && qd.s >= K.von && qd.s <= K.bis) maxAussen = Math.max(maxAussen, qd.abstand);
+            if (A.absturz.anzahl > n0) throw { absturz: true };
+          };
+          let x;
+          try { x = lauf(vz, a, b, v0, 1, null, 3.5, { xs, zs }); } catch (err) { if (!err || !err.absturz) throw err; ab = A.absturz.letzter; } finally { A.physikSchritt = schrittA; }
+          A.wasserBad.aktiv = false;
+          R.zustand = merk.z; R.naechsterCp = merk.cp; R.zeit = merk.zeit; R.letztesS = merk.letzt;
+          if (!ab) { absturz.push({ stil: `über die Kante ${d.toFixed(1)} m`, absturz: false, maxAussen, zustand: R.zustand, ...x }); continue; }
+          const aR = Math.max(a, Math.floor(ab.zurueck));
+          const rest = lauf(voll[bestAlle.stil.split(' ')[0]] ? voll[bestAlle.stil.split(' ')[0]].vZiel : voll.digital.vZiel, aR, b, 0);
+          absturz.push({ stil: `über die Kante ${d.toFixed(1)} m`, absturz: true, bisAbsturz: tAb, schwarz, sAbsturz: ab.s, zurueck: ab.zurueck, rest: rest.zeit, fertig: rest.fertig, zeit: tAb + schwarz + rest.zeit, kontakt: 1 });
+        }
+      }
+      const bestAbsturz = absturz.filter((x) => x.fertig).reduce((m, x) => (!m || x.zeit < m.zeit ? x : m), null);
+      out.push({ von: c.von, bis: c.bis, winkel: Math.round(c.winkel), kehre: c.kehre, kmh: Math.round(v0 * 3.6), ohne, best, ersatz, bestDosiert, bestAlle, wand: w, abkuerzen, absturz, bestAbsturz,
+        diffAbsturz: bestAbsturz && bestAlle ? bestAbsturz.zeit - bestAlle.zeit : null,
         diffOhneRampe: best && w.fertig ? w.zeit - best.zeit : null, diff: bestAlle && w.fertig ? w.zeit - bestAlle.zeit : null });
     }
     return out;
   });
   const zz = (x) => `${x.zeit.toFixed(2)} s${x.fertig ? '' : ' (nicht fertig)'}${x.kontakt ? `, Wand ${x.kontakt.toFixed(2)} s` : ''}${x.strafen ? `, ${x.strafen} Strafe${x.strafen > 1 ? 'n' : ''} (${x.verlust} km/h, ${x.strafeZeit.toFixed(1)} s)` : ''}${x.baum ? ', Aufprall' : ''}`;
-  const zl = r.map((k) => `${String(k.von).padStart(5)}–${String(k.bis).padEnd(5)} m (${k.winkel}°${k.kehre ? ', Kehre' : ''}, Start ${k.kmh} km/h): beste ohne Kontakt ${k.best ? `${k.best.stil} ${zz(k.best)}` : '–'}${k.ersatz ? ' [Ersatz mittel]' : ''}${k.bestDosiert ? ` (sanft: ${k.bestDosiert.stil} ${k.bestDosiert.zeit.toFixed(2)} s)` : ''} | wand ${zz(k.wand)} -> ${k.diff == null ? '–' : `${k.diff >= 0 ? '+' : ''}${k.diff.toFixed(2)} s`}${k.diff != null && k.diff < -0.1 ? (k.wand.kontakt ? '  WAND SCHNELLER' : '  (wand ohne Kontakt schneller)') : ''}`);
+  const zl = r.map((k) => `${String(k.von).padStart(5)}–${String(k.bis).padEnd(5)} m (${k.winkel}°${k.kehre ? ', Kehre' : ''}, Start ${k.kmh} km/h): beste ohne Kontakt ${k.best ? `${k.best.stil} ${zz(k.best)}` : '–'}${k.ersatz ? ' [Ersatz mittel]' : ''}${k.bestDosiert ? ` (sanft: ${k.bestDosiert.stil} ${k.bestDosiert.zeit.toFixed(2)} s)` : ''} | wand ${zz(k.wand)} -> ${k.diff == null ? '–' : `${k.diff >= 0 ? '+' : ''}${k.diff.toFixed(2)} s`}${k.diff != null && k.diff < -0.1 ? (k.wand.kontakt ? '  WAND SCHNELLER' : '  (wand ohne Kontakt schneller)') : ''}${k.bestAbsturz ? ` | Absturz ${k.bestAbsturz.zeit.toFixed(2)} s (bis Kante ${k.bestAbsturz.bisAbsturz.toFixed(2)} + ${k.bestAbsturz.schwarz.toFixed(1)} + Rest ${k.bestAbsturz.rest.toFixed(2)}) -> ${k.diffAbsturz >= 0 ? '+' : ''}${k.diffAbsturz.toFixed(2)} s${k.diffAbsturz < 0.1 ? '  ABSTURZ SCHNELLER' : ''}` : ''}`);
   console.log(`Kurven-Vergleich ${id} ${AUTO}: ${r.length} Kehren/180-Grad-Kurven`);
   console.log(zl.join('\n'));
   if (arg('--json')) fs.writeFileSync(arg('--json'), JSON.stringify(r, null, 1));
@@ -237,8 +279,10 @@ for (const profil of STILE) {
       if (p.tempo < 0.5) { standT += A.SCHRITT; if (standS == null) standS = s; } else { if (standT > 1 && standS != null) stand.push([standS, standT]); standT = 0; standS = null; }
     };
     const wb0 = A.wasserBad ? A.wasserBad.anzahl : 0; // M10c.1: Wasserbäder in diesem Lauf
+    const ab0 = A.absturz ? A.absturz.anzahl : 0; // M11c: Abstürze über eine Absturzkante in diesem Lauf
     const e = f.fahreEtappe(A, profil, proSchritt);
     const wasserBad = A.wasserBad ? A.wasserBad.anzahl - wb0 : 0;
+    const abstuerze = A.absturz ? A.absturz.anzahl - ab0 : 0;
     if (grasAn != null) gras.push([grasAn, A.rennen.letztesS]);
     if (wandAn != null) wand.push([wandAn, A.rennen.letztesS]);
     // Tempoprofil: Anteil der gefahrenen Meter (Start bis Ziel) nahe dem Höchsttempo des Laufs (ab 90 %), Schnitt
@@ -255,10 +299,10 @@ for (const profil of STILE) {
     }
     const tempoMarken = MARKEN.map((m) => ({ ...m, kmh: tempo[Math.round(m.s)] || 0 }));
     const tempoKanten = Z.map((z) => ({ name: z.name, s: z.kante, kmh: Math.max(...[-3, -2, -1, 0].map((d) => tempo[Math.round(z.kante) + d] || 0)) }));
-    return { ...e, ab, gras, wand, stand, wandKontakte, schneewallKontakte, wasserBad, motorStrafen, strafeZeit, zeitBei: Array.from(zeitBei), stellen, spruenge, ausserhalb, luftSchritte, tempoMarken, tempoKanten, checkpoints: A.checkpoints.map((c) => c.s), wandGrenze: C.grenze.wandGrenze,
+    return { ...e, ab, gras, wand, stand, wandKontakte, schneewallKontakte, wasserBad, abstuerze, motorStrafen, strafeZeit, zeitBei: Array.from(zeitBei), stellen, spruenge, ausserhalb, luftSchritte, tempoMarken, tempoKanten, checkpoints: A.checkpoints.map((c) => c.s), wandGrenze: C.grenze.wandGrenze,
       tempoProfil: { vMax, nahAnteil: n ? nah / n : 0, gefahren: sZ - sA, profil100, zeit100 } };
   }, [profil, MARKEN]);
-  sprungStat.push({ stil: profil, zeit: r.ziel ? r.zeit : null, cps: r.cps, aufpralle: r.aufpralle.length, aufprallListe: r.aufpralle, wandKontakte: r.wandKontakte, schneewallKontakte: r.schneewallKontakte, motorStrafen: r.motorStrafen, strafeZeit: r.strafeZeit, zeitBei: r.zeitBei, wasserBad: r.wasserBad, gras: r.gras, spruenge: r.spruenge, ausserhalb: r.ausserhalb, luftSchritte: r.luftSchritte, tempoMarken: r.tempoMarken, tempoKanten: r.tempoKanten });
+  sprungStat.push({ stil: profil, zeit: r.ziel ? r.zeit : null, cps: r.cps, aufpralle: r.aufpralle.length, aufprallListe: r.aufpralle, wandKontakte: r.wandKontakte, schneewallKontakte: r.schneewallKontakte, motorStrafen: r.motorStrafen, strafeZeit: r.strafeZeit, zeitBei: r.zeitBei, wasserBad: r.wasserBad, abstuerze: r.abstuerze, gras: r.gras, spruenge: r.spruenge, ausserhalb: r.ausserhalb, luftSchritte: r.luftSchritte, tempoMarken: r.tempoMarken, tempoKanten: r.tempoKanten });
   zeiten.push(r.ziel ? fmt(r.zeit) : 'NICHT IM ZIEL');
   const m = (l) => l.map(([a, b]) => `${Math.round(a)}–${Math.round(b)} m`).join(', ') || 'keine';
   zeilen.push('', `${profil}: ${r.ziel ? fmt(r.zeit) : 'NICHT IM ZIEL'}`,
