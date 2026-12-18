@@ -139,6 +139,38 @@ const GROSS = {
     '...#.#.#...',
     '.....#.....',
   ],
+  // M11c: Abgrund (rot): Kante mit Abbruch, weisser Pfeil nach unten auf der Seite des Abgrunds (rechts; links gespiegelt)
+  abgrund: [
+    '...........',
+    '#####......',
+    '######.....',
+    '######..w..',
+    '######..w..',
+    '#####...w..',
+    '#####...w..',
+    '####..wwwww',
+    '####...www.',
+    '###.....w..',
+    '###........',
+    '##.........',
+    '##.........',
+  ],
+  // M11c: Skifahrer (gelb): Männchen mit Stöcken und Ski, fährt schräg den Hang hinunter
+  skifahrer: [
+    '.....##....',
+    '.....##....',
+    '...####..#.',
+    '..#.###.#..',
+    '.#..###....',
+    '#...###....',
+    '...#..#....',
+    '..#....#...',
+    '.#.....#...',
+    '.#......#..',
+    '###########',
+    '...........',
+    '...........',
+  ],
   // Abzweig rechts: die Etappe biegt ab (Pfeil in der Farbe der Stufe),
   // geradeaus geht die alte Strasse weiter, aber abgesperrt (grau mit rotem Balken)
   abzweig: [

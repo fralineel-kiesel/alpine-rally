@@ -1766,6 +1766,8 @@ export const CONFIG = {
     // --- Sprung (M10c) ---
     sprungVor: 175,            // "SPRUNG" so viele Meter vor der Absprungkante (Kuppen/Senken in der Sprungzone ersetzt er)
     eisVor: 150,               // M11a: "EIS" (Schneeflocke) so viele Meter vor dem Anfang einer Eisstelle
+    abgrundVor: 175,           // M11c: "ABGRUND" so viele Meter vor dem Anfang einer Absturzkante (Streckendatei absturzkanten)
+    skifahrerVor: 175,         // M11c: "SKIFAHRER" so viele Meter vor einer Pistenkreuzung mit querenden Skifahrern
 
     // --- Zusammenfassen ---
     zusammen: 28,              // Ansagen näher beisammen (Meter) werden intern eine Ansage (Text mit "UND")
@@ -1817,6 +1819,7 @@ export const CONFIG = {
       schneiden: 'SCHNEIDEN', nichtSchneiden: 'NICHT SCHNEIDEN', sprung: 'SPRUNG',
       eng: 'ENG', weit: 'WEIT', lang: 'LANG', oeffnet: 'ÖFFNET', ziehtZu: 'ZIEHT ZU',
       schnee: 'SCHNEE', eis: 'EIS', // M11a
+      abgrund: 'ABGRUND', skifahrer: 'SKIFAHRER', // M11c
     },
   },
 

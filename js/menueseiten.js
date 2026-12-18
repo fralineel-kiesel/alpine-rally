@@ -504,6 +504,8 @@ export function baueSeiten(api) {
     [{ symbol: 'kuppe', richtung: 1, farbe: 'weiss' }, 'legende.kuppe'],
     [{ symbol: 'sprung', richtung: 1, farbe: 'weiss' }, 'legende.sprung'], // M10c
     [{ symbol: 'eis', richtung: 1, farbe: 'weiss' }, 'legende.eis'], // M11a.1: Schneeflocke = Eis voraus
+    [{ symbol: 'abgrund', richtung: 1, farbe: 'rot' }, 'legende.abgrund'], // M11c: Absturzkante
+    [{ symbol: 'skifahrer', richtung: 1, farbe: 'gelb' }, 'legende.skifahrer'], // M11c: querende Skifahrer
     [{ symbol: 'abzweig', richtung: 1, farbe: 'gelb', stufe: 3 }, 'legende.abzweig'],
     [{ symbol: 'einmuendung', richtung: 1, farbe: 'gelb', stufe: 4 }, 'legende.einmuendung'],
     [{ symbol: 'ziel', richtung: 1, farbe: 'weiss' }, 'legende.ziel'],
@@ -516,6 +518,7 @@ export function baueSeiten(api) {
     [{ symbol: 'kurve12', richtung: 1, farbe: 'rot', stufe: 2, form: 'ziehtZu' }, 'legende.ziehtZu'],
     [{ symbol: 'abzweig', richtung: 1, farbe: 'rot', stufe: 2, belag: 'schotter' }, 'legende.schotter'],
     [{ symbol: 'abzweig', richtung: -1, farbe: 'gelb', stufe: 3, belag: 'wiesenweg' }, 'legende.wiesenweg'],
+    [{ symbol: 'abzweig', richtung: -1, farbe: 'gelb', stufe: 3, belag: 'schnee' }, 'legende.schnee'], // M11c: fehlte (Skigebiet)
   ];
   const KB = 40; // Zeiger + Spalte für die Kachel
   const legendeSeite = {
