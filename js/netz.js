@@ -280,12 +280,14 @@ export function baueNetz(strecke) {
       const form = { ...C.stummel, ...cfg.form };
       const p0 = { x: strecke.px[k], z: strecke.pz[k], h: strecke.py[k], tx: strecke.tx[k], tz: strecke.tz[k] };
       const ast = baueStummel(strecke, sJ, richtung, form, p0);
+      // M11c: Streckendatei startZiel.breite (Meter, fehlt = Asphalt-Breite wie bisher): Verlängerung so breit wie die Strasse dort
+      const halbSZ = sz.breite ? sz.breite / 2 : halbA;
       Object.assign(ast, {
-        art: ende === 'start' ? 'startVerl' : 'zielVerl', ende, nr: aeste.length + 1, belag: 'asphalt', halb: halbA,
+        art: ende === 'start' ? 'startVerl' : 'zielVerl', ende, nr: aeste.length + 1, belag: 'asphalt', halb: halbSZ,
         sperreArt: cfg.sperreArt, muendung: null, seiteN: 1,
       });
       // Absperrung: Punkte alle 0.25 m von links (l < 0) nach rechts, n = zur Etappe hin
-      const B = halbA + bank + C.absperrung.abstandWeg + cfg.sperreUeber;
+      const B = halbSZ + bank + C.absperrung.abstandWeg + cfg.sperreUeber;
       const bogenU = (l) => cfg.sperreBei + cfg.sperreBogen * (1 - (l / B) ** 2);
       const linie = [];
       for (let l = -B; l <= B + 1e-6; l += 0.25) {
@@ -312,7 +314,7 @@ export function baueNetz(strecke) {
   // Hinter = auf der anderen Seite der Leitwand als die Kreuzung, auf Asphalt oder Bankett.
   function hinterSperre(ast, x, z, rand = 0) {
     const w = stummelAbfrage(ast, x, z, 60, {});
-    if (!w || w.s < 0 || Math.abs(w.seite) > halbA + bank + rand) return false;
+    if (!w || w.s < 0 || Math.abs(w.seite) > ast.halb + bank + rand) return false;
     if (ast.ende) return w.s > ast.sperre.bogenU(Math.max(-ast.sperre.breite, Math.min(ast.sperre.breite, w.seite)));
     const l = w.seite * ast.seiteN, li = ast.sperre.linie;
     // Stummel-Meter der Leitwand auf dieser Seite (sie läuft von l = -6 bis +6 quer)
@@ -385,7 +387,7 @@ export function baueNetz(strecke) {
         if (!w || w.s < -0.5 || w.abstand >= ziel.abstand) continue;
         Object.assign(ziel, w);
         ziel.ast = ast.nr;
-        ziel.halb = halbA;
+        ziel.halb = ast.halb;
       }
       return ziel;
     },

@@ -86,6 +86,27 @@ async function bilderAbwarten(p, n = 3) {
   await p.evaluate((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 }
 const A = (p, f, arg) => p.evaluate(f, arg);
+// M11c: Weiter nach der Pause Bild für Bild messen (robust gegen langsame Bilder der Software-Grafik). Ein Aufzeichner
+// läuft in jedem Bild nach der Spielschleife und merkt sich Zustand, Wert (Rennzeit oder Countdown) und den Zeitstempel des
+// Bildes. Geprüft wird der erste Bildschritt nach WEITER: er darf nicht grösser sein als die Bildzeit dieses Bildes (im Spiel
+// höchstens 0.1 s je Bild) plus ein Physik-Schritt Rest. Früher wurde die Zeit zwischen Tastendruck und Messung genommen –
+// bei langsamen Bildern (Last) lagen dazwischen 3 Bilder à 0.1 s, daher die "+0.300 s".
+async function weiterMessen(p, wert, taste) {
+  await p.evaluate((w) => {
+    const A = window.__alpineRally; window.__weiterLog = [];
+    const f = (ts) => { if (!window.__weiterLog) return; window.__weiterLog.push([A.ablauf.zustand, w === 'cd' ? A.lauf.countdown : A.rennen.zeit, ts]); requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }, wert);
+  await taste();
+  await p.evaluate(() => new Promise((r) => { let k = 0; const f = () => (++k >= 8 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+  const r = await p.evaluate(() => { const l = window.__weiterLog; window.__weiterLog = null; return { l, schritt: window.__alpineRally.SCHRITT }; });
+  const k = r.l.findIndex((e, i) => i > 0 && r.l[i - 1][0] === 'pause' && e[0] !== 'pause');
+  if (k < 0) return { ok: false, text: 'kein Bild nach WEITER gefunden' };
+  const sprung = r.l[k][1] - r.l[k - 1][1], bild = Math.min(0.1, (r.l[k][2] - r.l[k - 1][2]) / 1000);
+  const danach = r.l.slice(k + 1).every((e, i) => e[1] >= r.l[k + i][1]) && r.l[r.l.length - 1][1] > r.l[k][1];
+  return { ok: sprung <= bild + r.schritt + 1e-6 && sprung <= 0.1 + r.schritt + 1e-6 && danach, sprung, bild, zustand: r.l[k][0], text: `erster Bildschritt +${sprung.toFixed(3)} s bei ${(bild * 1000).toFixed(0)} ms Bildzeit (Grenze Bildzeit + ${(r.schritt * 1000).toFixed(1)} ms, höchstens 0.1 s)` };
+}
+
 const zustand = (p) => A(p, () => window.__alpineRally.ablauf.zustand);
 const seite = (p) => A(p, () => window.__alpineRally.menue.seite && window.__alpineRally.menue.seite.id);
 const wahl = (p) => A(p, () => window.__alpineRally.menue.wahl);
@@ -196,13 +217,9 @@ console.log('(b) Pause im Countdown');
   const c1 = await A(p, () => ({ z: window.__alpineRally.ablauf.zustand, cd: window.__alpineRally.lauf.countdown, s: window.__alpineRally.menue.seite.id }));
   await p.waitForTimeout(2500);
   const c2 = await A(p, () => window.__alpineRally.lauf.countdown);
-  await taste(p, 'Escape'); // WEITER
-  await bilderAbwarten(p, 1);
-  const c3 = await A(p, () => ({ z: window.__alpineRally.ablauf.zustand, cd: window.__alpineRally.lauf.countdown }));
-  await bilderAbwarten(p, 4);
-  const c4 = await A(p, () => window.__alpineRally.lauf.countdown);
+  const w = await weiterMessen(p, 'cd', () => taste(p, 'Escape')); // WEITER (M11c: Bild für Bild gemessen)
   pruefe(c1.z === 'pause' && c1.s === 'pause' && c2 === c1.cd, 'Esc im Countdown: Pause, Countdown steht', `${c1.cd.toFixed(3)} s -> nach 2.5 s ${c2.toFixed(3)} s`);
-  pruefe(c3.z === 'countdown' && c3.cd - c2 <= 0.11 && c4 > c3.cd, 'WEITER: Countdown läuft nahtlos weiter', `+${(c3.cd - c2).toFixed(3)} s im ersten Bild, dann ${c4.toFixed(2)} s`);
+  pruefe(w.ok && w.zustand === 'countdown', 'WEITER: Countdown läuft nahtlos weiter', w.text);
   // Fokusverlust
   await A(p, () => window.dispatchEvent(new Event('blur')));
   const f = await A(p, () => ({ z: window.__alpineRally.ablauf.zustand, cd: window.__alpineRally.lauf.countdown }));

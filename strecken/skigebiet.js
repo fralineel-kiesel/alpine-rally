@@ -44,9 +44,10 @@ export default {
   // Kehren, Bergstation und Grat 9.5 m, Abfahrt und Funpark 11 m (bis vor die Einmündung in die Zielarena, die wie der
   // Startbereich 7 m bleibt). Zwischen den Abschnitten je 25 m Übergang (CONFIG.strassenBreiteRampe)
   strassenBreite: [
-    { von: 95, bis: 200, breite: 10 },
+    { von: 0, bis: 200, breite: 10 },  // (M11c: ab 0 statt 95 – Startbereich jetzt auch 10 m, siehe startZiel.breite)
     { von: 290, bis: 2480, breite: 9.5 },
     { von: 2480, bis: 4115, breite: 11 },
+    { von: 4205, bis: 4400, breite: 10 }, // M11c: Zielbereich 10 m (Einmündung bei 4178 m bleibt 7 m wie bisher)
   ],
 
   // M11b Teil D: Sprünge (Format "Sprünge", js/sprung.js): ein natürlicher Sprung über eine Kuppe am Steilhang der
@@ -371,6 +372,14 @@ export default {
   ],
   // M11b: Pistenkreuzungen (nur Optik und Schild, js/skigebiet.js; querende Skifahrer erst in M11c)
   pistenkreuzungen: [{ s: 2940 }, { s: 3200 }],
+  // M11c: freie Zonen (js/freiraum.js): keine Tanne, kein Fels, keine Deko. Korridore der Pistenkreuzungen: ±13 m längs (Netze ab ±15 m),
+  // quer über die Strasse (halbe Breite 5.5 + Bankett 2 = 7.5 m) plus 20 m Auslauf talwärts und 80 m Piste bergwärts
+  // (2940 m: Hang rechts, 3200 m: Hang links). Dazu die Tannengruppe aussen an der ersten Abfahrt-Kehre (2790–2850 m links)
+  freiraeume: [
+    { s: 2940, laengs: 13, quer: [-27.5, 87.5] },
+    { s: 3200, laengs: 13, quer: [-87.5, 27.5] },
+    { von: 2790, bis: 2850, seite: -1, lat: [10, 30] }, // (ab 10 m: die Kehren-Schilder am Bankett bleiben)
+  ],
   // M11b: kleine Tribüne in der Zielarena (Zuschauer auf die Stufen gemalt)
   tribuenen: [{ s: 4255, seite: -1, lat: 16, laenge: 24, reihen: 4 }],
   checkpoints: [1120, 2000, 3100],
@@ -486,6 +495,7 @@ export default {
 
   // --- Start (Talstation) und Ziel (Bergstation) ---
   startZiel: {
+    breite: 10, // M11c: Fahrbahn an Start und Ziel 10 m (fehlt = 7 m): Bogen, Band, Stroh, Banden, Zuschauer rücken mit
     start: {
       form: { gerade: 80, kurve: -40, radius: 60, rest: 50, kuppe: 0.5, abfall: 0.04, seitenschutz: 'zaun', sichtschutz: 0, sichtschutzSeed: 3601 },
       sperreBei: 34, sperreBogen: 1.6, sperreUeber: 0.3, sperreArt: 'band',

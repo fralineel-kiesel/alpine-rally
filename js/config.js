@@ -135,6 +135,7 @@ export const CONFIG = {
   startZiel: {
     an: true,                  // false = alles wie vor M3c (Strasse hört an Start und Ziel auf)
     seed: Z.startZiel,  // Zufallszahl für Zuschauer, Strohballen, Bäume (Streckendatei)
+    breite: S.startZiel.breite || null, // M11c: Fahrbahnbreite an Start und Ziel (Streckendatei, fehlt = 7 m wie bisher): Bogen, Band, Stroh, Banden und Zuschauer rücken mit
     zielBremse: 0.6,           // nach dem Ziel bremst das Auto von selbst so stark (0..1; bis M3c 0.35). Aus 180 km/h
                                // steht es so nach ca. 130 m (Ausrollstrecke bis zur Absperrung: ca. 200 m)
     start: S.startZiel.start,  // Verlängerung hinter dem Start (Form, Absperrung): Streckendatei

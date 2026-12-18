@@ -2,6 +2,7 @@
 // Sie drehen sich nur um die Hochachse zur Kamera (kippen nicht mit).
 // Alle Sprites einer Sorte werden in einem Rutsch gezeichnet (instanziert).
 
+import { baueFreiraum } from './freiraum.js'; // M11c: freie Zonen (Korridore, Absturzkanten)
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zufall, zufallAb, fbm, mische, glatt } from './util.js';
@@ -346,6 +347,24 @@ export function bauePflanzen(szene, strecke, welt) {
     }
   }
 
+  // M11c: freie Zonen (Streckendatei freiraeume: Korridore der Pistenkreuzungen, Sicht auf die Absturzkanten): dort
+  // nichts stehen lassen. Erst hier, nach allem Würfeln, damit die übrigen Bäume genau gleich bleiben (ohne Feld: nichts)
+  const frZ = baueFreiraum(strecke);
+  const entfernt = { tannen: 0, laub: 0, steine: 0, liste: [] };
+  if (frZ.an) {
+    const weg = (liste, name, r) => {
+      for (let i = liste.length - 1; i >= 0; i--) {
+        const b = liste[i];
+        if (!frZ.drin(b.x, b.z, r(b))) continue;
+        entfernt[name]++; entfernt.liste.push({ art: name, x: b.x, z: b.z });
+        liste.splice(i, 1);
+      }
+    };
+    weg(tannen, 'tannen', () => CONFIG.kollision.stammRadius);
+    weg(laubbaeume, 'laub', () => CONFIG.kollision.stammRadius);
+    weg(steine, 'steine', (b) => b.b * CONFIG.kollision.steinFaktor);
+  }
+
   // Hindernisse für die Kollision: bei Bäumen nur der Stamm, Steine nach Breite
   const k = CONFIG.kollision;
   const hindernisse = [
@@ -376,6 +395,7 @@ export function bauePflanzen(szene, strecke, welt) {
   return {
     tannen, laubbaeume, steine, felsbrocken: sperren.felsen, staemme: sperren.staemme, hindernisse, sperren: sperrenListe, meshes, tanne, laubTex: laub,
     folge: { fest: !!folge, gestellt, anzahlVersuche },
+    freiraumEntfernt: entfernt, // M11c: für Tests (Anzahl und Orte der entfernten Bäume und Steine)
   };
 }
 
@@ -404,7 +424,9 @@ export function baueDeko(szene, strecke, welt, pflanzen, rand, kuehe, extra = []
   ]);
   const torFrei = torPruefer(rand.plan);
   const torFreiZusatz = torPruefer({ ...rand.plan, tore: rand.plan.zusatzTore || [] }); // M3d: Tore am Wiesenweg
+  const frD = baueFreiraum(strecke); // M11c: freie Zonen (ohne Feld: nichts)
   function frei(x, z, mindest, r) {
+    if (frD.an && frD.drin(x, z, r)) return false;
     strecke.abfrage(x, z, q);
     if (q.abstand < mindest) return false;
     if (welt.netz && welt.netz.stummelAbstand(x, z, mindest) < mindest) return false; // nicht auf die Stummel (M3a)
