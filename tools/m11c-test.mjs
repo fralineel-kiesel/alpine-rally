@@ -341,7 +341,9 @@ if (teil('a')) {
 if (teil('b')) {
   titel('(b) Korridore der Pistenkreuzungen frei (±13 m längs, Strasse + 20 m Auslauf talwärts + 80 m Piste bergwärts): 0 Objekte');
   const r = await zonenLesen();
-  for (const z of r.zonen.filter((x) => x.name.startsWith('Korridor'))) {
+  // (M11c.1: weitere freie Rechtecke um Felsgruppen und Seilbahn-Stationen – dort stehen diese gewollt; „Erwartung alt“:
+  // geprüft werden nur noch die Korridore der zwei Pistenkreuzungen)
+  for (const z of r.zonen.filter((x) => /^Korridor (2940|3200) m$/.test(x.name))) {
     const t = z.entfernt.filter((e) => e.art === 'tannen'), st = z.entfernt.filter((e) => e.art === 'steine');
     info(`${z.name}: entfernt ${t.length} Tannen und ${st.length} Steine/Felsen (${spanne(z.entfernt.map((e) => e.s))}, ${z.entfernt.length ? Math.min(...z.entfernt.map((e) => e.abstand)).toFixed(0) : '–'}–${z.entfernt.length ? Math.max(...z.entfernt.map((e) => e.abstand)).toFixed(0) : '–'} m neben der Mitte)`);
     melde(z.objekte.length === 0, `${z.name}: ${z.objekte.length} Objekte im Korridor${z.objekte.length ? `: ${z.objekte.slice(0, 8).join(', ')}` : ''}`);
@@ -433,7 +435,9 @@ if (teil('f')) {
   });
   await s.schliessen();
   const altNetze = ALT ? (await import(path.join(ALT, 'strecken', 'skigebiet.js'))).default.fangnetze : null;
-  const neuNetze = (await import(G_DATEI)).default.fangnetze;
+  // (M11c.1, „Erwartung alt“: die Netze vor Kehre 3 und 5 links enden jetzt 120 m vor der Kehre – Sichtfeld auf die Kante; sonst
+  // bleibt die Liste gleich: verglichen wird mit diesen zwei Änderungen)
+  const neuNetze = (await import(G_DATEI)).default.fangnetze.map((n) => (n.seite === -1 && (n.bis === 905 || n.bis === 1388) ? { ...n, bis: n.bis === 905 ? 1020 : 1500 } : n));
   const hoch = r.kehren.filter((k) => k.von < 2000);
   info(`Kehren (Pace-Notes): ${r.kehren.map((k) => `${k.von}–${k.bis}`).join(', ')}; Kanten: ${r.kanten.map((k) => `${k.von}–${k.bis} m ${k.seite < 0 ? 'links' : 'rechts'} (${k.lat.toFixed(2)} m neben der Mitte, ${k.tiefe} m tief)`).join(', ')}; ${r.stangen} Warnstangen`);
   const passt = (k, n) => hoch[n - 1] && k.von < hoch[n - 1].bis && k.bis > hoch[n - 1].von && Math.sign(hoch[n - 1].richtung) === -k.seite;
@@ -562,7 +566,9 @@ const TAKT = () => {
   return Q.kreuzungen.map((K) => {
     let bel = 0, n = 0, an = false, t0 = 0; const gruppen = [];
     for (let T = 50; T < 950; T += 0.01) { const b = Q.belegt(K, T); n++; if (b) bel++; if (b && !an) { an = true; t0 = T; } if (!b && an) { an = false; gruppen.push(T - t0); } }
-    const einzeln = (K.uRaus - K.uRein) * K.dauerWeg, mitBankett = (K.uRaus - K.uRein + 2 * A.CONFIG.strasse.bankett / K.L) * K.dauerWeg;
+    // (M11c.1: Weg mit Anfahrt und Auslauf, Zeiten tRein/tRaus/dauer statt uRein/uRaus/dauerWeg)
+    const einzeln = K.uRaus != null ? (K.uRaus - K.uRein) * K.dauerWeg : K.tRaus - K.tRein, mitBankett = K.uRaus != null ? (K.uRaus - K.uRein + 2 * A.CONFIG.strasse.bankett / K.L) * K.dauerWeg : einzeln + 2 * A.CONFIG.strasse.bankett / C.tempo;
+    if (K.dauerWeg == null) K.dauerWeg = K.dauer;
     return { s: K.s, periode: K.periode, phase: K.phase, frei: 1 - bel / n, einzeln, mitBankett, gruppeMin: Math.min(...gruppen), gruppeMax: Math.max(...gruppen), dauerWeg: K.dauerWeg, groessen: Array.from({ length: 90 }, (_, k) => Q.gruppe(K, k)).reduce((m, g) => { m[g] = (m[g] || 0) + 1; return m; }, {}) };
   });
 };
@@ -572,7 +578,8 @@ if (teil('m')) {
   const r = await s.page.evaluate(TAKT);
   await s.schliessen();
   for (const k of r) info(`${k.s} m: Periode ${k.periode} s, Phase ${k.phase} s, Weg ${k.dauerWeg.toFixed(1)} s; Fahrbahn je Skifahrer ${k.einzeln.toFixed(2)} s (mit Bankett ${k.mitBankett.toFixed(2)} s), ganze Gruppe ${k.gruppeMin.toFixed(2)}–${k.gruppeMax.toFixed(2)} s; frei ${(k.frei * 100).toFixed(1)} %; Gruppengrössen (90 Takte) ${JSON.stringify(k.groessen)}`);
-  melde(r.length === 2 && r.every((k) => k.periode >= 8 && k.periode <= 11 && k.mitBankett >= 1.5 && k.mitBankett <= 2.5 && k.frei >= 0.6) && r[0].phase !== r[1].phase, `2 Kreuzungen (${r.map((k) => k.s).join(' / ')} m), frei ${r.map((k) => `${(k.frei * 100).toFixed(0)} %`).join(' / ')}, versetzt (Phase ${r.map((k) => k.phase).join(' / ')} s, Periode ${r.map((k) => k.periode).join(' / ')} s)`);
+  // (M11c.1, „Erwartung alt“: Teil E verkürzt die Belegung je Skifahrer auf ca. 1.5 s mit Bankett, geprüft in m11c1-test (ac))
+  melde(r.length === 2 && r.every((k) => k.periode >= 8 && k.periode <= 11 && k.mitBankett >= 1.4 && k.mitBankett <= 2.5 && k.frei >= 0.6) && r[0].phase !== r[1].phase, `2 Kreuzungen (${r.map((k) => k.s).join(' / ')} m), frei ${r.map((k) => `${(k.frei * 100).toFixed(0)} %`).join(' / ')}, versetzt (Phase ${r.map((k) => k.phase).join(' / ')} s, Periode ${r.map((k) => k.periode).join(' / ')} s)`);
 }
 // Durch eine Kreuzung fahren (Testfahrer-Pfad Strassenmitte, Tempo digital), Rennzeit beim Start T0.
 // art: 'durch' (fährt einfach), 'wartet' (sieht voraus: wäre die Fahrbahn bei der Ankunft belegt, Gas weg und bremsen),
@@ -666,7 +673,9 @@ if (teil('o')) {
           const p = K.plaetze.find((x) => x.getroffen);
           // Fall-Animation: Drehung der Figur über die nächsten 2 s (je 0.1 s), danach: wieder treffbar? (Auto bleibt stehen)
           const dreh = [], pos = [];
-          for (let k = 0; k < 20; k++) { Q.aktualisiere(A.querZeit() + k * 0.1); dreh.push(+p.sprites[0].material.rotation.toFixed(2)); pos.push(p.sprites[0].visible); }
+          // (M11c.1: Sturz als eigene Bilder im Atlas statt Drehung – „Bild“ = Bildausschnitt; Kamera nah, Sichtweite 180 m)
+          const bildVon = (sp) => (sp.material.userData.u ? sp.material.userData.u.uRahmen.value.x.toFixed(4) : +sp.material.rotation.toFixed(2));
+          for (let k = 0; k < 20; k++) { Q.aktualisiere(A.querZeit() + k * 0.1, P.x, P.z, 150); dreh.push(bildVon(p.sprites[0])); pos.push(p.sprites[0].visible); }
           const n1 = A.stat.skifahrer;
           P.vx = 0; P.vz = 0; for (let u = 0; u < 3; u += A.SCHRITT) A.rennSchritt(A.SCHRITT, { gas: 0, bremse: 1, lenkung: 0, handbremse: false });
           return { T0, v0, v1: P.tempo === 0 ? null : null, verlust: null, vNach: null, ratio: null, schritt: { v0, z0 }, nach: { tempo: null }, strafe, meldung, statS: A.stat.skifahrer, strafzeit: A.stat.strafzeit, dreh, sichtbar: pos, nochmal: A.stat.skifahrer - n1, motor: A.wand.strafeRest > 0, verlustSoll: Q.verlust, tempoNachTreffer: null };
@@ -980,7 +989,8 @@ if (teil('e2')) {
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
-  melde(/revision: 3,/.test(q) && Math.abs(L - 4329) <= 43.3, `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m`);
+  // (M11c.1: revision 4, „Erwartung alt“)
+  melde(/revision: [34],/.test(q) && Math.abs(L - 4329) <= 43.3, `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m`);
 }
 if (teil('h2')) await skiTestfahrer('h2', 'neuE');
 if (teil('zz') && process.argv.includes('--lang')) {

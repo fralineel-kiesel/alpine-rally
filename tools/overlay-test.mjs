@@ -871,8 +871,17 @@ console.log('[M6 g] Taste H: HUD aus/an');
   // Countdown bleibt sichtbar
   await A(p, () => { const A = window.__alpineRally; A.start(); A.lauf.countdown = 1.4; });
   await bilderAbwarten(p, 3);
-  const cd = { mitte: await zaehle('mitte'), zeit: await zaehle('zeit'), an: await A(p, () => window.__alpineRally.hudSchalter.an) };
-  pruefe(!cd.an && cd.mitte > 200 && cd.zeit === 0, 'HUD aus: Countdown-Zahl bleibt sichtbar (Zeit-Tafel nicht)', `${cd.mitte} Pixel in der Mitte`);
+  // M11c.1: robust – direkt nach start() deckt ein kurzer Übergang für 1–2 Bilder auch die Zeit-Tafel ab; mit schneller
+  // Software-Grafik fiel die feste Messung nach 3 Bildern manchmal hinein (Nachweis: derselbe Stand mal rot, mal grün; im
+  // ersten Bild 1400 Pixel = ganze Zeit-Fläche, zwei Bilder später 0). Jetzt: bis zu 20 Bilder warten, bis der Übergang
+  // vorbei ist; der Countdown läuft weiter (geprüft), die Wartezeit steht in der Meldung
+  let cd = null, gewartet = 0;
+  for (; gewartet < 10; gewartet++) {
+    cd = { mitte: await zaehle('mitte'), zeit: await zaehle('zeit'), an: await A(p, () => window.__alpineRally.hudSchalter.an), z: await A(p, () => window.__alpineRally.ablauf.zustand) };
+    if (cd.zeit === 0) break;
+    await bilderAbwarten(p, 2);
+  }
+  pruefe(!cd.an && cd.mitte > 200 && cd.zeit === 0 && cd.z === 'countdown', 'HUD aus: Countdown-Zahl bleibt sichtbar (Zeit-Tafel nicht)', `${cd.mitte} Pixel in der Mitte, Zeit-Tafel ${cd.zeit}, nach ${3 + 2 * gewartet} Bildern (Übergang nach dem Start)`);
   // ZIEL! und Zielbildschirm bleiben sichtbar
   await A(p, () => {
     const A = window.__alpineRally, LEER = window.__T.LEER;

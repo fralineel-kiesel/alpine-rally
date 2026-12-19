@@ -8,7 +8,7 @@ export default {
   format: 1,
   id: 'skigebiet',
   etappe: 'skigebiet',        // Kennung für Bestzeiten und letzten Lauf – nie ändern (sonst sind die Bestzeiten weg)
-  revision: 3,                 // (M11b.1: 2, breite Piste, Belag und Rand neu; M11c: 3, Absturzkanten, querende Skifahrer, Start/Ziel 10 m) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
+  revision: 4,                 // (M11b.1: 2, breite Piste, Belag und Rand neu; M11c: 3, Absturzkanten, querende Skifahrer, Start/Ziel 10 m; M11c.1: 4, glatte Kante, neuer Takt) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
   name: { de: 'SKIGEBIET', en: 'SKI RESORT' },
   beschreibung: { de: 'SCHNEE, STEIL, SPRÜNGE', en: 'SNOW, STEEP, JUMPS' },
   untergrundInfo: { de: 'SCHNEE', en: 'SNOW' },
