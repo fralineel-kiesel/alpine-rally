@@ -6,11 +6,11 @@
 // das Auto verliert Tempo wie bei einem mittleren Wandtreffer und bekommt querung.strafe Sekunden. Jeder Skifahrer nur
 // einmal. Skifahrer halten das Auto nie auf (keine Kollision). Ohne "querung" an der Kreuzung: nichts (Standard aus).
 // Wege (Fahrbahn quer, drei Spuren nebeneinander) sind beim Laden vorberechnet; je Bild werden nur vorhandene Sprites
-// verschoben (kein Garbage). Bilder der Skifahrer wie auf der Piste (js/skipiste.js, fahrerTextur). Werte: config.js querung.
+// verschoben (kein Garbage). Bilder: js/skifahrerbild.js (Ansicht, Pose und Grössenstufe je Bild). Werte: config.js querung.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
-import { fahrerTextur } from './skipiste.js';
+import { skifahrerSprite, waehleBild, waehleSturz } from './skifahrerbild.js'; // M11c.1: echte Skifahrer (Atlas)
 import { wandStrafe } from './wand.js';
 
 const LISTE = ((STRECKE && STRECKE.pistenkreuzungen) || []).filter((k) => k.querung);
@@ -95,7 +95,7 @@ export function baueQuerungen(szene, strecke, netz, welt) {
         a += -rq * sw * C.schwung; q += ra * sw * C.schwung;
         bogen += C.tempo * DT;
         const [x, z] = zuWelt(a, q), b = welt.bodenBei(x, z); // (nur beim Laden)
-        w[n * 6] = x; w[n * 6 + 1] = b.h + C.groesse * 0.5; w[n * 6 + 2] = z;
+        w[n * 6] = x; w[n * 6 + 1] = b.h; w[n * 6 + 2] = z; // (y = Boden: das Sprite steht mit den Ski darauf)
         w[n * 6 + 3] = amHang * Math.max(0, rampe) > 0.05 ? Math.cos(phase) : 0; w[n * 6 + 4] = q;
         w[n * 6 + 5] = n ? Math.atan2(x - lx, z - lz) : Math.atan2(ra * tx - rq * tz, ra * tz + rq * tx);
         lx = x; lz = z;
@@ -109,14 +109,9 @@ export function baueQuerungen(szene, strecke, netz, welt) {
     const plaetze = [];
     const anzahlPlaetze = SPUREN * (Math.ceil((dauer + V + 2 * C.folge) / Q.periode) + 1);
     for (let p = 0; p < anzahlPlaetze; p++) {
-      const jacken = C.jacken;
-      const sprites = [false, true].map((rechts) => {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fahrerTextur(jacken[(p + nr * 2) % jacken.length], rechts), fog: true, transparent: false, alphaTest: 0.5 }));
-        sp.scale.set(C.groesse * 0.67, C.groesse, 1);
-        sp.visible = false;
-        szene.add(sp); return sp;
-      });
-      plaetze.push({ sprites, takt: -1, j: 0, getroffen: false, tTreffer: 0, wTreffer: 0, sichtbar: false });
+      const sp = skifahrerSprite(p + nr * 37); // (Farben fest je Nummer)
+      sp.visible = false; szene.add(sp);
+      plaetze.push({ sprites: [sp], takt: -1, j: 0, getroffen: false, tTreffer: 0, wTreffer: 0, sichtbar: false });
     }
     return { nr, s: K.s, periode: Q.periode, phase: Q.phase, seed: Q.seed ?? nr * 101 + 7, berg, halb, bahnen, N, dauer, vor, tRein, tRaus, auslauf, spawn, ende, plaetze, treffer: 0 };
   });
@@ -140,8 +135,9 @@ export function baueQuerungen(szene, strecke, netz, welt) {
   const pkt = { x: 0, y: 0, z: 0, h: 1, quer: 0, dir: 0 };
 
   // Je Bild: Sprites an ihre Plätze (T = Rennzeit). Grösse fest (Perspektive, kein Mitwachsen); weiter weg als
-  // C.sichtweite wird nichts gezeichnet (dort ist die Figur kleiner als ca. 3 Pixel). kx/kz = Kamera
-  function aktualisiere(T, kx = 0, kz = 0) {
+  // C.sichtweite wird nichts gezeichnet (dort ist die Figur kleiner als ca. 3 Pixel). kx/kz = Kamera, pf = Bildhöhe/2 /
+  // tan(Sichtfeld/2) (für die Grössenstufe der Bilder)
+  function aktualisiere(T, kx = 0, kz = 0, pf = 150) {
     const S2 = C.sichtweite * C.sichtweite;
     for (const K of kreuzungen) {
       for (const p of K.plaetze) p.sichtbar = false;
@@ -159,23 +155,16 @@ export function baueQuerungen(szene, strecke, netz, welt) {
           }
           if (w < 0 || w > K.dauer) continue;
           ort(K, spur(K, n, j), w, pkt);
-          const dx = pkt.x - kx, dz = pkt.z - kz;
-          if (dx * dx + dz * dz > S2) continue;
-          const sp0 = p.sprites[0], sp1 = p.sprites[1];
-          if (d >= 0 && d < V) {
-            const bild = d < F.purzeln ? Math.min(F.bilder - 1, Math.floor((d / F.purzeln) * F.bilder)) : F.bilder;
-            sp0.material.rotation = d < F.purzeln ? -bild * (Math.PI / 2) : d < F.purzeln + F.liegen ? Math.PI / 2 * K.berg : 0;
-            sp0.position.set(pkt.x, pkt.y - (d < F.purzeln ? 0.1 * bild : d < F.purzeln + F.liegen ? C.groesse * 0.35 : 0), pkt.z);
-            sp0.visible = true; sp1.visible = false; p.sichtbar = true;
-            continue;
-          }
-          const rechts = pkt.h > 0;
-          sp0.material.rotation = 0;
-          (rechts ? sp1 : sp0).position.set(pkt.x, pkt.y, pkt.z);
-          sp0.visible = !rechts; sp1.visible = rechts; p.sichtbar = true;
+          const dx = pkt.x - kx, dz = pkt.z - kz, e2 = dx * dx + dz * dz;
+          if (e2 > S2) continue;
+          const sp = p.sprites[0], e = Math.sqrt(e2) || 1;
+          if (d >= 0 && d < V) waehleSturz(sp, d, pkt.dir, dx / e, dz / e, pf, e, F);
+          else waehleBild(sp, pkt.dir, pkt.h, dx / e, dz / e, pf, e);
+          sp.position.set(pkt.x, pkt.y, pkt.z);
+          sp.visible = true; p.sichtbar = true;
         }
       }
-      for (const p of K.plaetze) if (!p.sichtbar) { p.sprites[0].visible = false; p.sprites[1].visible = false; }
+      for (const p of K.plaetze) if (!p.sichtbar) p.sprites[0].visible = false;
     }
   }
 

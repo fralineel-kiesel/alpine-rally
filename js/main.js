@@ -363,6 +363,7 @@ const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher:
 const absturz = { anzahl: 0, liste: [], letzter: null };
 // M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (fester Takt; vor dem Start steht sie auf 0)
 const querZeit = () => rennen.zeit - stat.strafzeit;
+const skiPx = new THREE.Vector2(); // M11c.1: (wiederverwendet, kein Garbage)
 function setzeAuf(s, seite = 0) {
   rueck.rest = 0; // ein laufender R-Countdown ist damit erledigt
   wand.reset(); // M10c.1 (M10c.2: beendet auch die Motor-Strafe)
@@ -1509,8 +1510,10 @@ function schleife(jetzt) {
   strassenrand.aktualisiere(kamera.position);
   startZiel.aktualisiere(dtWelt, kamera.position);
   leben.aktualisiere(dtWelt, kamera.position);
-  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera)
-  if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
+  // M11c.1: Pixel-Faktor für die Grössenstufe der Skifahrer-Bilder (Bildhöhe/2 / tan(Sichtfeld/2))
+  if (skipiste.an || querungen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
+  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera)
+  if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
   seilbahn.aktualisiere(dtWelt); // M11b: Gondeln (Pause: stehen still)
   nebenwegSperrenZeigen(kamera.position);
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)

@@ -1222,10 +1222,9 @@ export const CONFIG = {
     spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
     diag: 10,                  // schräg: auf der ganzen Bezugslinie so viele Meter längs der Strasse
     schwung: 2.2, welle: 9,    // Schwünge am Hang (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
-    groesse: 1.85,             // Sprite so hoch (m): Person 1.7 m plus Ski (M11c: 3.4 m und Mitwachsen ab 50 m – entfernt)
     sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (dort < 3 Pixel)
     wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
-    jacken: ['#ff3a1c', '#1f6fff', '#ffd21a', '#22c44a', '#d23ae0', '#ff8a1c'], // bunte Jacken
+    // (Bilder und Farben der Skifahrer: Block skifahrer; M11c: 3.4 m und Mitwachsen ab 50 m – entfernt)
     radius: 0.6,               // Treffer: Skifahrer-Kreis (m) gegen die Auto-Front
     strafe: 2,                 // Strafzeit je getroffenem Skifahrer (s, auf die Rennzeit)
     wandWinkel: 45,            // Tempoverlust wie ein mittlerer Wandtreffer: Einschlag mit so viel Grad (js/wand.js, 48 %)
@@ -1289,6 +1288,20 @@ export const CONFIG = {
     risse: [7, 10],            // so viele Risse je 80 m Seelänge (von … bis)
   },
 
+  // --- Skifahrer-Bilder (M11c.1, js/skifahrerbild.js): echte Skifahrer im Pixel-Stil (Querungen und Pisten) ---------
+  skifahrer: {
+    bild: 2.0,                 // ein Bild ist so gross (Meter, quadratisch); die Person darin ist 1.7 m
+    fuss: 0.035,               // Unterkante der Ski liegt so hoch im Bild (Anteil): dort steht das Sprite auf dem Boden
+    grossAb: 20,               // Figur auf dem Bildschirm mindestens so viele Pixel hoch: Stufe gross (32-Pixel-Bilder) ...
+    mittelAb: 10,              // ... mindestens so viele: mittel (16 Pixel), darunter klein (8 Pixel). Nie hochskaliert
+    // Jacken: [Farbe, zweite Farbe für Brust- und Ärmelstreifen, 'muster' = ganze Jacke schräg gestreift] (fest je Nummer)
+    // (kräftig und eher dunkel: die präparierte Piste ist bläulich-grau, Helligkeit ca. 133, der Tiefschnee ca. 190)
+    jacken: [['#e8231e', '#20242c'], ['#ffd000', '#1d2a6b'], ['#ff6a00', '#1d2a6b'], ['#1546c8', '#ffd21a'],
+      ['#0f8a2c', '#f2f4f8'], ['#e0126e', '#20242c'], ['#f4f6fa', '#c8102e', 'muster'], ['#00807c', '#ffd21a'], ['#6a1fc0', '#ffd21a']],
+    hosen: ['#20242c', '#2b3a5c', '#4a4f58', '#3a2a4a'], // dunkle Hosen
+    helme: ['#f4f6fa', '#20242c', '#d8262a', '#1f6fff', '#ffd21a'], // Helme
+  },
+
   // --- Felsgruppen (M11c.1, js/felsgruppen.js, Streckendatei felsgruppen): grosse eingeschneite Brocken, hinter denen
   // Skifahrer auftauchen und verschwinden (nie sichtbar aus dem Nichts). Kollision wie ein Findling
   felsgruppen: {
@@ -1309,8 +1322,7 @@ export const CONFIG = {
     stangenAbstand: 14,        // Pistenstangen alle so viele Meter, links rot, rechts blau
     stangeLinks: '#d8262a', stangeRechts: '#1f5fc8',
     stangeHoehe: 1.8,
-    groesse: 1.85,             // Skifahrer: Sprite so hoch (m; Person 1.7 m plus Ski; M11c.1: echte Grösse statt 3.2 m)
-    jacken: ['#e8402a', '#2a7de8', '#f2c21a', '#2fb84a', '#c43ad0', '#ff8a1c'], // bunte Jacken (der Reihe nach)
+    // (Skifahrer: Bilder, Grösse und Farben im Block skifahrer; M11c.1: echte Grösse statt 3.2 m)
     // M11c.1: Start in einer Felsgruppe (skipiste.start), Ende hinter der Geländekante (skipiste.bis = Anteil der Piste)
     tempo: [6, 8],             // so schnell (m/s) fahren die Skifahrer (von … bis)
     welle: [8, 11],            // alle so viele Meter ein ganzer Schwung (von … bis; Schwungtakt ca. 0.3 s je Pose)

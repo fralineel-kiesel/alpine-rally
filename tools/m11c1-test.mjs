@@ -4,6 +4,8 @@
 //   Teil A – Skifahrer: (a) Grösse folgt 1/Entfernung, (b) keine Skifahrer über den Bergen/im Himmel (Start + 5 Stellen),
 //       (c) Spawn/Despawn verdeckt (Sichtlinien), (d) Auslauf ≥ 60 m, Sturz mit Liegen/Aufstehen/Weiterfahren,
 //       (e) Korridore frei, (f) Takt und Treffer wie 0.11c, (g) Alpen/Finnland bit- und pixelgleich
+//   Teil B – Skifahrer-Bilder: (h) Posen × Stufen, (i) Farben fest, (j) Kontrast Jacke/Schnee, (k) Sturz-Ablauf,
+//       (l) Zeichenzeit, (m) Alpen/Finnland
 // Umgebungsvariablen: M11C1_AUTOS=rt4,l073 (weniger Autos), M11C1_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11c1).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -300,32 +302,34 @@ const GROESSE = async ({ abstaende }) => {
   const bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
   const Lm = (p, i) => 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
   for (const k of K.plaetze) for (const sp of k.sprites) sp.visible = false;
-  const sp = K.plaetze[0].sprites[1];
+  const sp = K.plaetze[0].sprites[0];
   // Standort: Strasse 200 m vor der Kreuzung (Skifahrer auf der Strasse, Blick entlang der Strasse); Figur fest
   const S = A.strecke, i0 = Math.round(K.s - 150), x0 = S.px[i0], z0 = S.pz[i0], y0 = A.welt.bodenBei(x0, z0).h;
   const tx = S.tx[i0], tz = S.tz[i0];
-  sp.position.set(x0, y0 + C.groesse / 2, z0); sp.material.rotation = 0;
+  sp.position.set(x0, y0, z0); A.querungen.aktualisiere(0, 1e9, 1e9); // (Bild: Querung von der Seite)
+  const { waehleBild } = await import('./js/skifahrerbild.js');
   const out = [];
   const fov = A.kamera.fov * Math.PI / 180;
   // Höhe der geänderten Zeilen (gemittelt über 8 Unterpixel-Lagen); voll = Sprite als volle Fläche (ohne Bild: exakt die
   // projizierte Grösse), sonst die gezeichnete Figur
   const miss = (d, voll) => {
-    const map = sp.material.map; if (voll) { sp.material.map = null; sp.material.color.setRGB(1, 0, 1); sp.material.needsUpdate = true; }
+    const mat = sp.material; if (voll) sp.material = new A.THREE.SpriteMaterial({ color: 0xff00ff, fog: false });
     let summe = 0, kSumme = 0, n = 0;
     for (let k = 0; k < 8; k++) {
       const dy = (k / 8) * (2 * d * Math.tan(fov / 2) / h); // Kamera um Bruchteile eines Pixels heben
       A.kamera.position.set(x0 - tx * d, y0 + 0.9 + dy, z0 - tz * d); A.kamera.lookAt(x0, y0 + 0.9 + dy, z0); A.kamera.updateMatrixWorld();
+      if (!voll) waehleBild(sp, Math.atan2(tz, -tx), 0, tx, tz, (h / 2) / Math.tan(fov / 2), d); // (fährt quer zur Blickrichtung: Seitenbild, Stufe nach Grösse)
       sp.visible = true; const mit = bild(); sp.visible = false; const ohne = bild();
       let y1 = -1, y2 = 1e9, ks = 0, kn = 0;
       for (let i = 0; i < mit.length; i += 4) { const dd = Math.abs(Lm(mit, i) - Lm(ohne, i)); if (dd > 6) { const y = Math.floor(i / 4 / w); y1 = Math.max(y1, y); y2 = Math.min(y2, y); ks += dd; kn++; } }
       if (y1 >= 0) { summe += y1 - y2 + 1; kSumme += ks / kn; n++; }
     }
-    if (voll) { sp.material.map = map; sp.material.color.setRGB(1, 1, 1); sp.material.needsUpdate = true; }
+    if (voll) sp.material = mat;
     return { hoehe: n ? summe / n : 0, kontrast: n ? kSumme / n : 0 };
   };
   for (const d of abstaende) {
     const f = miss(d, false), q = miss(d, true);
-    out.push({ d, hoehe: f.hoehe, flaeche: q.hoehe, soll: 1.7 * (h / 2) / (Math.tan(fov / 2) * d), sollFlaeche: sp.scale.y * (h / 2) / (Math.tan(fov / 2) * d), kontrast: f.kontrast, skala: sp.scale.y });
+    out.push({ d, hoehe: f.hoehe, flaeche: q.hoehe, soll: 1.7 * (h / 2) / (Math.tan(fov / 2) * d), sollFlaeche: sp.scale.y * (h / 2) / (Math.tan(fov / 2) * d), stufe: (() => { const v = sp.material.userData.u.uRahmen.value; return Math.round(v.w * 56) === 32 ? 'gross' : Math.round(v.w * 56) === 16 ? 'mittel' : 'klein'; })(), kontrast: f.kontrast, skala: sp.scale.y });
   }
   return { out, h, fov: A.kamera.fov };
 };
@@ -335,12 +339,12 @@ if (teil('a')) {
   const r = await s.page.evaluate(GROESSE, { abstaende: [30, 60, 100, 150] });
   await s.schliessen();
   const fig = r.out;
-  for (const x of fig) info(`${x.d} m: Sprite ${x.flaeche.toFixed(2)} px (Soll ${x.sollFlaeche.toFixed(2)}), gezeichnete Figur ${x.hoehe.toFixed(2)} px bei ${r.h} px Bildhöhe (Person 1.7 m: ${x.soll.toFixed(2)} px; bei 320x180 ${(x.hoehe / 2).toFixed(1)} px), Kontrast ${x.kontrast.toFixed(0)}`);
+  for (const x of fig) info(`${x.d} m: Sprite ${x.flaeche.toFixed(2)} px (Soll ${x.sollFlaeche.toFixed(2)}), gezeichnete Figur ${x.hoehe.toFixed(2)} px (Stufe ${x.stufe}) bei ${r.h} px Bildhöhe (Person 1.7 m: ${x.soll.toFixed(2)} px; bei 320x180 ${(x.hoehe / 2).toFixed(1)} px), Kontrast ${x.kontrast.toFixed(0)}`);
   const abw = fig.map((x) => x.flaeche / x.sollFlaeche - 1), k = fig.map((x) => x.flaeche * x.d);
-  melde(abw.every((a) => Math.abs(a) <= 0.1) && fig.every((x) => Math.abs(x.skala - fig[0].skala) < 1e-9), `Abweichung der Sprite-Höhe von Grösse/Entfernung: ${abw.map((a) => `${(a * 100).toFixed(1)} %`).join(' / ')}; Höhe × Entfernung ${k.map((x) => x.toFixed(0)).join(' / ')} (gleich = 1/d); Sprite fest ${fig[0].skala.toFixed(2)} m (Person 1.7 m + Ski)`);
+  melde(abw.every((a) => Math.abs(a) <= 0.1) && fig.every((x) => Math.abs(x.skala - fig[0].skala) < 1e-9), `Abweichung der Sprite-Höhe von Grösse/Entfernung: ${abw.map((a) => `${(a * 100).toFixed(1)} %`).join(' / ')}; Höhe × Entfernung ${k.map((x) => x.toFixed(0)).join(' / ')} (gleich = 1/d); Sprite fest ${fig[0].skala.toFixed(2)} m (Bild 2 x 2 m, Person 1.7 m)`);
   fs.writeFileSync(path.join(LOG, 'groesse.json'), JSON.stringify(fig));
-  const RANG = await (async () => { const s2 = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet'); const q = await s2.page.evaluate(() => { const D = (o) => [o.groesse, o.sichtAb, o.sichtweite]; return { q: D(window.__alpineRally.CONFIG.querung), p: D(window.__alpineRally.CONFIG.skipiste) }; }); await s2.schliessen(); return q; })();
-  melde(RANG.q[1] === undefined && RANG.q[0] === RANG.p[0], `kein Mitwachsen mehr (querung.sichtAb entfernt), Querung und Piste gleich gross ${RANG.q[0]} m, Sichtweite ${RANG.q[2]} / ${RANG.p[2]} m`);
+  const RANG = await (async () => { const s2 = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet'); const q = await s2.page.evaluate(() => { const A = window.__alpineRally, C = A.CONFIG; return { sichtAb: C.querung.sichtAb, sw: [C.querung.sichtweite, C.skipiste.sichtweite], gr: [A.querungen.kreuzungen[0].plaetze[0].sprites[0].scale.y, A.skipiste.fahrer[0].sprites[0].scale.y] }; }); await s2.schliessen(); return q; })();
+  melde(RANG.sichtAb === undefined && RANG.gr[0] === RANG.gr[1], `kein Mitwachsen mehr (querung.sichtAb entfernt), Querung und Piste gleich gross (Bild ${RANG.gr.join(' / ')} m), Sichtweite ${RANG.sw.join(' / ')} m`);
 }
 // (b) Keine Skifahrer über den Bergen / im Himmel: Kamera an Start und 5 Stellen, Rennzeit 0 … 60 s; Zähltest (sichtbare
 // Skifahrer-Sprites weiter als die Sichtweite) und Pixelvergleich über der Horizontlinie (mit/ohne Skifahrer)
@@ -396,7 +400,7 @@ const ENDPUNKTE = async () => {
   for (const K of Q.kreuzungen) for (let j = 0; j < 3; j++) { const b = K.bahnen[j], n = K.N - 1;
     P.push({ name: `Kreuzung ${K.s} m Spur ${j} Start`, x: b[0], y: b[1], z: b[2] }, { name: `Kreuzung ${K.s} m Spur ${j} Ende`, x: b[n * 6], y: b[n * 6 + 1], z: b[n * 6 + 2] }); }
   A.skipiste.pisten.forEach((pi, k) => pi.fahrer.forEach((f, j) => { const w = f.weg, n = f.M - 1;
-    P.push({ name: `Piste ${k + 1} Fahrer ${j} Start`, x: w[0], y: w[1], z: w[2] }, { name: `Piste ${k + 1} Fahrer ${j} Ende`, x: w[n * 4], y: w[n * 4 + 1], z: w[n * 4 + 2] }); }));
+    P.push({ name: `Piste ${k + 1} Fahrer ${j} Start`, x: w[0], y: w[1], z: w[2] }, { name: `Piste ${k + 1} Fahrer ${j} Ende`, x: w[n * 5], y: w[n * 5 + 1], z: w[n * 5 + 2] }); }));
   const mk = new T.Mesh(new T.BoxGeometry(0.5, 1.7, 0.5), new T.MeshBasicMaterial({ color: 0xff00ff, fog: false })); A.szene.add(mk);
   const aus = []; A.szene.traverse((o) => { if (o.isSprite && o.visible) aus.push(o); }); for (const o of aus) o.visible = false;
   const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl');
@@ -404,7 +408,7 @@ const ENDPUNKTE = async () => {
   const kams = []; for (let s = 0; s < st.laenge - 1; s += 5) { A.setzeAuf(s); A.kameraSofort(); kams.push([s, A.kam.pos.x, A.kam.pos.y, A.kam.pos.z]); }
   const out = [];
   for (const p of P) {
-    const y = p.y - A.CONFIG.querung.groesse / 2 + 0.85; mk.position.set(p.x, y, p.z);
+    const y = p.y + 0.85; mk.position.set(p.x, y, p.z); // (Weg-y = Boden)
     let n = 0, mx = 0, wo = 0, nah = 1e9, geprueft = 0;
     for (const [s, cx, cy, cz] of kams) {
       const d = Math.hypot(cx - p.x, cz - p.z); nah = Math.min(nah, d); if (d > 185) continue; geprueft++;
@@ -422,15 +426,15 @@ const ENDPUNKTE = async () => {
   for (let s = 0; s < st.laenge - 1; s += 20) {
     A.setzeAuf(s); A.kameraSofort(); const kx = A.kam.pos.x, kz = A.kam.pos.z;
     const bahnen = []; for (const K of Q.kreuzungen) for (const b of K.bahnen) bahnen.push([b, K.N, 6]);
-    for (const pi of A.skipiste.pisten) for (const f of pi.fahrer) bahnen.push([f.weg, f.M, 4]);
+    for (const pi of A.skipiste.pisten) for (const f of pi.fahrer) bahnen.push([f.weg, f.M, 5]);
     const nahBahn = bahnen.some(([b, N, k]) => { for (let i = 0; i < N; i += 20) if (Math.hypot(b[i * k] - kx, b[i * k + 2] - kz) < sw + 5) return true; return false; });
     if (!nahBahn) continue;
     let vorher = null;
     for (let T = 40; T < 70; T += 0.05) {
       Q.aktualisiere(T, kx, kz); A.skipiste.aktualisiere(0.05, kx, kz);
       const jetzt = [], ort = [];
-      for (const K of Q.kreuzungen) for (const p of K.plaetze) { const v = p.sprites[0].visible || p.sprites[1].visible; jetzt.push(v); const sp = p.sprites[0].visible ? p.sprites[0] : p.sprites[1]; ort.push([sp.position.x, sp.position.z]); }
-      for (const pi of A.skipiste.pisten) for (const f of pi.fahrer) { jetzt.push(f.sprites[0].visible || f.sprites[1].visible); ort.push([f.x, f.z]); }
+      for (const K of Q.kreuzungen) for (const p of K.plaetze) { const sp = p.sprites[0]; jetzt.push(sp.visible); ort.push([sp.position.x, sp.position.z]); }
+      for (const pi of A.skipiste.pisten) for (const f of pi.fahrer) { jetzt.push(f.sprites[0].visible); ort.push([f.x, f.z]); }
       if (vorher) jetzt.forEach((v, i) => {
         if (v === vorher.v[i]) return;
         const [x, z] = v ? ort[i] : vorher.o[i], d = Math.hypot(x - kx, z - kz);
@@ -468,8 +472,8 @@ const STURZ = async () => {
   const ablauf = [];
   for (let d = 0; d < 30; d += 0.1) {
     Q.aktualisiere(T0 + d, K.ende[1][0], K.ende[1][1] + 1); // (Kamera nah, damit nichts an der Sichtweite verschwindet)
-    const sp = p.sprites[0].visible ? p.sprites[0] : p.sprites[1];
-    ablauf.push({ d: +d.toFixed(1), sichtbar: p.sprites[0].visible || p.sprites[1].visible, x: sp.position.x, z: sp.position.z, dreh: +p.sprites[0].material.rotation.toFixed(2) });
+    const sp = p.sprites[0];
+    ablauf.push({ d: +d.toFixed(1), sichtbar: sp.visible, x: sp.position.x, z: sp.position.z });
   }
   const weg = ablauf.filter((a) => a.sichtbar);
   const letzter = weg[weg.length - 1], ende = K.ende[1];
@@ -511,6 +515,150 @@ if (teil('f')) {
   }
 }
 if (teil('g')) await unveraendert('g', { bilder: true });
+
+// ===================================================================== Teil B: Skifahrer-Bilder
+// (h) Bilder je Pose und Stufe im Atlas (nicht leer, Figur passt ins Bild), (i) Farben fest je Nummer
+const ATLAS_INFO = async () => {
+  const M = await import('./js/skifahrerbild.js'), { CONFIG } = await import('./js/config.js');
+  const A = M.skifahrerAtlas(), d = A.leinwand.c.getContext('2d').getImageData(0, 0, A.breite, A.hoehe).data;
+  const zellen = M.STUFEN.map((S, st) => Array.from({ length: M.BILDER }, (_, nr) => {
+    let n = 0, jacke = 0, hose = 0, helm = 0, rand = 0;
+    for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) {
+      const i = ((A.y0[st] + v) * A.breite + nr * S + u) * 4; if (d[i + 3] < 128) continue; n++;
+      if (d[i] === 255 && d[i + 1] === 0 && d[i + 2] === 0) jacke++; if (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 255) hose++; if (d[i] === 255 && d[i + 1] === 0 && d[i + 2] === 255) helm++;
+      const koerper = (d[i] === 255 && d[i + 1] === 0 && d[i + 2] === 0) || (d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 255) || (d[i] === 255 && d[i + 1] === 0 && d[i + 2] === 255);
+      if (koerper && (u === 0 || u === S - 1 || v === 0)) rand++; // (Körper am Rand = abgeschnitten; Ski-Spitzen dürfen hin)
+    }
+    return { n, jacke, hose, helm, rand };
+  }));
+  let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) % 1000000007;
+  const farben = Array.from({ length: 40 }, (_, k) => JSON.stringify(M.skifahrerFarben(k))).join(';');
+  return { zellen, stufen: M.STUFEN, posen: M.POSEN, bilder: M.BILDER, hash: h, farben, jacken: CONFIG.skifahrer.jacken.length, hosen: CONFIG.skifahrer.hosen.length, helme: CONFIG.skifahrer.helme.length,
+    verwendet: [...new Set([...window.__alpineRally.querungen.kreuzungen.flatMap((K) => K.plaetze.map((p) => p.sprites[0].material.userData.farben.jacke)), ...window.__alpineRally.skipiste.fahrer.map((f) => f.sprites[0].material.userData.farben.jacke)])].length };
+};
+if (teil('h') || teil('i')) {
+  const r = [];
+  for (let k = 0; k < 2; k++) { const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet'); r.push(await s.page.evaluate(ATLAS_INFO)); await s.schliessen(); }
+  if (teil('h')) {
+    titel('(h) Skifahrer-Bilder: alle Posen in allen drei Stufen vorhanden (Zähltest), Figur mit Jacke, Hose und Helm, nichts am Rand abgeschnitten');
+    const x = r[0], namen = ['gross', 'mittel', 'klein'];
+    x.zellen.forEach((l, st) => info(`Stufe ${namen[st]} (${x.stufen[st]} px): ${l.filter((z) => z.n > 0).length} von ${x.bilder} Bildern gezeichnet, Pixel je Bild ${Math.min(...l.map((z) => z.n))}–${Math.max(...l.map((z) => z.n))}`));
+    const posen = Object.entries(x.posen).map(([k, v]) => `${k} ${v}`).join(', ');
+    melde(x.zellen.every((l) => l.length === 16 && l.every((z) => z.n > 0 && z.jacke > 0 && z.hose > 0)) && Object.values(x.posen).reduce((a, b) => a + b, 0) === 16, `3 Stufen × 16 Bilder, je Bild Jacke und Hose vorhanden; Posen: ${posen}`);
+    const ohneHelm = [], amRand = [];
+    x.zellen.forEach((l, st) => l.forEach((z, nr) => { if (z.helm === 0) ohneHelm.push(`${namen[st]} ${nr}`); if (z.rand > 0) amRand.push(`${namen[st]} ${nr} (${z.rand})`); }));
+    melde(ohneHelm.length === 0 && amRand.length === 0, `Helm in jedem Bild${ohneHelm.length ? ` – FEHLT: ${ohneHelm.join(', ')}` : ''}; Körper (Jacke, Hose, Helm) nie am Bildrand${amRand.length ? ` – AM RAND: ${amRand.join(', ')}` : ''}`);
+  }
+  if (teil('i')) {
+    titel('(i) Farben: mindestens 8 Jackenfarben, 4 Hosen, mehrere Helme; fest je Skifahrer-Nummer (zwei Läufe bit-gleich)');
+    melde(r[0].jacken >= 8 && r[0].hosen >= 4 && r[0].helme >= 3, `${r[0].jacken} Jacken, ${r[0].hosen} Hosen, ${r[0].helme} Helme; im Spiel verwendet: ${r[0].verwendet} verschiedene Jacken`);
+    melde(r[0].hash === r[1].hash && r[0].farben === r[1].farben, `Atlas (Prüfsumme ${r[0].hash}) und Farben der Nummern 0…39 in zwei Läufen ${r[0].hash === r[1].hash && r[0].farben === r[1].farben ? 'gleich' : 'ANDERS'}`);
+  }
+}
+// (j) Kontrast Jacke gegen Schnee: je Jackenfarbe ein Skifahrer (Stufe gross, von vorn) 11 m vor der Kamera (5 m hoch, wie im
+// Spiel schräg von oben), einmal auf der präparierten Piste (2680 m, Mitte), einmal im Tiefschnee neben der Strasse (2940 m,
+// 18 m links, im freien Korridor). Jacke = Pixel, die mit Jacke/Streifen in Magenta magenta werden; Hintergrund = dieselben Pixel
+// ohne Figur. Helligkeit: Unterschied der mittleren Helligkeit; Farbe: mittlerer grösster Kanal-Unterschied (R, G oder B)
+const KONTRAST_J = async () => {
+  const A = window.__alpineRally, S = A.strecke, M = await import('./js/skifahrerbild.js'), { CONFIG } = await import('./js/config.js');
+  A.anhalten = true; window.__bild(5, 1000 / 60);
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+  const bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+  const L = (p, i) => 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+  const alle = []; A.szene.traverse((o) => { if (o.isSprite && o.visible) alle.push(o); }); for (const o of alle) o.visible = false;
+  const out = [];
+  for (const [name, i0, lat] of [['Piste', 2680, 0], ['Tiefschnee', 2940, -18]]) {
+    const sx = S.px[i0] - S.tz[i0] * lat, sz = S.pz[i0] + S.tx[i0] * lat, sy = A.welt.bodenBei(sx, sz).h;
+    for (let k = 0; k < CONFIG.skifahrer.jacken.length; k++) {
+      const sp = M.skifahrerSprite(k); A.szene.add(sp); sp.position.set(sx, sy, sz);
+      // (Kamera schräg von oben wie im Spiel: hinter der Figur liegt Schnee, nicht der Horizont)
+      A.kamera.position.set(sx - S.tx[i0] * 10, sy + 5, sz - S.tz[i0] * 10); A.kamera.lookAt(sx, sy + 0.9, sz); A.kamera.updateMatrixWorld();
+      M.waehleBild(sp, Math.atan2(-S.tx[i0], -S.tz[i0]), 0, S.tx[i0], S.tz[i0], (h / 2) / Math.tan(A.kamera.fov * Math.PI / 360), 11);
+      const mit = bild(); const u = sp.material.userData.u, j0 = u.uJacke.value.clone(), s0 = u.uStreifen.value.clone();
+      u.uJacke.value.setRGB(1, 0, 1); u.uStreifen.value.setRGB(1, 0, 1); const maske = bild(); u.uJacke.value.copy(j0); u.uStreifen.value.copy(s0);
+      sp.visible = false; const ohne = bild();
+      let n = 0, lj = 0, ls = 0, fd = 0;
+      for (let i = 0; i < maske.length; i += 4) if (maske[i] > 200 && maske[i + 1] < 60 && maske[i + 2] > 200) {
+        n++; lj += L(mit, i); ls += L(ohne, i); fd += Math.max(Math.abs(mit[i] - ohne[i]), Math.abs(mit[i + 1] - ohne[i + 1]), Math.abs(mit[i + 2] - ohne[i + 2]));
+      }
+      out.push({ hg: name, jacke: CONFIG.skifahrer.jacken[k][0], muster: !!CONFIG.skifahrer.jacken[k][2], n, jacke_L: lj / n, schnee_L: ls / n, hell: Math.abs(lj - ls) / n, farbe: fd / n });
+      A.szene.remove(sp);
+    }
+  }
+  for (const o of alle) o.visible = true;
+  return out;
+};
+if (teil('j')) {
+  titel('(j) Kontrast Jacke gegen Schnee: jede Jackenfarbe ≥ 40 Stufen Helligkeits- oder Farbunterschied, vor Piste und Tiefschnee (gerendert, 640x360)');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=640x360', { uhr: true });
+  const r = await s.page.evaluate(KONTRAST_J);
+  await s.schliessen();
+  for (const x of r) info(`${x.hg} ${x.jacke}${x.muster ? ' (weiss mit Muster)' : ''}: Jacke ${x.jacke_L.toFixed(0)}, Schnee ${x.schnee_L.toFixed(0)} → Helligkeit ${x.hell.toFixed(0)}, Farbe ${x.farbe.toFixed(0)} Stufen (${x.n} Pixel)`);
+  fs.writeFileSync(path.join(LOG, 'kontrast-jacken.json'), JSON.stringify(r));
+  const k = (x) => Math.max(x.hell, x.farbe);
+  melde(r.length >= 16 && r.every((x) => k(x) >= 40 && x.n > 20), `${r.length / 2} Jackenfarben × 2 Hintergründe: kleinster Kontrast ${Math.min(...r.map(k)).toFixed(0)} Stufen (Helligkeit allein: ${Math.min(...r.map((x) => x.hell)).toFixed(0)}–${Math.max(...r.map((x) => x.hell)).toFixed(0)})`);
+}
+// (k) Sturz-Ablauf im Spiel: Bilder nach einem Treffer (Fall 4 Bilder, liegt, aufstehen 2 Bilder, dann wieder fahren)
+const STURZ_BILDER = async () => {
+  const A = window.__alpineRally, Q = A.querungen, K = Q.kreuzungen[0], M = await import('./js/skifahrerbild.js'), F = A.CONFIG.querung.fall;
+  A.anhalten = true; Q.zuruecksetzen();
+  const R = M.skifahrerAtlas().rahmen, welches = (v) => { for (let st = 0; st < 3; st++) for (let nr = 0; nr < 16; nr++) { const r = R[st][nr]; if (Math.abs(Math.min(v.x, v.x + v.z) - r[0]) < 1e-6 && Math.abs(v.y - r[1]) < 1e-6) return nr; } return -1; };
+  let k = 10; while (Q.gruppe(K, k) !== 1) k++;
+  const T0 = k * K.periode - K.phase - K.vor + (K.tRein + K.tRaus) / 2, p = K.plaetze[(k % (K.plaetze.length / 3)) * 3];
+  Q.aktualisiere(T0 - 0.05, 1e9, 1e9); p.takt = k; p.getroffen = true; p.tTreffer = T0; p.wTreffer = Q.wegZeit(K, k, 0, T0);
+  const folge = [];
+  const kx = A.strecke.px[K.s - 20], kz = A.strecke.pz[K.s - 20];
+  for (let d = 0; d < 4; d += 0.05) { Q.aktualisiere(T0 + d, kx, kz); folge.push(p.sprites[0].visible ? welches(p.sprites[0].material.userData.u.uRahmen.value) : -2); }
+  return { folge, B: M.BILD, F };
+};
+if (teil('k')) {
+  titel('(k) Sturz spielt vollständig: Fall (4 Bilder), liegt, aufstehen (2 Bilder), fährt weiter');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(STURZ_BILDER);
+  await s.schliessen();
+  const lauf = []; for (const n of r.folge) if (!lauf.length || lauf[lauf.length - 1][0] !== n) lauf.push([n, 1]); else lauf[lauf.length - 1][1]++;
+  info(`Bilder (alle 0.05 s): ${lauf.map(([n, c]) => `${n}×${c}`).join(' ')}`);
+  const B = r.B, fall = [0, 1, 2, 3].every((i) => r.folge.includes(B.fall + i)), liegt = r.folge.filter((n) => n === B.liegt).length * 0.05;
+  const auf = r.folge.includes(B.aufstehen) && r.folge.includes(B.aufstehen + 1), danach = r.folge.slice(r.folge.lastIndexOf(B.aufstehen + 1) + 1);
+  melde(fall && Math.abs(liegt - r.F.liegen) < 0.11 && auf && danach.length > 5 && danach.every((n) => n >= 0 && n <= 8), `Fall-Bilder 4/4 ${fall ? 'ja' : 'NEIN'}, liegt ${liegt.toFixed(2)} s, aufstehen 2/2 ${auf ? 'ja' : 'NEIN'}, danach fährt er (Bilder ${[...new Set(danach)].join(',')})`);
+}
+// (l) Bildzeit: reine Zeichenzeit an Stellen mit Skifahrern, mit und ohne Skifahrer-Sprites (Kosten) und gegen 0.11c
+const ZEICHEN = async ({ stellen, n, ohne }) => {
+  const A = window.__alpineRally; A.anhalten = true; window.__bild(5, 1000 / 60);
+  const echt = () => (window.__perf || (window.__perf = Object.getPrototypeOf(performance).now.bind(performance)))();
+  const ski = []; if (A.querungen && A.querungen.an) for (const K of A.querungen.kreuzungen) for (const p of K.plaetze) ski.push(...p.sprites);
+  if (A.skipiste && A.skipiste.fahrer) for (const f of A.skipiste.fahrer) ski.push(...f.sprites);
+  const out = [];
+  for (const [s0, T] of stellen) {
+    A.setzeAuf(s0); A.kameraSofort(); window.__bild(1, 1000 / 60);
+    if (A.querungen && A.querungen.an) { A.rennen.zeit = T; A.querungen.aktualisiere(T, A.kamera.position.x, A.kamera.position.z, 150); }
+    const an = ski.map((x) => x.visible); if (ohne) for (const x of ski) x.visible = false;
+    const g = A.renderer.getContext(), px = new Uint8Array(4), z = [];
+    for (let i = 0; i < n; i++) { const a = echt(); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); z.push(echt() - a); }
+    ski.forEach((x, i) => { x.visible = an[i]; });
+    z.sort((x, y) => x - y); out.push({ min: z[0], sichtbar: an.filter(Boolean).length });
+  }
+  return out;
+};
+async function zeichenzeit(buchstabe, stellen, titelText) {
+  titel(titelText);
+  const v = { alt: [], neu: [], ohne: [] };
+  for (let d = 0; d < 5; d++) for (const [k, w, ohne] of [['alt', ALT, false], ['neu', WURZEL, false], ['ohne', WURZEL, true]]) {
+    if (!w) continue;
+    const s = await oeffne(w, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true });
+    v[k].push(await s.page.evaluate(ZEICHEN, { stellen, n: 41, ohne }));
+    await s.schliessen();
+  }
+  const med = (k, i) => median(v[k].map((r) => r[i].min));
+  const sum = (k) => (v[k].length ? stellen.reduce((a, _, i) => a + med(k, i), 0) : null);
+  info(stellen.map(([s0], i) => `${s0} m: 0.11c ${v.alt.length ? med('alt', i).toFixed(2) : '–'}, jetzt ${med('neu', i).toFixed(2)} ms (${v.neu[0][i].sichtbar} Skifahrer sichtbar), ohne Skifahrer ${med('ohne', i).toFixed(2)} ms`).join('; '));
+  fs.writeFileSync(path.join(LOG, `zeichenzeit-${buchstabe}.json`), JSON.stringify(v));
+  const sa = sum('alt'), sn = sum('neu'), so = sum('ohne');
+  info(`Kosten der Skifahrer-Sprites (jetzt mit/ohne): ${((sn / so - 1) * 100).toFixed(1)} %`);
+  melde(!sa || sn <= sa * 1.05, `Zeichenzeit (Minimum aus 41, Median aus 5) Summe ${sa ? `${sa.toFixed(2)} → ${sn.toFixed(2)} ms (${((sn / sa - 1) * 100).toFixed(1)} % gegen 0.11c, Grenze +5 %)` : sn.toFixed(2)}`);
+}
+if (teil('l')) await zeichenzeit('l', [[2210, 0], [2900, 46.5], [3180, 46.5], [3205, 40]], '(l) Bildzeit mit den neuen Skifahrern: reine Zeichenzeit an 4 Stellen mit Skifahrern (320x180), gegen 0.11c und mit/ohne Skifahrer');
+if (teil('m')) await unveraendert('m', { bilder: true });
 
 // @@TESTS@@
 
