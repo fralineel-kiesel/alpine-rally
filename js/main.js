@@ -67,6 +67,7 @@ import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebi
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
 import { baueSeilbahn } from './seilbahn.js'; // M11b: Gondelbahn (Skigebiet)
+import { baueFelsgruppen } from './felsgruppen.js'; // M11c.1: Felsgruppen (Verdeckung für Skifahrer, Skigebiet)
 import { baueTon, materialVon, materialNr } from './audio.js';
 import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
@@ -226,6 +227,8 @@ strassenrand.hindernisse.push(...leben.hindernisse);
 // M10b: Seen, Flüsse und Brücken (nur wenn die Strecke Wasser hat) – Brückengeländer sind Hindernisse
 const wasser = baueWasser(szene, strecke, netz, welt.wasser);
 const eisseen = baueEisseen(szene, strecke, welt.eisseen); // M11a.1: Eisseen (nur Gletscher)
+const felsgruppen = baueFelsgruppen(szene, strecke, welt); // M11c.1: Felsgruppen (ohne Daten: nichts)
+strassenrand.hindernisse.push(...felsgruppen.hindernisse);
 const skipiste = baueSkipiste(szene, strecke, welt); // M11a.1: Skipiste mit Skifahrern (nur Gletscher, reine Deko)
 strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
@@ -1506,7 +1509,7 @@ function schleife(jetzt) {
   strassenrand.aktualisiere(kamera.position);
   startZiel.aktualisiere(dtWelt, kamera.position);
   leben.aktualisiere(dtWelt, kamera.position);
-  skipiste.aktualisiere(dtWelt); // M11a.1: Skifahrer (Pause: steht still)
+  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera)
   if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
   seilbahn.aktualisiere(dtWelt); // M11b: Gondeln (Pause: stehen still)
   nebenwegSperrenZeigen(kamera.position);
@@ -1705,7 +1708,7 @@ window.__alpineRally = {
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, // M11a.1 (Tests): Eisseen (Plan: welt.eisseen), Skipiste
-  fangnetze, skigebietDeko, seilbahn, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
+  fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   flug, sk, sprungBild, ruckSetzen, // M10c (Tests, Testfahrer): Flugphase (inLuft, y, letzteLandung, ereignis), Sprungkamera
 };

@@ -41,7 +41,7 @@ export function baueSkipiste(szene, strecke, welt) {
   if (!S || !C || aus) return { an: false, aktualisiere: () => {}, fahrer: [], meshes: [] };
   if (!Array.isArray(S)) return bauePiste(szene, strecke, welt, S, C);
   const teile = S.map((D) => bauePiste(szene, strecke, welt, D, C));
-  const aktualisiere = (dt) => { for (let i = 0; i < teile.length; i++) teile[i].aktualisiere(dt); };
+  const aktualisiere = (dt, kx, kz) => { for (let i = 0; i < teile.length; i++) teile[i].aktualisiere(dt, kx, kz); };
   return {
     an: true, aktualisiere, fahrer: teile.flatMap((x) => x.fahrer), meshes: teile.flatMap((x) => x.meshes), pisten: teile,
     laenge: Math.min(...teile.map((x) => x.laenge)), oben: teile[0].oben, unten: teile[0].unten,
@@ -89,15 +89,22 @@ function bauePiste(szene, strecke, welt, D, C) {
   const stangen = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   szene.add(stangen); meshes.push(stangen);
   // --- Skifahrer: Weg vorberechnet (Schwünge quer zur Piste), zwei Sprites je Fahrer (Schwung links / rechts) ---
+  // M11c.1: Start in der Felsgruppe oben (D.start = [s, lat], verdeckt), Ende hinter der Geländekante (Anteil D.bis der
+  // Piste, verdeckt); dazwischen echte Grösse (Perspektive) und nur bis C.sichtweite gezeichnet
   const rnd = zufall(D.seed ?? 5150), fahrer = [];
+  const [sx, sz] = D.start ? punkt(D.start[0], D.start[1]) : [ox, oz];
+  const aS = (sx - ox) * ex + (sz - oz) * ez, bS = (sx - ox) * qx + (sz - oz) * qz; // Start in Pisten-Koordinaten
+  const aE = L * (D.bis ?? 1), lang = aE - aS;
   for (let j = 0; j < D.skifahrer; j++) {
     const jacke = C.jacken[j % C.jacken.length];
-    const dauer = mische(C.dauer[0], C.dauer[1], rnd()), phase = rnd(), boegen = Math.round(mische(C.boegen[0], C.boegen[1], rnd()));
-    const breite = (D.breite / 2 - 3) * mische(0.5, 0.9, rnd()), versatz = (rnd() - 0.5) * D.breite * 0.2, phi = rnd() * Math.PI * 2;
-    const M = C.wegPunkte, weg = new Float32Array(M * 4); // x, y, z, Haltung (+1 = Schwung nach rechts)
+    const tempo = mische(C.tempo[0], C.tempo[1], rnd()), phase = rnd(), welle = mische(C.welle[0], C.welle[1], rnd());
+    const breite = Math.min(C.schwungMax, (D.breite / 2 - 3) * mische(0.3, 0.6, rnd())), versatz = (rnd() - 0.5) * D.breite * 0.4, phi = rnd() * Math.PI * 2;
+    const dauer = lang / tempo, M = Math.ceil(dauer / C.wegTakt) + 1, weg = new Float32Array(M * 4); // x, y, z, Haltung (+1 = Schwung nach rechts)
     for (let m = 0; m < M; m++) {
-      const u = m / (M - 1), w = 2 * Math.PI * boegen * u + phi, b = versatz + Math.sin(w) * breite;
-      const x = ox + ex * u * L + qx * b, z = oz + ez * u * L + qz * b;
+      const a = aS + lang * m / (M - 1), d = a - aS, w = 2 * Math.PI * d / welle + phi;
+      const r = Math.min(1, d / C.einfahren), r2 = r * r * (3 - 2 * r);
+      const b = bS * (1 - r2) + (versatz + Math.sin(w) * breite) * r2;
+      const x = ox + ex * a + qx * b, z = oz + ez * a + qz * b;
       weg[m * 4] = x; weg[m * 4 + 1] = boden(x, z) + C.groesse * 0.5; weg[m * 4 + 2] = z; weg[m * 4 + 3] = Math.cos(w) >= 0 ? 1 : -1;
     }
     const sprites = [false, true].map((rechts) => {
@@ -106,20 +113,22 @@ function bauePiste(szene, strecke, welt, D, C) {
       s.scale.set(C.groesse * 0.67, C.groesse, 1);
       szene.add(s); return s;
     });
-    fahrer.push({ dauer, phase, weg, sprites, t: 0 });
+    fahrer.push({ dauer, phase, weg, M, sprites, t: 0, x: 0, z: 0 });
   }
   let zeit = 0;
-  function aktualisiere(dt) {
+  // je Bild (dt = Weltzeit, Pause steht still); kx/kz = Kamera (weiter weg als C.sichtweite: nicht gezeichnet)
+  function aktualisiere(dt, kx = 0, kz = 0) {
     zeit += dt;
+    const S2 = C.sichtweite * C.sichtweite;
     for (const f of fahrer) {
-      const t = (zeit / f.dauer + f.phase) % 1, M = C.wegPunkte, a = t * (M - 1), m = Math.min(M - 2, Math.floor(a)), r = a - m, w = f.weg;
+      const t = (zeit / f.dauer + f.phase) % 1, a = t * (f.M - 1), m = Math.min(f.M - 2, Math.floor(a)), r = a - m, w = f.weg;
       const x = w[m * 4] + (w[m * 4 + 4] - w[m * 4]) * r, y = w[m * 4 + 1] + (w[m * 4 + 5] - w[m * 4 + 1]) * r, z = w[m * 4 + 2] + (w[m * 4 + 6] - w[m * 4 + 2]) * r;
-      const rechts = w[m * 4 + 3] > 0;
-      f.t = t;
-      f.sprites[0].visible = !rechts; f.sprites[1].visible = rechts;
+      const rechts = w[m * 4 + 3] > 0, nah = (x - kx) * (x - kx) + (z - kz) * (z - kz) <= S2;
+      f.t = t; f.x = x; f.z = z;
+      f.sprites[0].visible = nah && !rechts; f.sprites[1].visible = nah && rechts;
       f.sprites[rechts ? 1 : 0].position.set(x, y, z);
     }
   }
-  aktualisiere(0);
+  aktualisiere(0, 1e9, 1e9);
   return { an: true, aktualisiere, fahrer, meshes, laenge: L, oben: [ox, oz], unten: [ux, uz] };
 }

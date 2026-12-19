@@ -1210,23 +1210,27 @@ export const CONFIG = {
   // M11c: querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung: periode,
   // phase, bergseite, seed). Fester Takt nur aus der Rennzeit (ohne Strafzeit): jeder Lauf gleich, Bestzeiten fair
   querung: {
-    start: 50,                 // Weg: beginnt so weit (m) hinter dem Bankett oben am Hang ...
-    ende: 20,                  // ... und endet so weit hinter dem Bankett unten (dort verschwindet er)
+    // M11c.1: Weg = Anfahrt aus einer Felsgruppe (pistenkreuzungen[].querung.von, verdeckt) – Strassenstück wie M11c –
+    // Auslauf den Hang hinunter bis hinter eine Kante oder Felsgruppe (querung.bis, verdeckt)
+    bezugOben: 50,             // Bezugslinie des Strassenstücks (wie M11c start/ende): beginnt so weit (m) hinter dem Bankett
+    bezugUnten: 20,            // oben am Hang und endet so weit unten (bestimmt Schräge und Takt auf der Strasse)
+    randAbstand: 3,            // so weit (m) hinter dem Bankett beginnen Anfahrt- und Auslauf-Kurve
+    endVersatz: 1.0,           // die drei Spuren beginnen/enden so weit (m) auseinander (alle in der Verdeckung)
+    endRampe: 8,               // auf den ersten/letzten so vielen Metern noch keine Schwünge (Figur bleibt in der Verdeckung)
     tempo: 7.5,                // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.5 s, mit Bankett 2.0 s
     folge: 0.15,               // Abstand (s) zwischen den Skifahrern einer Gruppe (1 bis 3, fest je Takt; fast nebeneinander: kurz belegt)
     spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
-    diag: 10,                  // schräg: auf dem ganzen Weg so viele Meter längs der Strasse
-    schwung: 2.5, boegen: 6,   // Schwünge am Hang (nicht auf der Strasse): so breit (m), so viele je Weg
-    groesse: 3.4,              // so hoch (m; wie die Pisten-Skifahrer überhöht)
-    sichtAb: 50,               // weiter weg als so viele Meter wächst die Figur mit der Entfernung (bleibt auf dem Bildschirm ca.
-                               // 6 Pixel hoch: aus 100 m sichtbar; nur Optik, die Trefferzone bleibt radius)
-    wegPunkte: 96,             // Weg vorberechnet mit so vielen Punkten je Spur
+    diag: 10,                  // schräg: auf der ganzen Bezugslinie so viele Meter längs der Strasse
+    schwung: 2.2, welle: 9,    // Schwünge am Hang (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
+    groesse: 1.85,             // Sprite so hoch (m): Person 1.7 m plus Ski (M11c: 3.4 m und Mitwachsen ab 50 m – entfernt)
+    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (dort < 3 Pixel)
+    wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
     jacken: ['#ff3a1c', '#1f6fff', '#ffd21a', '#22c44a', '#d23ae0', '#ff8a1c'], // bunte Jacken
     radius: 0.6,               // Treffer: Skifahrer-Kreis (m) gegen die Auto-Front
     strafe: 2,                 // Strafzeit je getroffenem Skifahrer (s, auf die Rennzeit)
     wandWinkel: 45,            // Tempoverlust wie ein mittlerer Wandtreffer: Einschlag mit so viel Grad (js/wand.js, 48 %)
-    // Fall-Animation: purzeln (so viele Bilder in so vielen s), liegen, dann den Hang hinunter rutschen (m/s), weg nach s
-    fall: { purzeln: 0.5, bilder: 4, liegen: 1.2, rutschen: 9, weg: 7 },
+    // Sturz: purzeln (so viele Bilder in so vielen s), liegen (s), aufstehen (s), dann fährt er weiter bis zum Ende seines Wegs
+    fall: { purzeln: 0.5, bilder: 4, liegen: 1.5, aufstehen: 0.5 },
   },
   skigebietDeko: {
     stufeHoehe: 0.5, stufeTiefe: 0.9, // Tribüne: Stufen (Meter)
@@ -1285,6 +1289,16 @@ export const CONFIG = {
     risse: [7, 10],            // so viele Risse je 80 m Seelänge (von … bis)
   },
 
+  // --- Felsgruppen (M11c.1, js/felsgruppen.js, Streckendatei felsgruppen): grosse eingeschneite Brocken, hinter denen
+  // Skifahrer auftauchen und verschwinden (nie sichtbar aus dem Nichts). Kollision wie ein Findling
+  felsgruppen: {
+    hoehe: 4.4,                // Hauptbrocken so hoch (Meter; eine Figur in seiner Mitte ist ganz verdeckt)
+    breite: 0.8,               // Radius = Höhe mal so viel
+    neben: 3,                  // so viele kleinere Brocken rundherum
+    schneeAb: 0.55,            // Flächen, die flacher sind als das (Normale nach oben), tragen Schnee
+    fels: ['#5d636e', '#4b505a', '#6c727d'], schnee: '#f2f6fc', schneeSchatten: '#d4deec',
+  },
+
   // --- Skipiste (M11a.1, js/skipiste.js): reine Deko am Hang (Streckendatei skipiste), keine Kollision, kein Ton -------
   skipiste: {
     farbe: '#fbfdff',          // präparierte Piste: fast weiss ...
@@ -1295,11 +1309,15 @@ export const CONFIG = {
     stangenAbstand: 14,        // Pistenstangen alle so viele Meter, links rot, rechts blau
     stangeLinks: '#d8262a', stangeRechts: '#1f5fc8',
     stangeHoehe: 1.8,
-    groesse: 3.2,              // Skifahrer: so hoch (Meter; deutlich grösser als echt, sonst sieht man sie von der Strasse kaum)
+    groesse: 1.85,             // Skifahrer: Sprite so hoch (m; Person 1.7 m plus Ski; M11c.1: echte Grösse statt 3.2 m)
     jacken: ['#e8402a', '#2a7de8', '#f2c21a', '#2fb84a', '#c43ad0', '#ff8a1c'], // bunte Jacken (der Reihe nach)
-    dauer: [26, 38],           // so viele Sekunden braucht ein Fahrer von oben bis unten (von … bis)
-    boegen: [5, 8],            // so viele Schwünge je Abfahrt (von … bis)
-    wegPunkte: 240,            // vorberechnete Punkte je Weg
+    // M11c.1: Start in einer Felsgruppe (skipiste.start), Ende hinter der Geländekante (skipiste.bis = Anteil der Piste)
+    tempo: [6, 8],             // so schnell (m/s) fahren die Skifahrer (von … bis)
+    welle: [8, 11],            // alle so viele Meter ein ganzer Schwung (von … bis; Schwungtakt ca. 0.3 s je Pose)
+    schwungMax: 4,             // Schwünge höchstens so breit (m)
+    einfahren: 14,             // so viele Meter vom Start (Felsgruppe) bis in die eigene Spur
+    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet
+    wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
   },
 
   strassenrand: {

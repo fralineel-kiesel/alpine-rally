@@ -69,8 +69,9 @@ export default {
   // M11b Teil E: zwei Skipisten mit Skifahrern (js/skipiste.js, wie M11a.1): vom Grat nach Norden und von der
   // Pistenkreuzung bei 3200 m nach Süden; oben an der Strasse, gut sichtbar, nicht bei den Kickern
   skipiste: [
-    { s: [2200, 2260], seite: -1, lat: [30, 250], breite: 28, skifahrer: 5, seed: 5151 },
-    { s: [3200, 3230], seite: 1, lat: [30, 230], breite: 26, skifahrer: 5, seed: 5152 },
+    // M11c.1: start = Felsgruppe oben (Skifahrer tauchen dort auf), bis = Anteil der Piste: dort sind sie hinter der Kante
+    { s: [2200, 2260], seite: -1, lat: [30, 250], breite: 28, skifahrer: 5, seed: 5151, start: [2186, 36], bis: 0.7 },
+    { s: [3200, 3230], seite: 1, lat: [30, 230], breite: 26, skifahrer: 5, seed: 5152, start: [3224, 36], bis: 0.5 },
   ],
   // M11b Teil D: Funpark-Optik (js/skigebiet.js): farbige Kanten an den Kickern, Fahnenreihe, Bande am Ende
   funpark: { von: 3490, bis: 3840, kicker: [3560, 3670, 3780], bande: 3870 },
@@ -372,15 +373,28 @@ export default {
   ],
   // M11b: Pistenkreuzungen (Optik und Schild, js/skigebiet.js). M11c: querende Skifahrer im festen Takt (js/querung.js):
   // periode (s), phase (s, gegeneinander versetzt), bergseite (+1 Hang rechts, −1 links), seed (Gruppengrösse je Takt)
+  // M11c.1: von/bis = [Streckenmeter, Abstand + rechts / − links]: Start und Ende des Wegs, beide verdeckt (Felsgruppe oder
+  // Geländekante, Sichtlinien geprüft in tools/m11c1-test.mjs); vonSeitlich/bisSeitlich: aus der Felsgruppe seitlich heraus
   pistenkreuzungen: [
-    { s: 2940, querung: { periode: 10, phase: 0, bergseite: 1, seed: 2940 } },
-    { s: 3200, querung: { periode: 9, phase: 4.5, bergseite: -1, seed: 3200 } },
+    { s: 2940, querung: { periode: 10, phase: 0, bergseite: 1, seed: 2940, von: [2918, 56], bis: [2960, -98], vonSeitlich: true, bisSeitlich: true } },
+    { s: 3200, querung: { periode: 9, phase: 4.5, bergseite: -1, seed: 3200, von: [2960, -98], bis: [3206, 100], vonSeitlich: true } },
+  ],
+  // M11c.1: Felsgruppen (js/felsgruppen.js): hinter und in ihnen tauchen Skifahrer auf und verschwinden (Start 2940, Ende 2940 =
+  // Start 3200 am Fuss der Geländestufe zwischen den Abfahrt-Ästen, Start der zwei Deko-Pisten oben). Ausserhalb der Korridore
+  felsgruppen: [
+    { s: 2918, seite: 1, lat: 56 },
+    { s: 2960, seite: -1, lat: 98 },
+    { s: 2186, seite: -1, lat: 36 },
+    { s: 3224, seite: 1, lat: 36 },
   ],
   // M11c: freie Zonen (js/freiraum.js): keine Tanne, kein Fels, keine Deko. Korridore der Pistenkreuzungen: ±13 m längs (Netze ab ±15 m),
   // quer über die Strasse (halbe Breite 5.5 + Bankett 2 = 7.5 m) plus 20 m Auslauf talwärts und 80 m Piste bergwärts
   // (2940 m: Hang rechts, 3200 m: Hang links). Dazu die Tannengruppe aussen an der ersten Abfahrt-Kehre (2790–2850 m links)
   freiraeume: [
     { s: 2940, laengs: 13, quer: [-27.5, 87.5] },
+    // M11c.1: um die Felsgruppen keine Tannen (die Brocken stehen frei)
+    { s: 2918, laengs: 8, quer: [48, 64] }, { s: 2960, laengs: 8, quer: [-106, -90] },
+    { s: 2186, laengs: 8, quer: [-44, -28] }, { s: 3224, laengs: 8, quer: [28, 44] },
     { s: 3200, laengs: 13, quer: [-87.5, 27.5] },
     { von: 2790, bis: 2850, seite: -1, lat: [10, 30] }, // (ab 10 m: die Kehren-Schilder am Bankett bleiben)
     { von: 1015, bis: 1097, seite: -1, lat: [8, 75] }, // M11c Teil B: Sicht auf die Absturzkante Kehre 3 und Ausblick
