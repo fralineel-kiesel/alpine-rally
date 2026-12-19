@@ -1258,18 +1258,26 @@ export const CONFIG = {
 
   // --- Seilbahn (M11b, js/seilbahn.js): Gondelbahn Talstation – Bergstation im Skigebiet (Streckendatei seilbahn) ----
   seilbahn: {
-    mastHoehe: 16,             // Höhe der Masten über dem Gelände (Meter; höher, wo das Seil sonst zu tief hängt)
-    stationHoehe: 7,           // Seilhöhe an Tal- und Bergstation
-    mastBreite: 0.9,           // Mast-Querschnitt (Meter)
-    spur: 6,                   // Abstand der zwei Seile (hinauf / hinunter)
-    durchhang: 3,              // so viele Meter hängt das Seil zwischen zwei Masten durch
-    bodenFrei: 8,              // so viel Platz bleibt mindestens unter dem Seil
+    // M11c.1: Umlaufbahn mit Kabinen als Pixel-Sprites (js/gondelbild.js), Masten auf den Kuppen, zwei Stationen
+    spur: 6,                   // Abstand der zwei Seile (hinauf / hinunter) = Durchmesser der Seilscheibe (Meter)
+    durchhang: 2,              // Seil hängt zwischen zwei Stützen so viele Prozent der Spannweite durch (Kettenlinie)
+    bodenFrei: 8,              // so viel Platz bleibt mindestens unter dem Seil (auch über der Strasse)
     strasseAbstand: 6,         // Masten mindestens so weit neben dem Bankett
-    seilSchritt: 10,           // Seil als Linienzug, alle so viele Meter ein Punkt
-    gondel: [2.2, 2.4, 2.2],   // Kabine breit, hoch, lang (Meter)
-    gehaenge: 1.2,             // Abstand Seil – Kabine
-    tempo: 5,                  // m/s entlang des Seils (langsam)
-    mastFarbe: '#7d848f', seilFarbe: '#30343c', gondelFarbe: '#d8262a',
+    mastMin: 10, mastMax: 30,  // Masten so hoch (Meter über dem Gelände, so niedrig wie möglich, höchstens mastMax)
+    spannMin: 40, spannMax: 260, // Abstand zwischen zwei Stützen (Meter)
+    mastUnten: 1.6, mastOben: 0.8, // Stütze unten / oben so dick (Meter)
+    mastFarbe: '#7d848f', rollenFarbe: '#30343c', seilFarbe: '#30343c',
+    tempo: 5.5,                // Kabinen auf der Linie so schnell (m/s) ...
+    tempoStation: 1.0,         // ... in der Station so langsam ...
+    bremsWeg: 20,              // ... dazwischen weich über so viele Meter
+    pendelZeit: 3.2,           // die Kabinen pendeln leicht (±1 Pixel) mit dieser Dauer (s)
+    kabineHoch: 2.4,           // Kabine so hoch (Meter; für die Grössenstufe des Bildes)
+    bild: [2.9, 4.8],          // Kabinen-Bild so breit und hoch (Meter, mit Gehänge und Klemme)
+    gondelFarben: ['#d8262a', '#f2c200', '#1f5fe0', '#eef1f6', '#1fa83a', '#ff7a00'], // Kabinen abwechselnd
+    // Stationen (lokal: a entlang der Linie, + = zur Linie hin; Mitte = Seilscheibe): Perron, Maschinenhaus hinten, Dach
+    station: { hinten: -10, vorn: 8, haus: -4, breit: 7, perron: 1.0, seilHoehe: 4.6, hoch: 6.5, dach: 1.6,
+      beton: '#b8bcc4', wand: '#d9d2c3', glas: '#3a5a78', dachFarbe: '#b8352a', dachUnten: '#6b3a30',
+      scheibe: '#9aa2ad', scheibeRand: '#30343c', holz: '#8a5a3a', holzDunkel: '#6b4630' },
   },
 
   // --- Eisseen (M11a.1, js/eissee.js): kleine gefrorene Seen auf der Strasse der Gletscher-Etappe ------------------

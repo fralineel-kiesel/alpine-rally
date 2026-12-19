@@ -8,6 +8,8 @@
 //       (l) Zeichenzeit, (m) Alpen/Finnland
 //   Teil C – Absturzkante: (n) Sichtfeld frei, (o) Profil glatt, (p) Sichtbarkeit, (q) Warndreieck, (r) Abstürze und Testfahrer,
 //       (s) Abstürzen lohnt nie, (t) Hang-/Abkürzungs-Prüfung, (u) Alpen/Finnland
+//   Teil D – Gondelbahn: (v) Kabinen-Bilder, (w) Stationen und Umlauf, (x) Masten, (y) Linie, (z) deterministisch und
+//       Zeichenzeit, (aa) Alpen/Finnland
 // Umgebungsvariablen: M11C1_AUTOS=rt4,l073 (weniger Autos), M11C1_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11c1).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -939,6 +941,89 @@ if (teil('t')) {
   abkuerzungTest();
 }
 if (teil('u')) await unveraendert('u', { bilder: true });
+
+// ===================================================================== Teil D: Gondelbahn
+const GONDEL_INFO = async () => {
+  const A = window.__alpineRally, SB = A.seilbahn, S = A.strecke, q = {}, B = A.CONFIG.strasse.bankett;
+  const G = await import('./js/gondelbild.js'), { baueFreiraum } = await import('./js/freiraum.js');
+  const At = G.gondelAtlas(), d = At.leinwand.c.getContext('2d').getImageData(0, 0, At.breite, At.hoehe).data;
+  const zellen = G.G_STUFEN.map(([w, h], st) => [0, 1, 2].map((k) => { let n = 0, farbe = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((At.y0[st] + y) * At.breite + k * w + x) * 4; if (d[i + 3] > 128) { n++; if (d[i] === 255 && d[i + 1] === 0 && d[i + 2] === 0) farbe++; } } return { n, farbe }; }));
+  const F = baueFreiraum(S);
+  const masten = SB.masten.map((m) => {
+    A.netz.abfrage(m.x, m.z, q);
+    const zone = (S.sprungZonen || []).find((z) => q.s >= z.landeVon - 15 && q.s <= z.landeBis + 15 && q.abstand < 40);
+    return { a: m.a, hoch: m.hoch, s: q.s, abstand: q.abstand, rand: A.netz.halbBei(q.s) + B, frei: F.drin(m.x, m.z, 1), lande: !!zone, absturz: A.welt.absturz.graben(m.x, m.z, 1e9) < 1e9 };
+  });
+  // Umlauf über eine ganze Periode (alle 0.1 s): grösster Sprung zwischen zwei Lagen, Lagen in/bei den Stationen
+  const U = SB.umlauf; let maxSchritt = 0, inTal = 0, inBerg = 0;
+  for (let i = 0; i < U.x.length; i++) {
+    const j = (i + 1) % U.x.length; maxSchritt = Math.max(maxSchritt, Math.hypot(U.x[j] - U.x[i], U.y[j] - U.y[i], U.z[j] - U.z[i]));
+    for (const [st, z] of [[SB.stationen[0], 't'], [SB.stationen[1], 'b']]) {
+      const dx = U.x[i] - st.x, dz = U.z[i] - st.z, a = dx * st.rx + dz * st.rz, qq = dx * st.sx + dz * st.sz;
+      if (a >= A.CONFIG.seilbahn.station.hinten && a <= A.CONFIG.seilbahn.station.vorn && Math.abs(qq) <= A.CONFIG.seilbahn.station.breit) { if (z === 't') inTal++; else inBerg++; }
+    }
+  }
+  const sichtbar = SB.kabinen.every((k) => k.visible);
+  const farben = new Set(SB.kabinen.map((k) => k.material.userData.farbe)).size;
+  return { zellen, farbenConfig: A.CONFIG.seilbahn.gondelFarben.length, farben, kabinen: SB.gondeln, masten, warnung: SB.warnung, spannen: SB.spannen, laenge: SB.laenge, von: SB.linieVon, bis: SB.linieBis, streckeL: S.laenge, periode: U.periode, maxSchritt, dt: U.dt, inTal: inTal * U.dt, inBerg: inBerg * U.dt, sichtbar, stationen: SB.stationen.map((s) => s.art), tempo: A.CONFIG.seilbahn.tempo, entfernt: A.leben.statistik.freiEntfernt };
+};
+if (teil('v') || teil('w') || teil('x') || teil('y')) {
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(GONDEL_INFO);
+  await s.schliessen();
+  if (teil('v')) {
+    titel('(v) Kabinen-Bilder: 3 Stufen (je 3 Pendel-Bilder), Kabine mit Farbe in jedem Bild, mindestens 5 Farben abwechselnd');
+    melde(r.zellen.length === 3 && r.zellen.every((l) => l.length === 3 && l.every((z) => z.n > 0 && z.farbe > 0)), `Stufen gross/mittel/klein: Pixel je Bild ${r.zellen.map((l) => l.map((z) => z.n).join('/')).join(' · ')}`);
+    melde(r.farbenConfig >= 5 && r.farben >= 5, `${r.farbenConfig} Kabinenfarben, ${r.kabinen} Kabinen fahren mit ${r.farben} verschiedenen Farben`);
+  }
+  if (teil('w')) {
+    titel('(w) Tal- und Bergstation: Kabinen fahren hinein, langsam um die Seilscheibe und wieder hinaus (Umlauf ohne Sprung, nie in freier Luft weg)');
+    info(`alte Hütten an den Stationsplätzen nach dem Bauen entfernt: ${r.entfernt.filter((x) => /^haus/.test(x)).join(', ')}`);
+    melde(r.stationen.join('/') === 'tal/berg' && r.inTal > 5 && r.inBerg > 5, `Stationen ${r.stationen.join(' und ')}; je Umlauf (${r.periode.toFixed(0)} s) ist eine Kabine ${r.inTal.toFixed(0)} s in der Talstation und ${r.inBerg.toFixed(0)} s in der Bergstation`);
+    melde(r.sichtbar && r.maxSchritt <= r.tempo * r.dt * 1.05 + 0.01, `alle ${r.kabinen} Kabinen immer gezeichnet (kein Verschwinden), grösster Schritt je ${r.dt} s ${r.maxSchritt.toFixed(2)} m (höchstens Tempo ${r.tempo} m/s: kein Sprung)`);
+  }
+  if (teil('x')) {
+    titel('(x) Masten höchstens ca. 30 m, nie auf Strasse, Korridor, Landezone oder Absturzkante');
+    info(`Masten: ${r.masten.map((m) => `${m.hoch} m bei ${m.s.toFixed(0)} m (${(m.abstand - m.rand).toFixed(0)} m hinter dem Bankett)`).join(', ')}; Spannweiten ${r.spannen.map((x) => x.toFixed(0)).join(' / ')} m`);
+    melde(r.masten.every((m) => m.hoch <= 30) && !r.warnung, `${r.masten.length} Masten, ${Math.min(...r.masten.map((m) => m.hoch))}–${Math.max(...r.masten.map((m) => m.hoch))} m hoch (0.11c: 6 Masten bis 39 m)${r.warnung ? ` – ${r.warnung}` : ''}`);
+    melde(r.masten.every((m) => m.abstand - m.rand >= 6 && !m.frei && !m.lande && !m.absturz), `kein Mast näher als 6 m am Bankett (kleinster ${Math.min(...r.masten.map((m) => m.abstand - m.rand)).toFixed(0)} m), in einer freien Zone, einer Landezone oder einer Absturzkante`);
+  }
+  if (teil('y')) {
+    titel('(y) Linie von der Talstation (Start) zur Bergstation (45–50 % der Strecke), nicht weiter');
+    const anteil = r.bis / r.streckeL;
+    melde(anteil >= 0.45 && anteil <= 0.5, `Linie ${r.von} m → ${r.bis} m (${(anteil * 100).toFixed(1)} % der Strecke), ${r.laenge.toFixed(0)} m Luftlinie`);
+  }
+}
+if (teil('z')) {
+  titel('(z) Gondeln deterministisch (zwei frische Läufe, 400 Bilder, Lagen bit-gleich); Zeichenzeit mit/ohne Seilbahn und gegen 0.11c');
+  const lagen = [];
+  for (let k = 0; k < 2; k++) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true });
+    lagen.push(await s.page.evaluate(() => { const A = window.__alpineRally, l = []; for (let i = 0; i < 400; i++) { window.__bild(1, 1000 / 60); if (i % 20 === 0) for (const kb of A.seilbahn.kabinen) l.push(`${kb.position.x.toFixed(5)},${kb.position.y.toFixed(5)},${kb.position.z.toFixed(5)}`); } return l.join(';'); }));
+    await s.schliessen();
+  }
+  melde(lagen[0] === lagen[1], `Kabinenlagen in zwei Läufen ${lagen[0] === lagen[1] ? 'gleich' : 'ANDERS'}`);
+  const v = { alt: [], neu: [], ohne: [] }, stellen = [75, 1990, 2060, 700];
+  const ZEIT = async ({ stellen }) => {
+    const A = window.__alpineRally; A.anhalten = true; window.__bild(5, 1000 / 60);
+    const echt = () => (window.__perf || (window.__perf = Object.getPrototypeOf(performance).now.bind(performance)))();
+    const out = [];
+    for (const s0 of stellen) { A.setzeAuf(s0); A.kameraSofort(); window.__bild(1, 1000 / 60); const g = A.renderer.getContext(), px = new Uint8Array(4), z = []; for (let i = 0; i < 41; i++) { const a = echt(); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); z.push(echt() - a); } z.sort((x, y) => x - y); out.push(z[0]); }
+    return out;
+  };
+  for (let d = 0; d < 5; d++) for (const [k, w, adr] of [['alt', ALT, ''], ['neu', WURZEL, ''], ['ohne', WURZEL, '&seilbahn=aus']]) {
+    if (!w) continue;
+    const s = await oeffne(w, `?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180${adr}`, { uhr: true });
+    v[k].push(await s.page.evaluate(ZEIT, { stellen })); await s.schliessen();
+  }
+  const sum = (k) => stellen.reduce((a, _, i) => a + median(v[k].map((r) => r[i])), 0);
+  info(stellen.map((s0, i) => `${s0} m: 0.11c ${v.alt.length ? median(v.alt.map((r) => r[i])).toFixed(2) : '–'}, jetzt ${median(v.neu.map((r) => r[i])).toFixed(2)}, ohne Seilbahn ${median(v.ohne.map((r) => r[i])).toFixed(2)} ms`).join('; '));
+  fs.writeFileSync(path.join(LOG, 'zeichenzeit-z.json'), JSON.stringify(v));
+  const sa = v.alt.length ? sum('alt') : null, sn = sum('neu'), so = sum('ohne');
+  info(`Kosten der Seilbahn (jetzt mit/ohne): ${((sn / so - 1) * 100).toFixed(1)} %`);
+  melde(!sa || sn <= sa * 1.05, `Zeichenzeit Summe ${sa ? `${sa.toFixed(2)} → ${sn.toFixed(2)} ms (${((sn / sa - 1) * 100).toFixed(1)} % gegen 0.11c, Grenze +5 %)` : sn.toFixed(2)}`);
+}
+if (teil('aa')) await unveraendert('aa', { bilder: true });
 
 // @@TESTS@@
 

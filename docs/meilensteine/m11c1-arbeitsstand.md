@@ -9,4 +9,7 @@
   Kante erst ab 70 m sichtbar: Strassenkuppe ~60 m vor der Kehre (Sichtlinie 2 m darunter), Verlauf darf nicht ändern.
   Rand schmaler → Abstürzen +9.96 s statt ≥ 10.2: Rücksetzpunkt 5 m weiter zurück (zurueckMehr, ≤ 20 m) → +10.33 s. Tests n–u grün.
 - Panne: Commit B mit 16 Zeilen Arbeitsstand (Limit 15), gepusht; ab jetzt Zeilenzahl vor jedem Commit geprüft.
-- Offen: D (Gondel, angefangen), E (Takt, Ton), F.
+- **D:** js/gondelbild.js (Kabine 3 Stufen × 3 Pendel-Bilder, 6 Farben), js/seilbahn.js neu: 5 Masten 19–30 m (0.11c 6 bis 39 m)
+  auf den Kuppen, Kettenlinie, Tal- und Bergstation (Perron, Halle, Dach, Seilscheibe, Schild, oben Terrasse), Umlauf 481 s,
+  8 Kabinen, 5.5 m/s, in der Station 1 m/s. Linie 75 → 2020 m (46.7 %). Kosten +3.4 % (gegen 0.11c +0.4 %). Tests v–aa grün.
+- Offen: E (Takt, Ton), F.

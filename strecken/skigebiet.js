@@ -65,7 +65,8 @@ export default {
   ],
   // M11b Teil E: Gondelbahn von der Talstation (75 m, rechts) zur Bergstation (2020 m, links), 6 Masten (ca. 140 m
   // Abstand), 6 Gondeln
-  seilbahn: { von: [75, 24], bis: [2020, -22], masten: 6, gondeln: 6 },
+  // M11c.1: Umlaufbahn mit 8 Kabinen, Masten auf den Kuppen (js/seilbahn.js), eigene Tal- und Bergstation an von/bis
+  seilbahn: { von: [75, 24], bis: [2020, -22], gondeln: 8 },
   // M11b Teil E: zwei Skipisten mit Skifahrern (js/skipiste.js, wie M11a.1): vom Grat nach Norden und von der
   // Pistenkreuzung bei 3200 m nach Süden; oben an der Strasse, gut sichtbar, nicht bei den Kickern
   skipiste: [
@@ -395,6 +396,8 @@ export default {
     { s: 2940, laengs: 13, quer: [-27.5, 87.5] },
     // M11c.1: um die Felsgruppen keine Tannen (die Brocken stehen frei)
     { s: 2918, laengs: 8, quer: [48, 64] }, { s: 2960, laengs: 8, quer: [-106, -90] },
+    // M11c.1: Plätze der Seilbahn-Stationen (die alten Hütten dort werden nach dem Bauen entfernt, die Station steht dort)
+    { s: 75, laengs: 14, quer: [15, 33] }, { s: 2020, laengs: 14, quer: [-31, -13] },
     { s: 2186, laengs: 8, quer: [-44, -28] }, { s: 3224, laengs: 8, quer: [28, 44] },
     { s: 3200, laengs: 13, quer: [-87.5, 27.5] },
     { von: 2790, bis: 2850, seite: -1, lat: [10, 30] }, // (ab 10 m: die Kehren-Schilder am Bankett bleiben)
