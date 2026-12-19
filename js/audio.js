@@ -709,6 +709,7 @@ export function baueKlangwerk(ctx) {
     // M7b: Musik folgt dem musikModus (Menü, Pause, Ziel; aus im Countdown und Rennen), Umgebung dem Modus und der Kamera
     musikWerk.folge(z.musikModus || 'aus', dt, zu.uhr - zu.bestzeitUhr < 0.5);
     umgebungWerk.aktualisiere(dt, z.modus, z);
+    gleitenBild(z); // M11c.1: Skifahrer in der Nähe
     if (z.modus === 'pause') {
       // Pause: Motor stumm, Reifen und Umgebung gedämpft; nichts Neues auslösen (die Welt steht)
       setze(W_AUS, motorAus.gain, 0, C.pause.motorAus / 3); zu.motorAn = 0;
@@ -1022,6 +1023,62 @@ export function baueKlangwerk(ctx) {
     spiele('platsch', 'platsch', fahrzeug, pegel, 0, staerke >= 1 ? 0.95 + rnd() * 0.1 : 1.4 + rnd() * 0.4, staerke >= 1 ? 0 : 3000);
     if (staerke >= 1) ducke(AU.duckDb, AU.duckDauer, AU.duckZurueck, true);
   }
+  // M11c.1: Absturz über die Kante: kurzes fallendes Pfeifen, dann ein dumpfer, entfernter Aufschlag (vor dem Schwarzbild)
+  function absturzTon() {
+    const T = CONFIG.absturz && CONFIG.absturz.ton;
+    if (!T) return;
+    const P = T.pfeifen, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(P.von, t); o.frequency.exponentialRampToValueAtTime(P.bis, t + P.dauer);
+    const g = gain(0, fahrzeug);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(P.pegel, t + 0.03); g.gain.setTargetAtTime(0, t + P.dauer * 0.75, P.dauer * 0.12);
+    o.connect(g); o.start(t); o.stop(t + P.dauer + 0.4);
+    belege('absturz', o, g, null, 0);
+    const A = T.aufschlag;
+    spiele('absturz', 'schlag', fahrzeug, A.pegel, A.nach, A.abspiel, A.grenze);
+    merke('absturz', P.pegel);
+  }
+  // M11c.1: Skifahrer getroffen: kurzer, hoher „Hoppla“-Doppelton (kein Sprechen); der weiche Aufprall kommt wie bisher dazu
+  function skifahrerTreffer() {
+    const H = CONFIG.querung && CONFIG.querung.ton && CONFIG.querung.ton.hoppla;
+    if (!H) return;
+    let w = 0;
+    for (const [a, b, d] of H.toene) {
+      const t = ctx.currentTime + w, o = ctx.createOscillator(); o.type = H.form;
+      o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d);
+      const g = gain(0, fahrzeug);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(H.pegel, t + 0.006); g.gain.setTargetAtTime(0, t + d * 0.7, d * 0.15);
+      o.connect(g); o.start(t); o.stop(t + d + 0.1);
+      belege('hoppla', o, g, null, w);
+      w += d + H.pause;
+    }
+    merke('hoppla', H.pegel);
+  }
+  // M11c.1: Skifahrer in der Nähe: leises Gleiten/Schaben (gefiltertes Rauschen, im Schwungtakt), Stereo und Abstand
+  // kommen aus main.js (z.ski: Pegel 0..1 nach Abstand bis ca. 30 m, z.skiPan). Läuft über den Umgebungs-Bus: in der Pause
+  // gedämpft wie die Umgebung, LAUTSTÄRKE wirkt wie überall
+  let gleiten = null;
+  function gleitenBauen() {
+    const G = CONFIG.querung.ton.gleiten;
+    const q = ctx.createBufferSource(); q.buffer = puffer.rauschen; q.loop = true;
+    const pan = ctx.createStereoPanner(); pan.connect(umgebung);
+    const pegel = gain(0, pan), schwung = gain(1 - G.schwungTiefe, pegel);
+    const bp = filter('bandpass', G.filter, G.q, schwung);
+    q.connect(bp);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = G.schwungHz;
+    const tiefe = gain(G.schwungTiefe, schwung.gain); lfo.connect(tiefe);
+    q.start(); lfo.start();
+    gleiten = { pegel, pan, wert: 0, panWert: 0 };
+  }
+  function gleitenBild(z) {
+    const G = CONFIG.querung && CONFIG.querung.ton && CONFIG.querung.ton.gleiten;
+    if (!G || !(z.ski > 0 || gleiten)) return;
+    if (!gleiten) { if (!puffer.rauschen) return; gleitenBauen(); }
+    const ziel = (z.modus === 'rennen' || z.modus === 'pause' || z.modus === 'ziel') ? (z.ski || 0) * G.pegel : 0;
+    if (Math.abs(ziel - gleiten.wert) > 1e-4) { gleiten.wert = ziel; gleiten.pegel.gain.setTargetAtTime(ziel, ctx.currentTime, 0.08); }
+    const p = z.skiPan || 0;
+    if (Math.abs(p - gleiten.panWert) > 0.01) { gleiten.panWert = p; gleiten.pan.pan.setTargetAtTime(p, ctx.currentTime, 0.08); }
+  }
   // Menü: tick, bestaetigen, zurueck, regler (wert 0..1), fehler. Derselbe Ton kurz hintereinander nur einmal
   const menueZeit = {};
   function menue(art, wert = 0) {
@@ -1112,6 +1169,8 @@ export function baueKlangwerk(ctx) {
     puffernStarten, puffernSofort, neuBauen, motorNeu, motorWechsel, aktualisiere, allesAus, lautstaerke, signalLautstaerke, musikLautstaerke, spitzen,
     musik: musikWerk, umgebung: umgebungWerk, setzeQuellen: (q) => umgebungWerk.setzeQuellen(q), // M7b
     blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, sprung,
+    absturzTon, skifahrerTreffer, // M11c.1
+    get gleitenPegel() { return gleiten ? gleiten.wert : 0; },
     setzeKnallHoerer: (f) => { knallHoerer = f; }, // M8e
   };
 }
@@ -1162,7 +1221,7 @@ export function baueTon({ an = true } = {}) {
     musikStatus() { return werk ? werk.musik.status() : { laeuft: false, art: '', pegel: 0 }; },
   };
   // Alle Ereignisse: ohne Ton leer, Fehler im Ton stören das Spiel nie
-  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'sprung']) {
+  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'sprung', 'absturzTon', 'skifahrerTreffer']) {
     ton[name] = (a, b) => { if (!werk) return; try { werk[name](a, b); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
   }
   if (ton.an) {

@@ -1,12 +1,13 @@
 // Querende Skifahrer an den Pistenkreuzungen (Meilenstein 11c, Streckendatei pistenkreuzungen[].querung).
-// Im festen Takt fährt eine kleine Gruppe (1 bis 3) von der Piste am Hang schräg über die Strasse und weiter den Hang
-// hinunter, verschwindet unten; nach einer Pause kommt die nächste. Der Takt hängt NUR von der Rennzeit und dem festen
-// Startwert der Kreuzung ab (kein Zufall, nichts vom Auto): Läufe bleiben bit-gleich, Bestzeiten fair.
-// Trifft die Auto-Front einen Skifahrer (Kreis querung.radius), purzelt er (Fall-Bilder, liegt kurz, rutscht hinunter),
+// Im festen Takt fährt eine kleine Gruppe (1 bis config.querung.gruppeMax, seit M11c.1 höchstens 2) aus einer Felsgruppe
+// am Hang (verdeckt) schräg über die Strasse und danach noch 90–100 m den Hang hinunter bis hinter eine Kante oder in eine
+// Felsgruppe (verdeckt, M11c.1). Der Takt hängt NUR von der Rennzeit und dem festen Startwert der Kreuzung ab (kein Zufall,
+// nichts vom Auto): Läufe bleiben bit-gleich, Bestzeiten fair.
+// Trifft die Auto-Front einen Skifahrer (Kreis querung.radius), purzelt er (Fall-Bilder), liegt, steht auf und fährt weiter;
 // das Auto verliert Tempo wie bei einem mittleren Wandtreffer und bekommt querung.strafe Sekunden. Jeder Skifahrer nur
 // einmal. Skifahrer halten das Auto nie auf (keine Kollision). Ohne "querung" an der Kreuzung: nichts (Standard aus).
-// Wege (Fahrbahn quer, drei Spuren nebeneinander) sind beim Laden vorberechnet; je Bild werden nur vorhandene Sprites
-// verschoben (kein Garbage). Bilder: js/skifahrerbild.js (Ansicht, Pose und Grössenstufe je Bild). Werte: config.js querung.
+// Wege (drei Spuren nebeneinander) sind beim Laden vorberechnet; je Bild werden nur vorhandene Sprites verschoben (kein
+// Garbage). Bilder: js/skifahrerbild.js (Ansicht, Pose und Grössenstufe je Bild). Werte: config.js querung.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
@@ -116,12 +117,12 @@ export function baueQuerungen(szene, strecke, netz, welt) {
     return { nr, s: K.s, periode: Q.periode, phase: Q.phase, seed: Q.seed ?? nr * 101 + 7, berg, halb, bahnen, N, dauer, vor, tRein, tRaus, auslauf, spawn, ende, plaetze, treffer: 0 };
   });
 
-  // Gruppe im Takt k: Anzahl 1 … 3 (fest aus k und seed), Skifahrer j beginnt den Takt bei k·periode − phase + j·folge
-  const gruppe = (K, k) => 1 + Math.floor(wert(k, K.seed) * 3);
+  // Gruppe im Takt k: Anzahl 1 … gruppeMax (fest aus k und seed), Skifahrer j beginnt den Takt bei k·periode − phase + j·folge
+  const gruppe = (K, k) => 1 + Math.floor(wert(k, K.seed) * (C.gruppeMax || 3));
   // Weg-Zeit von Skifahrer (Takt k, Nummer j) zur Rennzeit T (unterwegs, wenn 0 … dauer)
   const wegZeit = (K, k, j, T) => T - (k * K.periode - K.phase + j * C.folge) + K.vor;
   const fortschritt = (K, k, j, T) => { const w = wegZeit(K, k, j, T); return w >= 0 && w <= K.dauer ? w : -1; };
-  const spur = (K, n, j) => (n === 1 ? 1 : n === 2 ? j * 2 : j); // (einer allein fährt in der Mitte)
+  const spur = (K, n, j) => (n === 1 ? 1 : n === 2 ? j * 2 : j); // (einer allein fährt in der Mitte, zwei aussen)
   // Punkt auf Spur sp zur Weg-Zeit w (in "aus": x, y, z, Schwung, quer, Richtung)
   const ort = (K, sp, w, aus) => {
     const b = K.bahnen[sp], a = Math.max(0, Math.min(K.N - 1.001, w / DT)), m = Math.floor(a), r = a - m, o = m * 6;

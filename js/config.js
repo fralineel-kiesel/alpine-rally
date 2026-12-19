@@ -234,6 +234,9 @@ export const CONFIG = {
     auslauf: 60,               // ... und geht dann über so viele Meter zurück ins natürliche Gelände
     enden: 10,                 // an den Enden der Kante (längs) weicher Übergang (m; M11c: 6)
     ausloesen: 0.3,            // Auto-Mitte so weit (m) hinter der Kante: Absturz (seitlicher Abstand, nicht Höhe)
+    // M11c.1 Ton: fallendes Pfeifen (Hz von → bis in dauer s) und kurz danach ein dumpfer, entfernter Aufschlag (Puffer
+    // "schlag", tief gefiltert, langsamer abgespielt), alles leiser als der Landungs-Wums
+    ton: { pfeifen: { von: 1500, bis: 320, dauer: 0.55, pegel: 0.12 }, aufschlag: { nach: 0.5, pegel: 0.4, abspiel: 0.7, grenze: 380 } },
     zurueckMehr: 5,            // zurück auf die Strasse so viele Meter vor der Stelle, wo man sie verlassen hat (M11c.1: der
                                // schmalere Rand machte Abstürzen 0.26 s billiger; immer höchstens 20 m zurück, nie weiter vorne)
     abblenden: 0.6,            // so lange (s) kippt das Auto und das Bild wird schwarz
@@ -1219,8 +1222,9 @@ export const CONFIG = {
     randAbstand: 3,            // so weit (m) hinter dem Bankett beginnen Anfahrt- und Auslauf-Kurve
     endVersatz: 1.0,           // die drei Spuren beginnen/enden so weit (m) auseinander (alle in der Verdeckung)
     endRampe: 8,               // auf den ersten/letzten so vielen Metern noch keine Schwünge (Figur bleibt in der Verdeckung)
-    tempo: 7.5,                // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.5 s, mit Bankett 2.0 s
-    folge: 0.15,               // Abstand (s) zwischen den Skifahrern einer Gruppe (1 bis 3, fest je Takt; fast nebeneinander: kurz belegt)
+    tempo: 10,                 // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.1 s, mit Bankett 1.5 s (M11c: 7.5)
+    gruppeMax: 2,              // höchstens so viele Skifahrer je Gruppe (fest je Takt; M11c: 3 – die Dreiergruppe kostete bis 2.07 s Warten)
+    folge: 0.1,                // Abstand (s) zwischen den Skifahrern einer Gruppe (fast nebeneinander: kurz belegt; M11c: 0.15)
     spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
     diag: 10,                  // schräg: auf der ganzen Bezugslinie so viele Meter längs der Strasse
     schwung: 2.2, welle: 9,    // Schwünge am Hang (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
@@ -1232,6 +1236,12 @@ export const CONFIG = {
     wandWinkel: 45,            // Tempoverlust wie ein mittlerer Wandtreffer: Einschlag mit so viel Grad (js/wand.js, 48 %)
     // Sturz: purzeln (so viele Bilder in so vielen s), liegen (s), aufstehen (s), dann fährt er weiter bis zum Ende seines Wegs
     fall: { purzeln: 0.5, bilder: 4, liegen: 1.5, aufstehen: 0.5 },
+    // M11c.1 Ton: Treffer = kurzer hoher „Hoppla“-Doppelton (Dreieck, Tonhöhe von → bis, Dauer s) zum weichen Aufprall;
+    // Skifahrer in der Nähe = leises Gleiten/Schaben (Bandpass-Rauschen, im Schwungtakt lauter/leiser), bis ca. 30 m
+    ton: {
+      hoppla: { form: 'triangle', toene: [[560, 840, 0.07], [820, 560, 0.1]], pause: 0.025, pegel: 0.16 },
+      gleiten: { pegel: 0.5, radius: 30, referenz: 4, rolloff: 1.2, filter: 2800, q: 0.9, schwungHz: 1.0, schwungTiefe: 0.45 },
+    },
   },
   skigebietDeko: {
     stufeHoehe: 0.5, stufeTiefe: 0.9, // Tribüne: Stufen (Meter)

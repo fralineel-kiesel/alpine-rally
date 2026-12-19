@@ -73,7 +73,7 @@ import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
 import { STRECKE } from './streckenlader.js';
-import { umgebungsQuellen } from './umgebung.js';
+import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
 // Einstellungen laden (fehlt der Browser-Speicher: Standardwerte) und Sprache setzen
 ladeEinstellungen();
@@ -603,6 +603,7 @@ function physikSchritt(dt, e, nurFahren = false) {
         zeigeMeldung(t('hud.skifahrer', { s: st }), 'rot');
       }
       tonW = Math.max(tonW, 4); tonArt = WEICH; // (dumpfer, weicher Aufprall über den vorhandenen Aufprall-Ton)
+      ton.skifahrerTreffer(); // M11c.1: dazu ein kurzer „Hoppla“-Ton
     }
   }
   if (q2.wandSeite && Math.sign(q2.seite) !== q2.wandSeite && q2.wandStaerke > 0.3) {
@@ -777,6 +778,7 @@ function absturzSchritt(dt, q) {
     wasserBad.sicherS = zurueck;
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
     zeigeMeldung(t('hud.absturz'), 'rot');
+    ton.absturzTon(); // M11c.1: fallendes Pfeifen, dumpfer Aufschlag
     return;
   }
   if (q.abstand <= netz.halbBei(q.s)) wasserBad.sicherS = q.s; // sichere Stelle: auf der Fahrbahn der Etappe
@@ -1617,6 +1619,20 @@ const tonZ = {
   motorAus: false,              // M10b.2: Motor abgewürgt (tiefes Wasser)
 };
 let hapSchaltet = false; // M9a.1: Gangwechsel für die Haptik (Beginn der Schaltpause)
+// M11c.1: lautester Skifahrer in der Nähe (Abstand, Stereo wie die Umgebung, js/umgebung.js raumWerte) für den Ton
+const skiRaum = { d: 0, winkel: 0, pan: 0, gain: 0, tiefpass: 0 };
+function skiTon() {
+  const G = CONFIG.querung.ton.gleiten;
+  let best = 0, pan = 0;
+  const pruefe = (sp) => {
+    if (!sp.visible) return;
+    raumWerte(kam.pos.x, kam.pos.z, kam.yaw, sp.position.x, sp.position.z, G, skiRaum);
+    if (skiRaum.gain > best) { best = skiRaum.gain; pan = skiRaum.pan; }
+  };
+  for (const K of querungen.kreuzungen) for (const p of K.plaetze) pruefe(p.sprites[0]);
+  for (const f of skipiste.fahrer) pruefe(f.sprites[0]);
+  tonZ.ski = best; tonZ.skiPan = pan;
+}
 function tonBild(dt) {
   // M9a.1: Haptik im Rennen (nur Touch, VOLL): Aufprall mit der Stärke wie im Ton, Gangwechsel; nichts am Ton geändert
   if (ablauf.zustand === 'rennen') {
@@ -1637,6 +1653,7 @@ function tonBild(dt) {
   tonZ.turboMal = tonWerte.turboMal; tonZ.knallMal = tonWerte.knallMal; // M8c: Ton je Auto (Fahrprofil, Block "ton")
   tonZ.motorAus = wasserBad.aktiv && !wasserBad.versetzt; // M10b.2: im tiefen Wasser abgewürgt
   tonZ.aufprall = tonInfo.wucht; tonZ.aufprallArt = tonInfo.art; tonZ.kontaktArt = tonInfo.kontaktArt; tonZ.kontaktTempo = tonInfo.kontaktTempo;
+  if (querungen.an || skipiste.an) skiTon(); // M11c.1: nächster Skifahrer (Gleiten/Schaben im Ton)
   tonInfo.wucht = 0; tonInfo.kontaktArt = -1;
   // M8e: Aufheulen in der Garage (Ton-Modus 'garage': Motor an, keine Reifen, kein Wind, keine Umgebung)
   if (aufheulen && !(ablauf.ist('menue') && menue.seite === seiten.auto)) aufheulen = null;
