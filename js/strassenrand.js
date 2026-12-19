@@ -26,6 +26,7 @@ import { zufall, mische, rauschen } from './util.js';
 import { strassenrandAtlas } from './pixel.js';
 import { baueKollision } from './kollision.js';
 import { breiteAn, breiteBei } from './breite.js'; // M11b: Breite je Abschnitt
+import { baueFreiraum } from './freiraum.js'; // M11c.1: keine Schilder in freien Zonen (Sicht auf die Absturzkante)
 
 // Seitlicher Abstand der Randobjekte zur Strassenmitte (Vorderkante der Leitplanke), Meter.
 // s = Streckenmeter, seite = -1 links / +1 rechts.
@@ -383,8 +384,10 @@ export function planeStrassenrand(strecke, welt, pflanzenHindernisse = [], krone
     return true;
   }
   // Schild aufstellen: schaut zur Strasse etwas vor ihm (dort kommt der Fahrer her)
+  const FREI = baueFreiraum(strecke); // (ohne Streckenfeld: leer, nichts wird geprüft)
   function stelle(ort, art, tafeln, gruppe = null) {
     if (!ort) return null;
+    if (FREI.an && FREI.drin(ort.x, ort.z, 0.5)) return null; // M11c.1: freie Zone (z. B. Sicht auf die Absturzkante): kein Schild
     const ziel = punkt(ort.s - cs.blickVor, 0, {});
     let dx = ziel.x - ort.x, dz = ziel.z - ort.z;
     const l = Math.hypot(dx, dz) || 1;

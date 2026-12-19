@@ -237,7 +237,7 @@ const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...s
 const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);
 const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: reine Deko, keine Kollision
-const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt); // M11c: Warnstangen, Wächte, Felsband (ohne Kanten: nichts)
+const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt, netz.halbBei); // M11c.1: Hangband, niedrige Stangen, Warndreieck (ohne Kanten: nichts)
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (reine Deko)
 // (materialVon, M7a: Material je Hindernis nur für den Aufprallton; die Kollisionsrechnung bleibt gleich)
@@ -768,8 +768,8 @@ function absturzSchritt(dt, q) {
   if (rennen.zustand !== 'laeuft') return;
   const d = welt.absturz.hinter(q.s, q.seite, q.abstand);
   if (d != null && d > A.ausloesen) {
-    const zurueck = begrenze(wasserBad.sicherS, q.s - 20, q.s); // nie weiter vorne, höchstens 20 m zurück
-    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: bodenHoehe(physik.x, physik.z) };
+    const zurueck = begrenze(wasserBad.sicherS - A.zurueckMehr, q.s - 20, q.s); // nie weiter vorne, höchstens 20 m zurück (M11c.1: zurueckMehr)
+    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: bodenHoehe(physik.x, physik.z), kante: welt.absturz.bei(q.s, q.seite) };
     absturz.liste.push(absturz.letzter); absturz.anzahl++;
     stat.abstuerze++;
     wasserBad.aktiv = true; wasserBad.art = 'absturz'; wasserBad.t = 0; wasserBad.versetzt = false;
@@ -898,7 +898,10 @@ function autoZeichnen(dt, wegStrecke) {
   // M11c: Absturz: das Auto fällt und kippt mit der Nase nach unten (nur Optik, bis es auf die Strasse gesetzt wird)
   if (wasserBad.aktiv && wasserBad.art === 'absturz' && !wasserBad.versetzt) {
     const A = CONFIG.absturz, tf = wasserBad.t;
-    y -= 0.5 * A.fallG * tf * tf;
+    // M11c.1: ab der Höhe, auf der es die Kante verlassen hat (nicht dem Gelände hinter der Lippe nach): fällt vor dem Hang
+    y = (absturz.letzter ? Math.max(Math.min(y, absturz.letzter.y0), absturz.letzter.y0 - 0.3) : y) - 0.5 * A.fallG * tf * tf;
+    // ... und liegt dabei nie unter der Hangfläche (rutscht und kippt den Steilhang hinunter statt durch ihn hindurch)
+    if (absturz.letzter && absturz.letzter.kante) y = Math.max(y, welt.absturz.bandHoehe(absturz.letzter.kante, x, z) - 0.2);
     optik.neigX = -Math.min(A.kippenMax, A.kippen * tf);
   }
   auto.objekt.position.set(x, y, z);

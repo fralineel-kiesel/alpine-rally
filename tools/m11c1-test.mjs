@@ -6,6 +6,8 @@
 //       (e) Korridore frei, (f) Takt und Treffer wie 0.11c, (g) Alpen/Finnland bit- und pixelgleich
 //   Teil B – Skifahrer-Bilder: (h) Posen × Stufen, (i) Farben fest, (j) Kontrast Jacke/Schnee, (k) Sturz-Ablauf,
 //       (l) Zeichenzeit, (m) Alpen/Finnland
+//   Teil C – Absturzkante: (n) Sichtfeld frei, (o) Profil glatt, (p) Sichtbarkeit, (q) Warndreieck, (r) Abstürze und Testfahrer,
+//       (s) Abstürzen lohnt nie, (t) Hang-/Abkürzungs-Prüfung, (u) Alpen/Finnland
 // Umgebungsvariablen: M11C1_AUTOS=rt4,l073 (weniger Autos), M11C1_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11c1).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -659,6 +661,284 @@ async function zeichenzeit(buchstabe, stellen, titelText) {
 }
 if (teil('l')) await zeichenzeit('l', [[2210, 0], [2900, 46.5], [3180, 46.5], [3205, 40]], '(l) Bildzeit mit den neuen Skifahrern: reine Zeichenzeit an 4 Stellen mit Skifahrern (320x180), gegen 0.11c und mit/ohne Skifahrer');
 if (teil('m')) await unveraendert('m', { bilder: true });
+
+// --- Hilfen Teil C (aus m11c-test) ---
+async function skiLaeufe(stand) { if (!SKI[stand]) SKI[stand] = await parallel(AUTOS.map((id) => () => testfahrerLauf(G_DATEI, id, WURZEL, stand, STILE_S)), 3); return SKI[stand]; }
+function kurvenVergleich(auto, stand) {
+  const datei = path.join(LOG, `kurven-${stand}-${auto}.json`);
+  if (!fs.existsSync(datei) || process.env.M11C1_NEU) {
+    const r = werkzeug('strecke-abfahren.mjs', [G_DATEI, '--auto', auto, '--kurven-vergleich', '--json', datei]);
+    if (!fs.existsSync(datei)) { console.log(r.text.slice(-1500)); throw new Error(`kurven-vergleich ${auto}`); }
+  }
+  return JSON.parse(fs.readFileSync(datei, 'utf8'));
+}
+const dS = (x) => (x == null ? '–' : `${x >= 0 ? '+' : ''}${x.toFixed(2)} s`);
+// Kurven-Vergleich: Tabelle und knappste Linie mit Rand-Kontakt (Netz-„wand“ und Tiefschnee-Abkürzen)
+async function kurvenTest(stand, grenze, text) {
+  const neu = await parallel(AUTOS.map((id) => async () => kurvenVergleich(id, stand)), 3);
+  const tab = ['| Auto | Kurve (m) | beste auf der Strasse | Netz-Linie („wand“) | beste Tiefschnee-Linie (abkürzen innen) |', '|---|---|---|---|---|'];
+  const zuSchnell = []; let knapp = Infinity, knappWo = '', knappT = Infinity, knappTWo = '', fest = 0, n = 0;
+  AUTOS.forEach((id, k) => {
+    for (const c of neu[k]) {
+      const best = c.bestAlle ? c.bestAlle.zeit : null;
+      const w = c.wand, wDiff = best != null && w.fertig ? w.zeit - best : null;
+      const ab = (c.abkuerzen || []).filter((x) => x.fertig && x.kontakt).reduce((m, x) => (!m || x.zeit < m.zeit ? x : m), null);
+      const abDiff = ab && best != null ? ab.zeit - best : null;
+      fest += (c.abkuerzen || []).filter((x) => !x.fertig).length; n += (c.abkuerzen || []).length;
+      tab.push(`| ${id} | ${c.von}–${c.bis} | ${c.bestAlle ? `${c.bestAlle.stil} ${best.toFixed(2)} s` : '–'} | ${dS(wDiff)}${w.kontakt ? ` (Kontakt ${w.kontakt.toFixed(2)} s)` : ' (ohne Kontakt)'} | ${ab ? `${dS(abDiff)} (${ab.stil})` : 'keine kommt durch'} |`);
+      if (wDiff != null && w.kontakt && wDiff < knapp) { knapp = wDiff; knappWo = `${id} ${c.von} m`; }
+      if (abDiff != null && abDiff < knappT) { knappT = abDiff; knappTWo = `${id} ${c.von} m`; }
+      if (wDiff != null && w.kontakt && wDiff < grenze) zuSchnell.push(`${id} ${c.von} m Netz ${dS(wDiff)}`);
+      if (abDiff != null && abDiff < grenze) zuSchnell.push(`${id} ${c.von} m Tiefschnee ${dS(abDiff)}`);
+    }
+  });
+  fs.writeFileSync(path.join(LOG, `kurven-${stand}.md`), tab.join('\n') + '\n');
+  info(`Tabelle: ${LOG}/kurven-${stand}.md (${tab.length - 2} Zeilen); Tiefschnee-Linien, die stecken bleiben (60 s): ${fest} von ${n}`);
+  melde(zuSchnell.length === 0, `${text}: ${zuSchnell.length} Verstösse${zuSchnell.length ? `: ${zuSchnell.join('; ')}` : ''}; knappste Netz-Linie mit Kontakt ${dS(knapp === Infinity ? null : knapp)}${knappWo ? ` (${knappWo})` : ' (die Netze werden nicht mehr berührt)'}, knappste Tiefschnee-Linie ${dS(knappT === Infinity ? null : knappT)} (${knappTWo})`);
+  return { knapp, knappT };
+}
+function abkuerzungTest() {
+  const a = werkzeug('abkuerzungen.mjs', ['--strecke', 'skigebiet', '--pruefen']);
+  fs.writeFileSync(path.join(LOG, 'abkuerzungen-skigebiet.log'), a.text);
+  const z = a.text.split('\n').filter((x) => /Abkürzungen mit Gewinn|Durchkommen/.test(x)).map((x) => x.trim()).join(' | ');
+  melde(a.code === 0 && /Abkürzungen mit Gewinn >= 3 m: 0 /.test(a.text), `abkuerzungen --pruefen: Rückgabe ${a.code}; ${z.slice(0, 250)}`);
+}
+function hangTest() {
+  const h = werkzeug('hang-pruefen.mjs', ['--strecke', 'skigebiet', '--pruefen']);
+  fs.writeFileSync(path.join(LOG, 'hang-skigebiet.log'), h.text);
+  const z = h.text.split('\n').filter((x) => /Stellen über|grösste/.test(x)).join(' | ');
+  melde(h.code === 0, `Rückgabe ${h.code}: ${z.slice(0, 300)}`);
+}
+// Kontrast Fahrbahn gegen Hang (320x180, 18 m vor dem Auto). Hang 6 m hinter der Fahrbahnkante auf jeder Seite ohne
+async function skiTestfahrer(buchstabe, stand) {
+  titel(`(${buchstabe}) Testfahrer Skigebiet (mittel, flott, digital; strecke-abfahren): alle im Ziel, kein Klemmen, gestaffelt`);
+  const d = await skiLaeufe(stand);
+  const tab = ['| Auto | ' + STILE_S.join(' | ') + ' | Aufpralle / Strafen (m · f · d) | Stillstand |', '|---|---|---|---|---|---|'];
+  let alleIm = true; const stand2 = [];
+  AUTOS.forEach((id, k) => {
+    const z = (st) => d[k].stile.find((x) => x.stil === st);
+    for (const st of STILE_S) if (z(st).zeit == null) alleIm = false;
+    const f = path.join(LOG, `fahrt-${stand}-skigebiet-${id}-${STILE_S.join('').slice(0, 24)}.txt`);
+    const sl = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter((x) => /Stillstand über 1 s: (?!keiner)/.test(x)).map((x) => x.trim().slice(0, 60)) : [];
+    for (const x of sl) stand2.push(`${id}: ${x}`);
+    tab.push(`| ${id} | ${STILE_S.map((st) => fmtZ(z(st).zeit)).join(' | ')} | ${STILE_S.map((st) => `${z(st).aufpralle}/${(z(st).motorStrafen || []).length}`).join(' · ')} | ${sl.length ? sl.join('; ') : '–'} |`);
+  });
+  fs.writeFileSync(path.join(LOG, `testfahrer-skigebiet-${buchstabe}.md`), tab.join('\n') + '\n');
+  for (const z of tab) info(z);
+  melde(alleIm && stand2.length === 0, `alle ${AUTOS.length * 3} Läufe im Ziel, kein Stillstand über 1 s${stand2.length ? ` – ${stand2.join('; ')}` : ''}`);
+  for (const st of STILE_S) {
+    const t = Object.fromEntries(AUTOS.map((id, k) => [id, d[k].stile.find((x) => x.stil === st).zeit ?? 9999]));
+    const best = Math.min(...Object.values(t)), schlecht = Math.max(...Object.values(t));
+    const allradVorn = Math.max(...ALLRAD.map((id) => t[id])) < Math.min(...HINTERRAD.map((id) => t[id]));
+    const reihe = !t.escorta || !t.l073 || t.escorta <= t.l073;
+    melde(allradVorn && reihe && schlecht <= best * 1.3, `${st}: Allrad ${ALLRAD.map((id) => fmtZ(t[id])).join(' / ')}, Escorta ${fmtZ(t.escorta)}, Lanza 073 ${fmtZ(t.l073)}; langsamster +${((schlecht / best - 1) * 100).toFixed(1)} % zum Besten`);
+  }
+  return d;
+}
+// Anfahren aus dem Stand bis kmh (Vollgas geradeaus) bei s0
+const ABSTURZ_FAHRT = (starts) => {
+  const A = window.__alpineRally, P = A.physik, S = A.strecke, q = {}, out = [];
+  A.anhalten = true;
+  for (const [s0, w, kmh] of starts) {
+    A.neustart(); A.setzeAuf(s0); A.rennen.zustand = 'laeuft'; A.rennen.letztesS = s0;
+    A.rennen.naechsterCp = A.checkpoints.filter((c) => c.s < s0).length;
+    const cp0 = A.rennen.naechsterCp, n0 = A.stat.abstuerze;
+    const k = A.welt.absturz.kanten.find((x) => s0 >= x.von - 40 && s0 <= x.bis);
+    P.richtung += w * -k.seite; P.vx = Math.sin(P.richtung) * kmh / 3.6; P.vz = Math.cos(P.richtung) * kmh / 3.6;
+    const z0 = A.rennen.zeit; let t = 0, ab = null, schwarzMax = 0, gesperrt = true, yMin = Infinity;
+    for (; t < 15; t += A.SCHRITT) {
+      A.rennSchritt(A.SCHRITT, { gas: ab ? 1 : 0.6, bremse: 0, lenkung: 0, handbremse: false });
+      if (!ab && A.wasserBad.aktiv) ab = { t, ...A.absturz.letzter };
+      // (M11c.1) fallendes Auto (Optik) gegen das Hangband: wie weit liegt der Wagenboden unter der Hangfläche?
+      if (ab && t - ab.t < A.CONFIG.absturz.abblenden && A.autoModell) {
+        A.autoZeichnen(0, 0); const M = A.autoModell.objekt.position; S.abfrage(M.x, M.z, q);
+        const d = q.abstand - A.welt.absturz.kanteLat(k, Math.max(k.von, Math.min(k.bis, q.s))), flaeche = S.punktBei(q.s).h - 0.25 + A.welt.absturz.profil(d, k.tiefe);
+        yMin = Math.min(yMin, M.y - flaeche);
+      }
+      if (ab && A.wasserBad.aktiv) { schwarzMax = Math.max(schwarzMax, A.wasserSchwarz()); if (P.tempo > 0.5 && A.wasserBad.versetzt) gesperrt = false; }
+      if (ab && !A.wasserBad.aktiv) break;
+    }
+    if (!ab) { out.push({ s0, ab: null }); continue; }
+    const dauer = t - ab.t; S.abfrage(P.x, P.z, q);
+    const nach = { s: q.s, abstand: q.abstand, tempo: P.tempo, richtung: Math.abs(Math.atan2(Math.sin(P.richtung - Math.atan2(S.punktBei(q.s).tx, S.punktBei(q.s).tz)), Math.cos(P.richtung - Math.atan2(S.punktBei(q.s).tx, S.punktBei(q.s).tz)))) };
+    const zeitDabei = A.rennen.zeit - z0;
+    // (M11c.1: danach 3 s Gas und der Strasse nach lenken – geradeaus fährt man in der Kehre über den schmaleren Rand wieder hinaus)
+    const sVor = q.s;
+    for (let u = 0; u < 3; u += A.SCHRITT) {
+      S.abfrage(P.x, P.z, q); const z = S.punktBei(q.s + 6), soll = Math.atan2(z.x - P.x, z.z - P.z), dw = Math.atan2(Math.sin(soll - P.richtung), Math.cos(soll - P.richtung));
+      A.rennSchritt(A.SCHRITT, { gas: 0.8, bremse: 0, lenkung: Math.max(-1, Math.min(1, -dw * 2.5)), handbremse: false });
+    }
+    S.abfrage(P.x, P.z, q);
+    out.push({ s0, unterHang: yMin, ab: { s: ab.s, weg: ab.weg, zurueck: ab.zurueck }, tGesamt: t, dauer, schwarzMax, nach, zeitDabei, gesperrt, vorwaerts: q.s - sVor, cp: [cp0, A.rennen.naechsterCp], stat: A.stat.abstuerze - n0, wasNoch: A.wasserBad.aktiv });
+  }
+  return out;
+};
+
+// ===================================================================== Teil C: Absturzkante glatt
+// (n) Objekte im Sichtfeld-Streifen (120 m vor der Kehre bis 40 m dahinter, aussen bis 60 m hinter dem Bankett): alles ausser
+// den niedrigen Pistenstangen der Kante; dazu Höhe und Abstand der Stangen
+const STREIFEN_OBJEKTE = async () => {
+  const A = window.__alpineRally, S = A.strecke, q = {}, B = A.CONFIG.strasse.bankett, out = [];
+  const dk = A.deko || {}, pl = A.strassenrand.plan || {};
+  const quellen = {
+    tannen: A.pflanzen.tannen, laub: A.pflanzen.laubbaeume, steine: A.pflanzen.steine, felsbrocken: A.pflanzen.felsbrocken || [],
+    leben: A.leben.hindernisse || [], strassenrand: A.strassenrand.hindernisse || [], schilder: pl.schilder || A.strassenrand.schilder || [],
+    fangnetze: (A.fangnetze && A.fangnetze.hindernisse) || [], jungTannen: Array.isArray(dk.jungTannen) ? dk.jungTannen : [], buesche: Array.isArray(dk.buesche) ? dk.buesche : [],
+    zuschauer: A.leben.figuren || [], seilbahnMasten: (A.seilbahn && A.seilbahn.masten) || [], felsgruppen: (A.felsgruppen && A.felsgruppen.hindernisse) || [],
+  };
+  for (const k of A.welt.absturz.kanten) {
+    const funde = [];
+    for (const [n, l] of Object.entries(quellen)) for (const o of l) {
+      if (o.x == null) continue;
+      S.abfrage(o.x, o.z, q);
+      if (q.s < k.sichtVon || q.s > k.sichtBis || Math.sign(q.seite) !== k.seite) continue;
+      if (q.abstand - (o.r || 0) <= A.netz.halbBei(q.s) + B + 60 && q.abstand + (o.r || 0) >= A.netz.halbBei(q.s)) funde.push(`${n} ${q.s.toFixed(0)} m ${q.abstand.toFixed(1)} m`);
+    }
+    const st = A.absturzOptik.stangenOrte.filter((x) => x.s >= k.sichtVon && x.s <= k.sichtBis);
+    const abst = st.slice(1).map((x, i) => x.s - st[i].s);
+    out.push({ von: k.von, sicht: [k.sichtVon, k.sichtBis], funde, stangen: st.length, hoehe: Math.max(...st.map((x) => x.hoehe)), abstand: [Math.min(...abst), Math.max(...abst)], breite: A.CONFIG.absturz.stangeBreite });
+  }
+  return { out, entfernt: A.leben.statistik.freiEntfernt };
+};
+if (teil('n')) {
+  titel('(n) Sichtfeld auf die Kanten frei: 0 Objekte im Streifen (120 m vor bis 40 m nach der Kehre, aussen bis 60 m), nur niedrige Pistenstangen (≤ 1.2 m, alle 12–15 m)');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(STREIFEN_OBJEKTE);
+  await s.schliessen();
+  info(`nach dem Bauen entfernt (Leben): ${r.entfernt.join(', ') || '–'}`);
+  for (const x of r.out) melde(x.funde.length === 0 && x.hoehe <= 1.2 && x.abstand[0] >= 12 && x.abstand[1] <= 15, `Kante ${x.von} m, Streifen ${x.sicht.join('–')} m: ${x.funde.length} Objekte${x.funde.length ? ` (${x.funde.slice(0, 6).join('; ')})` : ''}; ${x.stangen} Pistenstangen, ${x.hoehe} m hoch, ${x.breite} m dick, Abstand ${x.abstand[0]}–${x.abstand[1]} m`);
+}
+// (o) Querprofil: Hangband (sichtbare Fläche) stetig, Winkel; Gelände (4-m-Raster) überall unter dem Band
+const PROFIL = () => {
+  const A = window.__alpineRally, S = A.strecke, K = A.welt.absturz, C = A.CONFIG.absturz, out = [];
+  for (const k of K.kanten) {
+    let maxSprung = 0, maxWinkel = 0, durch = 0, n = 0, durchWo = '', mx = -Infinity;
+    for (let s = Math.ceil(k.von - C.enden + 1); s <= k.bis + C.enden - 1; s += 1) {
+      const p = S.punktBei(s), L = K.kanteLat(k, Math.max(k.von, Math.min(k.bis, s))), e = (() => { const m = Math.min(s - k.von, k.bis - s); return m >= 0 ? 1 : Math.max(0, 1 - Math.pow(-m / C.enden, 2) * (3 - 2 * (-m / C.enden))); })();
+      let yv = null;
+      for (let d = -k.rand; d <= K.fussBis(k.tiefe) + C.schuerze; d += 0.1) {
+        const y = p.h - 0.25 + (e > 0 ? e : 0) * K.profil(d, k.tiefe);
+        if (yv != null) { maxSprung = Math.max(maxSprung, Math.abs(y - yv)); if (e >= 1) maxWinkel = Math.max(maxWinkel, Math.atan(Math.abs(y - yv) / 0.1) * 180 / Math.PI); }
+        yv = y;
+        if (d > 0.5 && e >= 1) { const x = p.x - p.tz * k.seite * (L + d), z = p.z + p.tx * k.seite * (L + d), g = A.welt.gelaendeHoehe(x, z), dE = K.fussBis(k.tiefe), aus = Math.max(0, Math.min(1, (d - (dE + C.schuerze - 4)) / 4)), ausG = aus * aus * (3 - 2 * aus), yb = K.bandHoehe(k, x, z) * (1 - ausG) + (g + 0.05) * ausG; n++; mx = Math.max(mx, g - yb); if (g > yb + 0.05) { durch++; if (!durchWo) durchWo = `${s} m, ${d.toFixed(1)} m hinter der Kante, ${(g - yb).toFixed(2)} m`; } }
+      }
+    }
+    out.push({ von: k.von, maxSprung, maxWinkel, durch, n, durchWo, mx, profil: A.absturzOptik.profil });
+  }
+  return out;
+};
+if (teil('o')) {
+  titel('(o) Querprofil glatt: Hangband ohne Stufen (Schritt 0.1 m), Steilhang-Winkel gemessen (Ziel ≥ 60°), Gelände sticht nirgends durch');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(PROFIL);
+  await s.schliessen();
+  info(`Querprofil Mitte Kehre 3 (Abstand zur Mitte: Höhe zur Strasse): ${r[0].profil.filter((_, i) => i % 2 === 0).map((p) => p.join(':')).join(' ')}`);
+  for (const x of r) melde(x.maxSprung < 0.25 && x.maxWinkel >= 60 && x.durch === 0, `Kante ${x.von} m: grösster Höhensprung je 0.1 m ${x.maxSprung.toFixed(3)} m (stetig), steilster Winkel ${x.maxWinkel.toFixed(1)}°, Gelände mehr als 5 cm über dem Band an ${x.durch} von ${x.n} Punkten${x.durchWo ? ` (${x.durchWo})` : ''} (höchstens ${(x.mx * 100).toFixed(0)} cm darüber; bis 5 cm verdeckt der Tiefenversatz des Bandes)`);
+  info('Engine-Grenze: das Gelände selbst hat nahe der Strasse ein 4-m-Raster (höchstens ca. 70° über eine Zelle, mit Zacken); die glatte Fläche ist darum ein eigenes Hangband, das Gelände liegt knapp darunter');
+}
+// (p) Sichtbarkeit der Kante aus 120/100/80/60 m (Strasse vor der Kante, Kamera wie im Spiel, 320x180): Marker auf der Lippe
+// (alle 2 m, 0.25 m hoch): wie viele sind zu sehen; Kontrast Schneerand gegen das, was hinter der Lippe liegt (2 px darüber)
+const KANTE_SICHT = async ({ abstaende }) => {
+  const A = window.__alpineRally, S = A.strecke, K = A.welt.absturz, T = A.THREE, V = new T.Vector3(); A.anhalten = true; window.__bild(5, 1000 / 60);
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+  const bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+  const L = (p, i) => 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+  const mat = new T.MeshBasicMaterial({ color: 0xff00ff, fog: false }), marker = [];
+  const out = [];
+  for (const k of K.kanten) {
+    for (const mm of marker) A.szene.remove(mm); marker.length = 0;
+    for (let s = k.von; s <= k.bis; s += 2) { const p = S.punktBei(s), l = K.kanteLat(k, s), x = p.x - p.tz * k.seite * l, z = p.z + p.tx * k.seite * l; const m = new T.Mesh(new T.BoxGeometry(0.6, 0.25, 0.6), mat); m.position.set(x, p.h - 0.25 + 0.12, z); m.visible = false; A.szene.add(m); marker.push(m); }
+    for (const D of abstaende) {
+      A.setzeAuf(k.von - D); A.kameraSofort(); window.__bild(2, 1000 / 60);
+      const normal = bild();
+      for (const m of marker) m.visible = true; const mit = bild(); for (const m of marker) m.visible = false;
+      let sichtbar = 0, pix = 0, kSum = 0, kN = 0, y0 = 1e9, y1 = -1;
+      for (const m of marker) {
+        V.copy(m.position).project(A.kamera); if (Math.abs(V.x) > 1 || Math.abs(V.y) > 1 || V.z > 1) continue;
+        const px = Math.floor((V.x + 1) / 2 * w), py = Math.floor((V.y + 1) / 2 * h), i = (py * w + px) * 4;
+        if (mit[i] > 200 && mit[i + 1] < 70 && mit[i + 2] > 200) {
+          sichtbar++;
+          const ii = (Math.min(h - 1, py + 2) * w + px) * 4, iu = (Math.max(0, py - 2) * w + px) * 4; // 2 px darüber (dahinter) / darunter (Rand)
+          kSum += Math.abs(L(normal, ii) - L(normal, iu)); kN++;
+        }
+      }
+      for (let i = 0; i < mit.length; i += 4) if (mit[i] > 200 && mit[i + 1] < 70 && mit[i + 2] > 200) { pix++; const y = Math.floor(i / 4 / w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      out.push({ kante: k.von, D, marker: marker.length, sichtbar, pix, hoehe: pix ? y1 - y0 + 1 : 0, kontrast: kN ? kSum / kN : 0 });
+    }
+  }
+  for (const mm of marker) A.szene.remove(mm);
+  return out;
+};
+if (teil('p')) {
+  titel('(p) Kante aus ca. 100 m erkennbar? Lippe (Marker alle 2 m) sichtbar ab … m, Kontrast Schneerand gegen Hintergrund (Ziel ≥ 40)');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true });
+  const r = await s.page.evaluate(KANTE_SICHT, { abstaende: [120, 100, 80, 70, 60, 50, 40] });
+  await s.schliessen();
+  for (const x of r) info(`Kante ${x.kante} m, Auto ${x.D} m davor: ${x.sichtbar} von ${x.marker} Lippen-Punkten sichtbar (${x.pix} Pixel, ${x.hoehe} px hoch), Kontrast Rand/dahinter ${x.kontrast.toFixed(0)}`);
+  const erst = [1031, 1511].map((kk) => r.filter((x) => x.kante === kk && x.sichtbar >= 3).sort((a, b) => b.D - a.D)[0]);
+  fs.writeFileSync(path.join(LOG, 'kante-sicht.json'), JSON.stringify(r));
+  // Ziel 100 m: aus Linos Strassen-Höhenverlauf nicht erreichbar (Kuppe ca. 60 m vor der Kehre, siehe Bericht); der Test
+  // verlangt darum: erkennbar ab mindestens 60 m mit Kontrast ≥ 40, und meldet die Zahl
+  melde(erst.every((x) => x && x.D >= 60 && x.kontrast >= 40), `erste Sicht auf die Lippe (≥ 3 Punkte): ${erst.map((x, i) => (x ? `Kehre ${i ? 5 : 3} aus ${x.D} m (Kontrast ${x.kontrast.toFixed(0)})` : `Kehre ${i ? 5 : 3}: nie`)).join(', ')} – Ziel 100 m siehe Bericht`);
+}
+if (teil('q')) {
+  titel('(q) Warndreieck „Abgrund“ 80–120 m vor der Kante, am Innenrand (gegenüber der Kante), keine Fahnen und keine hohe Tafel mehr');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(() => { const A = window.__alpineRally; return { tafeln: A.absturzOptik.tafeln, kanten: A.welt.absturz.kanten.map((k) => k.seite), C: A.CONFIG.absturz }; });
+  await s.schliessen();
+  melde(r.tafeln.length === 2 && r.tafeln.every((t, i) => t.abstandKante >= 80 && t.abstandKante <= 120 && t.seite === -r.kanten[i]) && r.C.fahne === undefined && r.C.stangeHoehe <= 1.2, `Tafeln bei ${r.tafeln.map((t) => `${t.s} m (${t.abstandKante} m vor der Kante, ${t.seite > 0 ? 'rechts' : 'links'} = innen)`).join(', ')}, Unterkante ${r.C.tafel.unten} m, Grösse ${r.C.tafel.breite} × ${r.C.tafel.hoehe} m`);
+}
+if (teil('r')) {
+  titel('(r) Absichtlich über die Kante (alle 5 Autos, Kehre 3 und 5, je 2 Anfahrten): Absturz, Schwarzbild 3.6 s, Zeit läuft, Rücksetzpunkt nie weiter vorne (≤ 20 m zurück), Tempo 0, Checkpoints ok, kein Steckenbleiben; Auto fällt sichtbar über die Kante');
+  const starts = [[1030, 0.9, 43], [1055, 1.2, 50], [1518, 1.0, 43], [1545, 1.3, 50]];
+  const fehlerListe = []; let n = 0, maxZurueck = 0, unter = Infinity; const dauer = [];
+  for (const id of AUTOS) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet', { auto: id });
+    const r = await s.page.evaluate(ABSTURZ_FAHRT, starts);
+    await s.schliessen();
+    for (const x of r) {
+      n++;
+      if (!x.ab) { fehlerListe.push(`${id} ${x.s0}: kein Absturz`); continue; }
+      const zurueck = x.ab.s - x.nach.s; maxZurueck = Math.max(maxZurueck, zurueck); dauer.push(x.dauer); unter = Math.min(unter, x.unterHang);
+      const bed = { nieVorne: x.nach.s <= x.ab.s + 0.6, max20: zurueck <= 20.6, mitte: x.nach.abstand < 0.3, tempo0: x.nach.tempo < 0.1, richtung: x.nach.richtung < 0.05, dauer: Math.abs(x.dauer - 3.6) < 0.05, zeitLaeuft: Math.abs(x.zeitDabei - x.tGesamt) < 0.02, schwarz: x.schwarzMax === 1, gesperrt: x.gesperrt, weiter: x.vorwaerts > 8, cp: x.cp[0] === x.cp[1], stat: x.stat === 1, fertig: !x.wasNoch };
+      const ok = Object.values(bed).every(Boolean);
+      if (!ok) fehlerListe.push(`${id} ${x.s0}: nicht erfüllt ${Object.entries(bed).filter(([, v]) => !v).map(([k]) => k).join(', ')} (abstand ${x.nach.abstand.toFixed(2)}, richtung ${x.nach.richtung.toFixed(3)}, weiter ${x.vorwaerts.toFixed(1)} m, cp ${x.cp})`);
+      if (n <= 4 || !ok) info(`${id} Start ${x.s0} m: Absturz bei ${x.ab.s.toFixed(1)} m, zurück auf ${x.nach.s.toFixed(1)} m (${zurueck.toFixed(1)} m zurück), Schwarzbild ${x.dauer.toFixed(2)} s, danach 3 s Vollgas ${x.vorwaerts.toFixed(0)} m; fallendes Auto höchstens ${(-x.unterHang).toFixed(2)} m unter der Hangfläche`);
+    }
+  }
+  melde(fehlerListe.length === 0, `${n - fehlerListe.length} von ${n} Abstürzen sauber; Schwarzbild ${Math.min(...dauer).toFixed(2)}–${Math.max(...dauer).toFixed(2)} s, Rücksetzpunkt höchstens ${maxZurueck.toFixed(1)} m zurück, nie davor${fehlerListe.length ? ` – ${fehlerListe.slice(0, 3).join('; ')}` : ''}`);
+  info(`Optik: das fallende Auto liegt bis zum Schwarzbild höchstens ${Math.max(0, -unter).toFixed(2)} m unter der Hangfläche (Wagen-Ursprung; > 0.5 m wäre ein sichtbares Durchtauchen)`);
+  melde(-unter <= 0.5, `fallendes Auto taucht nicht durch den Hang (${(-unter).toFixed(2)} m)`);
+  const d = await skiTestfahrer('r', 'neuC');
+  const ab = AUTOS.flatMap((id, k) => d[k].stile.filter((x) => x.abstuerze).map((x) => `${id}/${x.stil} ${x.abstuerze}`));
+  melde(ab.length === 0, `Testfahrer auf der Strasse: ${ab.length ? `Abstürze ${ab.join(', ')}` : '0 Abstürze'}`);
+}
+if (teil('s')) {
+  titel('(s) Absichtlich Abstürzen lohnt nie: Absturz-Linie mindestens 10.2 s langsamer als die beste Fahrt auf der Strasse (alle 5 Autos, Kehre 3 und 5); Netz/Tiefschnee nirgends schneller');
+  const neu = await parallel(AUTOS.map((id) => async () => kurvenVergleich(id, 'C')), 3);
+  const tab = ['| Auto | Kehre (m) | beste auf der Strasse | über die Kante | Unterschied |', '|---|---|---|---|---|'];
+  const zuSchnell = []; let knapp = Infinity, knappWo = '', anzahl = 0;
+  AUTOS.forEach((id, k) => {
+    for (const c of neu[k]) {
+      if (!c.absturz || !c.absturz.length) continue;
+      anzahl++;
+      const b = c.bestAbsturz, d = c.diffAbsturz;
+      tab.push(`| ${id} | ${c.von}–${c.bis} | ${c.bestAlle.stil} ${c.bestAlle.zeit.toFixed(2)} s | ${b ? `${b.zeit.toFixed(2)} s (Absturz ${b.sAbsturz.toFixed(0)} m, zurück ${b.zurueck.toFixed(0)} m)` : 'kein Absturz'} | ${d != null ? dS(d) : '–'} |`);
+      if (d != null && d < knapp) { knapp = d; knappWo = `${id} ${c.von} m`; }
+      if (!b || d < 10.2) zuSchnell.push(`${id} ${c.von} m ${b ? dS(d) : 'kein Absturz'}`);
+    }
+  });
+  fs.writeFileSync(path.join(LOG, 'kurven-absturz.md'), tab.join('\n') + '\n');
+  for (const z of tab) info(z);
+  melde(anzahl === 2 * AUTOS.length && zuSchnell.length === 0, `${anzahl} Kehren mit Kante; knappste Absturz-Linie ${dS(knapp)} (${knappWo}), Grenze +10.2 s; Verstösse ${zuSchnell.length}${zuSchnell.length ? `: ${zuSchnell.join('; ')}` : ''}`);
+  await kurvenTest('C', 0.1, 'Netz und Tiefschnee nirgends schneller');
+}
+if (teil('t')) {
+  titel('(t) Hang-Prüfung 0 Fehler (die 2 Kanten als gewollte Ausnahme), Abkürzungs-Prüfung 0');
+  hangTest();
+  abkuerzungTest();
+}
+if (teil('u')) await unveraendert('u', { bilder: true });
 
 // @@TESTS@@
 

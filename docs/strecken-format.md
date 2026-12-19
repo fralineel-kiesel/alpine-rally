@@ -150,6 +150,7 @@ Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bi
 |---|---|
 | `felsgruppen` | `[{ s, seite, lat, hoehe?, seed? }]`: grosse eingeschneite Felsbrocken (`js/felsgruppen.js`, Werte `CONFIG.felsgruppen`), Kollision wie ein Findling, eigene Zufallsfolge. Darin/dahinter tauchen Skifahrer auf und verschwinden (Figur in der Mitte ganz verdeckt) |
 | `pistenkreuzungen[].querung.von` / `.bis` | `[s, lat]` (lat + rechts / − links): Start und Ende des Skifahrer-Wegs, beide verdeckt (Felsgruppe oder Geländekante; `tools/m11c1-test.mjs` prüft die Sichtlinien). Das Strassenstück und der Takt bleiben wie M11c. `vonSeitlich` / `bisSeitlich`: aus der Felsgruppe seitlich heraus bzw. hinein |
+| `absturzkanten[].sicht` (M11c.1) | `[von, bis]`: Sichtfeld-Streifen der Kante (Streckenmeter, Seite der Kante). Dort stehen nur niedrige Pistenstangen (1.2 m, alle 13 m); Bäume, Felsen, Hütten und Schilder in `freiraeume` entfernen (seit M11c.1 gelten freie Zonen auch für Hütten, Findlinge und Schilder: nach dem Bauen entfernt, die anderen Objekte bleiben, wo sie waren). Die Kante selbst: schmaler Schneerand (`CONFIG.absturz.rand` 2 m), gerundete Lippe, Steilhang 65°, Talgrund 12 m tief (eigenes Hangband), Warndreieck 100 m vorher am Innenrand |
 | `skipiste[].start` / `.bis` | `start: [s, lat]` Felsgruppe oben, dort tauchen die Pisten-Skifahrer auf; `bis`: Anteil der Piste (0…1), dort verschwinden sie hinter der Geländekante |
 
 ## Sprünge (seit M10c, `js/sprung.js`)

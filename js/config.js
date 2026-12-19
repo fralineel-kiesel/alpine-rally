@@ -228,13 +228,14 @@ export const CONFIG = {
   // es sie verlassen hat. Ablauf und Strafe wie beim Wasser: keine eigene Strafzeit, die Zeit läuft weiter
   // (abblenden + dauer + einblenden = 3.6 s wie wasser.bad)
   absturz: {
-    rand: 3.5,                 // Tiefschnee zwischen Bankett und Kante (Meter)
+    rand: 2.0,                 // schmaler Schneerand zwischen Bankett und Kante (Meter; M11c: 3.5)
     tiefe: 12,                 // so tief (m unter der Strasse) liegt das Gelände hinter der Kante
-    wand: 2.5,                 // auf so vielen Metern fällt es an der Kante ab (Gelände-Raster 4 m: steiler geht nicht)
-    weit: 40,                  // so weit (m) hinter der Kante bleibt es tief (Ausblick ins Tal) ...
-    auslauf: 45,               // ... und geht dann über so viele Meter zurück ins natürliche Gelände
-    enden: 6,                  // an den Enden der Kante (längs) weicher Übergang (m)
+    weit: 90,                  // so weit (m) hinter der Kante bleibt es tief (Talgrund, Ausblick; M11c: 40) ...
+    auslauf: 60,               // ... und geht dann über so viele Meter zurück ins natürliche Gelände
+    enden: 10,                 // an den Enden der Kante (längs) weicher Übergang (m; M11c: 6)
     ausloesen: 0.3,            // Auto-Mitte so weit (m) hinter der Kante: Absturz (seitlicher Abstand, nicht Höhe)
+    zurueckMehr: 5,            // zurück auf die Strasse so viele Meter vor der Stelle, wo man sie verlassen hat (M11c.1: der
+                               // schmalere Rand machte Abstürzen 0.26 s billiger; immer höchstens 20 m zurück, nie weiter vorne)
     abblenden: 0.6,            // so lange (s) kippt das Auto und das Bild wird schwarz
     dauer: 2.7,                // so lange (s) bleibt es schwarz (zusammen mit ab- und einblenden 3.6 s wie im Wasser)
     einblenden: 0.3,           // so lange (s) wird es danach wieder hell (Auto steht schon auf der Strasse)
@@ -242,20 +243,21 @@ export const CONFIG = {
     fallG: 9.81,               // so schnell fällt das Auto (m/s², nur Optik)
     kippen: 2.4,               // so schnell kippt die Nase nach unten (Bogenmass/s, nur Optik) ...
     kippenMax: 1.2,            // ... höchstens so weit (ca. 70°)
-    // Optik der Kante
-    stangenAbstand: 5,         // rote Warnstangen alle so viele Meter ...
-    stangeVorKante: 0.8,       // ... so weit vor der Kante (keine Kollision)
-    stangeHoehe: 2.2, stangeBreite: 0.16, // (aus 100 m sonst dünner als ein Pixel)
-    stangeRot: '#e01818', stangeWeiss: '#f4f4f4', fahne: '#ff2a10', fahneHoehe: 0.6, fahneLaenge: 0.9,
-    // Warntafel am Anfang der Kante (rot mit weissem Pfeil nach unten), schaut zum anfahrenden Auto
-    // (hoch auf Masten: aus 100 m verdeckt das Gelände alles unter ca. 3 m über der Strasse)
-    tafel: { vor: 4, breite: 3.0, hoehe: 2.2, unten: 3.0, rot: '#d41a1a', weiss: '#f8f8f8', pfosten: '#3a3f48' },
-    waechte: '#f6f9ff',        // Schneewächte (weisse Lippe über der Kante)
-    waechteInnen: 1.2,         // Wächte beginnt so weit vor der Kante (auf Strassenhöhe: deckt den Knick des 4-m-Geländerasters) ...
-    waechteUeber: 0.7,         // ... und ragt so weit über sie hinaus
-    waechteHoehe: 0.25,        // Lippe so hoch über der Strassenhöhe (Innenkante: 0.2 m unter der Strasse)
-    fels: '#2b2f38', felsDunkel: '#1b1e25', // Abbruch unter der Wächte (dunkles Felsband)
-    felsBand: 3.5,             // Felsband so hoch (m, nach unten)
+    // Optik der Kante (M11c.1: glatt, nichts im Weg; vorher Warnstangen mit Fahnen, hohe Tafel, Wächte und Felsband)
+    winkel: 65,                // Steilhang so steil (Grad) ...
+    lippe: 1.5,                // ... oben mit einer gerundeten Lippe (Radius, Meter) ...
+    fuss: 6,                   // ... und unten mit einem weichen Fuss (Radius, Meter) in den Talgrund
+    unterLippe: 0.8,           // das Gelände liegt so weit (m) unter dem Hangband (damit das 4-m-Raster nirgends durchsticht) ...
+    unterFuss: 2.0,            // ... am Fuss etwas mehr (dort ist das Band nach innen gewölbt)
+    schuerze: 8,               // Hangband reicht so weit (m) in den Talgrund hinaus
+    bandSchritt: 2,            // Hangband längs alle so viele Meter eine Reihe
+    schnee: '#eef3fa', hangOben: '#dbe3ee', hangUnten: '#7c889c', tal: '#c9d3e1', // Rand, Hang oben/unten, Talgrund
+    stangenAbstand: 13,        // niedrige Pistenstangen am Strassenrand alle so viele Meter (absturzkanten[].sicht: von … bis)
+    stangeVorRand: 0.3,        // ... so weit hinter dem Bankett
+    stangeHoehe: 1.2, stangeBreite: 0.08, // so hoch und dick (Meter; 1 Pixel breit, verdeckt die Sicht nicht)
+    stangeRot: '#d8262a', stangeSchwarz: '#20242c',
+    // Warndreieck „Abgrund“ (Piktogramm) so viele Meter vor der Kante am Innenrand (abstand hinter dem Bankett)
+    tafel: { vor: 100, abstand: 0.8, breite: 1.3, hoehe: 1.14, unten: 1.6, rot: '#d41a1a', weiss: '#f8f8f8', schwarz: '#15181f', pfosten: '#3a3f48' },
     eigenLicht: 0.12,          // etwas Eigenlicht (die Kante liegt oft im Schatten der Kehre)
   },
 
