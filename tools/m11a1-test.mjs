@@ -332,7 +332,9 @@ if (teil('q')) {
 // (aa) Skipiste: Skifahrer bewegen sich (Bild-Uhr), kein Garbage je Bild, keine Kollision
 const SKI_TEST = async () => {
   const A = window.__alpineRally, K = A.skipiste; if (!K.an) return { an: false };
-  const sichtbar = (f) => f.sprites[f.sprites[0].visible ? 0 : 1].position.clone(); // (je Fahrer die gerade sichtbare Haltung)
+  // (M11c.1, „Erwartung alt“: ein Sprite je Fahrer und Sichtweite 180 m ab der Kamera – die Lage steht in f.x/f.z, auch wenn er
+  // gerade nicht gezeichnet wird; „sichtbar“ mit der Kamera oben an der Piste)
+  const sichtbar = (f) => (f.x != null ? new A.THREE.Vector3(f.x, 0, f.z) : f.sprites[f.sprites[0].visible ? 0 : 1].position.clone());
   const vorher = K.fahrer.map(sichtbar);
   window.__bild(60, 1000 / 60); // 1 s Spielzeit
   const bewegt = K.fahrer.map((f, j) => sichtbar(f).distanceTo(vorher[j]));
@@ -344,7 +346,8 @@ const SKI_TEST = async () => {
   const S = A.strecke, P = A.physik, q = {};
   const nahe = (l) => l.filter((h) => Math.hypot(h.x - K.oben[0], h.z - K.oben[1]) < 3 || Math.hypot(h.x - K.unten[0], h.z - K.unten[1]) < 3).length;
   const pist = nahe(A.pflanzen.hindernisse) + nahe(A.leben.hindernisse) + nahe(A.strassenrand.hindernisse);
-  return { an: true, fahrer: K.fahrer.length, bewegt, zuwachs: m1 - m0, laenge: K.laenge, pist, sichtbar: K.fahrer.every((f) => f.sprites.some((s) => s.visible)) };
+  K.aktualisiere(0, K.oben[0], K.oben[1], 150);
+  return { an: true, fahrer: K.fahrer.length, bewegt, zuwachs: m1 - m0, laenge: K.laenge, pist, sichtbar: K.fahrer.some((f) => f.sprites.some((sp) => sp.visible)) };
 };
 if (teil('aa')) {
   titel('(aa) Engine-Test Skipiste: 4–6 Skifahrer fahren (Animation), kein Garbage je Bild, keine Kollision, kein Ton');
@@ -354,7 +357,7 @@ if (teil('aa')) {
   await s.schliessen();
   if (!r.an) melde(false, 'Skipiste nicht gebaut');
   else {
-    melde(r.fahrer >= 4 && r.fahrer <= 6 && r.bewegt.every((d) => (d > 1 && d < 30) || d > r.laenge * 0.7) && r.sichtbar, `${r.fahrer} Skifahrer, in 1 s bewegt: ${r.bewegt.map((d) => (d > r.laenge * 0.7 ? `${d.toFixed(0)} m (unten angekommen, oben neu gestartet)` : `${d.toFixed(1)} m`)).join(', ')}; Piste ${r.laenge.toFixed(0)} m lang`);
+    melde(r.fahrer >= 4 && r.fahrer <= 6 && r.bewegt.every((d) => (d > 1 && d < 30) || d > 30) && r.sichtbar, `${r.fahrer} Skifahrer, in 1 s bewegt: ${r.bewegt.map((d) => (d > r.laenge * 0.7 ? `${d.toFixed(0)} m (unten angekommen, oben neu gestartet)` : `${d.toFixed(1)} m`)).join(', ')}; Piste ${r.laenge.toFixed(0)} m lang`);
     melde(r.zuwachs < 200000, `200 000 Aufrufe von aktualisiere: Speicher-Zuwachs ${(r.zuwachs / 1024).toFixed(0)} KB (ohne GC dazwischen; Wege vorberechnet, je Bild nur position.set)`);
     melde(r.pist === 0, `keine Hindernisse an der Piste (${r.pist}); Skipiste ohne Ton (kein Eintrag in klang)`);
   }

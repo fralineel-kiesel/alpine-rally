@@ -2,11 +2,11 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 11c fertig** (Version 0.11c) – **Skigebiet-Gefahren**: Absturzkanten aussen an Kehre 3 und 5 (Absturz
-wie im Wasser: Schwarzbild, Zeit läuft, zurück dorthin, wo man die Strasse verlassen hat), querende Skifahrer im festen Takt an
-den zwei Pistenkreuzungen (Treffer: purzelt, −48 % Tempo, +2 s), Pace-Notes ABGRUND und SKIFAHRER, Start/Ziel 10 m breit.
-Alpen und Finnland unverändert. **Nur Chromium, kein Handy, kein Gamepad, kein Ton neu.** **Bitte zuerst die Test-Anleitung in
-`docs/meilensteine/m11c.md`.** Nächster Schritt: M11d (Kameras), siehe `KONZEPT.md`.
+Aktuell: **Meilenstein 11c.1 fertig** (Version 0.11c.1) – **Skigebiet-Feinschliff** nach Linos Review: Skifahrer in echter Grösse
+(kein Mitwachsen, Sichtweite 180 m, tauchen nur verdeckt auf und ab, Auslauf den Hang hinunter), echte Skifahrer-Bilder (16 Posen,
+3 Grössenstufen, 9 Jacken), glatte Absturzkante ohne Zeug im Weg, Gondelkabinen, Masten ≤ 30 m, Tal- und Bergstation, kürzere
+Wartezeit an den Kreuzungen, Ton für Absturz/Treffer/Skifahrer. **Nur Chromium, kein Handy, Ton nur gemessen.** **Bitte zuerst die
+Test-Anleitung in `docs/meilensteine/m11c1.md`.** Nächster Schritt: M11d (Kameras), siehe `KONZEPT.md`.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -139,7 +139,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - **Finnland (seit M10c):** Länge 4161.6 m, Draufsicht/Checkpoints/Untergrund wie 0.10b.2, 4 Sprungzonen (Kante 495 / 1830 /
   3090 / 3656 m), `revision` 3, Hang-Check 0 Stellen über 0.45. Seit M10c.1: Seekehre (keine Planke aussen 3260–3400 m, See).
   Testfahrer-Zeiten: Tabelle in `docs/meilensteine/m10c1.md`.
-- **Skigebiet (seit M11b.1, seit M11c revision 3: Kanten, Skifahrer, Start/Ziel 10 m):** Länge 4329.0 m (gefahren 4259.0 m), 6 + 2 Kehren (128/130°), max +22.7 %, Höhe
+- **Skigebiet (seit M11b.1, seit M11c revision 3: Kanten, Skifahrer, Start/Ziel 10 m; seit M11c.1 revision 4: glatte Kante mit
+  Schneerand 2 m, Absturz setzt 5 m vor der verlassenen Stelle ab, Takt mit Zweiergruppen und 10 m/s):** Länge 4329.0 m (gefahren 4259.0 m), 6 + 2 Kehren (128/130°), max +22.7 %, Höhe
   −65.6…178.9 m, `hangabtrieb` 1.6, Breite Dorf 10 / Anstieg+Grat 9.5 / Abfahrt 11 m, eigener `untergrund` (Bremsweg Piste 1.2×
   Schotter), `kameraGefaelle` 1, Sprünge 2640 / 3560 / 3670 / 3780 m (20 / 16.7 m bei 100 km/h), Hang-Check 0, Bestzeiten-Schlüssel
   `skigebiet`. Testfahrer-Zeiten: Tabelle in `docs/meilensteine/m11b1.md`. (Gletscher entfernt.)
@@ -147,6 +148,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m11c1-test.mjs --alt <0.11c = 89e3424> [--nur a,b] [--lang]` – alle Prüfungen von M11c.1 (a … af, e2, h2, zz);
+  `node tools/m11c1-bilder.mjs` – Bilder 2–4 nach `screenshots/m11c1/`; `node tools/skifahrer-vorschau.mjs` – Blatt mit allen
+  Skifahrer-Posen und -Stufen. Der m11c-Test im `--lang`-Lauf braucht 0.11b.1 als Ordner `altB111` neben dem 0.11c-Ordner.
 - `node tools/m11c-test.mjs --alt <0.11b.1 = b15aaa3> [--nur a,b] [--lang]` – alle Prüfungen von M11c (a … z, t2, e2, h2, zz);
   `node tools/m11c-bilder.mjs` – 4 Bilder nach `screenshots/m11c/`; `strecke-abfahren --kurven-vergleich` fährt jetzt auch über
   die Absturzkanten; `hang-pruefen` kennt die Kante als Absicht (`Absturz`).
@@ -253,12 +257,10 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
-- **Offen aus M11c:** Ton (Absturz: fallendes Pfeifen und dumpfer Aufschlag; Treffer: weicher Aufprall plus „Hoppla“-Ton;
-  Gleiten/Schaben naher Skifahrer) – nicht gebaut, fiel laut Auftrag zuerst weg. Ideen: Kante als echte Felswand im Gelände
-  (heute 4-m-Raster, Senke beginnt knapp vor der Kante), Skifahrer weichen langsamen Autos aus, Statistik-Seite im Menü (heute
-  nur Zielbildschirm), Warte-Hilfe an der Kreuzung (Ampel/Pistenwart mit Fahne).
-- **Wackler aus M11c:** `overlay-test` „HUD aus: Countdown-Zahl bleibt sichtbar“ ist auf der Test-Maschine auch mit 0.11b.1 rot
-  (Timing der Software-Grafik) – robust machen wie den Pause→Weiter-Test (Bild für Bild statt feste Wartezeit).
+- **Offen aus M11c.1:** Wartezeit an der Kreuzung im ungünstigsten Fall 1.80 s (Ziel ca. 1.5 s): Warte-Hilfe (Pistenwart mit Fahne,
+  der kurz vorher winkt) oder Skifahrer, die bei langsamem Auto kurz warten. Kante aus 100 m: erst mit anderer Kamera (M11d, Höhe)
+  sichtbar. Hellere Piste (heute grau-blau, Jacken nur über Farbe kontrastreich). Statistik-Seite im Menü (heute Zielbildschirm).
+  Seilbahn-Ton (Rattern an Masten und Stationen).
 - **Offen aus M11b.1:** optionale Deko (Ton: Seilbahn-Rattern/Wind/Gemurmel; Snowboarder an den Kickern; Pistenschilder und
   Pistenplan-Tafel; Schneekanonen mit Dampf; Pistenraupe; Schneemänner/Iglu), Schneehaufen/Sessellift; echte Felswand (die
   Alpen-Felswand müsste der Strassenbreite folgen: Engine-Umbau), steilere Hänge direkt neben der Piste (Gelände folgt der
@@ -350,6 +352,15 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M11c.1** (0.11c.1) – **Skigebiet-Feinschliff.** Riesen-Skifahrer kamen vom Mitwachsen ab 50 m ohne Sichtweite: jetzt echte Grösse
+  (Person 1.7 m), Sichtweite 180 m, Start/Ende hinter Felsgruppen (`felsgruppen`) oder Geländekante (32 Punkte, 0 sichtbar), Auslauf
+  93–100 m, nach Treffer liegen 1.5 s, aufstehen, weiterfahren. Echte Skifahrer (`js/skifahrerbild.js`: 16 Posen × 3 Stufen, 9 Jacken).
+  Absturzkante als glattes Hangband (Rand 2 m, 65°, 12 m), Sichtfeld frei (auch Hütten, Findlinge, Schilder, Netzenden), niedrige
+  Pistenstangen, Warndreieck 100 m vorher; sichtbar ab 70 m (Strassenkuppe). Absturz setzt 5 m weiter hinten ab (≥ +10.33 s).
+  Gondelkabinen als Pixel-Sprites, 5 Masten 19–30 m, Tal- und Bergstation mit Seilscheibe. Takt: Zweiergruppen, 10 m/s: Warten im
+  Mittel 0.10 s, höchstens 1.80 s (Ziel 1.5 verfehlt). Ton Absturz/Treffer/Gleiten (gemessen). overlay-test robust (Messfehler).
+  Skigebiet `revision` 4. Alpen/Finnland bit- und pixelgleich. Bericht: `docs/meilensteine/m11c1.md`.
 
 - **M11c** (0.11c) – **Skigebiet-Gefahren.** Absturzkanten (`absturzkanten`, `js/absturz.js`) aussen an Kehre 3 (1031–1081 m) und
   Kehre 5 (1511–1561 m): 3.5 m Tiefschnee, dann 12 m Abbruch, Wächte, Felsband, Warnstangen, hohe Warntafel. Drüber = Absturz über

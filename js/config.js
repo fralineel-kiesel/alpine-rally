@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.11c';
+export const VERSION = '0.11c.1';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -228,13 +228,17 @@ export const CONFIG = {
   // es sie verlassen hat. Ablauf und Strafe wie beim Wasser: keine eigene Strafzeit, die Zeit läuft weiter
   // (abblenden + dauer + einblenden = 3.6 s wie wasser.bad)
   absturz: {
-    rand: 3.5,                 // Tiefschnee zwischen Bankett und Kante (Meter)
+    rand: 2.0,                 // schmaler Schneerand zwischen Bankett und Kante (Meter; M11c: 3.5)
     tiefe: 12,                 // so tief (m unter der Strasse) liegt das Gelände hinter der Kante
-    wand: 2.5,                 // auf so vielen Metern fällt es an der Kante ab (Gelände-Raster 4 m: steiler geht nicht)
-    weit: 40,                  // so weit (m) hinter der Kante bleibt es tief (Ausblick ins Tal) ...
-    auslauf: 45,               // ... und geht dann über so viele Meter zurück ins natürliche Gelände
-    enden: 6,                  // an den Enden der Kante (längs) weicher Übergang (m)
+    weit: 90,                  // so weit (m) hinter der Kante bleibt es tief (Talgrund, Ausblick; M11c: 40) ...
+    auslauf: 60,               // ... und geht dann über so viele Meter zurück ins natürliche Gelände
+    enden: 10,                 // an den Enden der Kante (längs) weicher Übergang (m; M11c: 6)
     ausloesen: 0.3,            // Auto-Mitte so weit (m) hinter der Kante: Absturz (seitlicher Abstand, nicht Höhe)
+    // M11c.1 Ton: fallendes Pfeifen (Hz von → bis in dauer s) und kurz danach ein dumpfer, entfernter Aufschlag (Puffer
+    // "schlag", tief gefiltert, langsamer abgespielt), alles leiser als der Landungs-Wums
+    ton: { pfeifen: { von: 1500, bis: 320, dauer: 0.55, pegel: 0.12 }, aufschlag: { nach: 0.5, pegel: 0.4, abspiel: 0.7, grenze: 380 } },
+    zurueckMehr: 5,            // zurück auf die Strasse so viele Meter vor der Stelle, wo man sie verlassen hat (M11c.1: der
+                               // schmalere Rand machte Abstürzen 0.26 s billiger; immer höchstens 20 m zurück, nie weiter vorne)
     abblenden: 0.6,            // so lange (s) kippt das Auto und das Bild wird schwarz
     dauer: 2.7,                // so lange (s) bleibt es schwarz (zusammen mit ab- und einblenden 3.6 s wie im Wasser)
     einblenden: 0.3,           // so lange (s) wird es danach wieder hell (Auto steht schon auf der Strasse)
@@ -242,20 +246,21 @@ export const CONFIG = {
     fallG: 9.81,               // so schnell fällt das Auto (m/s², nur Optik)
     kippen: 2.4,               // so schnell kippt die Nase nach unten (Bogenmass/s, nur Optik) ...
     kippenMax: 1.2,            // ... höchstens so weit (ca. 70°)
-    // Optik der Kante
-    stangenAbstand: 5,         // rote Warnstangen alle so viele Meter ...
-    stangeVorKante: 0.8,       // ... so weit vor der Kante (keine Kollision)
-    stangeHoehe: 2.2, stangeBreite: 0.16, // (aus 100 m sonst dünner als ein Pixel)
-    stangeRot: '#e01818', stangeWeiss: '#f4f4f4', fahne: '#ff2a10', fahneHoehe: 0.6, fahneLaenge: 0.9,
-    // Warntafel am Anfang der Kante (rot mit weissem Pfeil nach unten), schaut zum anfahrenden Auto
-    // (hoch auf Masten: aus 100 m verdeckt das Gelände alles unter ca. 3 m über der Strasse)
-    tafel: { vor: 4, breite: 3.0, hoehe: 2.2, unten: 3.0, rot: '#d41a1a', weiss: '#f8f8f8', pfosten: '#3a3f48' },
-    waechte: '#f6f9ff',        // Schneewächte (weisse Lippe über der Kante)
-    waechteInnen: 1.2,         // Wächte beginnt so weit vor der Kante (auf Strassenhöhe: deckt den Knick des 4-m-Geländerasters) ...
-    waechteUeber: 0.7,         // ... und ragt so weit über sie hinaus
-    waechteHoehe: 0.25,        // Lippe so hoch über der Strassenhöhe (Innenkante: 0.2 m unter der Strasse)
-    fels: '#2b2f38', felsDunkel: '#1b1e25', // Abbruch unter der Wächte (dunkles Felsband)
-    felsBand: 3.5,             // Felsband so hoch (m, nach unten)
+    // Optik der Kante (M11c.1: glatt, nichts im Weg; vorher Warnstangen mit Fahnen, hohe Tafel, Wächte und Felsband)
+    winkel: 65,                // Steilhang so steil (Grad) ...
+    lippe: 1.5,                // ... oben mit einer gerundeten Lippe (Radius, Meter) ...
+    fuss: 6,                   // ... und unten mit einem weichen Fuss (Radius, Meter) in den Talgrund
+    unterLippe: 0.8,           // das Gelände liegt so weit (m) unter dem Hangband (damit das 4-m-Raster nirgends durchsticht) ...
+    unterFuss: 2.0,            // ... am Fuss etwas mehr (dort ist das Band nach innen gewölbt)
+    schuerze: 8,               // Hangband reicht so weit (m) in den Talgrund hinaus
+    bandSchritt: 2,            // Hangband längs alle so viele Meter eine Reihe
+    schnee: '#eef3fa', hangOben: '#dbe3ee', hangUnten: '#7c889c', tal: '#c9d3e1', // Rand, Hang oben/unten, Talgrund
+    stangenAbstand: 13,        // niedrige Pistenstangen am Strassenrand alle so viele Meter (absturzkanten[].sicht: von … bis)
+    stangeVorRand: 0.3,        // ... so weit hinter dem Bankett
+    stangeHoehe: 1.2, stangeBreite: 0.08, // so hoch und dick (Meter; 1 Pixel breit, verdeckt die Sicht nicht)
+    stangeRot: '#d8262a', stangeSchwarz: '#20242c',
+    // Warndreieck „Abgrund“ (Piktogramm) so viele Meter vor der Kante am Innenrand (abstand hinter dem Bankett)
+    tafel: { vor: 100, abstand: 0.8, breite: 1.3, hoehe: 1.14, unten: 1.6, rot: '#d41a1a', weiss: '#f8f8f8', schwarz: '#15181f', pfosten: '#3a3f48' },
     eigenLicht: 0.12,          // etwas Eigenlicht (die Kante liegt oft im Schatten der Kehre)
   },
 
@@ -1210,23 +1215,33 @@ export const CONFIG = {
   // M11c: querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung: periode,
   // phase, bergseite, seed). Fester Takt nur aus der Rennzeit (ohne Strafzeit): jeder Lauf gleich, Bestzeiten fair
   querung: {
-    start: 50,                 // Weg: beginnt so weit (m) hinter dem Bankett oben am Hang ...
-    ende: 20,                  // ... und endet so weit hinter dem Bankett unten (dort verschwindet er)
-    tempo: 7.5,                // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.5 s, mit Bankett 2.0 s
-    folge: 0.15,               // Abstand (s) zwischen den Skifahrern einer Gruppe (1 bis 3, fest je Takt; fast nebeneinander: kurz belegt)
+    // M11c.1: Weg = Anfahrt aus einer Felsgruppe (pistenkreuzungen[].querung.von, verdeckt) – Strassenstück wie M11c –
+    // Auslauf den Hang hinunter bis hinter eine Kante oder Felsgruppe (querung.bis, verdeckt)
+    bezugOben: 50,             // Bezugslinie des Strassenstücks (wie M11c start/ende): beginnt so weit (m) hinter dem Bankett
+    bezugUnten: 20,            // oben am Hang und endet so weit unten (bestimmt Schräge und Takt auf der Strasse)
+    randAbstand: 3,            // so weit (m) hinter dem Bankett beginnen Anfahrt- und Auslauf-Kurve
+    endVersatz: 1.0,           // die drei Spuren beginnen/enden so weit (m) auseinander (alle in der Verdeckung)
+    endRampe: 8,               // auf den ersten/letzten so vielen Metern noch keine Schwünge (Figur bleibt in der Verdeckung)
+    tempo: 10,                 // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.1 s, mit Bankett 1.5 s (M11c: 7.5)
+    gruppeMax: 2,              // höchstens so viele Skifahrer je Gruppe (fest je Takt; M11c: 3 – die Dreiergruppe kostete bis 2.07 s Warten)
+    folge: 0.1,                // Abstand (s) zwischen den Skifahrern einer Gruppe (fast nebeneinander: kurz belegt; M11c: 0.15)
     spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
-    diag: 10,                  // schräg: auf dem ganzen Weg so viele Meter längs der Strasse
-    schwung: 2.5, boegen: 6,   // Schwünge am Hang (nicht auf der Strasse): so breit (m), so viele je Weg
-    groesse: 3.4,              // so hoch (m; wie die Pisten-Skifahrer überhöht)
-    sichtAb: 50,               // weiter weg als so viele Meter wächst die Figur mit der Entfernung (bleibt auf dem Bildschirm ca.
-                               // 6 Pixel hoch: aus 100 m sichtbar; nur Optik, die Trefferzone bleibt radius)
-    wegPunkte: 96,             // Weg vorberechnet mit so vielen Punkten je Spur
-    jacken: ['#ff3a1c', '#1f6fff', '#ffd21a', '#22c44a', '#d23ae0', '#ff8a1c'], // bunte Jacken
+    diag: 10,                  // schräg: auf der ganzen Bezugslinie so viele Meter längs der Strasse
+    schwung: 2.2, welle: 9,    // Schwünge am Hang (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
+    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (dort < 3 Pixel)
+    wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
+    // (Bilder und Farben der Skifahrer: Block skifahrer; M11c: 3.4 m und Mitwachsen ab 50 m – entfernt)
     radius: 0.6,               // Treffer: Skifahrer-Kreis (m) gegen die Auto-Front
     strafe: 2,                 // Strafzeit je getroffenem Skifahrer (s, auf die Rennzeit)
     wandWinkel: 45,            // Tempoverlust wie ein mittlerer Wandtreffer: Einschlag mit so viel Grad (js/wand.js, 48 %)
-    // Fall-Animation: purzeln (so viele Bilder in so vielen s), liegen, dann den Hang hinunter rutschen (m/s), weg nach s
-    fall: { purzeln: 0.5, bilder: 4, liegen: 1.2, rutschen: 9, weg: 7 },
+    // Sturz: purzeln (so viele Bilder in so vielen s), liegen (s), aufstehen (s), dann fährt er weiter bis zum Ende seines Wegs
+    fall: { purzeln: 0.5, bilder: 4, liegen: 1.5, aufstehen: 0.5 },
+    // M11c.1 Ton: Treffer = kurzer hoher „Hoppla“-Doppelton (Dreieck, Tonhöhe von → bis, Dauer s) zum weichen Aufprall;
+    // Skifahrer in der Nähe = leises Gleiten/Schaben (Bandpass-Rauschen, im Schwungtakt lauter/leiser), bis ca. 30 m
+    ton: {
+      hoppla: { form: 'triangle', toene: [[560, 840, 0.07], [820, 560, 0.1]], pause: 0.025, pegel: 0.16 },
+      gleiten: { pegel: 0.5, radius: 30, referenz: 4, rolloff: 1.2, filter: 2800, q: 0.9, schwungHz: 1.0, schwungTiefe: 0.45 },
+    },
   },
   skigebietDeko: {
     stufeHoehe: 0.5, stufeTiefe: 0.9, // Tribüne: Stufen (Meter)
@@ -1253,18 +1268,26 @@ export const CONFIG = {
 
   // --- Seilbahn (M11b, js/seilbahn.js): Gondelbahn Talstation – Bergstation im Skigebiet (Streckendatei seilbahn) ----
   seilbahn: {
-    mastHoehe: 16,             // Höhe der Masten über dem Gelände (Meter; höher, wo das Seil sonst zu tief hängt)
-    stationHoehe: 7,           // Seilhöhe an Tal- und Bergstation
-    mastBreite: 0.9,           // Mast-Querschnitt (Meter)
-    spur: 6,                   // Abstand der zwei Seile (hinauf / hinunter)
-    durchhang: 3,              // so viele Meter hängt das Seil zwischen zwei Masten durch
-    bodenFrei: 8,              // so viel Platz bleibt mindestens unter dem Seil
+    // M11c.1: Umlaufbahn mit Kabinen als Pixel-Sprites (js/gondelbild.js), Masten auf den Kuppen, zwei Stationen
+    spur: 6,                   // Abstand der zwei Seile (hinauf / hinunter) = Durchmesser der Seilscheibe (Meter)
+    durchhang: 2,              // Seil hängt zwischen zwei Stützen so viele Prozent der Spannweite durch (Kettenlinie)
+    bodenFrei: 8,              // so viel Platz bleibt mindestens unter dem Seil (auch über der Strasse)
     strasseAbstand: 6,         // Masten mindestens so weit neben dem Bankett
-    seilSchritt: 10,           // Seil als Linienzug, alle so viele Meter ein Punkt
-    gondel: [2.2, 2.4, 2.2],   // Kabine breit, hoch, lang (Meter)
-    gehaenge: 1.2,             // Abstand Seil – Kabine
-    tempo: 5,                  // m/s entlang des Seils (langsam)
-    mastFarbe: '#7d848f', seilFarbe: '#30343c', gondelFarbe: '#d8262a',
+    mastMin: 10, mastMax: 30,  // Masten so hoch (Meter über dem Gelände, so niedrig wie möglich, höchstens mastMax)
+    spannMin: 40, spannMax: 260, // Abstand zwischen zwei Stützen (Meter)
+    mastUnten: 1.6, mastOben: 0.8, // Stütze unten / oben so dick (Meter)
+    mastFarbe: '#7d848f', rollenFarbe: '#30343c', seilFarbe: '#30343c',
+    tempo: 5.5,                // Kabinen auf der Linie so schnell (m/s) ...
+    tempoStation: 1.0,         // ... in der Station so langsam ...
+    bremsWeg: 20,              // ... dazwischen weich über so viele Meter
+    pendelZeit: 3.2,           // die Kabinen pendeln leicht (±1 Pixel) mit dieser Dauer (s)
+    kabineHoch: 2.4,           // Kabine so hoch (Meter; für die Grössenstufe des Bildes)
+    bild: [2.9, 4.8],          // Kabinen-Bild so breit und hoch (Meter, mit Gehänge und Klemme)
+    gondelFarben: ['#d8262a', '#f2c200', '#1f5fe0', '#eef1f6', '#1fa83a', '#ff7a00'], // Kabinen abwechselnd
+    // Stationen (lokal: a entlang der Linie, + = zur Linie hin; Mitte = Seilscheibe): Perron, Maschinenhaus hinten, Dach
+    station: { hinten: -10, vorn: 8, haus: -4, breit: 7, perron: 1.0, seilHoehe: 4.6, hoch: 6.5, dach: 1.6,
+      beton: '#b8bcc4', wand: '#d9d2c3', glas: '#3a5a78', dachFarbe: '#b8352a', dachUnten: '#6b3a30',
+      scheibe: '#9aa2ad', scheibeRand: '#30343c', holz: '#8a5a3a', holzDunkel: '#6b4630' },
   },
 
   // --- Eisseen (M11a.1, js/eissee.js): kleine gefrorene Seen auf der Strasse der Gletscher-Etappe ------------------
@@ -1285,6 +1308,30 @@ export const CONFIG = {
     risse: [7, 10],            // so viele Risse je 80 m Seelänge (von … bis)
   },
 
+  // --- Skifahrer-Bilder (M11c.1, js/skifahrerbild.js): echte Skifahrer im Pixel-Stil (Querungen und Pisten) ---------
+  skifahrer: {
+    bild: 2.0,                 // ein Bild ist so gross (Meter, quadratisch); die Person darin ist 1.7 m
+    fuss: 0.035,               // Unterkante der Ski liegt so hoch im Bild (Anteil): dort steht das Sprite auf dem Boden
+    grossAb: 20,               // Figur auf dem Bildschirm mindestens so viele Pixel hoch: Stufe gross (32-Pixel-Bilder) ...
+    mittelAb: 10,              // ... mindestens so viele: mittel (16 Pixel), darunter klein (8 Pixel). Nie hochskaliert
+    // Jacken: [Farbe, zweite Farbe für Brust- und Ärmelstreifen, 'muster' = ganze Jacke schräg gestreift] (fest je Nummer)
+    // (kräftig und eher dunkel: die präparierte Piste ist bläulich-grau, Helligkeit ca. 133, der Tiefschnee ca. 190)
+    jacken: [['#e8231e', '#20242c'], ['#ffd000', '#1d2a6b'], ['#ff6a00', '#1d2a6b'], ['#1546c8', '#ffd21a'],
+      ['#0f8a2c', '#f2f4f8'], ['#e0126e', '#20242c'], ['#f4f6fa', '#c8102e', 'muster'], ['#00807c', '#ffd21a'], ['#6a1fc0', '#ffd21a']],
+    hosen: ['#20242c', '#2b3a5c', '#4a4f58', '#3a2a4a'], // dunkle Hosen
+    helme: ['#f4f6fa', '#20242c', '#d8262a', '#1f6fff', '#ffd21a'], // Helme
+  },
+
+  // --- Felsgruppen (M11c.1, js/felsgruppen.js, Streckendatei felsgruppen): grosse eingeschneite Brocken, hinter denen
+  // Skifahrer auftauchen und verschwinden (nie sichtbar aus dem Nichts). Kollision wie ein Findling
+  felsgruppen: {
+    hoehe: 4.4,                // Hauptbrocken so hoch (Meter; eine Figur in seiner Mitte ist ganz verdeckt)
+    breite: 0.8,               // Radius = Höhe mal so viel
+    neben: 3,                  // so viele kleinere Brocken rundherum
+    schneeAb: 0.55,            // Flächen, die flacher sind als das (Normale nach oben), tragen Schnee
+    fels: ['#5d636e', '#4b505a', '#6c727d'], schnee: '#f2f6fc', schneeSchatten: '#d4deec',
+  },
+
   // --- Skipiste (M11a.1, js/skipiste.js): reine Deko am Hang (Streckendatei skipiste), keine Kollision, kein Ton -------
   skipiste: {
     farbe: '#fbfdff',          // präparierte Piste: fast weiss ...
@@ -1295,11 +1342,14 @@ export const CONFIG = {
     stangenAbstand: 14,        // Pistenstangen alle so viele Meter, links rot, rechts blau
     stangeLinks: '#d8262a', stangeRechts: '#1f5fc8',
     stangeHoehe: 1.8,
-    groesse: 3.2,              // Skifahrer: so hoch (Meter; deutlich grösser als echt, sonst sieht man sie von der Strasse kaum)
-    jacken: ['#e8402a', '#2a7de8', '#f2c21a', '#2fb84a', '#c43ad0', '#ff8a1c'], // bunte Jacken (der Reihe nach)
-    dauer: [26, 38],           // so viele Sekunden braucht ein Fahrer von oben bis unten (von … bis)
-    boegen: [5, 8],            // so viele Schwünge je Abfahrt (von … bis)
-    wegPunkte: 240,            // vorberechnete Punkte je Weg
+    // (Skifahrer: Bilder, Grösse und Farben im Block skifahrer; M11c.1: echte Grösse statt 3.2 m)
+    // M11c.1: Start in einer Felsgruppe (skipiste.start), Ende hinter der Geländekante (skipiste.bis = Anteil der Piste)
+    tempo: [6, 8],             // so schnell (m/s) fahren die Skifahrer (von … bis)
+    welle: [8, 11],            // alle so viele Meter ein ganzer Schwung (von … bis; Schwungtakt ca. 0.3 s je Pose)
+    schwungMax: 4,             // Schwünge höchstens so breit (m)
+    einfahren: 14,             // so viele Meter vom Start (Felsgruppe) bis in die eigene Spur
+    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet
+    wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
   },
 
   strassenrand: {

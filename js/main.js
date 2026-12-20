@@ -67,12 +67,13 @@ import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebi
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
 import { baueSeilbahn } from './seilbahn.js'; // M11b: Gondelbahn (Skigebiet)
+import { baueFelsgruppen } from './felsgruppen.js'; // M11c.1: Felsgruppen (Verdeckung für Skifahrer, Skigebiet)
 import { baueTon, materialVon, materialNr } from './audio.js';
 import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
 import { STRECKE } from './streckenlader.js';
-import { umgebungsQuellen } from './umgebung.js';
+import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
 // Einstellungen laden (fehlt der Browser-Speicher: Standardwerte) und Sprache setzen
 ladeEinstellungen();
@@ -226,6 +227,8 @@ strassenrand.hindernisse.push(...leben.hindernisse);
 // M10b: Seen, Flüsse und Brücken (nur wenn die Strecke Wasser hat) – Brückengeländer sind Hindernisse
 const wasser = baueWasser(szene, strecke, netz, welt.wasser);
 const eisseen = baueEisseen(szene, strecke, welt.eisseen); // M11a.1: Eisseen (nur Gletscher)
+const felsgruppen = baueFelsgruppen(szene, strecke, welt); // M11c.1: Felsgruppen (ohne Daten: nichts)
+strassenrand.hindernisse.push(...felsgruppen.hindernisse);
 const skipiste = baueSkipiste(szene, strecke, welt); // M11a.1: Skipiste mit Skifahrern (nur Gletscher, reine Deko)
 strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
@@ -234,9 +237,10 @@ const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...s
 const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);
 const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: reine Deko, keine Kollision
-const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt); // M11c: Warnstangen, Wächte, Felsband (ohne Kanten: nichts)
+const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt, netz.halbBei); // M11c.1: Hangband, niedrige Stangen, Warndreieck (ohne Kanten: nichts)
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
-const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (reine Deko)
+const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (M11c.1: Stationen mit Kollision)
+strassenrand.hindernisse.push(...seilbahn.hindernisse);
 // (materialVon, M7a: Material je Hindernis nur für den Aufprallton; die Kollisionsrechnung bleibt gleich)
 // M10c.1: Wand-Strafe (js/wand.js) für Leitplanken, Zäune, Geländer, Absperr-Wände und die Felswand
 const wand = baueWand();
@@ -360,6 +364,7 @@ const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher:
 const absturz = { anzahl: 0, liste: [], letzter: null };
 // M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (fester Takt; vor dem Start steht sie auf 0)
 const querZeit = () => rennen.zeit - stat.strafzeit;
+const skiPx = new THREE.Vector2(); // M11c.1: (wiederverwendet, kein Garbage)
 function setzeAuf(s, seite = 0) {
   rueck.rest = 0; // ein laufender R-Countdown ist damit erledigt
   wand.reset(); // M10c.1 (M10c.2: beendet auch die Motor-Strafe)
@@ -598,6 +603,7 @@ function physikSchritt(dt, e, nurFahren = false) {
         zeigeMeldung(t('hud.skifahrer', { s: st }), 'rot');
       }
       tonW = Math.max(tonW, 4); tonArt = WEICH; // (dumpfer, weicher Aufprall über den vorhandenen Aufprall-Ton)
+      ton.skifahrerTreffer(); // M11c.1: dazu ein kurzer „Hoppla“-Ton
     }
   }
   if (q2.wandSeite && Math.sign(q2.seite) !== q2.wandSeite && q2.wandStaerke > 0.3) {
@@ -764,14 +770,15 @@ function absturzSchritt(dt, q) {
   if (rennen.zustand !== 'laeuft') return;
   const d = welt.absturz.hinter(q.s, q.seite, q.abstand);
   if (d != null && d > A.ausloesen) {
-    const zurueck = begrenze(wasserBad.sicherS, q.s - 20, q.s); // nie weiter vorne, höchstens 20 m zurück
-    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: bodenHoehe(physik.x, physik.z) };
+    const zurueck = begrenze(wasserBad.sicherS - A.zurueckMehr, q.s - 20, q.s); // nie weiter vorne, höchstens 20 m zurück (M11c.1: zurueckMehr)
+    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: bodenHoehe(physik.x, physik.z), kante: welt.absturz.bei(q.s, q.seite) };
     absturz.liste.push(absturz.letzter); absturz.anzahl++;
     stat.abstuerze++;
     wasserBad.aktiv = true; wasserBad.art = 'absturz'; wasserBad.t = 0; wasserBad.versetzt = false;
     wasserBad.sicherS = zurueck;
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
     zeigeMeldung(t('hud.absturz'), 'rot');
+    ton.absturzTon(); // M11c.1: fallendes Pfeifen, dumpfer Aufschlag
     return;
   }
   if (q.abstand <= netz.halbBei(q.s)) wasserBad.sicherS = q.s; // sichere Stelle: auf der Fahrbahn der Etappe
@@ -894,7 +901,10 @@ function autoZeichnen(dt, wegStrecke) {
   // M11c: Absturz: das Auto fällt und kippt mit der Nase nach unten (nur Optik, bis es auf die Strasse gesetzt wird)
   if (wasserBad.aktiv && wasserBad.art === 'absturz' && !wasserBad.versetzt) {
     const A = CONFIG.absturz, tf = wasserBad.t;
-    y -= 0.5 * A.fallG * tf * tf;
+    // M11c.1: ab der Höhe, auf der es die Kante verlassen hat (nicht dem Gelände hinter der Lippe nach): fällt vor dem Hang
+    y = (absturz.letzter ? Math.max(Math.min(y, absturz.letzter.y0), absturz.letzter.y0 - 0.3) : y) - 0.5 * A.fallG * tf * tf;
+    // ... und liegt dabei nie unter der Hangfläche (rutscht und kippt den Steilhang hinunter statt durch ihn hindurch)
+    if (absturz.letzter && absturz.letzter.kante) y = Math.max(y, welt.absturz.bandHoehe(absturz.letzter.kante, x, z) - 0.2);
     optik.neigX = -Math.min(A.kippenMax, A.kippen * tf);
   }
   auto.objekt.position.set(x, y, z);
@@ -1506,9 +1516,11 @@ function schleife(jetzt) {
   strassenrand.aktualisiere(kamera.position);
   startZiel.aktualisiere(dtWelt, kamera.position);
   leben.aktualisiere(dtWelt, kamera.position);
-  skipiste.aktualisiere(dtWelt); // M11a.1: Skifahrer (Pause: steht still)
-  if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
-  seilbahn.aktualisiere(dtWelt); // M11b: Gondeln (Pause: stehen still)
+  // M11c.1: Pixel-Faktor für die Grössenstufe der Skifahrer-Bilder (Bildhöhe/2 / tan(Sichtfeld/2))
+  if (skipiste.an || querungen.an || seilbahn.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
+  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera)
+  if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
+  seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
   nebenwegSperrenZeigen(kamera.position);
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
   renderer.render(szene, kamera);
@@ -1607,6 +1619,20 @@ const tonZ = {
   motorAus: false,              // M10b.2: Motor abgewürgt (tiefes Wasser)
 };
 let hapSchaltet = false; // M9a.1: Gangwechsel für die Haptik (Beginn der Schaltpause)
+// M11c.1: lautester Skifahrer in der Nähe (Abstand, Stereo wie die Umgebung, js/umgebung.js raumWerte) für den Ton
+const skiRaum = { d: 0, winkel: 0, pan: 0, gain: 0, tiefpass: 0 };
+function skiTon() {
+  const G = CONFIG.querung.ton.gleiten;
+  let best = 0, pan = 0;
+  const pruefe = (sp) => {
+    if (!sp.visible) return;
+    raumWerte(kam.pos.x, kam.pos.z, kam.yaw, sp.position.x, sp.position.z, G, skiRaum);
+    if (skiRaum.gain > best) { best = skiRaum.gain; pan = skiRaum.pan; }
+  };
+  for (const K of querungen.kreuzungen) for (const p of K.plaetze) pruefe(p.sprites[0]);
+  for (const f of skipiste.fahrer) pruefe(f.sprites[0]);
+  tonZ.ski = best; tonZ.skiPan = pan;
+}
 function tonBild(dt) {
   // M9a.1: Haptik im Rennen (nur Touch, VOLL): Aufprall mit der Stärke wie im Ton, Gangwechsel; nichts am Ton geändert
   if (ablauf.zustand === 'rennen') {
@@ -1627,6 +1653,7 @@ function tonBild(dt) {
   tonZ.turboMal = tonWerte.turboMal; tonZ.knallMal = tonWerte.knallMal; // M8c: Ton je Auto (Fahrprofil, Block "ton")
   tonZ.motorAus = wasserBad.aktiv && !wasserBad.versetzt; // M10b.2: im tiefen Wasser abgewürgt
   tonZ.aufprall = tonInfo.wucht; tonZ.aufprallArt = tonInfo.art; tonZ.kontaktArt = tonInfo.kontaktArt; tonZ.kontaktTempo = tonInfo.kontaktTempo;
+  if (querungen.an || skipiste.an) skiTon(); // M11c.1: nächster Skifahrer (Gleiten/Schaben im Ton)
   tonInfo.wucht = 0; tonInfo.kontaktArt = -1;
   // M8e: Aufheulen in der Garage (Ton-Modus 'garage': Motor an, keine Reifen, kein Wind, keine Umgebung)
   if (aufheulen && !(ablauf.ist('menue') && menue.seite === seiten.auto)) aufheulen = null;
@@ -1705,7 +1732,7 @@ window.__alpineRally = {
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, // M11a.1 (Tests): Eisseen (Plan: welt.eisseen), Skipiste
-  fangnetze, skigebietDeko, seilbahn, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
+  fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   flug, sk, sprungBild, ruckSetzen, // M10c (Tests, Testfahrer): Flugphase (inLuft, y, letzteLandung, ereignis), Sprungkamera
 };

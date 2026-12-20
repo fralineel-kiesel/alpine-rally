@@ -24,6 +24,7 @@ import { fahne as fahnenMotiv } from './motive.js';
 import { zufall, mische } from './util.js';
 import { baueKollision } from './kollision.js';
 import { lebenAtlas } from './lebenbild.js';
+import { baueFreiraum } from './freiraum.js'; // M11c.1: freie Zonen gelten auch für Hütten, Findlinge, Deko
 import { zuschauerAtlas, ZUSCHAUER_POSEN } from './startzielbild.js';
 import { ZUSCHAUER_VERTEX, ZUSCHAUER_FRAGMENT } from './startziel.js';
 
@@ -135,14 +136,29 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   // Passt ein Objekt nicht an die Wunschstelle, ein paar Meter daneben versuchen (entlang, weiter weg).
   // fn(ds, dl) baut das Objekt um ds Meter entlang und dl Meter weiter weg verschoben (meldet sich bei Misserfolg in "abgelehnt")
   const VERSATZ = [[0, 0], [3, 0], [-3, 0], [0, 2], [0, -1.5], [6, 0], [-6, 0], [3, 2], [-3, 2], [0, 4], [6, 3], [-6, 3], [9, 0], [-9, 0], [0, 6]];
+  // M11c.1: Steht das gebaute Objekt in einer freien Zone (Streckenfeld freiraeume, z. B. Sicht auf die Absturzkante), wird
+  // es nach dem Bauen wieder entfernt (Form und Kollision; die Zufallsfolge und die Plätze aller anderen Objekte bleiben gleich)
+  const FREI = baueFreiraum(S), freiEntfernt = [];
   function versuche(name, fn) {
+    const g0 = G, n0 = G ? [G.pos.length, G.uv.length, G.col.length, G.idx.length] : null, h0 = hindernisse.length, b0 = belegt.length;
+    const pruefeFrei = (erg) => {
+      if (!FREI.an) return erg;
+      let drin = false;
+      for (let k = h0; k < hindernisse.length && !drin; k++) drin = FREI.drin(hindernisse[k].x, hindernisse[k].z, hindernisse[k].r);
+      for (let k = b0; k < belegt.length && !drin; k++) drin = FREI.drin(belegt[k].x, belegt[k].z, Math.max(belegt[k].l, belegt[k].b));
+      if (!drin) return erg;
+      if (g0 && G === g0) { g0.pos.length = n0[0]; g0.uv.length = n0[1]; g0.col.length = n0[2]; g0.idx.length = n0[3]; }
+      hindernisse.length = h0; // (belegt bleibt: die anderen Objekte stehen, wo sie standen)
+      freiEntfernt.push(name);
+      return erg;
+    };
     for (const [ds, dl] of VERSATZ) {
       const n = abgelehnt.length;
       const erg = fn(ds, dl);
-      if (abgelehnt.length === n) { if (ds || dl) verschoben.push(`${name}: ${ds} m entlang, ${dl} m weiter weg`); return erg; }
+      if (abgelehnt.length === n) { if (ds || dl) verschoben.push(`${name}: ${ds} m entlang, ${dl} m weiter weg`); return pruefeFrei(erg); }
       abgelehnt.length = n;
     }
-    return fn(0, 0); // keiner ging: so lassen (steht dann in "abgelehnt")
+    return pruefeFrei(fn(0, 0)); // keiner ging: so lassen (steht dann in "abgelehnt")
   }
   const kreis = (x, z, r, art) => hindernisse.push({ x, z, r, rand: art, leben: true });
   function rechteckKreise(x, z, ux, uz, l, b, art, r = 0.35) {
@@ -1162,7 +1178,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   const statistik = {
     figuren: figuren.length, fans: fanZahlen, posten: figuren.filter((f) => ZUSCHAUER_POSEN[f.pose] === 'posten').length,
     wracks: wracks.length, hindernisse: hindernisse.length, bandMeter: Math.round(bandMeter), dreiecke, meshes: meshes.length,
-    abgelehnt, verschoben, ms: Math.round(performance.now() - t0),
+    abgelehnt, verschoben, freiEntfernt, ms: Math.round(performance.now() - t0), // (M11c.1: freiEntfernt = in freien Zonen entfernt)
   };
   return { hindernisse, figuren, buesche, orte, belegt, meshes, wracks, aktualisiere, statistik, istInnen, platzOk };
 }

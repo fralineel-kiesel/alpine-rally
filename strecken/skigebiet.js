@@ -8,7 +8,7 @@ export default {
   format: 1,
   id: 'skigebiet',
   etappe: 'skigebiet',        // Kennung für Bestzeiten und letzten Lauf – nie ändern (sonst sind die Bestzeiten weg)
-  revision: 3,                 // (M11b.1: 2, breite Piste, Belag und Rand neu; M11c: 3, Absturzkanten, querende Skifahrer, Start/Ziel 10 m) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
+  revision: 4,                 // (M11b.1: 2, breite Piste, Belag und Rand neu; M11c: 3, Absturzkanten, querende Skifahrer, Start/Ziel 10 m; M11c.1: 4, glatte Kante, neuer Takt) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
   name: { de: 'SKIGEBIET', en: 'SKI RESORT' },
   beschreibung: { de: 'SCHNEE, STEIL, SPRÜNGE', en: 'SNOW, STEEP, JUMPS' },
   untergrundInfo: { de: 'SCHNEE', en: 'SNOW' },
@@ -65,12 +65,14 @@ export default {
   ],
   // M11b Teil E: Gondelbahn von der Talstation (75 m, rechts) zur Bergstation (2020 m, links), 6 Masten (ca. 140 m
   // Abstand), 6 Gondeln
-  seilbahn: { von: [75, 24], bis: [2020, -22], masten: 6, gondeln: 6 },
+  // M11c.1: Umlaufbahn mit 8 Kabinen, Masten auf den Kuppen (js/seilbahn.js), eigene Tal- und Bergstation an von/bis
+  seilbahn: { von: [75, 24], bis: [2020, -22], gondeln: 8 },
   // M11b Teil E: zwei Skipisten mit Skifahrern (js/skipiste.js, wie M11a.1): vom Grat nach Norden und von der
   // Pistenkreuzung bei 3200 m nach Süden; oben an der Strasse, gut sichtbar, nicht bei den Kickern
   skipiste: [
-    { s: [2200, 2260], seite: -1, lat: [30, 250], breite: 28, skifahrer: 5, seed: 5151 },
-    { s: [3200, 3230], seite: 1, lat: [30, 230], breite: 26, skifahrer: 5, seed: 5152 },
+    // M11c.1: start = Felsgruppe oben (Skifahrer tauchen dort auf), bis = Anteil der Piste: dort sind sie hinter der Kante
+    { s: [2200, 2260], seite: -1, lat: [30, 250], breite: 28, skifahrer: 5, seed: 5151, start: [2186, 36], bis: 0.7 },
+    { s: [3200, 3230], seite: 1, lat: [30, 230], breite: 26, skifahrer: 5, seed: 5152, start: [3224, 36], bis: 0.5 },
   ],
   // M11b Teil D: Funpark-Optik (js/skigebiet.js): farbige Kanten an den Kickern, Fahnenreihe, Bande am Ende
   funpark: { von: 3490, bis: 3840, kicker: [3560, 3670, 3780], bande: 3870 },
@@ -357,14 +359,15 @@ export default {
   strasse: { startBeiMeter: 25, zielVorEnde: 45, spawnBeiMeter: 10 },
   // Rand (M11a.1): keine Leitplanken; neben der Strasse Tiefschnee (bremst stark, keine Strafe, wie Gras in den Alpen),
   // Schneestangen markieren den Rand; der weiche Schneewall (js/schneewall.js) steht nur noch in den Hohlwegen als Bank
-  strassenrand: { ohnePlanke: [[0, 4400, -1], [0, 4400, 1]], ohneZaun: true, tiefschnee: true, schneewall: { an: true, ohne: [[1025, 1087, -1], [1505, 1567, -1]], nurHohlwege: true, pistenStangen: true } }, // (M11c: keine Pistenstangen an den Absturzkanten)
+  strassenrand: { ohnePlanke: [[0, 4400, -1], [0, 4400, 1]], ohneZaun: true, tiefschnee: true, schneewall: { an: true, ohne: [[905, 1139, -1], [1388, 1622, -1]], nurHohlwege: true, pistenStangen: true } }, // (M11c.1: keine Pistenstangen im Sichtfeld-Streifen der Absturzkanten, dort die niedrigen aus js/absturz.js)
   // Checkpoints: nach der Anstiegsmitte, an der Bergstation, in der Abfahrt (nicht in Sprungzonen, 60 m Abstand)
   // M11b: Fangnetze (orange) und Fangzäune an der Talseite und aussen an den Kehren: Wand mit Wand-Strafe (js/fangnetz.js).
   // Offen bleiben die Aussenseiten von Kehre 3, Kehre 5 und der ersten Abfahrt-Kehre (Absturzkante in M11c), die
   // Landezone des natürlichen Sprungs, der Grat (Ausblick) und die Pistenkreuzungen; sonst Tiefschnee mit Pistenstangen
+  // (M11c.1: die Netze vor Kehre 3 und 5 links enden 120 m vor der Kehre: Sichtfeld auf die Absturzkante frei)
   fangnetze: [
-    { von: 300, bis: 600, seite: -1 }, { von: 576, bis: 850, seite: 1 }, { von: 826, bis: 1020, seite: -1 },
-    { von: 1090, bis: 1330, seite: 1 }, { von: 1306, bis: 1500, seite: -1 }, { von: 1570, bis: 1810, seite: 1 },
+    { von: 300, bis: 600, seite: -1 }, { von: 576, bis: 850, seite: 1 }, { von: 826, bis: 905, seite: -1 },
+    { von: 1090, bis: 1330, seite: 1 }, { von: 1306, bis: 1388, seite: -1 }, { von: 1570, bis: 1810, seite: 1 },
     { von: 1810, bis: 1915, seite: -1, art: 'zaun' },
     { von: 2490, bis: 2600, seite: 1 }, { von: 2730, bis: 2785, seite: 1 },
     { von: 2855, bis: 2925, seite: -1 }, { von: 2955, bis: 3040, seite: -1 }, { von: 3040, bis: 3105, seite: 1, art: 'zaun' },
@@ -372,26 +375,45 @@ export default {
   ],
   // M11b: Pistenkreuzungen (Optik und Schild, js/skigebiet.js). M11c: querende Skifahrer im festen Takt (js/querung.js):
   // periode (s), phase (s, gegeneinander versetzt), bergseite (+1 Hang rechts, −1 links), seed (Gruppengrösse je Takt)
+  // M11c.1: von/bis = [Streckenmeter, Abstand + rechts / − links]: Start und Ende des Wegs, beide verdeckt (Felsgruppe oder
+  // Geländekante, Sichtlinien geprüft in tools/m11c1-test.mjs); vonSeitlich/bisSeitlich: aus der Felsgruppe seitlich heraus
   pistenkreuzungen: [
-    { s: 2940, querung: { periode: 10, phase: 0, bergseite: 1, seed: 2940 } },
-    { s: 3200, querung: { periode: 9, phase: 4.5, bergseite: -1, seed: 3200 } },
+    { s: 2940, querung: { periode: 10, phase: 0, bergseite: 1, seed: 2940, von: [2918, 56], bis: [2960, -98], vonSeitlich: true, bisSeitlich: true } },
+    { s: 3200, querung: { periode: 9, phase: 4.5, bergseite: -1, seed: 3200, von: [2960, -98], bis: [3206, 100], vonSeitlich: true } },
+  ],
+  // M11c.1: Felsgruppen (js/felsgruppen.js): hinter und in ihnen tauchen Skifahrer auf und verschwinden (Start 2940, Ende 2940 =
+  // Start 3200 am Fuss der Geländestufe zwischen den Abfahrt-Ästen, Start der zwei Deko-Pisten oben). Ausserhalb der Korridore
+  felsgruppen: [
+    { s: 2918, seite: 1, lat: 56 },
+    { s: 2960, seite: -1, lat: 98 },
+    { s: 2186, seite: -1, lat: 36 },
+    { s: 3224, seite: 1, lat: 36 },
   ],
   // M11c: freie Zonen (js/freiraum.js): keine Tanne, kein Fels, keine Deko. Korridore der Pistenkreuzungen: ±13 m längs (Netze ab ±15 m),
   // quer über die Strasse (halbe Breite 5.5 + Bankett 2 = 7.5 m) plus 20 m Auslauf talwärts und 80 m Piste bergwärts
   // (2940 m: Hang rechts, 3200 m: Hang links). Dazu die Tannengruppe aussen an der ersten Abfahrt-Kehre (2790–2850 m links)
   freiraeume: [
     { s: 2940, laengs: 13, quer: [-27.5, 87.5] },
+    // M11c.1: um die Felsgruppen keine Tannen (die Brocken stehen frei)
+    { s: 2918, laengs: 8, quer: [48, 64] }, { s: 2960, laengs: 8, quer: [-106, -90] },
+    // M11c.1: Plätze der Seilbahn-Stationen (die alten Hütten dort werden nach dem Bauen entfernt, die Station steht dort)
+    { s: 75, laengs: 14, quer: [15, 33] }, { s: 2020, laengs: 14, quer: [-31, -13] },
+    { s: 2186, laengs: 8, quer: [-44, -28] }, { s: 3224, laengs: 8, quer: [28, 44] },
     { s: 3200, laengs: 13, quer: [-87.5, 27.5] },
     { von: 2790, bis: 2850, seite: -1, lat: [10, 30] }, // (ab 10 m: die Kehren-Schilder am Bankett bleiben)
     { von: 1015, bis: 1097, seite: -1, lat: [8, 75] }, // M11c Teil B: Sicht auf die Absturzkante Kehre 3 und Ausblick
     { von: 1495, bis: 1577, seite: -1, lat: [8, 75] }, // M11c Teil B: Absturzkante Kehre 5
+    // M11c.1: Sichtfeld-Streifen an Kehre 3 und 5 (120 m vor der Kehre bis 40 m dahinter, aussen bis 60 m): kein Baum, Fels,
+    // keine Hütte und kein Schild (Bäume nach dem Würfeln entfernt, Hütten/Felsen/Schilder nach dem Bauen)
+    { von: 909, bis: 1135, seite: -1, lat: [5, 66.75] }, { von: 1392, bis: 1618, seite: -1, lat: [5, 66.75] },
   ],
   // M11c: Absturzkanten aussen an Kehre 3 und Kehre 5 (js/absturz.js, Werte config.js absturz): 3.5 m Tiefschnee hinter
   // dem Bankett, dann fällt der Hang 12 m tief ab. Wer drüber fährt, stürzt ab (wie Wasser: Schwarzbild, Zeit läuft,
   // zurück auf die Strasse, wo man sie verlassen hat). Kein Fangnetz dort (die Netze enden bei 1020 und 1500 m)
+  // M11c.1: sicht = Sichtfeld-Streifen (120 m vor der Kehre bis 40 m dahinter, aussen): dort nur niedrige Pistenstangen
   absturzkanten: [
-    { von: 1031, bis: 1081, seite: -1 },
-    { von: 1511, bis: 1561, seite: -1 },
+    { von: 1031, bis: 1081, seite: -1, sicht: [909, 1135] },
+    { von: 1511, bis: 1561, seite: -1, sicht: [1392, 1618] },
   ],
   // M11b: kleine Tribüne in der Zielarena (Zuschauer auf die Stufen gemalt)
   tribuenen: [{ s: 4255, seite: -1, lat: 16, laenge: 24, reihen: 4 }],
