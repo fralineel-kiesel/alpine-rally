@@ -122,5 +122,6 @@ export function malAlle(beschriftung) {
     select: malKlein(beschriftung('select')),
     start: malKlein(beschriftung('start')),
     notes: malKlein(beschriftung('notes')),
+    kamera: malKlein(beschriftung('kamera')), // M11d: KAM / CAM
   };
 }

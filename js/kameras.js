@@ -1,0 +1,154 @@
+// Kameras (M11d): HECK (Standard, die Verfolgerkamera in js/main.js, unverändert), VOGEL (Vogelperspektive schräg von oben)
+// und HAUBE (Motorhaube, Basis fürs spätere Cockpit M12). Die Heckkamera rechnet immer weiter wie bisher; die anderen
+// Modi setzen danach Lage, Blick und Sichtfeld der Kamera neu. Beim Umschalten blendet die Kamera kurz weich über
+// (Lage und Drehung, CONFIG.kamera.modi.uebergang). Werte: CONFIG.kamera.modi.
+// Kein Garbage pro Bild: alle Vektoren werden wiederverwendet.
+
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+
+export const KAMERA_MODI = ['heck', 'vogel', 'haube'];
+
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion();
+const eu = new THREE.Euler(0, 0, 0, 'YXZ'), OBEN = new THREE.Vector3(0, 1, 0);
+const wnorm = (w) => Math.atan2(Math.sin(w), Math.cos(w));
+const glatt = (rate, dt) => 1 - Math.exp(-rate * dt);
+
+// api: { kamera, physik, auto() (das aktuelle Auto-Modell), flug, bodenHoehe(x, z), korrektur(pos, ueberBoden), steigung() (Steigung der Strasse
+//        am Auto in Fahrtrichtung, + = bergauf), hauben() (Kamerapunkt des gewählten Autos, siehe autoHaube) }
+export function baueKameras(api) {
+  const { kamera, physik, flug } = api;
+  const K = CONFIG.kamera;
+  const M = K.modi;
+  let modus = 'heck';
+  // Übergang: Lage/Drehung/Sichtfeld der vorherigen Kamera, t läuft von 0 bis 1
+  const ueb = { t: 1, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: K.sichtfeld };
+  // zuletzt gezeigte Kamera (für den Übergang beim nächsten Wechsel)
+  const ende = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: K.sichtfeld };
+  // Vogel: gedämpfte Richtung, Höhe und Neigung
+  const vg = { yaw: 0, y: 0, neig: 0, pos: new THREE.Vector3(), blick: new THREE.Vector3() };
+  // Haube: gedämpfte Neigung (Strasse), Nicken/Rollen (Federung), Ruck (Aufprall/Landung)
+  const hb = { nick: 0, roll: 0, neig: 0, ruck: 0, ruckV: 0, yaw: 0 };
+  const info = { wechsel: 0, ueberBoden: 0, korrigiert: 0 }; // (für Tests)
+
+  function fovSetzen(f) {
+    if (kamera.fov !== f) { kamera.fov = f; kamera.updateProjectionMatrix(); }
+  }
+
+  // Vogel: Kamera hinter und über dem Auto. Höhe und Abstand aus CONFIG; der Blick ist so geneigt, dass das Auto im
+  // unteren Drittel des Bildes steht (autoImBild = senkrechte Lage im Bild, −1 unten … +1 oben) – der Horizont bleibt
+  // dadurch oben sichtbar.
+  function vogelZiel(dt, sofort) {
+    const V = M.vogel;
+    let ziel = physik.richtung;
+    if (physik.tempo > 3 && physik.vVor > 0) ziel = physik.richtung + wnorm(Math.atan2(physik.vx, physik.vz) - physik.richtung) * V.fahrtrichtungAnteil;
+    const yAuto = api.auto().objekt.position.y;
+    const st = api.steigung();
+    if (sofort) { vg.yaw = ziel; vg.y = yAuto; vg.neig = st; } else {
+      vg.yaw += wnorm(ziel - vg.yaw) * glatt(V.nachfuehren, dt);
+      // in der Luft folgt sie der Höhe nur langsam (kein Mitspringen), am Boden gedämpft
+      vg.y += (yAuto - vg.y) * glatt(flug.inLuft ? V.hoeheLuft : V.hoeheGlaetten, dt);
+      if (!flug.inLuft) vg.neig += (st - vg.neig) * glatt(V.neigungGlaetten, dt);
+    }
+    const s = Math.sin(vg.yaw), c = Math.cos(vg.yaw);
+    vg.pos.set(physik.x - s * V.abstand, vg.y + V.hoehe, physik.z - c * V.abstand);
+    // nicht ins Gelände / in die Felswand: Kamera hebt sich, statt durchzufahren
+    const yVor = vg.pos.y;
+    api.korrektur(vg.pos, V.ueberBoden);
+    // Sichtlinie zum Auto frei: liegt Gelände dazwischen, Kamera höher (gedämpft über vg.y nicht nötig: direkt)
+    for (let k = 1; k < 8; k++) {
+      const u = k / 8, x = vg.pos.x + (physik.x - vg.pos.x) * u, z = vg.pos.z + (physik.z - vg.pos.z) * u;
+      const ySicht = vg.pos.y + (yAuto + 0.8 - vg.pos.y) * u, boden = api.bodenHoehe(x, z) + V.sichtLuft;
+      if (boden > ySicht) vg.pos.y += (boden - ySicht) / (1 - u);
+    }
+    if (vg.pos.y > yVor + 0.01) info.korrigiert++;
+    // Blick: Neigung so, dass das Auto bei autoImBild steht; Steigung nur schwach (neigungAnteil)
+    const dist = Math.hypot(physik.x - vg.pos.x, physik.z - vg.pos.z);
+    const hoch = vg.pos.y - (yAuto + V.autoHoehe);
+    const elev = Math.atan2(hoch, dist);
+    const tanHalb = Math.tan(V.sichtfeld * Math.PI / 360);
+    let pitch = elev - Math.atan(-V.autoImBild * tanHalb) - Math.atan(vg.neig) * V.neigungAnteil;
+    pitch = Math.max(V.neigungMin * Math.PI / 180, pitch);
+    vg.blick.set(vg.pos.x + s * Math.cos(pitch), vg.pos.y - Math.sin(pitch), vg.pos.z + c * Math.cos(pitch));
+    kamera.position.copy(vg.pos);
+    kamera.up.copy(OBEN);
+    kamera.lookAt(vg.blick);
+    fovSetzen(V.sichtfeld);
+  }
+
+  // Haube: Kamera vorne auf der Motorhaube des gewählten Autos, Blick geradeaus. Neigung folgt der Strasse gedämpft;
+  // Nicken (Gas/Bremse) und Rollen (Kurve) aus der Federung nur sehr schwach; Ruck bei Aufprall und Landung.
+  function haubeZiel(dt, sofort) {
+    const H = M.haube, P = api.hauben();
+    const o = api.auto().objekt;
+    const neigAuto = -o.rotation.x; // Nase hoch = +
+    const f = api.federWerte ? api.federWerte() : null;
+    const nickF = f ? f.nick : 0, rollF = f ? f.roll : 0;
+    if (sofort) { hb.neig = neigAuto; hb.nick = 0; hb.roll = 0; hb.ruck = 0; hb.ruckV = 0; } else {
+      hb.neig += (neigAuto - hb.neig) * glatt(flug.inLuft ? H.neigungLuft : H.neigungGlaetten, dt);
+      const nz = Math.max(-1, Math.min(1, nickF)) * H.nickGrad * Math.PI / 180;
+      const rz = Math.max(-1, Math.min(1, rollF)) * H.rollGrad * Math.PI / 180;
+      hb.nick += (nz - hb.nick) * glatt(H.federGlaetten, dt);
+      hb.roll += (rz - hb.roll) * glatt(H.federGlaetten, dt);
+      // Ruck: gedämpfte Feder (Stoss von aussen über stoss())
+      hb.ruckV += (-H.ruckFeder * hb.ruck - H.ruckDaempfung * hb.ruckV) * dt;
+      hb.ruck += hb.ruckV * dt;
+    }
+    // Punkt am Auto (lokal: vor = +z, hoch = +y), mit Gierwinkel des Autos und der gedämpften Neigung
+    const yaw = o.rotation.y;
+    eu.set(-(hb.neig + hb.nick + hb.ruck), yaw, o.rotation.z * H.rollAnteil + hb.roll, 'YXZ');
+    q1.setFromEuler(eu);
+    v1.set(0, P.hoch, P.vor).applyQuaternion(q1).add(o.position);
+    kamera.position.copy(v1);
+    // Blick geradeaus, um blickNeigung nach unten (Haube unten im Bild)
+    eu.set(-(hb.neig + hb.nick + hb.ruck) - P.blickNeigung * Math.PI / 180, yaw, o.rotation.z * H.rollAnteil + hb.roll, 'YXZ');
+    kamera.quaternion.setFromEuler(eu);
+    // (Three: die Kamera schaut entlang −z; das Auto fährt entlang +z: halbe Drehung um die eigene Hochachse)
+    q1.setFromAxisAngle(OBEN, Math.PI);
+    kamera.quaternion.multiply(q1);
+    fovSetzen(P.sichtfeld || H.sichtfeld);
+  }
+
+  function zeige(dt, sofort) {
+    if (modus === 'vogel') vogelZiel(dt, sofort);
+    else if (modus === 'haube') haubeZiel(dt, sofort);
+    else fovSetzen(K.sichtfeld);
+  }
+
+  return {
+    get modus() { return modus; },
+    info, hb, vg,
+    // läuft gerade etwas anderes als die reine Heckkamera? (sonst bleibt alles genau wie bisher)
+    aktiv: () => modus !== 'heck' || ueb.t < 1,
+    // Modus setzen: weich = mit Übergang von der zuletzt gezeigten Kamera
+    setze(neu, weich = true) {
+      if (!KAMERA_MODI.includes(neu)) neu = 'heck';
+      if (neu === modus) return;
+      modus = neu;
+      info.wechsel++;
+      if (weich && M.uebergang > 0) { ueb.t = 0; ueb.pos.copy(ende.pos); ueb.quat.copy(ende.quat); ueb.fov = ende.fov; } else ueb.t = 1;
+      zeige(0, true);
+      if (!weich) { ende.pos.copy(kamera.position); ende.quat.copy(kamera.quaternion); ende.fov = kamera.fov; }
+    },
+    naechste() { this.setze(KAMERA_MODI[(KAMERA_MODI.indexOf(modus) + 1) % KAMERA_MODI.length]); return modus; },
+    // neu hingesetzt (Start, R, Absturz zurück): ohne Dämpfung und ohne Übergang
+    sofort() { ueb.t = 1; hb.ruck = 0; hb.ruckV = 0; if (modus !== 'heck') zeige(0, true); },
+    // Aufprall / Landung: kleiner Ruck der Haubenkamera (staerke 0..1)
+    stoss(staerke) { if (modus === 'haube') hb.ruckV -= M.haube.ruckStoss * Math.max(0, Math.min(1, staerke)); },
+    // je Bild nach der Heckkamera (kamera steht dann auf der Heck-Lage)
+    bild(dt) {
+      if (modus !== 'heck') zeige(dt, false);
+      if (ueb.t < 1) {
+        ueb.t = Math.min(1, ueb.t + dt / M.uebergang);
+        const u = ueb.t * ueb.t * (3 - 2 * ueb.t);
+        kamera.position.lerpVectors(ueb.pos, kamera.position, u);
+        kamera.quaternion.slerpQuaternions(ueb.quat, kamera.quaternion, u);
+        const f = ueb.fov + ((modus === 'heck' ? K.sichtfeld : kamera.fov) - ueb.fov) * u;
+        if (kamera.fov !== f) { kamera.fov = f; kamera.updateProjectionMatrix(); }
+      }
+      ende.pos.copy(kamera.position); ende.quat.copy(kamera.quaternion); ende.fov = kamera.fov;
+    },
+    // Heck ohne Übergang: nur merken, wo die Kamera steht (für einen späteren Wechsel)
+    merke() { ende.pos.copy(kamera.position); ende.quat.copy(kamera.quaternion); ende.fov = kamera.fov; },
+  };
+}

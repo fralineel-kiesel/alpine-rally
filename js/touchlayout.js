@@ -3,7 +3,9 @@
 // { o, r, u, l } (Notch, Home-Balken) und liefert:
 //   { format: 'hoch' | 'quer', k (Grösse der Knöpfe, 1 = wie in config.js), bild: { x, y, b, h } (16:9),
 //     flaeche: { x, y, b, h } (Hochformat: dunkle Steuerfläche unten, sonst null),
-//     el: { dpad, a, b, l, r, select, start, notes } }
+//     el: { dpad, a, b, l, r, select, start, notes, kamera } }
+// M11d: kamera = kleiner Knopf KAM (Kamera wechseln) direkt rechts neben L, gleich hoch wie L zentriert. Er kommt dazu,
+//   ohne dass sich ein anderer Knopf oder das Bild verschiebt (alle anderen Rechtecke wie bis 0.11c.1).
 //   el.dpad.zone (M9a.1) = unsichtbare Trefferzone des D-Pads beim Fahren (grösser als das Kreuz, siehe touch.fahrZone)
 // M9a.2: optionen { faktor (Einstellung KNOPFGRÖSSE, touch.knopfGroessen; 1 = NORMAL), gespiegelt (LAYOUT GESPIEGELT:
 //   alles waagrecht gespiegelt, D-Pad und L rechts, A/B und R links; nur die Lage, die Bilder der Knöpfe bleiben lesbar) }.
@@ -67,6 +69,10 @@ function fahrZone(el, x0, x1, yMin, yMax) {
   const y0 = Math.max(yMin, d.y - Z.hoehe * d.h), y1 = Math.min(yMax, d.y + d.h + Z.hoehe * d.h);
   return rechteck(x0, y0, x1 - x0, y1 - y0);
 }
+// M11d: KAM rechts neben L (Lücke wie zwischen den Reihen), senkrecht in der Mitte von L
+function kamNeben(l, g, lu) {
+  return element(l.x + l.b + lu, l.y + (l.h - g.kt) / 2, g.kb('kamera'), g.kt, pilleBreite(beschriftung('kamera')) * g.kv / PIXEL.klein, g.kv);
+}
 // R (Handbremse) oben in der rechten Ecke (M9a.2, wie in M9a), rechte Kante bei xr
 const rEcke = (xr, y, g) => element(xr - g.rb, y, g.rb, g.rht, g.rb, g.rh);
 
@@ -117,6 +123,7 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
     Object.assign(el, abBei(W - mR, cy, g));
     el.r = rEcke(W - mR, yP + ro, g);
     el.dpad.zone = fahrZone(el, mL, (el.dpad.x + el.dpad.b + el.b.x) / 2, yP, H - safe.u);
+    el.kamera = kamNeben(el.l, g, lu); // M11d
     return { format: 'hoch', k, bild, flaeche, el };
   }
   // --- Querformat ---
@@ -180,5 +187,6 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
     for (const n of KLEINE) { el[n] = klein(n, x, bild.y + bh + lu, g); x += g.kb(n) + T.hoch.kleinLuecke; }
   }
   el.dpad.zone = fahrZone(el, mL, bild.x - T.fahrZone.bildAbstand, safe.o, H - safe.u);
+  el.kamera = kamNeben(el.l, g, lu); // M11d
   return { format: 'quer', k, bild, flaeche: null, el, klein: seitlich ? 'seitlich' : 'unten' };
 }
