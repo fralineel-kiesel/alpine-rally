@@ -134,6 +134,7 @@ export const TEXTE = {
   'kamera.heck': { de: 'HECK', en: 'CHASE' },
   'kamera.vogel': { de: 'VOGELPERSPEKTIVE', en: "BIRD'S EYE" },
   'kamera.haube': { de: 'MOTORHAUBE', en: 'HOOD' },
+  'kamera.cockpit': { de: 'COCKPIT', en: 'COCKPIT' }, // M12a
   'einst.kamera': { de: 'STANDARD-KAMERA', en: 'DEFAULT CAMERA' },
   'einst.kameraHinweis': { de: 'IM RENNEN WECHSELN: {taste}', en: 'SWITCH IN RACE: {taste}' },
   'einst.kameraHinweisTouch': { de: 'IM RENNEN WECHSELN: KNOPF KAM', en: 'SWITCH IN RACE: CAM BUTTON' },

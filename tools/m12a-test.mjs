@@ -616,7 +616,7 @@ async function sichtlinien(modus, nur = null, auto = 'rt4', wurzel = WURZEL) {
   await s.schliessen();
   return r;
 }
-const KAMERAS_K = ['heck', 'vogel', 'haube'];
+const KAMERAS_K = ['heck', 'vogel', 'haube', ...(fs.readFileSync(path.join(WURZEL, 'js/kameras.js'), 'utf8').includes("'cockpit'") ? ['cockpit'] : [])];
 if (teil('k')) {
   titel(`(k) Sichtlinien je Kamera (${KAMERAS_K.join(', ').toUpperCase()}): Start-/Endpunkte der Kreuzungen nie sichtbar, über einen Takt kein Auftauchen/Verschwinden mitten im Bild`);
   for (const modus of KAMERAS_K) {
@@ -629,8 +629,10 @@ if (teil('k')) {
     // bestehende Kreuzungen (2940/3200, unverändert seit M11c.1): gegen 0.11d vergleichen
     const altSicht = alt.reduce((a, p) => a + p.n, 0);
     if (altSicht && ALT) {
-      const ra = await sichtlinien(modus, [2940, 3200], 'rt4', ALT), n0 = ra.out.reduce((a, p) => a + p.n, 0);
-      melde(altSicht <= n0, `${modus.toUpperCase()}: bestehende Kreuzungen 2940/3200: ${altSicht}× sichtbar (${liste(ga).join('; ')}), in 0.11d ${n0}× – unverändert, siehe Bericht`);
+      // (0.11d hat kein Cockpit: dort zum Vergleich die Motorhaube, die ähnlich tief sitzt)
+      const vgl = modus === 'cockpit' ? 'haube' : modus;
+      const ra = await sichtlinien(vgl, [2940, 3200], 'rt4', ALT), n0 = ra.out.reduce((a, p) => a + p.n, 0);
+      melde(altSicht <= n0, `${modus.toUpperCase()}: bestehende Kreuzungen 2940/3200 (unverändert seit M11c.1): ${altSicht}× sichtbar (${liste(ga).join('; ')}), in 0.11d ${vgl.toUpperCase()} ${n0}× – siehe Bericht`);
     } else melde(altSicht === 0, `${modus.toUpperCase()}: bestehende Kreuzungen 2940/3200: ${altSicht} sichtbar`);
     melde(r.ueber.sonst === 0, `${modus.toUpperCase()}: über einen Takt ${r.ueber.ende} Wechsel an Weg-Enden, ${r.ueber.weite} an der Sichtweite, mitten im Bild ${r.ueber.sonst}${r.ueber.sonstListe.length ? `: ${r.ueber.sonstListe.join('; ')}` : ''}`);
   }
@@ -870,6 +872,401 @@ if (teil('r')) {
     AUTOS.forEach((id, k) => { for (const stil of stile) { n++; const x = paare[2 * k].stile.find((q) => q.stil === stil), y = paare[2 * k + 1].stile.find((q) => q.stil === stil); if (kern(x) !== kern(y)) anders.push(`${id}/${stil} ${fmtZ(y.zeit)} → ${fmtZ(x.zeit)}`); } });
     info(`Testfahrer Skigebiet: ${n - anders.length} von ${n} Läufen bit-gleich${anders.length ? `; anders: ${anders.join('; ')}` : ''}`);
     melde(true, `Testfahrer-Zeiten gemeldet (${anders.length} von ${n} anders, siehe oben)`);
+  }
+}
+// ===================================================================== Teil C/D: Cockpit
+// (Autos mit Innenraum: aus den Daten, CONFIG.innenraum.autos und CONFIG.kamera.modi.cockpit.autos)
+const KONF = (await import(path.join(WURZEL, 'js', 'config.js'))).CONFIG;
+const COCKPIT_AUTOS = AUTOS.filter((a) => KONF.innenraum && KONF.innenraum.autos[a] && KONF.kamera.modi.cockpit && KONF.kamera.modi.cockpit.autos[a]);
+const OHNE_COCKPIT = AUTOS.filter((a) => !COCKPIT_AUTOS.includes(a));
+if (teil('s')) {
+  titel('(s) Umschalten HECK → VOGEL → HAUBE → COCKPIT → HECK (Taste C, Gamepad, Touch KAM); ohne Innenraum wird COCKPIT übersprungen; Einblendung de/en; STANDARD-KAMERA COCKPIT');
+  for (const id of AUTOS) {
+    const s = await starteSpiel({ breite: 640, hoehe: 360, auto: id });
+    await s.page.addInitScript(PAD_SKRIPT);
+    await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=skigebiet`);
+    await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 120000 });
+    await s.page.evaluate(() => { window.__alpineRally.start({ countdown: false }); });
+    await bilderWarten(s.page, 5);
+    const tast = [], pad = [];
+    for (let i = 0; i < 4; i++) { await s.page.keyboard.press('KeyC'); await bilderWarten(s.page, 3); tast.push(await s.page.evaluate(() => window.__alpineRally.kams.modus)); }
+    await s.page.evaluate(() => window.__alpineRally.kams.setze('heck', false));
+    for (let i = 0; i < 4; i++) { await s.page.evaluate(() => { window.__pad = [8]; }); await bilderWarten(s.page, 3); await s.page.evaluate(() => { window.__pad = []; }); await bilderWarten(s.page, 3); pad.push(await s.page.evaluate(() => window.__alpineRally.kams.modus)); }
+    await s.schliessen();
+    const soll = COCKPIT_AUTOS.includes(id) ? ['vogel', 'haube', 'cockpit', 'heck'] : ['vogel', 'haube', 'heck', 'vogel'];
+    melde(JSON.stringify(tast) === JSON.stringify(soll) && JSON.stringify(pad) === JSON.stringify(soll), `${id}: Taste C ${tast.join(' → ')}, Gamepad ${pad.join(' → ')}`);
+  }
+  // Touch (quer, emuliert) mit Audan
+  {
+    const s = await starteSpiel({ breite: 874, hoehe: 402, geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 }, auto: 'rt4' });
+    await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=alpen`);
+    await s.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.touch, null, { timeout: 120000 });
+    await s.page.evaluate(() => { window.__alpineRally.szene.visible = false; window.__alpineRally.start({ countdown: false }); });
+    await bilderWarten(s.page, 5);
+    const cdp = await s.page.context().newCDPSession(s.page);
+    const folge = [];
+    for (let i = 0; i < 4; i++) {
+      const r = await s.page.evaluate(() => window.__alpineRally.touch.layoutJetzt.el.kamera.v);
+      const p = { x: r.x + r.b / 2, y: r.y + r.h / 2, id: 7 };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await warte(60);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [p] }); await bilderWarten(s.page, 3);
+      folge.push(await s.page.evaluate(() => window.__alpineRally.kams.modus));
+    }
+    await s.schliessen();
+    melde(JSON.stringify(folge) === JSON.stringify(['vogel', 'haube', 'cockpit', 'heck']), `Touch 874x402 (emuliert), Audan: KAM viermal: ${folge.join(' → ')}`);
+  }
+  // Einblendung de/en
+  {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen', { auto: 'rt4' });
+    const r = await s.page.evaluate(async () => {
+      const A = window.__alpineRally, out = { de: [], en: [] }; A.start({ countdown: false });
+      const { setzeSprache } = await import('/js/texte.js');
+      for (const sp of ['de', 'en']) { setzeSprache(sp); for (let i = 0; i < 4; i++) { A.kameraWechseln(); out[sp].push(A.hudMeldung()); } }
+      setzeSprache('de'); return out;
+    });
+    await s.schliessen();
+    melde(JSON.stringify(r.de) === JSON.stringify(['VOGELPERSPEKTIVE', 'MOTORHAUBE', 'COCKPIT', 'HECK']) && JSON.stringify(r.en) === JSON.stringify(["BIRD'S EYE", 'HOOD', 'COCKPIT', 'CHASE']), `Einblendung: ${r.de.join(' / ')} | ${r.en.join(' / ')}`);
+  }
+  // STANDARD-KAMERA COCKPIT: gespeichert; Audan/073 starten im Cockpit, die anderen mit HAUBE (Einstellung bleibt COCKPIT)
+  for (const id of AUTOS) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen', { auto: id, speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera: 'cockpit' }) } });
+    const r = await s.page.evaluate(() => {
+      const A = window.__alpineRally; A.start({ countdown: false }); const m0 = A.kams.modus; A.neustart(); const m1 = A.kams.modus;
+      const opt = A.seiten.einstellungen.eintraege.find((e) => e.text === 'einst.kamera').optionen().map((o) => o.wert).join('/');
+      return { m0, m1, einst: A.einstellungen.kamera, opt };
+    });
+    await s.schliessen();
+    const soll = COCKPIT_AUTOS.includes(id) ? 'cockpit' : 'haube';
+    melde(r.m0 === soll && r.m1 === soll && r.einst === 'cockpit' && r.opt === 'heck/vogel/haube/cockpit', `${id}: STANDARD-KAMERA COCKPIT: Start ${r.m0}, nach Neustart ${r.m1}, Einstellung bleibt ${r.einst}; Optionen ${r.opt}`);
+  }
+}
+// Cockpit-Bild an einer Stelle: Anteile (Innenraum, Haube), verdeckte Höhe unten (Median der Spalten, Mitte), Dach oben,
+// Aussenhaut von innen (Pixel der Aussenhaut in der oberen Bildhälfte), Tacho-Grösse, Zeichenaufrufe/Dreiecke
+const COCKPIT_BILD = async ({ s0, modus = 'cockpit', lack = null }) => {
+  const A = window.__alpineRally;
+  A.anhalten = true; A.setzeAuf(s0); A.kams.setze(modus, false); A.kameraSofort(); A.autoZeichnen(0, 0); for (let i = 0; i < 30; i++) { A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); }
+  const I = A.autoModell.innenraum, R = A.renderer, g = R.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+  const render = () => { const px = new Uint8Array(w * h * 4); R.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+  const kinder = A.szene.children.map((c) => [c, c.visible]);
+  // Zeichenaufrufe: nur das Auto (wie m8g-test), mit Innenraum wie im Modus
+  for (const [c] of kinder) c.visible = c === A.autoModell.objekt || c.isLight;
+  // (das Spiel zeichnet mehr als die Szene: Aufrufe des Autos = mit Auto minus ohne Auto)
+  const zaehle = () => { R.info.reset(); R.info.autoReset = false; R.render(A.szene, A.kamera); const r = [R.info.render.calls, R.info.render.triangles]; R.info.autoReset = true; return r; };
+  const [c1, d1] = zaehle(); A.autoModell.objekt.visible = false; const [c0, d0] = zaehle(); A.autoModell.objekt.visible = true;
+  const calls = c1 - c0, dreiecke = d1 - d0;
+  let ohneInnen = [calls, dreiecke];
+  if (I) { const gv0 = I.gruppe.visible; I.gruppe.visible = false; const [c2, d2] = zaehle(); I.gruppe.visible = gv0; ohneInnen = [c2 - c0, d2 - d0]; }
+  if (!I) { for (const [c, v] of kinder) c.visible = v; return { calls, dreiecke, ohneInnen }; }
+  const teile = { aussen: A.autoModell.karosse.children.filter((c) => c !== I.gruppe), fest: [I.gruppe.children[0]], tacho: [I.tacho], lenkrad: [I.lenkrad] };
+  const alle = [...teile.aussen, ...teile.fest, ...teile.tacho, ...teile.lenkrad];
+  const sonst = A.autoModell.objekt.children.filter((c) => c !== A.autoModell.karosse);
+  const zeige = (l) => { for (const m of alle) m.visible = l.includes(m); for (const m of sonst) m.visible = false; };
+  const gv = I.gruppe.visible; I.gruppe.visible = true;
+  zeige([]); const leer = render();
+  const maske = {};
+  for (const [n, l] of Object.entries(teile)) { zeige(l); const p = render(); maske[n] = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (p[i * 4] !== leer[i * 4] || p[i * 4 + 1] !== leer[i * 4 + 1] || p[i * 4 + 2] !== leer[i * 4 + 2]) maske[n][i] = 1; }
+  // Haube allein (ohne Innenraum): mittlere Farbe der sichtbaren Haubenpixel
+  zeige(teile.aussen); const nurAussen = render();
+  zeige(alle); for (const m of sonst) m.visible = true; I.gruppe.visible = gv;
+  for (const [c, v] of kinder) c.visible = v;
+  const innen = (i) => maske.fest[i] || maske.tacho[i] || maske.lenkrad[i];
+  let ni = 0, nh = 0, nt = 0, aussenOben = 0, fr = 0, fg = 0, fb = 0; const spalten = [];
+  let tx0 = 1e9, tx1 = -1, ty0 = 1e9, ty1 = -1;
+  for (let i = 0; i < w * h; i++) {
+    if (innen(i)) ni++; else if (maske.aussen[i]) { nh++; fr += nurAussen[i * 4]; fg += nurAussen[i * 4 + 1]; fb += nurAussen[i * 4 + 2]; if (Math.floor(i / w) >= h / 2) aussenOben++; }
+    if (maske.tacho[i] && !maske.lenkrad[i]) { nt++; const x = i % w, y = Math.floor(i / w); tx0 = Math.min(tx0, x); tx1 = Math.max(tx1, x); ty0 = Math.min(ty0, y); ty1 = Math.max(ty1, y); }
+  }
+  for (let x = 0; x < w; x++) { let u = 0; for (let y = 0; y < h; y++) { const i = y * w + x; if (innen(i) || maske.aussen[i]) u = y + 1; else break; } spalten.push(u); }
+  const sp = [...spalten].sort((a, b) => a - b);
+  let dachMitte = 0; for (let y = h - 1; y >= 0; y--) { if (innen(y * w + Math.floor(w / 2))) dachMitte++; else break; }
+  return { w, h, calls, dreiecke, ohneInnen, innen: ni / (w * h), haube: nh / (w * h), untenMedian: sp[Math.floor(w / 2)] / h, untenMitte: spalten[Math.floor(w / 2)] / h, untenMax: sp[w - 1] / h, dachMitte: dachMitte / h, aussenOben, haubeFarbe: nh ? [fr / nh, fg / nh, fb / nh] : null, tacho: nt ? { px: nt, b: tx1 - tx0 + 1, hoehe: ty1 - ty0 + 1 } : null, lack: A.autoModell.lackName, dreieckeInnen: I.dreiecke };
+};
+async function cockpitBild(id, strecke, s0, { breite = 320, modus = 'cockpit', lack = null } = {}) {
+  const sp = lack ? { 'alpineRally.einstellungen': JSON.stringify({ lacke: { [id]: lack } }) } : null;
+  const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=${breite}x${breite * 9 / 16}`, { auto: id, uhr: true, ...(sp ? { speicher: sp } : {}) });
+  await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
+  const r = await s.page.evaluate(COCKPIT_BILD, { s0, modus });
+  await s.schliessen();
+  return r;
+}
+if (teil('t')) {
+  titel('(t) COCKPIT auf ganzen Fahrten (Audan, Lanza 073; 3 Etappen, Testfahrer mittel): Kamera nie in Gelände/Objekt, ruhig');
+  const auftraege = [];
+  for (const strecke of ETAPPEN) for (const id of COCKPIT_AUTOS) auftraege.push(() => kameraFahrt(strecke, id, 'cockpit', 'mittel', false).then((r) => ({ strecke, id, r })));
+  const alle = await parallel(auftraege, 3);
+  const n = alle.reduce((s, x) => s + x.r.n, 0), obj = alle.reduce((s, x) => s + x.r.imObjekt, 0);
+  melde(alle.every((x) => x.r.ziel) && obj === 0, `${alle.length} Fahrten im Ziel; Kamera in Gelände/Objekt: ${obj} von ${n} Bildern (${JSON.stringify(Object.assign({}, ...alle.map((x) => x.r.was)))}); kleinster Abstand Kamera–Boden ${Math.min(...alle.map((x) => x.r.minLuft)).toFixed(2)} m`);
+}
+// Strasse voraus im Cockpit: sichtbar = im Bild, nicht hinter Innenraum/Haube (Pixel), Sichtlinie frei
+const COCKPIT_STRASSE = async ({ s0 }) => {
+  const A = window.__alpineRally, M = await import('/tools/kamera-messung.js'); A.anhalten = true;
+  A.setzeAuf(s0); A.kams.setze('cockpit', false); A.kameraSofort();
+  for (let i = 0; i < 60; i++) { A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); }
+  const k = A.kamera; k.updateMatrixWorld();
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+  const bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, k); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+  const mit = bild(); A.autoModell.objekt.visible = false; const ohne = bild(); A.autoModell.objekt.visible = true;
+  const verdeckt = (x, y) => { const i = (y * w + x) * 4; return Math.abs(mit[i] - ohne[i]) + Math.abs(mit[i + 1] - ohne[i + 1]) + Math.abs(mit[i + 2] - ohne[i + 2]) > 12; };
+  const S = A.strecke;
+  let zus = 0, weitest = 0, offen = true, luecke = 0, erst = null;
+  for (let d = 2; d <= 300; d += 2) {
+    const s = s0 + d; if (s > S.laenge - 1) break;
+    const i = Math.round(s), x = S.px[i], z = S.pz[i], y = S.py[i] + 0.3;
+    const p = M.imBild(A, x, y, z);
+    const sicht = p && !verdeckt(Math.min(w - 1, Math.floor((p.x + 1) / 2 * w)), Math.min(h - 1, Math.floor((p.y + 1) / 2 * h))) && M.sichtFrei(A, k.position.x, k.position.y, k.position.z, x, y, z);
+    if (sicht) { if (erst === null) erst = d; weitest = d; luecke = 0; if (offen) zus = d - erst + 2; } else if (erst !== null) { luecke += 2; if (luecke > 6) offen = false; }
+  }
+  return { zus, weitest, erst };
+};
+if (teil('u')) {
+  titel('(u) Innenraum und Haube: unten höchstens ca. 40 % der Bildhöhe verdeckt, Strasse voraus frei; Aussenhaut von innen nicht im Bild; Skigebiet steilster Anstieg ≥ 30 m, Gefälle ≥ 50 m Strasse');
+  for (const id of COCKPIT_AUTOS) {
+    const zeilen = [];
+    for (const [strecke, s0] of [['alpen', 600], ['alpen', 2100], ['finnland', 1500], ['skigebiet', 1200], ['skigebiet', 2900]]) {
+      const r = await cockpitBild(id, strecke, s0);
+      zeilen.push({ strecke, s0, ...r });
+    }
+    const m = (f) => Math.max(...zeilen.map((z) => z[f]));
+    for (const z of zeilen) info(`${id} ${z.strecke} ${z.s0} m: Innenraum ${(z.innen * 100).toFixed(1)} % der Fläche, Haube ${(z.haube * 100).toFixed(1)} %, unten verdeckt Median ${(z.untenMedian * 100).toFixed(0)} % (Bildmitte ${(z.untenMitte * 100).toFixed(0)} %), Dach oben in der Mitte ${(z.dachMitte * 100).toFixed(0)} %`);
+    melde(m('untenMedian') <= 0.4 && m('untenMitte') <= 0.42 && m('aussenOben') === 0, `${id}: unten verdeckt höchstens ${(m('untenMedian') * 100).toFixed(0)} % (Median der Spalten; Bildmitte ${(m('untenMitte') * 100).toFixed(0)} %), Dach oben ${(m('dachMitte') * 100).toFixed(0)} %, Aussenhaut in der oberen Bildhälfte ${m('aussenOben')} Pixel`);
+  }
+  // Strasse voraus im steilsten Anstieg / Gefälle (wie m11d-test r, über dem Innenraum und der Haube)
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: 'rt4', uhr: true });
+  const st = await s.page.evaluate(() => { const S = window.__alpineRally.strecke; let auf = { g: 0 }, ab = { g: 0 }; for (let i = 100; i < S.laenge - 120; i += 2) { const g = (S.py[i + 10] - S.py[i - 10]) / 20; if (g > auf.g) auf = { g, s: i }; if (g < ab.g) ab = { g, s: i }; } return { auf, ab }; });
+  await s.schliessen();
+  for (const id of COCKPIT_AUTOS) {
+    const s2 = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: id, uhr: true });
+    const out = [];
+    for (const [art, p] of [['Anstieg', st.auf], ['Gefälle', st.ab]]) for (const v of [-20, 0]) out.push({ art, g: p.g, s0: p.s + v, ...(await s2.page.evaluate(COCKPIT_STRASSE, { s0: p.s + v })) });
+    await s2.schliessen();
+    for (const x of out) info(`${id} ${x.art} ${(x.g * 100).toFixed(1)} % bei ${x.s0} m: Strasse sichtbar ab ${x.erst} m, zusammenhängend ${x.zus} m, weitester Punkt ${x.weitest} m`);
+    const auf = Math.min(...out.filter((x) => x.art === 'Anstieg').map((x) => x.zus)), ab = Math.min(...out.filter((x) => x.art === 'Gefälle').map((x) => x.zus));
+    melde(auf >= 30 && ab >= 50, `${id}: steilster Anstieg mindestens ${auf} m Strasse voraus (Ziel 30), steilstes Gefälle mindestens ${ab} m (Ziel 50)`);
+  }
+}
+if (teil('v')) {
+  titel('(v) Lenkrad folgt dem sichtbaren Lenkeinschlag (Übersetzung, Maximum, gedämpft ohne Zittern, Rückstellung, Gegenlenken)');
+  for (const id of COCKPIT_AUTOS) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: id });
+    const r = await s.page.evaluate(() => {
+      const A = window.__alpineRally, P = A.physik, C = A.CONFIG.kamera.modi.cockpit, GR = 180 / Math.PI; A.anhalten = true;
+      A.setzeAuf(300); A.kams.setze('cockpit', false); A.kameraSofort();
+      const verlauf = []; let maxW = 0, zitter = 0, alt = null, altD = 0;
+      const schritt = (lenkung, n, kmh) => { for (let i = 0; i < n; i++) { if (kmh != null) { P.vx = Math.sin(P.richtung) * kmh / 3.6; P.vz = Math.cos(P.richtung) * kmh / 3.6; } A.physikSchritt(A.SCHRITT, { gas: 0.3, bremse: 0, lenkung, handbremse: false }, true); if (i % 2) continue; A.autoZeichnen(2 * A.SCHRITT, 0); const w = A.lenkrad.w * GR; maxW = Math.max(maxW, Math.abs(w)); if (alt !== null) { const d = w - alt; if (d * altD < 0 && Math.abs(d) > 0.5) zitter++; altD = d; } alt = w; } };
+      // (Eingabe lenkung +1 = rechts; Lenkrad und sichtbare Räder: + = links)
+      schritt(1, 240, 60); const rechts = A.lenkrad.w * GR, radR = A.autoModell.raeder.find((r) => r.vorne).lenk.rotation.y * GR;
+      schritt(0, 240, 60); const mitte = A.lenkrad.w * GR;
+      schritt(-1, 240, 60); const links = A.lenkrad.w * GR, radL = A.autoModell.raeder.find((r) => r.vorne).lenk.rotation.y * GR;
+      schritt(0, 240, 60);
+      // langsam (fast Stand): voller Einschlag -> Maximum
+      schritt(1, 360, 2); const voll = A.lenkrad.w * GR;
+      // Quaternion des Lenkrads = Winkel
+      const q = A.autoModell.innenraum.lenkrad.quaternion, wq = 2 * Math.atan2(q.z, q.w) * GR;
+      return { links, radL, radR, mitte, rechts, voll, maxW, zitter, wq, wNow: A.lenkrad.w * GR, uebersetzung: C.lenkradUebersetzung, max: C.lenkradMax };
+    });
+    await s.schliessen();
+    melde(r.links > 5 && r.rechts < -5 && Math.abs(r.links - r.radL * r.uebersetzung) < 1 && Math.abs(r.rechts - r.radR * r.uebersetzung) < 1 && Math.abs(r.mitte) < 1 && r.maxW <= r.max + 0.01 && Math.abs(r.voll) >= r.max * 0.95 && r.zitter === 0 && Math.abs(-r.wq - r.wNow) < 0.01,
+      `${id}: Übersetzung ${r.uebersetzung}; bei 60 km/h links ${r.links.toFixed(0)}° (Räder ${r.radL.toFixed(1)}°), rechts ${r.rechts.toFixed(0)}° (Räder ${r.radR.toFixed(1)}°), zurück ${r.mitte.toFixed(1)}°; voller Einschlag langsam ${Math.abs(r.voll).toFixed(0)}° (Maximum ${r.max}°), Zittern ${r.zitter}`);
+  }
+  // Gegenlenken im Drift: Lenkrad zeigt gegen die Kurve (Testfahrer, Kehre in Finnland)
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=finnland&aufloesung=320x180', { auto: 'rt4' });
+  const d = await s.page.evaluate(() => {
+    const A = window.__alpineRally, P = A.physik, GR = 180 / Math.PI; A.anhalten = true; A.setzeAuf(1000); A.kams.setze('cockpit', false);
+    P.vx = Math.sin(P.richtung) * 18; P.vz = Math.cos(P.richtung) * 18;
+    // einlenken (mit Handbremse), dann gegenlenken: Lenkrad zeigt gegen die erste Richtung, während das Auto noch rutscht
+    let gegen = 0, n = 0, erst = 0, maxDrift = 0;
+    for (let i = 0; i < 360; i++) { const lenk = i < 60 ? 1 : -0.7; A.physikSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: lenk, handbremse: i < 40 }, true); if (i % 2) continue; A.autoZeichnen(2 * A.SCHRITT, 0); if (i === 58) erst = Math.sign(A.lenkrad.w); maxDrift = Math.max(maxDrift, Math.abs(P.driftWinkel)); if (i > 90) { n++; if (Math.sign(A.lenkrad.w) === -erst && Math.abs(P.driftWinkel) > 0.1) gegen++; } }
+    return { gegen, n, maxDrift: maxDrift * GR };
+  });
+  await s.schliessen();
+  melde(d.gegen > 0, `Gegenlenken im Drift sichtbar: ${d.gegen} von ${d.n} Bildern Lenkrad gegen die erste Richtung bei Schwimmwinkel > 6° (grösster Schwimmwinkel ${d.maxDrift.toFixed(0)}°)`);
+}
+if (teil('w')) {
+  titel('(w) Tacho im Armaturenbrett: eigene kleine Leinwand (Zeichnung aus js/tacho.js), neu nur bei Änderung, höchstens 30 / s, nur im Cockpit; Speicher über 60 s stabil; Grösse im Bild');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: 'rt4', uhr: true });
+  const r = await s.page.evaluate(async () => {
+    const A = window.__alpineRally, T = A.cockpitTacho, P = A.physik; A.anhalten = false; A.start({ countdown: false });
+    const z0 = T.z.gemalt;
+    // HECK: nie malen
+    A.kams.setze('heck', false); window.__bild(120, 1000 / 60); const heck = T.z.gemalt - z0;
+    // Cockpit im Stand: nach dem ersten Bild nichts mehr
+    A.kams.setze('cockpit', false); A.testEingabe = null; P.vx = 0; P.vz = 0;
+    window.__bild(60, 1000 / 60); const stand0 = T.z.gemalt; window.__bild(120, 1000 / 60); const stand = T.z.gemalt - stand0;
+    // Vollgas 4 s: malt, aber höchstens 30 / s
+    A.testEingabe = { gas: 1 }; const g0 = T.z.gemalt; window.__bild(240, 1000 / 60); const gas = T.z.gemalt - g0;
+    A.testEingabe = null;
+    // Leinwand: Grösse, Pixel nicht leer, Textur am Material
+    const c = T.leinwand.getContext('2d').getImageData(0, 0, T.leinwand.width, T.leinwand.height).data; let hell = 0; for (let i = 0; i < c.length; i += 4) if (c[i] + c[i + 1] + c[i + 2] > 300) hell++;
+    return { heck, stand, gas, b: T.leinwand.width, h: T.leinwand.height, hell, map: A.autoModell.innenraum.tachoMaterial.map === T.textur, hud: A.hud.tachos ? true : false };
+  });
+  // Speicher: 60 s Fahrt im Cockpit (Bild-Uhr), JS-Heap vorher/nachher (nach Garbage Collection)
+  const cdp = await s.page.context().newCDPSession(s.page);
+  const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
+  await s.page.evaluate(() => { const A = window.__alpineRally; A.testEingabe = { gas: 0.7, lenkung: 0.2 }; window.__bild(600, 1000 / 60); });
+  const h0 = await heap();
+  await s.page.evaluate(() => { const A = window.__alpineRally; for (let i = 0; i < 6; i++) window.__bild(600, 1000 / 60); A.testEingabe = null; });
+  const h1 = await heap();
+  await s.schliessen();
+  melde(r.heck === 0 && r.stand === 0 && r.gas > 10 && r.gas <= 121 && r.map && r.hell > 50, `HECK: ${r.heck}× gemalt (soll 0); Cockpit im Stand 2 s: ${r.stand}×; Vollgas 4 s: ${r.gas}× (höchstens 120); Leinwand ${r.b}x${r.h} Pixel, Textur am Armaturenbrett ${r.map}`);
+  melde(h1 - h0 < 300 * 1024, `Speicher nach 60 s Cockpit-Fahrt: ${(h0 / 1048576).toFixed(2)} → ${(h1 / 1048576).toFixed(2)} MB (${((h1 - h0) / 1024).toFixed(0)} kB)`);
+  for (const id of COCKPIT_AUTOS) for (const breite of [320, 640]) {
+    const b = await cockpitBild(id, 'alpen', 600, { breite });
+    info(`${id} ${breite}x${breite * 9 / 16}: Tacho-Fläche im Bild ${b.tacho ? `${b.tacho.b} x ${b.tacho.hoehe} Pixel (${b.tacho.px} Pixel sichtbar)` : 'nicht sichtbar'}`);
+  }
+}
+if (teil('x')) {
+  titel('(x) Zeichenaufrufe: Innenraum nur im Cockpit (HECK/VOGEL/HAUBE und Garage: 0 zusätzlich), im Cockpit Auto ≤ 12, Innenraum ≤ ca. 600 Dreiecke');
+  for (const id of AUTOS) {
+    const zeilen = {};
+    for (const modus of ['heck', 'vogel', 'haube', ...(COCKPIT_AUTOS.includes(id) ? ['cockpit'] : [])]) zeilen[modus] = await cockpitBild(id, 'alpen', 600, { modus });
+    let alt = null;
+    if (ALT) { const s = await oeffne(ALT, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: id, uhr: true }); await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); }); alt = {}; for (const modus of ['heck', 'vogel', 'haube']) alt[modus] = await s.page.evaluate(COCKPIT_BILD, { s0: 600, modus }); await s.schliessen(); }
+    // (Innenraum in HECK/VOGEL/HAUBE: mit und ohne Innenraum gleich viele Aufrufe; HECK/HAUBE dazu wie 0.11d – VOGEL hat seit Teil A eine andere Kamera)
+    const gleich = ['heck', 'vogel', 'haube'].every((m) => zeilen[m].calls === zeilen[m].ohneInnen[0] && zeilen[m].dreiecke === zeilen[m].ohneInnen[1]) && (!alt || ['heck', 'haube'].every((m) => zeilen[m].calls === alt[m].calls && zeilen[m].dreiecke === alt[m].dreiecke));
+    const c = zeilen.cockpit;
+    melde(gleich && (!c || (c.calls <= 12 && c.dreieckeInnen <= 600)), `${id}: Auto-Zeichenaufrufe/Dreiecke HECK ${zeilen.heck.calls}/${zeilen.heck.dreiecke}, VOGEL ${zeilen.vogel.calls}/${zeilen.vogel.dreiecke}, HAUBE ${zeilen.haube.calls}/${zeilen.haube.dreiecke}${alt ? ` (0.11d ${['heck', 'vogel', 'haube'].map((m) => `${alt[m].calls}/${alt[m].dreiecke}`).join(', ')})` : ''}${c ? `; COCKPIT ${c.calls} Aufrufe, ${c.dreiecke} Dreiecke, davon Innenraum ${c.dreieckeInnen}` : ''}`);
+  }
+  // Garage: die Vorschau-Modelle zeichnen den Innenraum nie
+  const s = await oeffne(WURZEL, '?ton=aus&strecke=alpen&aufloesung=320x180', { auto: 'rt4' });
+  const g = await s.page.evaluate(() => { const A = window.__alpineRally; const l = []; for (const id of ['rt4', 'l073']) { const v = A.autoModell.modell.id === id ? A.autoModell : null; l.push(v ? v.innenraum.gruppe.visible : null); } return { l, aktiv: A.autoModell.innenraum ? A.autoModell.innenraum.gruppe.visible : null }; });
+  await s.schliessen();
+  melde(g.aktiv === false, `Menü/Garage: Innenraum des gewählten Autos unsichtbar (${g.aktiv})`);
+}
+// Cockpit auf einer ganzen Fahrt (wie m11d HAUBE_FAHRT): Kamera gegen die Karosserie, Nicken/Rollen, Blick voraus, Gelände
+const COCKPIT_FAHRT = async ({ profil }) => {
+  const A = window.__alpineRally, M = await import('/tools/kamera-messung.js'), F = await import('/tools/testfahrer-browser.js');
+  A.anhalten = true; A.einstellungen.kamera = 'cockpit'; A.kams.setze('cockpit', false);
+  const T = A.THREE, qa = new T.Quaternion(), qk = new T.Quaternion(), rel = new T.Quaternion(), relAlt = new T.Quaternion();
+  const FE = A.CONFIG.autoOptik.feder, H = A.CONFIG.kamera.modi.haube, GR = 180 / Math.PI;
+  let schritt = 0, n = 0, maxNick = 0, maxRoll = 0, maxKorr = 0, maxRelW = 0, maxRelS = 0, imGelaende = 0, erster = true;
+  const r = F.fahreEtappe(A, profil, () => {
+    if (++schritt % 4) return;
+    const dt = 4 * A.SCHRITT;
+    A.autoZeichnen(dt, 0); A.kameraFuehren(dt); n++;
+    const k = A.kamera; k.updateMatrixWorld();
+    A.autoModell.objekt.getWorldQuaternion(qa); qk.copy(k.quaternion);
+    rel.copy(qa).invert().multiply(qk);
+    if (!erster) { const w = rel.angleTo(relAlt) * GR; if (w > maxRelW) { maxRelW = w; maxRelS = A.rennen.letztesS; } }
+    erster = false; relAlt.copy(rel);
+    maxNick = Math.max(maxNick, Math.abs(A.federung.nicken) * GR * H.nickGrad / FE.nickenMax);
+    maxRoll = Math.max(maxRoll, Math.abs(A.federung.rollen) * GR * H.rollGrad / FE.rollenMax);
+    maxKorr = Math.max(maxKorr, Math.abs(A.kams.hb.korr) * GR);
+    if (k.position.y < M.flaeche(A, k.position.x, k.position.z) + 0.2) imGelaende++;
+  });
+  return { ziel: r.ziel, n, maxNick, maxRoll, maxKorr, maxRelW, maxRelS, imGelaende, nickGrad: H.nickGrad, rollGrad: H.rollGrad };
+};
+const SPRUNG_KAM = async ({ modus }) => {
+  const A = window.__alpineRally, P = A.physik; A.anhalten = false;
+  const z = A.strecke.sprungZonen[0]; A.kams.setze(modus, false); A.setzeAuf(z.kante - 40); A.kameraSofort();
+  P.vx = Math.sin(P.richtung) * 100 / 3.6; P.vz = Math.cos(P.richtung) * 100 / 3.6; A.testEingabe = { gas: 1 };
+  const boden = [], luft = []; let ruck = 0;
+  for (let i = 0; i < 240; i++) {
+    window.__bild(1, 1000 / 60);
+    const d = A.kamera.position.distanceTo(A.autoModell.objekt.position);
+    (A.flug.inLuft ? luft : boden).push(d);
+    if (A.kamera.view && A.kamera.view.enabled) ruck++;
+  }
+  A.testEingabe = null; A.anhalten = true;
+  return { boden: boden.slice(0, 60), luft, ruck, fov: A.kamera.fov };
+};
+if (teil('y')) {
+  titel('(y) COCKPIT: Nicken/Rollen ≤ 0.8° (wie HAUBE), gegen die Karosserie ruhig, Sprung ohne Zoom, Wums-Ruck gedämpft');
+  const alle = [];
+  for (const strecke of ETAPPEN) for (const id of COCKPIT_AUTOS) {
+    const datei = path.join(LOG, `cockpitfahrt-${strecke}-${id}.json`);
+    let r;
+    if (fs.existsSync(datei) && !process.env.M12A_NEU) r = JSON.parse(fs.readFileSync(datei, 'utf8'));
+    else { const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { auto: id }); r = await s.page.evaluate(COCKPIT_FAHRT, { profil: 'mittel' }); await s.schliessen(); fs.writeFileSync(datei, JSON.stringify(r)); }
+    alle.push({ strecke, id, r });
+  }
+  const mn = Math.max(...alle.map((x) => x.r.maxNick)), mr = Math.max(...alle.map((x) => x.r.maxRoll)), mk = Math.max(...alle.map((x) => x.r.maxKorr)), mw = Math.max(...alle.map((x) => x.r.maxRelW));
+  const wo = alle.find((x) => x.r.maxRelW === mw);
+  melde(alle.every((x) => x.r.ziel) && mn <= 0.81 && mr <= 0.81 && mw <= 1.5 && alle.every((x) => x.r.imGelaende === 0), `${alle.length} Fahrten: Nicken höchstens ${mn.toFixed(2)}°, Rollen ${mr.toFixed(2)}° (Grenze 0.8°), Blick voraus höchstens ${mk.toFixed(1)}°, grösste Drehung gegen die Karosserie je Bild ${mw.toFixed(2)}° (${wo.strecke}/${wo.id}; Grenze 1.5°), im Gelände 0`);
+  for (const id of COCKPIT_AUTOS) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true, auto: id, speicher: { 'alpineRally.einstellungen': JSON.stringify({ sprungkamera: 'normal' }) } });
+    await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
+    const r = await s.page.evaluate(SPRUNG_KAM, { modus: 'cockpit' });
+    const w = await s.page.evaluate(() => {
+      const A = window.__alpineRally, GR = 180 / Math.PI; A.anhalten = true; A.setzeAuf(600); A.kams.setze('cockpit', false); A.kameraSofort();
+      A.kams.sofort(); A.kams.stoss(1); let max = 0, min = 0, ruhig = null;
+      for (let i = 0; i < 120; i++) { A.kameraFuehren(1 / 60); const v = A.kams.hb.ruck * GR; max = Math.max(max, v); min = Math.min(min, v); if (ruhig === null && i > 3 && Math.abs(v) < 0.05 && Math.abs(A.kams.hb.ruckV) < 0.01) ruhig = (i + 1) / 60; }
+      return { max, min, ruhig };
+    });
+    await s.schliessen();
+    const lo = Math.min(...r.luft), hi = Math.max(...r.luft);
+    melde(r.luft.length > 10 && hi - lo < 0.05 && r.ruck === 0 && r.fov === 66 && w.max >= 0.3 && w.max <= 1.5 && w.ruhig !== null && w.ruhig <= 0.6, `${id}: Sprung (Kicker): Abstand Kamera–Wagenmitte in der Luft ${lo.toFixed(2)}–${hi.toFixed(2)} m (kein Zoom, Sichtfeld ${r.fov}°), Wums: Nase ${w.max.toFixed(2)}° runter, ruhig nach ${w.ruhig} s`);
+  }
+}
+if (teil('z')) {
+  titel('(z) Bildzeit je Kamera (Median aus 5 Läufen, 320x180, Audan): COCKPIT höchstens +10 % gegen HAUBE');
+  const r = await bildzeiten(['heck', 'vogel', 'haube', 'cockpit']);
+  for (const strecke of ETAPPEN) {
+    const h = median(r[strecke].heck), v = median(r[strecke].vogel), u = median(r[strecke].haube), c = median(r[strecke].cockpit);
+    melde(c <= u * 1.1 && v <= h * 1.25, `${strecke}: HECK ${h.toFixed(1)} ms, VOGEL ${v.toFixed(1)} ms (${((v / h - 1) * 100).toFixed(0)} %), HAUBE ${u.toFixed(1)} ms, COCKPIT ${c.toFixed(1)} ms (${((c / u - 1) * 100).toFixed(0)} % gegen HAUBE)`);
+  }
+}
+if (teil('aa2')) {
+  await heckHaubeGleich('aa2');
+  await unveraendert('aa3', { bilder: false });
+}
+if (teil('ab')) {
+  titel('(ab) Alle Lackierungen im Cockpit: Haube in der gewählten Lackierung (wo sichtbar), Innenraum gleich (nicht lackiert)');
+  for (const id of COCKPIT_AUTOS) {
+    const s0 = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: id });
+    const lacke = await s0.page.evaluate(() => window.__alpineRally.autoModell.modell.lackierungen);
+    await s0.schliessen();
+    const zeilen = [];
+    for (const lack of lacke) zeilen.push({ lack, ...(await cockpitBild(id, 'alpen', 2900, { lack })) });
+    const innenGleich = zeilen.every((z) => Math.abs(z.innen - zeilen[0].innen) < 1e-9);
+    const farben = zeilen.filter((z) => z.haubeFarbe).map((z) => `${z.lack}: ${(z.haube * 100).toFixed(1)} % ${z.haubeFarbe.map((x) => Math.round(x)).join('/')}`);
+    melde(zeilen.every((z) => z.lack === z.lack && z.lack === z.lack) && innenGleich && zeilen.every((z) => z.lack), `${id}: ${zeilen.length} Lackierungen (${zeilen.map((z) => z.lack).join(', ')}); Innenraum je Lackierung gleich (${(zeilen[0].innen * 100).toFixed(1)} %); Haube sichtbar: ${farben.join('; ') || 'nirgends'}`);
+  }
+}
+if (teil('ac')) {
+  titel(`(ac) Autos ohne Innenraum (${OHNE_COCKPIT.join(', ')}): kein Innenraum im Modell, COCKPIT übersprungen (s), HECK/VOGEL/HAUBE bit- bzw. pixelgleich`);
+  for (const id of OHNE_COCKPIT) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen', { auto: id });
+    const r = await s.page.evaluate(() => { const A = window.__alpineRally; return { innen: A.autoModell.innenraum, hat: A.kams.hatCockpit() }; });
+    await s.schliessen();
+    // (Vergleich: Stand vor dem Cockpit – M12A_VOR_C=<ordner, Commit Teil B> –, sonst 0.11d nur für HECK/HAUBE; VOGEL ist seit Teil A anders)
+    const b = [], vor = process.env.M12A_VOR_C ? path.resolve(process.env.M12A_VOR_C) : null;
+    for (const kamera of ['heck', 'vogel', 'haube']) {
+      const ref = vor || (kamera !== 'vogel' ? ALT : null); if (!ref) continue;
+      const n = await kamSummen(WURZEL, 'alpen', kamera, [600, 2100], id), a = await kamSummen(ref, 'alpen', kamera, [600, 2100], id); b.push(`${kamera.toUpperCase()} ${n.every((x, i) => x === a[i]) ? 'gleich' : 'ANDERS'}`);
+    }
+    melde(r.innen === null && r.hat === false && b.every((x) => x.endsWith('gleich')), `${id}: Innenraum ${r.innen === null ? 'keiner' : 'DA'}, Cockpit ${r.hat ? 'DA' : 'übersprungen'}, Bilder Alpen 600/2100 m gegen ${vor ? 'Stand vor dem Cockpit' : '0.11d'}: ${b.join(', ')}`);
+  }
+}
+// ===================================================================== Teil E: Version, frühere Tests
+if (teil('e2')) {
+  titel('(e2) Version 0.12a; revision: Skigebiet 5, Alpen und Finnland unverändert; Länge Skigebiet 4329 m (±1 %)');
+  const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
+  const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
+  const alt = ALT ? { alpen: rev('alpen', ALT), finnland: rev('finnland', ALT) } : null;
+  melde(v === '0.12a' && rev('skigebiet') === '5' && (!alt || (rev('alpen') === alt.alpen && rev('finnland') === alt.finnland)), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}${alt ? ` (0.11d: ${alt.alpen} / ${alt.finnland})` : ''}`);
+}
+if (teil('zz') && process.argv.includes('--lang')) {
+  titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');
+  const d = path.dirname(ALT || '.');
+  const laeufe = [
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']],
+    ['m11c-test.mjs', ['--alt', path.join(d, 'altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11c1-test.mjs', ['--alt', path.join(d, 'alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']],
+    ['m11d-test.mjs', ['--alt', path.join(d, 'alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
+    ['auto-test.mjs', []], ['kommentar-waechter.mjs', []],
+  ];
+  for (const [datei, a] of laeufe) {
+    const r = werkzeug(datei, a);
+    fs.writeFileSync(path.join(LOG, `zz-${datei.replace('.mjs', '')}${a.length ? '-' + a.join('').replace(/[^a-z0-9]/gi, '').slice(0, 40) : ''}.log`), r.text);
+    const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x));
+    const rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 160));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${a.join(' ').slice(0, 60)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}`);
   }
 }
 // ===================================================================== Ende

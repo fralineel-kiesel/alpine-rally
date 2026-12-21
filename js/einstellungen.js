@@ -44,7 +44,7 @@ function uebernimm(d) {
   if (typeof d.sprungkamera === 'boolean') einstellungen.sprungkamera = d.sprungkamera ? 'normal' : 'aus';
   else if (d.sprungkamera === 'aus' || d.sprungkamera === 'ruhig' || d.sprungkamera === 'normal') einstellungen.sprungkamera = d.sprungkamera;
   // M11d: STANDARD-KAMERA und Gamepad-Knopf für KAMERA WECHSELN (nur freie Knöpfe aus gamepad.kameraKnoepfe)
-  if (d.kamera === 'heck' || d.kamera === 'vogel' || d.kamera === 'haube') einstellungen.kamera = d.kamera;
+  if (d.kamera === 'heck' || d.kamera === 'vogel' || d.kamera === 'haube' || d.kamera === 'cockpit') einstellungen.kamera = d.kamera; // (M12a: cockpit)
   if (M.gamepad.kameraKnoepfe.includes(d.kameraKnopf)) einstellungen.kameraKnopf = d.kameraKnopf;
   if (ganz(d.lenkStufe, M.lenkStufen.length)) einstellungen.lenkStufe = d.lenkStufe;
   if (ganz(d.totzoneStufe, M.totzonen.length)) einstellungen.totzoneStufe = d.totzoneStufe;

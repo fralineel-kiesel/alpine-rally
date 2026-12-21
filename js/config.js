@@ -1634,6 +1634,51 @@ export const CONFIG = {
           l073: { vor: 0.95, hoch: 0.95, blickNeigung: 0 },     // Mittelmotor: kurze, steil abfallende Nase
         },
       },
+      // M12a: Cockpit (Sicht des Fahrers): Bewegung wie HAUBE (Nicken/Rollen, Ruck, Blick zur Strasse voraus: dieselben Werte),
+      // Kamera fest an der Karosserie auf Augenhöhe. Nur Autos mit einem Eintrag hier (und in innenraum.autos) haben ein Cockpit;
+      // die anderen überspringen es beim Umschalten (gespeicherte Standard-Kamera COCKPIT: Start mit HAUBE).
+      cockpit: {
+        sichtfeld: 66,         // Blickwinkel senkrecht (Grad)
+        nah: 0.05,             // nächste gezeichnete Entfernung (Meter; sonst 0.3: Lenkrad und Säulen sind näher)
+        lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
+        lenkradMax: 150,       // ... aber höchstens so viele Grad
+        lenkradGlaetten: 25,   // ... gedämpft (Tiefpass je Sekunde; gross = folgt fast sofort, ohne Zittern)
+        tachoTakt: 1 / 30,     // Tacho-Textur höchstens so oft neu malen (Sekunden), und nur bei sichtbarer Änderung
+        // Kamerapunkt je Auto: vor = Meter vor der Wagenmitte, hoch = Augenhöhe über dem Boden, seite = Meter links der Mitte
+        // (Fahrersitz links; 0 = mittig), blickNeigung = Grad nach unten
+        autos: {
+          rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 1 },
+        },
+      },
+    },
+  },
+
+  // --- Innenraum (M12a, js/innenraum.js): Cockpit je Auto, alles in Auto-Koordinaten (Meter): z vorne, x links, y Höhe ---
+  // scheibe: Frontscheibe unten/oben je [y, z, halbe Breite] (die Säulen laufen an den Kanten); dach: Höhe, hinteres Ende,
+  // halbe Breite; dachkante: Anteil der Scheibe, den die Kante oben verdeckt; armaturen: Hinterkante (y, z), Vorderkante an
+  // der Scheibe (yVorne), Tiefe der Front nach unten; tacho: Mitte [x, y, z] auf der Front, Breite/Höhe (Seitenverhältnis wie
+  // die Tacho-Leinwand), Hutze darüber; lenkrad: Mitte [x, y, z], Radius, Kranz-Dicke, Neigung (Grad, oben zum Fahrer),
+  // eckig (0 rund … 1 eckig), Speichen (Grad, 0 = rechts, 90 = oben), Markierung oben (Streifen, zeigt das Drehen)
+  innenraum: {
+    farben: {
+      dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
+      armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#141416', kranzKante: '#0c0c0e', speiche: '#5a5a60',
+      nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020',
+    },
+    tachoGrund: '#0e0e10',     // Hintergrund der Tacho-Fläche im Armaturenbrett (um die Zifferblätter)
+    autos: {
+      // Audan Quarto: 80er-Jahre, flaches eckiges Armaturenbrett, steile Frontscheibe, eckiges Lenkrad mit vier Speichen
+      rt4: {
+        scheibe: { unten: [0.86, 0.70, 0.78], oben: [1.34, 0.30, 0.60] },
+        dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
+        dachkante: 0.035, saeule: 0.075, saeuleTiefe: 0.06,
+        bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.3, von: 0.6, bis: -0.9 },
+        armaturen: { y: 0.95, hinten: 0.4, yVorne: 0.89, halbBreite: 0.78, tief: 0.32, neigung: 0.04 },
+        tacho: { mitte: [0.36, 0.88, 0.395], breite: 0.19, hoehe: 0.108, rand: 0.02, hutze: 0.025, tiefe: 0.07 },
+        lenkrad: { mitte: [0.36, 0.88, 0.22], radius: 0.19, dicke: 0.03, neigung: 25, eckig: 0.45, breiter: 1.08, segmente: 24,
+          speichen: [20, 160, 250, 290], speicheBreite: 0.035, nabe: 0.05, markierung: true },
+        farben: { armaturen: '#1c1c1e', armaturenOben: '#26262a', speiche: '#4a4a50' },
+      },
     },
   },
 
