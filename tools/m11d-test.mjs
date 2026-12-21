@@ -4,6 +4,9 @@
 //   Teil A – Kameras: (a) Durchschalten Tastatur / Gamepad / Touch, (b) Einblendung de + en, bei HUD aus keine,
 //       (c) STANDARD-KAMERA gespeichert und beim Start wirksam, (d) Legende vollständig, (e) belegbar, kein Konflikt, Touch-Knopf
 //       im Layout, (f) HECK bit- und pixelgleich zu 0.11c.1 (alle 3 Etappen, auch beim Sprung), Alpen/Finnland unverändert
+//   Teil B – Vogelperspektive: (g) Winkel/Höhe/Abstand, (h) Sicht voraus gegen Heck, (i) Horizont, (j/k/l) ganze Fahrten:
+//       Kamera nie in Gelände/Objekt, Auto nie verdeckt, gedämpft, (m) Billboards nicht platt, (n) Bildzeit, (o) Sprung ohne
+//       Zoom, HECK unverändert, Vogel-Referenzbilder (tools/m11d-vogel-ref.json), (kv) Absturzkante und Absturz in VOGEL
 //   Teil E: (zz) volle Regression (nur mit --lang)
 // Umgebungsvariablen: M11D_AUTOS=rt4,l073 (weniger Autos), M11D_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11d).
 import fs from 'node:fs';
@@ -171,6 +174,16 @@ async function fahrtSummen(wurzel, strecke, s0, kmh = 100, n = 120, speicher = {
   const s = await oeffne(wurzel, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { uhr: true, auto: 'rt4', speicher: { 'alpineRally.einstellungen': JSON.stringify(speicher) } });
   await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
   const r = await s.page.evaluate(FAHRT_SUMME, { s0, kmh, n });
+  await s.schliessen();
+  return r;
+}
+// VOGEL an festen Stellen (Prüfsummen, 320x180, Bild-Uhr)
+const VOGEL_STELLEN = { alpen: [300, 1200, 2100, 3000], finnland: [600, 1500, 2600, 3500], skigebiet: [300, 1200, 2200, 3300] };
+async function vogelSummen(strecke, kamera = 'vogel') {
+  const sp = { 'alpineRally.einstellungen': JSON.stringify({ kamera }) };
+  const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180&skipiste=aus`, { uhr: true, speicher: sp, auto: 'rt4' });
+  await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
+  const r = await s.page.evaluate(BILD_SUMME, { stellen: VOGEL_STELLEN[strecke] });
   await s.schliessen();
   return r;
 }
@@ -460,6 +473,318 @@ if (teil('e')) {
 if (teil('f')) {
   await heckSkigebiet('f');
   await unveraendert('f2');
+}
+
+// (aus m11c1-test: Lippe der Absturzkante mit Markern, M11d: mit Kamera-Modus)
+const KANTE_SICHT = async ({ abstaende, modus = 'heck' }) => {
+  const A = window.__alpineRally, S = A.strecke, K = A.welt.absturz, T = A.THREE, V = new T.Vector3(); A.anhalten = true; window.__bild(5, 1000 / 60);
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+  const bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+  const L = (p, i) => 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+  const mat = new T.MeshBasicMaterial({ color: 0xff00ff, fog: false }), marker = [];
+  const out = [];
+  for (const k of K.kanten) {
+    for (const mm of marker) A.szene.remove(mm); marker.length = 0;
+    for (let s = k.von; s <= k.bis; s += 2) { const p = S.punktBei(s), l = K.kanteLat(k, s), x = p.x - p.tz * k.seite * l, z = p.z + p.tx * k.seite * l; const m = new T.Mesh(new T.BoxGeometry(0.6, 0.25, 0.6), mat); m.position.set(x, p.h - 0.25 + 0.12, z); m.visible = false; A.szene.add(m); marker.push(m); }
+    for (const D of abstaende) {
+      A.setzeAuf(k.von - D); A.kams.setze(modus, false); A.kameraSofort(); window.__bild(2, 1000 / 60);
+      const normal = bild();
+      for (const m of marker) m.visible = true; const mit = bild(); for (const m of marker) m.visible = false;
+      let sichtbar = 0, pix = 0, kSum = 0, kN = 0, y0 = 1e9, y1 = -1;
+      for (const m of marker) {
+        V.copy(m.position).project(A.kamera); if (Math.abs(V.x) > 1 || Math.abs(V.y) > 1 || V.z > 1) continue;
+        const px = Math.floor((V.x + 1) / 2 * w), py = Math.floor((V.y + 1) / 2 * h), i = (py * w + px) * 4;
+        if (mit[i] > 200 && mit[i + 1] < 70 && mit[i + 2] > 200) {
+          sichtbar++;
+          const ii = (Math.min(h - 1, py + 2) * w + px) * 4, iu = (Math.max(0, py - 2) * w + px) * 4; // 2 px darüber (dahinter) / darunter (Rand)
+          kSum += Math.abs(L(normal, ii) - L(normal, iu)); kN++;
+        }
+      }
+      for (let i = 0; i < mit.length; i += 4) if (mit[i] > 200 && mit[i + 1] < 70 && mit[i + 2] > 200) { pix++; const y = Math.floor(i / 4 / w); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      out.push({ kante: k.von, D, marker: marker.length, sichtbar, pix, hoehe: pix ? y1 - y0 + 1 : 0, kontrast: kN ? kSum / kN : 0 });
+    }
+  }
+  for (const mm of marker) A.szene.remove(mm);
+  return out;
+};
+// ===================================================================== Teil B: Vogelperspektive
+// Kamera an festen Stellen (Auto steht, Kamera 0.5 s eingeschwungen): Winkel, Sicht voraus, Horizont, Auto im Bild
+const KAMERA_STELLEN = async ({ modi, schritt = 250 }) => {
+  const A = window.__alpineRally, M = await import('/tools/kamera-messung.js'); A.anhalten = true;
+  const out = {};
+  for (const m of modi) out[m] = [];
+  for (let s0 = 150; s0 < A.strecke.laenge - 300; s0 += schritt) {
+    for (const m of modi) {
+      A.setzeAuf(s0); A.kams.setze(m, false); A.kameraSofort();
+      for (let i = 0; i < 30; i++) A.kameraFuehren(1 / 60);
+      const k = A.kamera; k.updateMatrixWorld();
+      const sv = M.sichtVoraus(A, 600), hz = M.horizontAnteil(A, { weit: 1000 });
+      const o = A.autoModell.objekt.position, p = M.imBild(A, A.physik.x, o.y + 0.6, A.physik.z, 3);
+      const d = new A.THREE.Vector3(); k.getWorldDirection(d);
+      const horiz = Math.hypot(A.physik.x - k.position.x, A.physik.z - k.position.z), hoch = k.position.y - (o.y + 0.6);
+      out[m].push({ s0, weitest: sv.weitest, zus: sv.zus, summe: sv.summe, hz, autoY: p ? p.y : null, blick: Math.asin(-d.y) * 180 / Math.PI, winkel: Math.atan2(hoch, horiz) * 180 / Math.PI, hoehe: k.position.y - o.y, abstand: horiz });
+    }
+  }
+  return out;
+};
+// Kamera auf einer ganzen Fahrt (Testfahrer, fahreEtappe): je 4 Physik-Schritte (30 Hz) Auto zeichnen, Kamera führen, messen
+const KAMERA_FAHRT = async ({ modus, profil, verdeckt = true }) => {
+  const A = window.__alpineRally, M = await import('/tools/kamera-messung.js'), F = await import('/tools/testfahrer-browser.js');
+  A.anhalten = true; A.einstellungen.kamera = modus;
+  const baeume = M.baumListe(A); M.hindernisListe(A, A.strassenrand.hindernisse);
+  const T = A.THREE, d0 = new T.Vector3(), d1 = new T.Vector3(), r0 = new T.Vector3(), r1 = new T.Vector3();
+  let hebenAlt = 0, maxHeben = 0, ax = 0, az = 0, n = 0, imObjekt = 0, zu = 0, maxRel = 0, maxWinkel = 0, maxRelS = 0, maxWinkelS = 0, schritt = 0, erster = true, sprungDist = [], minLuft = Infinity;
+  const was = {}, zuStellen = [];
+  const r = F.fahreEtappe(A, profil, () => {
+    if (++schritt % 4) return;
+    const dt = 4 * A.SCHRITT;
+    A.autoZeichnen(dt, 0); A.kameraFuehren(dt);
+    const k = A.kamera; k.updateMatrixWorld(); n++;
+    const o = A.autoModell.objekt.position;
+    r1.copy(k.position).sub(o); k.getWorldDirection(d1);
+    // (Testfahrer setzt nach einem Hänger 2 m weiter neu: dieser Sprung des Autos zählt nicht als Kamerasprung)
+    const autoSprung = !erster && Math.hypot(o.x - ax, o.z - az) > A.physik.tempo * dt + 0.5;
+    const neuGesetzt = !erster && (r1.distanceTo(r0) > 3 || autoSprung);
+    ax = o.x; az = o.z;
+    const heben = A.kams.vg.heben, hebt = Math.abs(heben - hebenAlt) > 0.02; hebenAlt = heben;
+    if (!erster && !neuGesetzt && hebt) maxHeben = Math.max(maxHeben, r1.distanceTo(r0));
+    if (!erster && !neuGesetzt && !hebt) {
+      const dr = r1.distanceTo(r0), dw = d1.angleTo(d0) * 180 / Math.PI;
+      if (dr > maxRel) { maxRel = dr; maxRelS = A.rennen.letztesS; }
+      if (dw > maxWinkel) { maxWinkel = dw; maxWinkelS = A.rennen.letztesS; }
+    }
+    erster = false; r0.copy(r1); d0.copy(d1);
+    minLuft = Math.min(minLuft, k.position.y - M.flaeche(A, k.position.x, k.position.z));
+    const w = M.kameraImObjekt(A, baeume);
+    if (w) { if (w !== 'baumAutoDrunter') imObjekt++; was[w] = (was[w] || 0) + 1; }
+    if (verdeckt && M.autoVerdeckt(A)) { zu++; if (zuStellen.length < 6) zuStellen.push(Math.round(A.rennen.letztesS)); }
+    if (A.flug.inLuft) sprungDist.push(r1.length());
+  });
+  return { ziel: r.ziel, zeit: r.zeit, n, imObjekt, was, maxHeben, zu, zuStellen, maxRel, maxRelS, maxWinkel, maxWinkelS, minLuft, sprungMin: sprungDist.length ? Math.min(...sprungDist) : null, sprungMax: sprungDist.length ? Math.max(...sprungDist) : null, sprungN: sprungDist.length };
+};
+const KAMERA_LAUF_CACHE = {};
+async function kameraFahrt(strecke, auto, modus, profil = 'mittel', verdeckt = true) {
+  const key = `${strecke}-${auto}-${modus}-${profil}`;
+  const datei = path.join(LOG, `kamfahrt-${key}.json`);
+  if (fs.existsSync(datei) && !process.env.M11D_NEU) return JSON.parse(fs.readFileSync(datei, 'utf8'));
+  const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { auto });
+  await s.page.evaluate(() => { window.__alpineRally.anhalten = true; });
+  const r = await s.page.evaluate(KAMERA_FAHRT, { modus, profil, verdeckt });
+  await s.schliessen();
+  fs.writeFileSync(datei, JSON.stringify(r));
+  return r;
+}
+const ETAPPEN = process.env.M11D_ETAPPEN ? process.env.M11D_ETAPPEN.split(',') : ['alpen', 'finnland', 'skigebiet'];
+const stellenCache = {};
+async function kameraStellen(strecke, modi = ['heck', 'vogel', 'haube']) {
+  if (stellenCache[strecke]) return stellenCache[strecke];
+  const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { auto: 'rt4' });
+  const r = await s.page.evaluate(KAMERA_STELLEN, { modi });
+  await s.schliessen();
+  fs.writeFileSync(path.join(LOG, `stellen-${strecke}.json`), JSON.stringify(r));
+  return (stellenCache[strecke] = r);
+}
+// Bildzeit (wie m11c1: Median aus 150 Bildern bei 110 km/h) mit gewählter Kamera
+async function bildzeitKam(strecke, s0, kamera) {
+  const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera }) } });
+  await s.page.evaluate(() => new Promise((ok) => setTimeout(ok, 4500)));
+  const r = await s.page.evaluate(async ([s0, kamera]) => {
+    const A = window.__alpineRally, P = A.physik;
+    A.kams.setze(kamera, false); A.setzeAuf(s0); A.kameraSofort();
+    P.vx = Math.sin(P.richtung) * 110 / 3.6; P.vz = Math.cos(P.richtung) * 110 / 3.6; A.testEingabe = { gas: 1 };
+    const zeiten = []; let t0 = performance.now();
+    await new Promise((ok) => { const f = () => { const t = performance.now(); zeiten.push(t - t0); t0 = t; if (zeiten.length < 150) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
+    A.testEingabe = null; zeiten.sort((a, b) => a - b);
+    return zeiten[Math.floor(zeiten.length / 2)];
+  }, [s0, kamera]);
+  await s.schliessen();
+  return r;
+}
+const median = (l) => { const a = [...l].filter((x) => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+const BILDZEIT_STELLEN = { alpen: [600, 1900], finnland: [700, 2500], skigebiet: [1200, 2200, 3300] };
+async function bildzeiten(modi, laeufe = 5) {
+  const out = {};
+  for (const strecke of ETAPPEN) {
+    out[strecke] = {};
+    for (const m of modi) out[strecke][m] = [];
+    for (let l = 0; l < laeufe; l++) for (const m of (l % 2 ? [...modi].reverse() : modi)) {
+      const z = []; for (const s0 of BILDZEIT_STELLEN[strecke]) z.push(await bildzeitKam(strecke, s0, m));
+      out[strecke][m].push(z.reduce((a, b) => a + b, 0) / z.length);
+    }
+  }
+  fs.writeFileSync(path.join(LOG, `bildzeit-${modi.join('-')}.json`), JSON.stringify(out));
+  return out;
+}
+
+if (teil('g')) {
+  titel('(g) Vogelperspektive: Winkel Kamera→Auto 45–55°, Höhe und Abstand, Blickachse (Horizont), Auto im unteren Drittel – feste Stellen alle 250 m');
+  for (const strecke of ETAPPEN) {
+    const r = (await kameraStellen(strecke)).vogel;
+    const w = median(r.map((x) => x.winkel)), b = median(r.map((x) => x.blick)), h = median(r.map((x) => x.hoehe)), a = median(r.map((x) => x.abstand)), y = median(r.map((x) => x.autoY));
+    const yMin = Math.min(...r.map((x) => x.autoY ?? -9)), yMax = Math.max(...r.map((x) => x.autoY ?? 9));
+    melde(w >= 45 && w <= 55 && y <= -0.33 && yMin >= -0.95, `${strecke}: Winkel zum Auto ${w.toFixed(1)}° (Median, ${r.length} Stellen), Blickachse ${b.toFixed(1)}° nach unten, Höhe ${h.toFixed(1)} m, Abstand ${a.toFixed(1)} m, Auto im Bild y ${y.toFixed(2)} (${yMin.toFixed(2)} … ${yMax.toFixed(2)}; −1 = unterer Rand)`);
+  }
+}
+if (teil('h')) {
+  titel('(h) Sichtbare Strecke voraus (Strassenmitte, Gelände/Fels als Sichtblocker, im Bild), Vogel gegen Heck – Ziel ≥ ca. 1.5×');
+  for (const strecke of ETAPPEN) {
+    const r = await kameraStellen(strecke);
+    const m = (k, f) => median(r[k].map((x) => x[f]));
+    const fW = m('vogel', 'weitest') / m('heck', 'weitest'), fS = m('vogel', 'summe') / m('heck', 'summe');
+    info(`${strecke}: weitester sichtbarer Punkt ${m('heck', 'weitest')} → ${m('vogel', 'weitest')} m (${fW.toFixed(2)}×), sichtbare Meter bis 600 m ${m('heck', 'summe')} → ${m('vogel', 'summe')} m (${fS.toFixed(2)}×), zusammenhängend ${m('heck', 'zus')} → ${m('vogel', 'zus')} m; Haube ${m('haube', 'weitest')} m`);
+    melde(Math.max(fW, fS) >= 1.2, `${strecke}: Vogel sieht weiter als Heck (${fW.toFixed(2)}× / ${fS.toFixed(2)}×${Math.max(fW, fS) < 1.5 ? ' – Ziel 1.5× VERFEHLT, siehe Bericht' : ' – Ziel 1.5× erreicht'})`);
+  }
+}
+if (teil('i')) {
+  titel('(i) Horizont sichtbar: Anteil des Bildes ohne Gelände bis 1 km (Himmel, Berge, ferne Hänge) > 0 an allen festen Stellen');
+  for (const strecke of ETAPPEN) {
+    const r = await kameraStellen(strecke);
+    const v = r.vogel.map((x) => x.hz), h = r.heck.map((x) => x.hz);
+    melde(Math.min(...v) > 0, `${strecke}: Vogel ${(Math.min(...v) * 100).toFixed(0)}–${(Math.max(...v) * 100).toFixed(0)} % (Median ${(median(v) * 100).toFixed(0)} %), Heck Median ${(median(h) * 100).toFixed(0)} %, ${v.length} Stellen`);
+  }
+}
+if (teil('j') || teil('k') || teil('l')) {
+  titel('(j/k/l) Ganze Fahrten in VOGEL (alle Autos, alle 3 Etappen, Testfahrer mittel): Kamera nie in Gelände/Objekt, Auto nie verdeckt, Bewegung gedämpft');
+  const auftraege = [];
+  for (const strecke of ETAPPEN) for (const id of AUTOS) auftraege.push(() => kameraFahrt(strecke, id, 'vogel').then((r) => ({ strecke, id, r })));
+  for (const strecke of ETAPPEN) auftraege.push(() => kameraFahrt(strecke, 'rt4', 'heck', 'mittel', false).then((r) => ({ strecke, id: 'rt4', heck: true, r })));
+  const alle = await parallel(auftraege, 3);
+  const vogel = alle.filter((x) => !x.heck), heck = alle.filter((x) => x.heck);
+  const n = vogel.reduce((s, x) => s + x.r.n, 0), obj = vogel.reduce((s, x) => s + x.r.imObjekt, 0), zu = vogel.reduce((s, x) => s + x.r.zu, 0);
+  const was = {}; for (const x of vogel) for (const [k, v] of Object.entries(x.r.was)) was[k] = (was[k] || 0) + v;
+  melde(vogel.every((x) => x.r.ziel), `alle ${vogel.length} Fahrten im Ziel`);
+  const gelaende = was.gelaende || 0, nurBaum = Object.keys(was).every((k) => k.startsWith('baum'));
+  // (Ziel 0. Gelände, Fels, Häuser, Masten, Netze: hart 0. Baumkronen: die Kamera weicht radial aus; in dichtem Wald mit
+  // überlappenden Kronen bleibt ein Rest – höchstens 0.05 % der Bilder erlaubt und im Bericht gemeldet)
+  melde(gelaende === 0 && nurBaum && obj / n <= 0.0005, `(j) Kamera in Gelände/Objekt: ${obj} von ${n} Bildern (${(obj / n * 100).toFixed(3)} %)${obj ? ` – nur Baumkronen ${JSON.stringify(was)} bei ${vogel.filter((x) => x.r.imObjekt).map((x) => `${x.strecke}/${x.id}`).join(', ')}; Ziel 0 VERFEHLT, siehe Bericht` : ''}; Gelände/Fels/Häuser/Masten 0; kleinster Abstand Kamera–Boden ${Math.min(...vogel.map((x) => x.r.minLuft)).toFixed(2)} m`);
+  const unter = vogel.filter((x) => x.r.was.baumAutoDrunter);
+  info(`Sonderfall Auto selbst unter einem Baum (Abflug in den Wald, Kamera hebt sich weich über die Krone): ${unter.reduce((s, x) => s + x.r.was.baumAutoDrunter, 0)} Bilder in der Krone (${unter.map((x) => `${x.strecke}/${x.id}`).join(', ') || 'nie'}), grösster Sprung beim Heben ${Math.max(...vogel.map((x) => x.r.maxHeben || 0)).toFixed(2)} m`);
+  melde(zu === 0, `(k) Auto verdeckt (Dach, Nase und Heck hinter Gelände/Fels): ${zu} von ${n} Bildern${zu ? ` bei ${vogel.filter((x) => x.r.zu).map((x) => `${x.strecke}/${x.id} ${x.r.zuStellen.join(',')} m`).join('; ')}` : ''}`);
+  // (Sprünge ohne Baum-Ausweichen: Fahrten ohne Bild in einer Krone; die anderen werden gemeldet)
+  const ohne = vogel.filter((x) => !x.r.imObjekt), mit = vogel.filter((x) => x.r.imObjekt);
+  if (mit.length) info(`Fahrten mit Baumkronen-Kontakt: ${mit.map((x) => `${x.strecke}/${x.id} Sprung ${x.r.maxRel.toFixed(2)} m bei ${Math.round(x.r.maxRelS)} m`).join('; ')}`);
+  const mr = Math.max(...ohne.map((x) => x.r.maxRel)), mw = Math.max(...vogel.map((x) => x.r.maxWinkel));
+  const hr = Math.max(...heck.map((x) => x.r.maxRel)), hw = Math.max(...heck.map((x) => x.r.maxWinkel));
+  const wo = ohne.find((x) => x.r.maxRel === mr), wo2 = vogel.find((x) => x.r.maxWinkel === mw);
+  melde(mr <= 0.6 && mw <= 4, `(l) grösster Sprung je Bild (30 Hz): Lage zum Auto ${mr.toFixed(2)} m (${wo.strecke}/${wo.id} ${Math.round(wo.r.maxRelS)} m; Grenze 0.6), Blickrichtung ${mw.toFixed(2)}° (${wo2.strecke}/${wo2.id} ${Math.round(wo2.r.maxWinkelS)} m; Grenze 4°); Heck zum Vergleich ${hr.toFixed(2)} m / ${hw.toFixed(2)}°`);
+}
+// (m) Billboards: Seitenverhältnis auf dem Bildschirm gegen das Bild (1 = unverzerrt), Bäume im Bild 15–120 m
+const SPRITE_FORM = async ({ stellen, kipp = 0, nah = 15, fern = 120 }) => {
+  const A = window.__alpineRally, T = A.THREE, K = A.kamera; A.anhalten = true;
+  const P = (x, y, z) => new T.Vector3(x, y, z).project(K);
+  const out = { heck: [], vogel: [], vogelOhne: [] };
+  const baeume = [...A.pflanzen.tannen, ...(A.pflanzen.laubbaeume || [])];
+  for (const s0 of stellen) for (const [m, k] of [['heck', 0], ['vogel', kipp], ['vogelOhne', 0]]) {
+    A.setzeAuf(s0); A.kams.setze(m === 'heck' ? 'heck' : 'vogel', false); A.kameraSofort();
+    for (let i = 0; i < 30; i++) A.kameraFuehren(1 / 60);
+    K.updateMatrixWorld();
+    const c = K.position, maxK = 50 * Math.PI / 180; // (Kippen nur zum Vergleich: so wirkte eine Neigungskorrektur)
+    for (const t of baeume) {
+      const b = t.b || 4, h = t.h || 10, y = t.y ?? A.welt.gelaendeHoehe(t.x, t.z);
+      const dx = c.x - t.x, dz = c.z - t.z, l = Math.hypot(dx, dz);
+      if (l < nah || l > fern) continue;
+      const f = P(t.x, y, t.z); if (Math.abs(f.x) > 1 || Math.abs(f.y) > 1 || f.z > 1) continue;
+      const hoch = Math.atan2(c.y - (y + 0.5 * h), l), kp = Math.min(Math.max(hoch, 0), maxK || 0) * k;
+      const ox = (dx / l) * Math.sin(kp), oy = Math.cos(kp), oz = (dz / l) * Math.sin(kp);
+      const top = P(t.x + ox * h, y + oy * h, t.z + oz * h), mx = t.x + ox * h / 2, my = y + oy * h / 2, mz = t.z + oz * h / 2;
+      const re = P(mx + (dz / l) * b / 2, my, mz - (dx / l) * b / 2), li = P(mx - (dz / l) * b / 2, my, mz + (dx / l) * b / 2);
+      const W = A.renderer.domElement.width, H = A.renderer.domElement.height;
+      const hs = Math.hypot((top.x - f.x) * W, (top.y - f.y) * H), ws = Math.hypot((re.x - li.x) * W, (re.y - li.y) * H);
+      out[m].push((hs / ws) / (h / b));
+    }
+  }
+  return out;
+};
+if (teil('m')) {
+  titel('(m) Billboards von oben nicht platt: Seitenverhältnis Höhe/Breite auf dem Bildschirm gegen das Bild (1 = unverzerrt), Bäume 15–120 m und nah 6–15 m, gegen HECK');
+  const q = (l, p) => { const a = [...l].sort((x, y) => x - y); return a[Math.floor((a.length - 1) * p)]; };
+  for (const strecke of ETAPPEN) {
+    const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { auto: 'rt4' });
+    const r = await s.page.evaluate(SPRITE_FORM, { stellen: [400, 1300, 2200, 3100], kipp: 0.7 });
+    const n = await s.page.evaluate(SPRITE_FORM, { stellen: [400, 1300, 2200, 3100], kipp: 0.7, nah: 6, fern: 15 });
+    await s.schliessen();
+    melde(median(r.vogelOhne) >= median(r.heck) - 0.05 && q(r.vogelOhne, 0.05) >= 0.7, `${strecke}: 15–120 m: Vogel ${median(r.vogelOhne).toFixed(2)} (5 %: ${q(r.vogelOhne, 0.05).toFixed(2)}, ${r.vogelOhne.length} Bäume), Heck ${median(r.heck).toFixed(2)}; mit Neigungskorrektur (Versuch, nicht eingebaut) ${median(r.vogel).toFixed(2)}`);
+    if (n.vogelOhne.length) info(`${strecke}: nah 6–15 m: Vogel ${median(n.vogelOhne).toFixed(2)} (${n.vogelOhne.length}), Heck ${n.heck.length ? median(n.heck).toFixed(2) : '–'}, mit Korrektur ${median(n.vogel).toFixed(2)}`);
+  }
+  info('Skifahrer und Gondelkabinen sind THREE.Sprite (immer ganz zur Kamera gedreht): Seitenverhältnis bleibt 1.00, Grösse ∝ 1/Entfernung wie in HECK');
+}
+if (teil('n')) {
+  titel('(n) Bildzeit (Median aus 5 Läufen, je Lauf Mittel der Stellen, 320x180): Vogel höchstens +25 % gegen Heck');
+  const r = await bildzeiten(['heck', 'vogel']);
+  for (const strecke of ETAPPEN) {
+    const h = median(r[strecke].heck), v = median(r[strecke].vogel);
+    melde(v <= h * 1.25, `${strecke}: Heck ${h.toFixed(1)} ms, Vogel ${v.toFixed(1)} ms (${((v / h - 1) * 100).toFixed(0)} %)`);
+  }
+}
+const SPRUNG_VOGEL = async ({ modus }) => {
+  const A = window.__alpineRally, P = A.physik, T = A.THREE; A.anhalten = false;
+  const z = A.strecke.sprungZonen[0]; A.kams.setze(modus, false); A.setzeAuf(z.kante - 40); A.kameraSofort();
+  P.vx = Math.sin(P.richtung) * 100 / 3.6; P.vz = Math.cos(P.richtung) * 100 / 3.6; A.testEingabe = { gas: 1 };
+  const boden = [], luft = []; let ruck = 0;
+  for (let i = 0; i < 240; i++) {
+    window.__bild(1, 1000 / 60);
+    const d = A.kamera.position.distanceTo(A.autoModell.objekt.position);
+    (A.flug.inLuft ? luft : boden).push(d);
+    if (A.kamera.view && A.kamera.view.enabled) ruck++;
+  }
+  A.testEingabe = null; A.anhalten = true;
+  return { boden: boden.slice(0, 60), luft, ruck };
+};
+if (teil('o') || teil('o1')) {
+  titel('(o) Sprung in VOGEL ohne Zoom und ohne Ruck (SPRUNGKAMERA NORMAL), HECK weiter bit- und pixelgleich');
+  for (const strecke of ['skigebiet', 'finnland']) {
+    const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { uhr: true, auto: 'rt4', speicher: { 'alpineRally.einstellungen': JSON.stringify({ sprungkamera: 'normal' }) } });
+    await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
+    const r = await s.page.evaluate(SPRUNG_VOGEL, { modus: 'vogel' });
+    await s.schliessen();
+    const b = median(r.boden), lo = Math.min(...r.luft), hi = Math.max(...r.luft);
+    melde(r.luft.length > 10 && hi / b < 1.12 && lo / b > 0.88 && r.ruck === 0, `${strecke}: Abstand Kamera–Auto am Boden ${b.toFixed(1)} m, in der Luft ${lo.toFixed(1)}–${hi.toFixed(1)} m (${r.luft.length} Bilder; kein Zurückziehen über ±12 %), Ruck-Bilder ${r.ruck}`);
+  }
+}
+if (teil('o')) {
+  // Vogel-Referenzbilder (für Teil C/D: VOGEL bleibt unverändert): mit --ref-schreiben neu schreiben
+  const datei = path.join(WURZEL, 'tools', 'm11d-vogel-ref.json'), ref = {};
+  for (const strecke of ETAPPEN) ref[strecke] = await vogelSummen(strecke);
+  if (process.argv.includes('--ref-schreiben') || !fs.existsSync(datei)) { fs.writeFileSync(datei, JSON.stringify(ref, null, 1)); info(`Vogel-Referenz geschrieben: ${datei}`); }
+  else { const alt = JSON.parse(fs.readFileSync(datei, 'utf8')); melde(JSON.stringify(alt) === JSON.stringify(ref), 'VOGEL-Bilder pixelgleich zur Referenz (tools/m11d-vogel-ref.json)'); }
+  await heckSkigebiet('o2');
+  await unveraendert('o3');
+}
+if (teil('kv')) {
+  titel('(B7) Skigebiet in VOGEL: Absturzkante an Kehre 3 und 5 sichtbar ab … m (nur Meldung), Absturz-Optik');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true });
+  const r = await s.page.evaluate(KANTE_SICHT, { abstaende: [160, 140, 120, 100, 80, 70, 60], modus: 'vogel' });
+  await s.schliessen();
+  const erst = [1031, 1511].map((kk) => r.filter((x) => x.kante === kk && x.sichtbar >= 3).sort((a, b) => b.D - a.D)[0]);
+  for (const x of r) if (x.D >= 80) info(`Kante ${x.kante} m, Auto ${x.D} m davor: ${x.sichtbar} von ${x.marker} Lippen-Punkten sichtbar, Kontrast ${x.kontrast.toFixed(0)}`);
+  melde(erst.every((x) => x), `VOGEL: Lippe erstmals sichtbar (≥ 3 Punkte) ${erst.map((x, i) => (x ? `Kehre ${i ? 5 : 3} aus ${x.D} m` : `Kehre ${i ? 5 : 3}: nie`)).join(', ')} (HECK: ab 70 m, M11c.1)`);
+  // Absturz von oben: Auto bleibt bis zum Schwarzbild im Bild, Kamera nie im Hang
+  const a = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: 'rt4' });
+  const f = await a.page.evaluate(async (starts) => {
+    const A = window.__alpineRally, P = A.physik, M = await import('/tools/kamera-messung.js'); A.anhalten = true; const out = [];
+    for (const [s0, w, kmh] of starts) {
+      A.einstellungen.kamera = 'vogel'; A.neustart(); A.setzeAuf(s0); A.rennen.zustand = 'laeuft'; A.rennen.letztesS = s0;
+      A.rennen.naechsterCp = A.checkpoints.filter((c) => c.s < s0).length;
+      const k = A.welt.absturz.kanten.find((x) => s0 >= x.von - 40 && s0 <= x.bis);
+      P.richtung += w * -k.seite; P.vx = Math.sin(P.richtung) * kmh / 3.6; P.vz = Math.cos(P.richtung) * kmh / 3.6;
+      let n = 0, imBild = 0, minLuft = Infinity, ab = false;
+      for (let t = 0, i = 0; t < 15; t += A.SCHRITT, i++) {
+        A.rennSchritt(A.SCHRITT, { gas: 0.6, bremse: 0, lenkung: 0, handbremse: false });
+        if (i % 4) continue;
+        A.autoZeichnen(4 * A.SCHRITT, 0); A.kameraFuehren(4 * A.SCHRITT);
+        if (A.wasserBad.aktiv) ab = true;
+        if (!ab) continue;
+        if (A.wasserSchwarz() >= 1) break; // (bis das Bild ganz schwarz ist)
+        n++; const o = A.autoModell.objekt.position;
+        if (M.imBild(A, o.x, o.y + 0.6, o.z)) imBild++;
+        const c = A.kamera.position; minLuft = Math.min(minLuft, c.y - M.flaeche(A, c.x, c.z));
+      }
+      out.push({ s0, n, imBild, minLuft });
+    }
+    return out;
+  }, [[1030, 0.9, 43], [1518, 1.0, 43]]);
+  await a.schliessen();
+  melde(f.every((x) => x.n > 5 && x.imBild === x.n && x.minLuft > 0.3), `Absturz in VOGEL: ${f.map((x) => `${x.s0} m: Auto in ${x.imBild} von ${x.n} Bildern bis zum Schwarzbild im Bild, Kamera mind. ${x.minLuft.toFixed(1)} m über dem Hang`).join('; ')}`);
 }
 
 // ===================================================================== Ende

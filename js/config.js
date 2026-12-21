@@ -1574,15 +1574,25 @@ export const CONFIG = {
         hoehe: 9,              // Meter über dem Auto
         abstand: 8,            // Meter hinter dem Auto
         sichtfeld: 66,         // Blickwinkel senkrecht (Grad), etwas weiter als HECK (62)
-        autoImBild: -0.5,      // Lage des Autos im Bild senkrecht (−1 = unterer Rand, 0 = Mitte): unteres Drittel
+        autoImBild: -0.55,     // Lage des Autos im Bild senkrecht (−1 = unterer Rand, 0 = Mitte): unteres Drittel
         autoHoehe: 0.6,        // auf diesen Punkt des Autos (Meter über dem Boden) wird gezielt
         nachfuehren: 2.2,      // wie schnell sie der Drehung folgt (kleiner = weicher als HECK mit 3.2)
+        drehMax: 80,           // höchstens so viele Grad je Sekunde (Dreher: Kamera schwenkt nicht ruckartig mit)
+        kroneLuft: 0.5,        // so viel Abstand (Meter) zu Baumkronen; sonst rückt die Kamera zum Auto hin ...
+        hebenHoch: 8, hebenRunter: 1, // ... oder hebt sich (Auto unter dem Baum) weich darüber (Tiefpass je Sekunde)
         fahrtrichtungAnteil: 0.3, // wie HECK: Anteil der Fahrtrichtung (Drift)
         hoeheGlaetten: 3,      // Tiefpass der Höhe am Boden (je Sekunde)
-        hoeheLuft: 0.8,        // ... in der Luft (Sprung): folgt nur langsam, kein Zoom, kein Mitspringen
+        hoeheLuft: 5,          // ... in der Luft (Sprung): etwas schneller (kein Zoom, kein Zurückziehen; bergab sonst zu weit weg)
         neigungGlaetten: 1.2,  // Tiefpass der Strassen-Steigung
         neigungAnteil: 0.25,   // Steigung/Gefälle nur schwach: so viel der Strassenneigung kippt den Blick mit
         neigungMin: 10,        // Blick nie flacher als so viele Grad nach unten
+        // Horizont-Sicherung: Gelände voraus in diesen Abständen (Meter) prüfen; oben bleiben so viele Grad über dem höchsten
+        // Punkt frei (Himmel/Berge). Das Auto rutscht dafür im Bild höchstens bis autoMin nach unten. blickGlaetten = Tiefpass.
+        horizontProben: [40, 80, 150, 300, 600, 950],
+        horizontLuft: 5,
+        autoMin: -0.8,
+        blickGlaetten: 2.5,
+        // (Billboards von oben: gemessen, nicht verzerrt – Seitenverhältnis wie in HECK; keine Korrektur nötig, Bericht M11d)
         ueberBoden: 2.5,       // mindestens so hoch über dem Gelände unter der Kamera (Meter)
         sichtLuft: 0.6,        // Sichtlinie zum Auto: so viel Luft über dem Gelände dazwischen, sonst hebt sie sich
       },

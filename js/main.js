@@ -360,6 +360,8 @@ const optik = { neigX: 0, neigZ: 0 }; // Neigung zum Gelände (seit M8a: Nicken 
 const kams = baueKameras({
   kamera, physik, flug, auto: () => auto, bodenHoehe: (x, z) => bodenHoehe(x, z), korrektur: (p, u) => kameraKorrektur(p, u),
   steigung: () => Math.tan(optik.neigX),
+  // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
+  baeume: () => [...pflanzen.tannen, ...(pflanzen.laubbaeume || [])].map((b) => ({ x: b.x, z: b.z, r: (b.b || 4) * 0.4, h: b.h || 10, y: b.y ?? welt.gelaendeHoehe(b.x, b.z) })),
   hauben: () => { const H = CONFIG.kamera.modi.haube; return H.autos[auto.modell.id] || H.autos.rt4; },
   federWerte: () => { federWerteAus.nick = federung.nicken / (CONFIG.autoOptik.feder.nickenMax * Math.PI / 180); federWerteAus.roll = federung.rollen / (CONFIG.autoOptik.feder.rollenMax * Math.PI / 180); return federWerteAus; },
 });
