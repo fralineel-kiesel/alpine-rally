@@ -636,12 +636,13 @@ if (teil('ref')) {
   melde(true, 'geschrieben');
 }
 if (teil('g')) {
-  titel('(g) Vogelperspektive: Winkel Kamera→Auto 45–55°, Höhe und Abstand, Blickachse (Horizont), Auto im unteren Drittel – feste Stellen alle 250 m');
+  titel('(g) Vogelperspektive: Winkel Kamera→Auto 37–41° (seit M12a; M11d: 45–55°), Höhe und Abstand, Blickachse (Horizont), Auto im unteren Drittel – feste Stellen alle 250 m');
   for (const strecke of ETAPPEN) {
     const r = (await kameraStellen(strecke)).vogel;
     const w = median(r.map((x) => x.winkel)), b = median(r.map((x) => x.blick)), h = median(r.map((x) => x.hoehe)), a = median(r.map((x) => x.abstand)), y = median(r.map((x) => x.autoY));
     const yMin = Math.min(...r.map((x) => x.autoY ?? -9)), yMax = Math.max(...r.map((x) => x.autoY ?? 9));
-    melde(w >= 45 && w <= 55 && y <= -0.33 && yMin >= -0.95, `${strecke}: Winkel zum Auto ${w.toFixed(1)}° (Median, ${r.length} Stellen), Blickachse ${b.toFixed(1)}° nach unten, Höhe ${h.toFixed(1)} m, Abstand ${a.toFixed(1)} m, Auto im Bild y ${y.toFixed(2)} (${yMin.toFixed(2)} … ${yMax.toFixed(2)}; −1 = unterer Rand)`);
+    // (M12a, „Erwartung alt“: Lino hat die Vogelperspektive flacher gewünscht, Winkel jetzt 38–40° statt 45–55°, Auto höher im Bild)
+    melde(w >= 37 && w <= 41 && y <= -0.3 && yMin >= -0.95, `${strecke}: Winkel zum Auto ${w.toFixed(1)}° (Median, ${r.length} Stellen), Blickachse ${b.toFixed(1)}° nach unten, Höhe ${h.toFixed(1)} m, Abstand ${a.toFixed(1)} m, Auto im Bild y ${y.toFixed(2)} (${yMin.toFixed(2)} … ${yMax.toFixed(2)}; −1 = unterer Rand)`);
   }
 }
 if (teil('h')) {

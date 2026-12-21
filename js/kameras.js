@@ -114,6 +114,15 @@ export function baueKameras(api) {
       if (w > hoechst) hoechst = w;
     }
     const halb = V.sichtfeld * Math.PI / 360, GRAD = Math.PI / 180;
+    // (M12a) ferne Hänge: nur ein schmaler Streifen, und das Auto rutscht dafür höchstens bis fernAutoMin
+    if (V.fernProben) {
+      let fern = -1;
+      for (const d of V.fernProben) {
+        const w = Math.atan2(api.bodenHoehe(vg.pos.x + s * d, vg.pos.z + c * d) - vg.pos.y, d);
+        if (w > fern) fern = w;
+      }
+      pitch = Math.min(pitch, Math.max(halb - fern - V.fernLuft * GRAD, elev - Math.atan(-V.fernAutoMin * tanHalb)));
+    }
     pitch = Math.min(pitch, halb - hoechst - V.horizontLuft * GRAD);
     pitch = Math.max(pitch, elev - Math.atan(-V.autoMin * tanHalb), V.neigungMin * GRAD);
     if (sofort) vg.pitch = pitch; else vg.pitch += (pitch - vg.pitch) * glatt(V.blickGlaetten, dt);

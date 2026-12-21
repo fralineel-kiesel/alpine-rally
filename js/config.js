@@ -1573,12 +1573,13 @@ export const CONFIG = {
       uebergang: 0.4,          // weicher Übergang beim Umschalten (Sekunden; 0 = direkter Wechsel)
       hinweisDauer: 1.0,       // Name der Kamera so lange einblenden (Sekunden; bei HUD aus keine Einblendung)
       // Vogelperspektive: schräg von oben hinter dem Auto, Auto im unteren Drittel, Horizont oben sichtbar.
-      // Winkel von der Kamera hinunter zum Auto = atan(hoehe / abstand); die Blickachse ist flacher (Horizont im Bild).
+      // Winkel von der Kamera hinunter zum Auto = atan((hoehe − autoHoehe) / abstand); die Blickachse ist flacher (Horizont im Bild).
+      // M12a: flacher (ca. 39° statt 46°) und das Auto höher im Bild; Abstand zum Auto gleich (ca. 11.6 m, Auto gleich gross).
       vogel: {
-        hoehe: 9,              // Meter über dem Auto
-        abstand: 8,            // Meter hinter dem Auto
+        hoehe: 7.9,            // Meter über dem Auto (M11d: 9)
+        abstand: 9,            // Meter hinter dem Auto (M11d: 8)
         sichtfeld: 66,         // Blickwinkel senkrecht (Grad), etwas weiter als HECK (62)
-        autoImBild: -0.55,     // Lage des Autos im Bild senkrecht (−1 = unterer Rand, 0 = Mitte): unteres Drittel
+        autoImBild: -0.35,     // Lage des Autos im Bild senkrecht (−1 = unterer Rand, 0 = Mitte): ca. ein Drittel von unten (M11d: −0.55)
         autoHoehe: 0.6,        // auf diesen Punkt des Autos (Meter über dem Boden) wird gezielt
         nachfuehren: 2.2,      // wie schnell sie der Drehung folgt (kleiner = weicher als HECK mit 3.2)
         drehMax: 80,           // höchstens so viele Grad je Sekunde (Dreher: Kamera schwenkt nicht ruckartig mit)
@@ -1592,9 +1593,15 @@ export const CONFIG = {
         neigungMin: 10,        // Blick nie flacher als so viele Grad nach unten
         // Horizont-Sicherung: Gelände voraus in diesen Abständen (Meter) prüfen; oben bleiben so viele Grad über dem höchsten
         // Punkt frei (Himmel/Berge). Das Auto rutscht dafür im Bild höchstens bis autoMin nach unten. blickGlaetten = Tiefpass.
-        horizontProben: [40, 80, 150, 300, 600, 950],
+        // M12a: nur noch das nahe Gelände bis 300 m (ferne hohe Gipfel dürfen oben abgeschnitten werden; vorher bis 950 m)
+        horizontProben: [40, 80, 150, 300],
         horizontLuft: 5,
-        autoMin: -0.8,
+        autoMin: -0.55,        // (M11d: −0.8 – das Auto stand dann fast dauernd am unteren Rand)
+        // M12a: ferne Hänge (600/950 m) nur schwach: oben bleibt ein schmaler Streifen (fernLuft Grad) frei, das Auto rutscht
+        // dafür höchstens bis fernAutoMin nach unten (ferne hohe Gipfel dürfen sonst oben abgeschnitten werden)
+        fernProben: [600, 950],
+        fernLuft: 1,
+        fernAutoMin: -0.45,
         blickGlaetten: 2.5,
         // (Billboards von oben: gemessen, nicht verzerrt – Seitenverhältnis wie in HECK; keine Korrektur nötig, Bericht M11d)
         ueberBoden: 2.5,       // mindestens so hoch über dem Gelände unter der Kamera (Meter)
