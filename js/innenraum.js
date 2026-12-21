@@ -126,6 +126,10 @@ export function baueInnenraum(daten, auge) {
     S.viereck([xa, B.y, B.von], [xi, B.y, B.von], [xi, B.y, B.bis], [xa, B.y, B.bis], F.bruestung, auge);
     S.viereck([xi, B.y, B.von], [xi, B.y - B.tief, B.von], [xi, B.y - B.tief, B.bis], [xi, B.y, B.bis], F.bruestungInnen, auge);
   }
+  // 3b. Verkleidung knapp über der Brüstungshöhe: deckt die Oberseite der Aussenkarosserie ab, die sonst im Innenraum als heller
+  //     Boden zu sehen wäre (sie liegt auf Gurtlinienhöhe unter der Kabine)
+  const V = D.verkleidung;
+  if (V) S.viereck([V.halbBreite, V.y, D.armaturen.hinten], [-V.halbBreite, V.y, D.armaturen.hinten], [-V.halbBreite, V.y, V.bis], [V.halbBreite, V.y, V.bis], F.verkleidung, auge);
   // 4. Armaturenbrett: Oberseite von der Hinterkante (y) bis zur Scheibe (yVorne), Vorderseite zum Fahrer nach unten
   const A = D.armaturen, hb = A.halbBreite;
   S.viereck([-hb, A.y, A.hinten], [hb, A.y, A.hinten], [hb, A.yVorne, su[1]], [-hb, A.yVorne, su[1]], F.armaturenOben, auge);
@@ -134,6 +138,8 @@ export function baueInnenraum(daten, auge) {
   const T = D.tacho, tm = T.mitte;
   const hx = T.breite / 2 + T.rand, oben = tm[1] + T.hoehe / 2;
   kasten(S, [tm[0] - hx, oben, tm[2] - T.tiefe], [tm[0] + hx, oben + T.hutze, tm[2] + 0.01], F.armaturen, auge, F.armaturenOben);
+  // Gehäuse hinter der Tacho-Fläche, wo sie über das Armaturenbrett hinausragt (Seiten und Oberseite)
+  if (oben > A.y) kasten(S, [tm[0] - hx, A.y - 0.01, tm[2] + 0.004], [tm[0] + hx, oben, tm[2] + 0.06], F.armaturen, auge, F.armaturenOben);
   const L = D.lenkrad, lm = L.mitte;
   // 6. weitere Kästen je Auto (Mittelkonsole, Schalter, Handschuhfach …): { min, max, farbe, oben? }
   for (const t of D.teile || []) kasten(S, t.min, t.max, fx(t.farbe), auge, fx(t.oben || t.farbe));

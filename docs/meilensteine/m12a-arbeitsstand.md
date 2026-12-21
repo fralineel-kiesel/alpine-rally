@@ -2,11 +2,10 @@
 
 Ziel: Vogel flacher/Auto höher, mehr Querungen im Skigebiet, Cockpit-Kamera (Audan Quarto, Lanza 073). Referenz 0.11d (32f9268).
 
-- **A fertig:** Vogel 39°, Auto −0.35; Lage Median Alpen −0.65 → −0.39, Skigebiet −0.63 → −0.39; < −0.6: 65/7/60 % → 0 %.
-- **B fertig:** neu 350, 2150, 4090 m (5 Kreuzungen); Wartezeit höchstens 1.80 s; Zähler mit Querungen 3.4 → 3.5.
-- **C fertig:** Kamera cockpit, js/innenraum.js, Lenkrad ×5 (150°), Tacho-Leinwand (≤ 30/s), 8 Zeichenaufrufe.
-- **D fertig:** Lanza 073 (tief, Armaturen fallen ab, Dreispeichen-Lenkrad, Haube 0.8 % sichtbar), Audan mit Mittelkonsole,
-  freie Kästen `teile` je Auto, nahe Grenze 0.15 m, tools/cockpit-karte.mjs. Unten verdeckt ≤ 40 %, Strasse 42–44 / 204–206 m,
-  Innenraum 192 / 184 Dreiecke, Nicken 0.70°, Rollen 0.80°, alle Lacke geprüft, Delto/Imprexa/Escorta unverändert.
-- Bericht-Entwurf: docs/meilensteine/m12a.md (Bildzeit, Regression, Bilder fehlen noch).
-- Offen: E (Bildzeit je Kamera, volle Regression, Bilder, STAND/KONZEPT, Version 0.12a, PR).
+- **A–D fertig** (Commits 1–4). **E fertig:** Version 0.12a, Endlauf aller Gruppen, volle Regression einmal, Nachprüfungen.
+- Korrekturen in E: Kreuzung 2150 → 2140 m (KUPPE 2152 m erschien nie; SKIFAHRER auf dem Grat nur 58 m vorher), Fangnetz
+  826–905 m wieder eingesetzt (in B versehentlich auskommentiert), Cockpit-Verkleidung über der Brüstung (Aussenhaut war als heller
+  Boden sichtbar, Tacho verdeckt), Messungen verdeckungsrichtig, Lanza-Tacho kleiner.
+- Alte Tests „Erwartung alt“: m11a, m11b1, m11c, m11c1, m11d (Kreuzungen, revision 5, Cockpit in der Reihenfolge, Version).
+- Bildzeit COCKPIT +3 % gegen HAUBE; Skigebiet HECK an neuen Kreuzungen +0.3/+4.2/−3.1/+3.7 % (im Rauschen).
+- Bilder: screenshots/m12a/01–04. Bericht: docs/meilensteine/m12a.md. Offen: Linos Test, M12b.

@@ -236,7 +236,8 @@ async function bilderWarten(page, n = 3) {
 // ===================================================================== Teil A: Kamera-Grundlage
 if (teil('a')) {
   titel('(a) Kamera durchschalten HECK → VOGEL → HAUBE → HECK: Tastatur C, Gamepad (BACK / SHARE, nachgemacht), Touch-Knopf KAM (emuliert)');
-  const ERW = ['vogel', 'haube', 'heck', 'vogel'];
+  // (M12a, „Erwartung alt“: das Testauto (Audan) hat jetzt ein Cockpit: HECK → VOGEL → HAUBE → COCKPIT → HECK)
+  const ERW = ['vogel', 'haube', 'cockpit', 'heck'];
   // Tastatur und Gamepad (Desktop)
   {
     const s = await starteSpiel({ breite: 640, hoehe: 360 });
@@ -283,7 +284,7 @@ if (teil('a')) {
     await s.schliessen();
     melde(start === 'heck', `Rennen beginnt mit HECK (Standard): ${start}`);
     melde(JSON.stringify(tast) === JSON.stringify(ERW), `Taste C viermal: ${tast.join(' → ')}`);
-    melde(JSON.stringify(pad) === JSON.stringify(['haube', 'heck', 'vogel']), `Gamepad-Knopf 8 (BACK / SHARE) dreimal: ${pad.join(' → ')}`);
+    melde(JSON.stringify(pad) === JSON.stringify(['vogel', 'haube', 'cockpit']), `Gamepad-Knopf 8 (BACK / SHARE) dreimal: ${pad.join(' → ')}`);
     melde(gehalten2 === gehalten, `Gamepad-Knopf gehalten: schaltet nur einmal (${gehalten} = ${gehalten2} Wechsel)`);
     melde(luft.inLuft && luft.modus === 'vogel' && luft.gelandet && luft.ok, `Umschalten in der Luft (Sprung 2640 m): ${luft.inLuft ? 'in der Luft' : 'NICHT in der Luft'}, jetzt ${luft.modus}, gelandet ${luft.gelandet}, Kamera gültig ${luft.ok}`);
     melde(pause.m0 === pause.m1, `Pause: C wechselt nicht (${pause.m0} → ${pause.m1})`);
@@ -306,7 +307,7 @@ if (teil('a')) {
       folge.push(await s.page.evaluate(() => window.__alpineRally.kams.modus));
     }
     await s.schliessen();
-    melde(JSON.stringify(folge) === JSON.stringify(['vogel', 'haube', 'heck']), `Touch ${W}x${H} ${layout}: KAM dreimal angetippt: ${folge.join(' → ')}`);
+    melde(JSON.stringify(folge) === JSON.stringify(['vogel', 'haube', 'cockpit']), `Touch ${W}x${H} ${layout}: KAM dreimal angetippt: ${folge.join(' → ')}`);
   }
 }
 
@@ -331,8 +332,9 @@ if (teil('b')) {
   });
   await s.schliessen();
   const gross = (l) => l.every((x) => x && x === x.toUpperCase());
-  melde(JSON.stringify(r.de) === JSON.stringify(['VOGELPERSPEKTIVE', 'MOTORHAUBE', 'HECK']) && gross(r.de), `Deutsch: ${r.de.join(' / ')}`);
-  melde(JSON.stringify(r.en) === JSON.stringify(["BIRD'S EYE", 'HOOD', 'CHASE']) && gross(r.en), `Englisch: ${r.en.join(' / ')}`);
+  // (M12a, „Erwartung alt“: das Testauto (Audan) hat jetzt ein Cockpit: HECK → VOGEL → HAUBE → COCKPIT → HECK)
+  melde(JSON.stringify(r.de) === JSON.stringify(['VOGELPERSPEKTIVE', 'MOTORHAUBE', 'COCKPIT']) && gross(r.de), `Deutsch: ${r.de.join(' / ')}`);
+  melde(JSON.stringify(r.en) === JSON.stringify(['CHASE', "BIRD'S EYE", 'HOOD']) && gross(r.en), `Englisch: ${r.en.join(' / ')}`);
   melde(Math.abs(r.dauer - 1) < 0.01, `Einblendung ${r.dauer.toFixed(2)} s`);
   melde(r.ausText === '', `HUD aus: keine Einblendung ('${r.ausText}')`);
   // Pixelschrift kennt alle Zeichen (auch den Apostroph)
@@ -372,7 +374,8 @@ if (teil('c')) {
   melde(r.std === 'heck', `Standard ohne Speicher: ${r.std}`);
   melde(r.gespeichert === 'haube' && r.m0 === 'haube', `im Menü HAUBE gewählt: gespeichert ${r.gespeichert}, Rennen beginnt mit ${r.m0}`);
   melde(r.mPause === 'vogel', `in der Pause VOGEL gewählt: gilt sofort (${r.mPause})`);
-  melde(r.opt === 'heck/vogel/haube', `Eintrag STANDARD-KAMERA in den Einstellungen: ${r.opt}`);
+  melde(r.opt === 'heck/vogel/haube/cockpit', // (M12a: COCKPIT)
+    `Eintrag STANDARD-KAMERA in den Einstellungen: ${r.opt}`);
   // unbekannter Wert im Speicher: HECK
   const u = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen', { speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera: 'drohne', kameraKnopf: 3 }) } });
   const w = await u.page.evaluate(() => ({ k: window.__alpineRally.einstellungen.kamera, p: window.__alpineRally.einstellungen.kameraKnopf }));
@@ -1098,7 +1101,8 @@ if (teil('e2')) {
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
-  melde(/revision: 4,/.test(q) && Math.abs(L - 4329) <= 43.3 && v === '0.11d', `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+  // (M12a, „Erwartung alt“: revision 5 durch die neuen Kreuzungen, Version 0.12a)
+  melde(/revision: [45],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11d' || v === '0.12a'), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');

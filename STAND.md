@@ -2,11 +2,11 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 11d fertig** (Version 0.11d) – **Kameras und mehr Skifahrer:** neben HECK (unverändert) eine
-**Vogelperspektive** und eine **Motorhauben-Kamera**; Umschalten im Rennen mit **C**, Gamepad **BACK / SHARE** oder Touch **KAM**,
-Standard in EINSTELLUNGEN → STANDARD-KAMERA. Im Skigebiet 20 Pisten mit je 12 Skifahrern, Lift-Schlangen und stehende Gruppen
-(Ziel „überall 5–8 im Blick“ verfehlt, siehe Bericht). **Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert.** **Bitte zuerst
-die Test-Anleitung in `docs/meilensteine/m11d.md`.** Nächster Schritt: M12 (First-Person-Cockpit), siehe `KONZEPT.md`.
+Aktuell: **Meilenstein 12a fertig** (Version 0.12a) – **Vogelperspektive flacher, mehr Querungen, Cockpit:** Vogel mit 39° statt 46°,
+Auto ca. ein Drittel von unten statt am Rand; im Skigebiet drei neue Pistenkreuzungen (350, 2140, 4090 m; 5 insgesamt, Ziel 7–8 nach den
+Regeln nicht erreichbar); vierte Kamera **COCKPIT** (Taste C nach der Motorhaube) für Audan Quarto und Lanza 073, mit Armaturenbrett, Tacho
+und Lenkrad, das mitdreht. Skigebiet-Bestzeiten zählen neu (revision 5). **Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert.**
+**Bitte zuerst die Test-Anleitung in `docs/meilensteine/m12a.md`.** Nächster Schritt: M12b (Cockpit für Delto, Imprexa, Escorta).
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -70,6 +70,7 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/getriebe.js` – Getriebe und Motor (Meilenstein 1.2): 5 Gänge plus Rückwärts, Automatik m…
 - `js/hud.js` – HUD: Tachos, Zeit (oben links), Pace-Notes (oben Mitte, seit M4.1 als Kacheln)…
 - `js/inhalte.js` – Autos und Etappen für die Menüseiten AUTO und ETAPPE (seit M5a).
+- `js/innenraum.js` – Innenraum fürs Cockpit (M12a): Dachkante, Säulen, Armaturenbrett, Tacho-Fläche, Lenkrad aus einem Eintrag je Auto (`CONFIG.innenraum.autos`).
 - `js/hohlweg.js` – Hohlwege (M11a.1): Strasse eingesenkt (nur die Höhe, wie die Sprünge); die Bank baut `js/schneewall.js`.
 - `js/input.js` – Steuerung: Tastatur und Gamepad gleichzeitig.
 - `js/kollision.js` – Kollisionen mit Bäumen, Steinen und Baumstämmen.
@@ -149,6 +150,11 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m12a-test.mjs --alt <0.11d = 32f9268> [--nur a,b] [--lang]` – alle Prüfungen von M12a (a … ac, e2, zz; Umgebung
+  `M12A_VOR_C=<Stand vor dem Cockpit>` für ac); `node tools/m12a-bilder.mjs --alt <0.11d>` – 4 Bilder nach `screenshots/m12a/`;
+  `node tools/m12a-kreuzungen.mjs` – Standort-Suche für Pistenkreuzungen (Regeln, erlaubte Bereiche); `node tools/cockpit-karte.mjs <auto>`
+  – Cockpit als Text-Karte (Innenraum-Daten einstellen, M12b); der Skifahrer-Zähler zählt jetzt auch querende Skifahrer („mit Querungen“).
+  Der `--lang`-Lauf braucht neben dem 0.11d-Ordner `alt-0.11c1` (6eacf88), `alt-0.11c` (89e3424) und `altB111` (b15aaa3).
 - `node tools/m11d-test.mjs --alt <0.11c.1 = 6eacf88> [--nur a,b] [--lang]` – alle Prüfungen von M11d (a … af, e2, zz);
   `node tools/m11d-bilder.mjs` – 4 Bilder nach `screenshots/m11d/`; `node tools/skifahrer-zaehler.mjs [--kamera vogel]` – sichtbare
   Skifahrer alle 100 m; `tools/kamera-messung.js` (Sicht voraus, Horizont, Auto verdeckt, Kamera im Objekt; im Browser).
@@ -354,6 +360,10 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - **Digitaltempo als 7-Segment-LED** beim Lanza 073 (wie die Gang-Anzeige), und beim Escorta eine Kilometerzähler-Walze.
 - **Tempo-Blatt auch in der Garage** (braucht eine breitere Tafel oder ein zweites Layout).
 - **Öldruck / Wassertemperatur** als kleine Zusatzanzeigen je Auto (nur Optik), falls die Tachos „echter“ wirken sollen.
+- **M12a:** Pistenkreuzungen auch im Anstieg, falls die Regel „nie zusammen mit einer Kehren-Note“ fallen darf (zwei Kacheln gehen schon);
+  Innenraum-Scheibe und -Dach automatisch aus der Kabine in `js/autos.js` ableiten (M12b schneller); Cockpit-Sichtfeld und Sitzposition
+  (mittig/links) als Einstellung; Innenraum mit Licht und beleuchtetem Tacho für Nacht-Alpen; Rückspiegel optional; Vogel-Höhe einstellbar
+  (Kamera-Abstand).
 
 - (Ältere Ideen: in `docs/archiv/STAND-bis-m8e.md`, je Meilenstein unter „Ideen/Vorschläge“, über `INDEX.md` finden.)
 
@@ -364,6 +374,16 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M12a** (0.12a) – **Vogel flacher, mehr Querungen, Cockpit.** Vogel 7.9 m hoch / 9 m zurück (39°, Abstand zum Auto gleich), Auto im
+  Bild Median Alpen −0.65 → −0.39, Skigebiet −0.63 → −0.39, nie mehr tiefer als −0.6; Horizont überall > 0; Sicht voraus fast gleich
+  (Finnland weitester Punkt 1.87× → 1.28×, verfehlt). Skigebiet: neue Kreuzungen 350/2140/4090 m (Standort-Regeln per Werkzeug; im Anstieg
+  steht fast immer eine Kehren-Note: kein Platz; 2430 m wegen Kuppe bei 110 km/h wieder entfernt), Start/Ende hinter Felsgruppen, 0 sichtbar
+  in allen Kameras, Warten höchstens 1.80 s, Summe 0.29–0.47 s, revision 5; Grat: Note SKIFAHRER erst 58 m vorher. Zähler 3.4 → 3.5 (kaum mehr Leben).
+  COCKPIT (Audan, Lanza 073): Innenraum aus Daten (`js/innenraum.js`), Lenkrad ×5 (höchstens 150°), Tacho aus `js/tacho.js` im
+  Armaturenbrett, unten ≤ 40 % verdeckt, 8 Zeichenaufrufe, in anderen Kameras 0 zusätzlich, Bildzeit +3 %. HECK/HAUBE unverändert
+  (Skigebiet: Änderung nur im Bildbereich der neuen Kreuzungen, je Pixel geprüft). Fangnetz 826–905 m (in Teil B verloren) wieder da.
+  Bericht: `docs/meilensteine/m12a.md`.
 
 - **M11d** (0.11d) – **Kameras und mehr Skifahrer.** Neu: Vogelperspektive (9 m über, 8 m hinter dem Auto, Winkel zum Auto 46°,
   Blickachse 23–27°, Horizont-Sicherung, gedämpft, weicht Bäumen aus) und Motorhaube (Kamerapunkt je Auto, Haube 14–19 % der

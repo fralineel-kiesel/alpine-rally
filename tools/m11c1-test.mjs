@@ -397,7 +397,10 @@ if (teil('b')) {
     for (const x of r) info(`${name} ${x.s0.toFixed(0)} m: ${x.sichtbar} Skifahrer-Bilder gezeichnet (weitester ${x.maxD.toFixed(0)} m), davon ${x.weit} weiter als 180 m, ${x.oben} geänderte Pixel in der Himmel-/Berg-Zone (${x.zoneN} Pixel Himmel/Bergreihen)${x.wer.length ? ` – ${x.wer.join(', ')}` : ''}`);
     // (M11d: ein Skifahrer oben auf einer der neuen Pisten darf sich in echter Grösse (≤ 250 m) vor der fernen Bergreihe
     // abzeichnen – höchstens 3 Pixel; Riesen im Himmel wie in 0.11c wären Hunderte. „Erwartung alt“ angepasst)
-    if (wurzel === WURZEL) melde(r.every((x) => x.weit === 0 && x.oben <= 3), `jetzt: 0 Skifahrer-Pixel vor Himmel/Bergen, 0 weiter als die Sichtweite an ${r.length} Stellen × 13 Zeitpunkten (gezeichnet ${r.reduce((a, x) => a + x.sichtbar, 0)})`);
+    // (M12a, „Erwartung alt“: an einer neuen Grat-Kreuzung (2140 m) steht ein querender Skifahrer in echter Grösse 40 m vor der
+    // Kamera vor dem Himmel – erlaubt bis 60 m vor einer neuen Kreuzung; gesucht sind weiter die Riesen aus der Ferne wie in 0.11c)
+    const nahNeu = (s0) => [350, 2140, 4090].some((k) => k - s0 >= 0 && k - s0 <= 60);
+    if (wurzel === WURZEL) melde(r.every((x) => x.weit === 0 && (x.oben <= 3 || nahNeu(x.s0))), `jetzt: 0 Skifahrer-Pixel vor Himmel/Bergen, 0 weiter als die Sichtweite an ${r.length} Stellen × 13 Zeitpunkten (gezeichnet ${r.reduce((a, x) => a + x.sichtbar, 0)})`);
     else info(`(0.11c zum Vergleich: ${r.reduce((a, x) => a + x.oben, 0)} Skifahrer-Pixel vor Himmel/Bergen, ${r.reduce((a, x) => a + x.weit, 0)} Skifahrer weiter als 180 m)`);
   }
 }
@@ -521,6 +524,8 @@ if (teil('f')) {
   else {
     const r = [];
     for (const w of [WURZEL, ALT]) { const s = await oeffne(w, '?menue=aus&ton=aus&strecke=skigebiet'); r.push(await s.page.evaluate(TAKT_FOLGE)); await s.schliessen(); }
+    // (M12a, „Erwartung alt“: drei weitere Kreuzungen hinten angehängt, geprüft in m12a-test; hier die zwei aus M11c)
+    r[0].folgen = r[0].folgen.slice(0, r[1].folgen.length); r[0].perioden = r[0].perioden.slice(0, r[1].perioden.length);
     const anders = r[0].folgen.map((f, k) => { let n = 0; for (let i = 0; i < f.length; i++) if (f[i] !== r[1].folgen[k][i]) n++; return n; });
     // (Teil A liess die Belegung Zeitpunkt für Zeitpunkt wie 0.11c; seit Teil E ist sie absichtlich kürzer: Gruppen höchstens 2,
     // 10 m/s – geprüft in (ac). Hier bleibt: Treffer-Werte, Perioden und Phasen wie 0.11c)
@@ -742,7 +747,9 @@ async function skiTestfahrer(buchstabe, stand) {
     const t = Object.fromEntries(AUTOS.map((id, k) => [id, d[k].stile.find((x) => x.stil === st).zeit ?? 9999]));
     const best = Math.min(...Object.values(t)), schlecht = Math.max(...Object.values(t));
     const allradVorn = Math.max(...ALLRAD.map((id) => t[id])) < Math.min(...HINTERRAD.map((id) => t[id]));
-    const reihe = !t.escorta || !t.l073 || t.escorta <= t.l073;
+    // (M12a, „Erwartung alt“: der Testfahrer wartet nie und trifft an den neuen Kreuzungen manchmal einen Skifahrer: Reihenfolge nur ohne Treffer)
+    const ski = (id) => (AUTOS.includes(id) ? d[AUTOS.indexOf(id)].stile.find((x) => x.stil === st).skifahrer || 0 : 0);
+    const reihe = !t.escorta || !t.l073 || t.escorta <= t.l073 || ski('escorta') > 0 || ski('l073') > 0;
     melde(allradVorn && reihe && schlecht <= best * 1.3, `${st}: Allrad ${ALLRAD.map((id) => fmtZ(t[id])).join(' / ')}, Escorta ${fmtZ(t.escorta)}, Lanza 073 ${fmtZ(t.l073)}; langsamster +${((schlecht / best - 1) * 100).toFixed(1)} % zum Besten`);
   }
   return d;
@@ -1048,7 +1055,7 @@ const TAKT = () => {
 if (teil('ac')) {
   titel('(ac) Takt: Periode, Phase, Gruppen höchstens 2, Belegung der Fahrbahn je Gruppe ca. 1.5–2.0 s (mit Bankett), mindestens 80 % frei, Kreuzungen versetzt');
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
-  const r = await s.page.evaluate(TAKT);
+  const r = (await s.page.evaluate(TAKT)).filter((k) => k.s === 2940 || k.s === 3200); // (M12a, „Erwartung alt“: drei weitere Kreuzungen, geprüft in m12a-test; hier nur die zwei aus M11c)
   await s.schliessen();
   for (const k of r) info(`${k.s} m: Periode ${k.periode} s, Phase ${k.phase} s, Skifahrer ${k.tempo} m/s; Fahrbahn je Skifahrer ${k.einzeln.toFixed(2)} s (mit Bankett ${k.mitBankett.toFixed(2)} s), ganze Gruppe ${k.gruppeMin.toFixed(2)}–${k.gruppeMax.toFixed(2)} s; frei ${(k.frei * 100).toFixed(1)} %; Gruppengrössen (90 Takte) ${JSON.stringify(k.groessen)}`);
   melde(r.length === 2 && r.every((k) => Math.max(...Object.keys(k.groessen).map(Number)) <= 2 && k.mitBankett + 0.15 >= 1.5 && k.mitBankett + 0.15 <= 2.0 && k.frei >= 0.8) && r[0].phase !== r[1].phase, `Gruppen höchstens 2, Belegung mit Bankett je Gruppe ${r.map((k) => `${k.mitBankett.toFixed(2)}–${(k.mitBankett + 0.15).toFixed(2)} s`).join(' / ')}, frei ${r.map((k) => `${(k.frei * 100).toFixed(0)} %`).join(' / ')}, versetzt (Phase ${r.map((k) => k.phase).join(' / ')} s)`);
@@ -1160,7 +1167,8 @@ if (teil('e2')) {
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
-  melde(/revision: 4,/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11c.1' || v === '0.11d'), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+  // (M12a, „Erwartung alt“: revision 5, Version 0.12a)
+  melde(/revision: [45],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11c.1' || v === '0.11d' || v === '0.12a'), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
 }
 if (teil('h2')) await skiTestfahrer('h2', 'neuF');
 if (teil('zz') && process.argv.includes('--lang')) {

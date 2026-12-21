@@ -19,12 +19,12 @@ const r = await s.page.evaluate(async ([s0]) => {
   const alle = [...teile.aussen, ...teile.fest, ...teile.tacho, ...teile.lenkrad];
   const raeder = A.autoModell.objekt.children.filter((c) => c !== A.autoModell.karosse);
   const zeige = (l) => { for (const m of alle) m.visible = l.includes(m); for (const m of raeder) m.visible = false; };
-  zeige([]); const leer = render();
+  // Masken verdeckungsrichtig: ein Teil ist dort sichtbar, wo sein Ausblenden das fertige Bild (Auto ganz, ohne Welt) ändert
+  zeige(alle); const voll = render();
   const maske = {};
-  for (const [n, l] of Object.entries(teile)) { zeige(l); const p = render(); maske[n] = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (p[i * 4] !== leer[i * 4] || p[i * 4 + 1] !== leer[i * 4 + 1] || p[i * 4 + 2] !== leer[i * 4 + 2]) maske[n][i] = 1; }
+  for (const [n, l] of Object.entries(teile)) { zeige(alle.filter((m) => !l.includes(m))); const p = render(); maske[n] = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (p[i * 4] !== voll[i * 4] || p[i * 4 + 1] !== voll[i * 4 + 1] || p[i * 4 + 2] !== voll[i * 4 + 2]) maske[n][i] = 1; }
   zeige(alle); for (const m of raeder) m.visible = true;
   for (const [c, v] of kinder) c.visible = v;
-  const voll = render();
   // Kategorie je Pixel (Vordergrund gewinnt: Lenkrad > Tacho > fest > aussen > Welt): Welt nach Helligkeit Himmel/hell
   const kat = new Array(w * h);
   for (let i = 0; i < w * h; i++) kat[i] = maske.lenkrad[i] ? 'L' : maske.tacho[i] ? 'T' : maske.fest[i] ? 'i' : maske.aussen[i] ? 'H' : '.';

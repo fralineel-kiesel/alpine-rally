@@ -437,7 +437,9 @@ if (teil('f')) {
   const altNetze = ALT ? (await import(path.join(ALT, 'strecken', 'skigebiet.js'))).default.fangnetze : null;
   // (M11c.1, „Erwartung alt“: die Netze vor Kehre 3 und 5 links enden jetzt 120 m vor der Kehre – Sichtfeld auf die Kante; sonst
   // bleibt die Liste gleich: verglichen wird mit diesen zwei Änderungen)
-  const neuNetze = (await import(G_DATEI)).default.fangnetze.map((n) => (n.seite === -1 && (n.bis === 905 || n.bis === 1388) ? { ...n, bis: n.bis === 905 ? 1020 : 1500 } : n));
+  // (M12a, „Erwartung alt“: Lücke 335–365 m links für die neue Kreuzung 350 m – für den Vergleich wieder zusammengesetzt)
+  const neuNetze = (await import(G_DATEI)).default.fangnetze.map((n) => (n.seite === -1 && (n.bis === 905 || n.bis === 1388) ? { ...n, bis: n.bis === 905 ? 1020 : 1500 } : n))
+    .filter((n) => !(n.seite === -1 && n.von === 365 && n.bis === 600)).map((n) => (n.seite === -1 && n.von === 300 && n.bis === 335 ? { ...n, bis: 600 } : n));
   const hoch = r.kehren.filter((k) => k.von < 2000);
   info(`Kehren (Pace-Notes): ${r.kehren.map((k) => `${k.von}–${k.bis}`).join(', ')}; Kanten: ${r.kanten.map((k) => `${k.von}–${k.bis} m ${k.seite < 0 ? 'links' : 'rechts'} (${k.lat.toFixed(2)} m neben der Mitte, ${k.tiefe} m tief)`).join(', ')}; ${r.stangen} Warnstangen`);
   const passt = (k, n) => hoch[n - 1] && k.von < hoch[n - 1].bis && k.bis > hoch[n - 1].von && Math.sign(hoch[n - 1].richtung) === -k.seite;
@@ -575,7 +577,7 @@ const TAKT = () => {
 if (teil('m')) {
   titel('(m) Querungen an 2 Kreuzungen im festen Takt: Periode 8–11 s, Strasse (Fahrbahn + Bankett, befahrbar) je Skifahrer 1.5–2.5 s belegt, mindestens 60 % frei, Kreuzungen versetzt');
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
-  const r = await s.page.evaluate(TAKT);
+  const r = (await s.page.evaluate(TAKT)).filter((k) => k.s === 2940 || k.s === 3200); // (M12a, „Erwartung alt“: drei weitere Kreuzungen, geprüft in m12a-test; hier nur die zwei aus M11c)
   await s.schliessen();
   for (const k of r) info(`${k.s} m: Periode ${k.periode} s, Phase ${k.phase} s, Weg ${k.dauerWeg.toFixed(1)} s; Fahrbahn je Skifahrer ${k.einzeln.toFixed(2)} s (mit Bankett ${k.mitBankett.toFixed(2)} s), ganze Gruppe ${k.gruppeMin.toFixed(2)}–${k.gruppeMax.toFixed(2)} s; frei ${(k.frei * 100).toFixed(1)} %; Gruppengrössen (90 Takte) ${JSON.stringify(k.groessen)}`);
   // (M11c.1, „Erwartung alt“: Teil E verkürzt die Belegung je Skifahrer auf ca. 1.5 s mit Bankett, geprüft in m11c1-test (ac))
@@ -907,8 +909,9 @@ if (teil('v')) {
   const r = await s.page.evaluate(NOTES);
   const sig = await s.page.evaluate(() => window.__alpineRally.CONFIG.pacenotes.abgrundVor + '/' + window.__alpineRally.CONFIG.pacenotes.skifahrerVor);
   await s.schliessen();
-  const ab = r.teile.filter((t) => t.art === 'abgrund'), sk = r.teile.filter((t) => t.art === 'skifahrer');
+  const ab = r.teile.filter((t) => t.art === 'abgrund'), sk = r.teile.filter((t) => t.art === 'skifahrer' && (t.s === 2940 || t.s === 3200));
   info(`ABGRUND: ${ab.map((t) => `${t.s} m (${t.richtung < 0 ? 'links' : 'rechts'}, Vorlauf ${t.vorlauf} m, ${t.farbe})`).join(', ')}; SKIFAHRER: ${sk.map((t) => `${t.s} m (Vorlauf ${t.vorlauf} m, ${t.farbe})`).join(', ')}`);
+  // (M12a, „Erwartung alt“: drei weitere Kreuzungen, geprüft in m12a-test; hier nur die zwei aus M11c)
   melde(ab.length === 2 && sk.length === 2 && [...ab, ...sk].every((t) => t.vorlauf >= 150 && t.vorlauf <= 200) && ab.map((t) => t.s).join() === '1031,1511' && sk.map((t) => t.s).join() === '2940,3200', `2 × ABGRUND bei Kehre 3/5, 2 × SKIFAHRER an den Kreuzungen, Vorlauf ${sig} m`);
   const q = fs.readFileSync(path.join(WURZEL, 'js/menueseiten.js'), 'utf8'), tx = fs.readFileSync(path.join(WURZEL, 'js/texte.js'), 'utf8');
   const inLegende = (sym) => new RegExp(`symbol: '${sym}'[^\\]]*\\}, 'legende\\.${sym}'`).test(q);
@@ -989,8 +992,8 @@ if (teil('e2')) {
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
-  // (M11c.1: revision 4, „Erwartung alt“)
-  melde(/revision: [34],/.test(q) && Math.abs(L - 4329) <= 43.3, `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m`);
+  // (M11c.1: revision 4, M12a: 5, „Erwartung alt“)
+  melde(/revision: [345],/.test(q) && Math.abs(L - 4329) <= 43.3, `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m`);
 }
 if (teil('h2')) await skiTestfahrer('h2', 'neuE');
 if (teil('zz') && process.argv.includes('--lang')) {

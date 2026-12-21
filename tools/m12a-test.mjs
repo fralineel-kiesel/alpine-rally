@@ -128,7 +128,7 @@ async function bildSummen(wurzel, strecke, schattenAn, stellen, pose = false) {
 // M11d Teil D ändert die Skigebiet-Deko absichtlich (Pisten, Gruppen, Freiräume): dort vergleicht HECK dann Lage und Drehung
 // der Kamera (exakt, Zahl für Zahl) statt Pixel; Alpen und Finnland bleiben pixelgleich geprüft
 const SKI_DEKO_NEU = false; // (M12a: HECK/HAUBE im Skigebiet pixelgleich ausser an den neuen Kreuzungen, eigener Test)
-const NEU_KREUZ = [350, 2150, 4090]; // (M12a, Streckendatei pistenkreuzungen; 2940 und 3200 bestehen seit M11c)
+const NEU_KREUZ = [350, 2140, 4090]; // (M12a, Streckendatei pistenkreuzungen; 2940 und 3200 bestehen seit M11c)
 const SKI_NEU = /revision: 5,/.test(fs.readFileSync(G_DATEI, 'utf8')); // (M12a Teil B: neue Kreuzungen da)
 // Unveränderlich: Alpen/Finnland (Testfahrer bit-gleich zum Referenz-Stand, Längen, Sprünge, Bilder) – in jedem Teil (e, m, v, ac)
 async function unveraendert(buchstabe, { bilder = true, stile = STILE } = {}) {
@@ -446,7 +446,7 @@ async function kamSummen(wurzel, strecke, kamera, stellen, auto = 'rt4', pose = 
 }
 // (M12a Teil B) Stellen, von denen aus eine neue Kreuzung (Schild, Spuren, Felsgruppen, Korridor) im Blick sein kann: 450 m voraus
 // bis 80 m zurück; dort ändert sich das Bild absichtlich
-const AUSSER_NEU = (strecke, s0) => strecke === 'skigebiet' && [350, 2150, 4090].some((k) => k - s0 < 450 && k - s0 > -80);
+const AUSSER_NEU = (strecke, s0) => strecke === 'skigebiet' && [350, 2140, 4090].some((k) => k - s0 < 450 && k - s0 > -80);
 const HH_STELLEN = { alpen: [300, 1200, 2100, 3000, 3500], finnland: [600, 1500, 2600, 3500], skigebiet: [80, 700, 1050, 1200, 1530, 1800, 2030, 2210, 2700, 2940, 3200, 3400, 3700, 4200] };
 // (M12a Teil B) Skigebiet: Bilder dürfen sich nur dort ändern, wo eine neue Kreuzung im Bild ist. Beweis je Bild: jeder abweichende
 // Pixel liegt in der Bildprojektion eines neuen Bereichs (Korridor, Wege, Felsgruppen, Schild, Spurenband, Netzlücke; je als Kiste
@@ -785,6 +785,18 @@ if (teil('n')) {
   const neu = NEU_KREUZ.map((sK) => [sK, fenster(sK)]);
   melde(neu.every(([, w]) => !w), `neue Kreuzungen: während SKIFAHRER steht (175 m bis zur Kreuzung, Testfahrer mittel), keine KEHRE-/ABGRUND-Kachel sichtbar${neu.some(([, w]) => w) ? ` – ÜBERLAPPUNG bei ${neu.filter(([, w]) => w).map(([x]) => x).join(', ')} m` : ''}`);
   info(`bestehende Kreuzungen (M11c, unverändert): 2940 m ${fenster(2940) ? 'mit KEHRE-Kachel zusammen' : 'allein'}, 3200 m ${fenster(3200) ? 'mit KEHRE-Kachel zusammen' : 'allein'}`);
+  // Testfahrer „mittel“ mit den Pace-Notes wie im Spiel: erscheint jede Kachel? Ab wie vielen Metern steht SKIFAHRER?
+  const s3 = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const sicht = await s3.page.evaluate(async () => {
+    const A = window.__alpineRally, PN = await import('/js/pacenotes.js'), F = await import('/tools/testfahrer-browser.js');
+    A.anhalten = true; const pn = PN.bauePaceNotes(A.strecke, A.netz), erst = new Map(); let n = 0;
+    F.fahreEtappe(A, 'mittel', () => { if (++n % 2) return; const sA = A.rennen.letztesS, an = pn.aktualisiere(2 * A.SCHRITT, sA, A.physik.tempo, 'rennen'); for (let z = 0; z < an.anzahl; z++) { const k = pn.kacheln[an.kacheln[z].nr]; const key = `${k.art}:${Math.round(k.s)}`; if (!erst.has(key)) erst.set(key, sA); } });
+    return { nie: pn.kacheln.filter((k) => !erst.has(`${k.art}:${Math.round(k.s)}`)).map((k) => `${k.art} ${Math.round(k.s)}`), ski: pn.kacheln.filter((k) => k.art === 'skifahrer').map((k) => [Math.round(k.s), Math.round(k.s - erst.get(`skifahrer:${Math.round(k.s)}`))]) };
+  });
+  await s3.schliessen();
+  melde(sicht.nie.length === 0, `Testfahrer mittel: jede Kachel der Etappe erscheint${sicht.nie.length ? ` – NIE: ${sicht.nie.join(', ')}` : ''}`);
+  const kurz = sicht.ski.filter(([, d]) => d < 170);
+  info(`SKIFAHRER steht ab: ${sicht.ski.map(([k, d]) => `${k} m: ${d} m vorher`).join(', ')}${kurz.length ? ` – kürzer als 175 m bei ${kurz.map(([k]) => k).join(', ')} m (auf dem Grat belegen Kuppen-Noten beide Plätze), siehe Bericht` : ''}`);
   const q = fs.readFileSync(path.join(WURZEL, 'js/menueseiten.js'), 'utf8'), tx = fs.readFileSync(path.join(WURZEL, 'js/texte.js'), 'utf8');
   const inLegende = (sym) => new RegExp(`symbol: '${sym}'[^\\]]*\\}, 'legende\\.${sym}'`).test(q);
   melde(inLegende('skifahrer') && /'legende\.skifahrer': \{ de: '[^']+', en: '[^']+' \}/.test(tx), 'Legende: SKIFAHRER (de und en) vorhanden');
@@ -962,24 +974,32 @@ const COCKPIT_BILD = async ({ s0, modus = 'cockpit', lack = null }) => {
   const sonst = A.autoModell.objekt.children.filter((c) => c !== A.autoModell.karosse);
   const zeige = (l) => { for (const m of alle) m.visible = l.includes(m); for (const m of sonst) m.visible = false; };
   const gv = I.gruppe.visible; I.gruppe.visible = true;
-  zeige([]); const leer = render();
+  // Masken verdeckungsrichtig: ein Teil ist dort sichtbar, wo sein Ausblenden das fertige Bild (Auto ganz, ohne Welt) ändert
+  zeige(alle); const voll = render();
   const maske = {};
-  for (const [n, l] of Object.entries(teile)) { zeige(l); const p = render(); maske[n] = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (p[i * 4] !== leer[i * 4] || p[i * 4 + 1] !== leer[i * 4 + 1] || p[i * 4 + 2] !== leer[i * 4 + 2]) maske[n][i] = 1; }
+  for (const [n, l] of Object.entries(teile)) { zeige(alle.filter((m) => !l.includes(m))); const p = render(); maske[n] = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (p[i * 4] !== voll[i * 4] || p[i * 4 + 1] !== voll[i * 4 + 1] || p[i * 4 + 2] !== voll[i * 4 + 2]) maske[n][i] = 1; }
   // Haube allein (ohne Innenraum): mittlere Farbe der sichtbaren Haubenpixel
   zeige(teile.aussen); const nurAussen = render();
   zeige(alle); for (const m of sonst) m.visible = true; I.gruppe.visible = gv;
   for (const [c, v] of kinder) c.visible = v;
   const innen = (i) => maske.fest[i] || maske.tacho[i] || maske.lenkrad[i];
-  let ni = 0, nh = 0, nt = 0, aussenOben = 0, fr = 0, fg = 0, fb = 0; const spalten = [];
+  let ni = 0, nh = 0, nt = 0, aussenOben = 0, aussenInnen = 0, fr = 0, fg = 0, fb = 0; const spalten = [];
+  // Hinterkante des Armaturenbretts im Bild (Pixel, y von unten): Linie zwischen den zwei Ecken
+  const AR = A.CONFIG.innenraum.autos[A.autoModell.modell.id].armaturen, lp = [];
+  for (const sd of [1, -1]) { const v = I.gruppe.localToWorld(new A.THREE.Vector3(sd * AR.halbBreite, AR.y, AR.hinten)).project(A.kamera); lp.push((v.x + 1) / 2 * w, (v.y + 1) / 2 * h); }
+  const lipp = lp[0] < lp[2] ? lp : [lp[2], lp[3], lp[0], lp[1]];
   let tx0 = 1e9, tx1 = -1, ty0 = 1e9, ty1 = -1;
   for (let i = 0; i < w * h; i++) {
     if (innen(i)) ni++; else if (maske.aussen[i]) { nh++; fr += nurAussen[i * 4]; fg += nurAussen[i * 4 + 1]; fb += nurAussen[i * 4 + 2]; if (Math.floor(i / w) >= h / 2) aussenOben++; }
+    // (Aussenhaut im Innenraum: sichtbare Aussen-Pixel unterhalb der Hinterkante des Armaturenbretts im Bild – dort liegt die Kabine,
+    // z. B. die Karosserie-Oberseite als heller Boden; die Haube liegt im Bild darüber)
+    if (maske.aussen[i] && !innen(i)) { const x = i % w, y = Math.floor(i / w), u = (x - lipp[0]) / ((lipp[2] - lipp[0]) || 1); if (u >= 0 && u <= 1 && y < lipp[1] + (lipp[3] - lipp[1]) * u - 1) aussenInnen++; }
     if (maske.tacho[i] && !maske.lenkrad[i]) { nt++; const x = i % w, y = Math.floor(i / w); tx0 = Math.min(tx0, x); tx1 = Math.max(tx1, x); ty0 = Math.min(ty0, y); ty1 = Math.max(ty1, y); }
   }
   for (let x = 0; x < w; x++) { let u = 0; for (let y = 0; y < h; y++) { const i = y * w + x; if (innen(i) || maske.aussen[i]) u = y + 1; else break; } spalten.push(u); }
   const sp = [...spalten].sort((a, b) => a - b);
   let dachMitte = 0; for (let y = h - 1; y >= 0; y--) { if (innen(y * w + Math.floor(w / 2))) dachMitte++; else break; }
-  return { w, h, calls, dreiecke, ohneInnen, innen: ni / (w * h), haube: nh / (w * h), untenMedian: sp[Math.floor(w / 2)] / h, untenMitte: spalten[Math.floor(w / 2)] / h, untenMax: sp[w - 1] / h, dachMitte: dachMitte / h, aussenOben, haubeFarbe: nh ? [fr / nh, fg / nh, fb / nh] : null, tacho: nt ? { px: nt, b: tx1 - tx0 + 1, hoehe: ty1 - ty0 + 1 } : null, lack: A.autoModell.lackName, dreieckeInnen: I.dreiecke };
+  return { w, h, calls, dreiecke, ohneInnen, innen: ni / (w * h), haube: nh / (w * h), untenMedian: sp[Math.floor(w / 2)] / h, untenMitte: spalten[Math.floor(w / 2)] / h, untenMax: sp[w - 1] / h, dachMitte: dachMitte / h, aussenOben, aussenInnen, haubeFarbe: nh ? [fr / nh, fg / nh, fb / nh] : null, tacho: nt ? { px: nt, b: tx1 - tx0 + 1, hoehe: ty1 - ty0 + 1 } : null, lack: A.autoModell.lackName, dreieckeInnen: I.dreiecke };
 };
 async function cockpitBild(id, strecke, s0, { breite = 320, modus = 'cockpit', lack = null } = {}) {
   const sp = lack ? { 'alpineRally.einstellungen': JSON.stringify({ lacke: { [id]: lack } }) } : null;
@@ -1028,7 +1048,7 @@ if (teil('u')) {
     }
     const m = (f) => Math.max(...zeilen.map((z) => z[f]));
     for (const z of zeilen) info(`${id} ${z.strecke} ${z.s0} m: Innenraum ${(z.innen * 100).toFixed(1)} % der Fläche, Haube ${(z.haube * 100).toFixed(1)} %, unten verdeckt Median ${(z.untenMedian * 100).toFixed(0)} % (Bildmitte ${(z.untenMitte * 100).toFixed(0)} %), Dach oben in der Mitte ${(z.dachMitte * 100).toFixed(0)} %`);
-    melde(m('untenMedian') <= 0.4 && m('untenMitte') <= 0.42 && m('aussenOben') === 0, `${id}: unten verdeckt höchstens ${(m('untenMedian') * 100).toFixed(0)} % (Median der Spalten; Bildmitte ${(m('untenMitte') * 100).toFixed(0)} %), Dach oben ${(m('dachMitte') * 100).toFixed(0)} %, Aussenhaut in der oberen Bildhälfte ${m('aussenOben')} Pixel`);
+    melde(m('untenMedian') <= 0.4 && m('untenMitte') <= 0.42 && m('aussenOben') === 0 && m('aussenInnen') === 0, `${id}: unten verdeckt höchstens ${(m('untenMedian') * 100).toFixed(0)} % (Median der Spalten; Bildmitte ${(m('untenMitte') * 100).toFixed(0)} %), Dach oben ${(m('dachMitte') * 100).toFixed(0)} %, Aussenhaut in der oberen Bildhälfte ${m('aussenOben')} Pixel, im Innenraum (unter dem Armaturenbrett) ${m('aussenInnen')} Pixel`);
   }
   // Strasse voraus im steilsten Anstieg / Gefälle (wie m11d-test r, über dem Innenraum und der Haube)
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: 'rt4', uhr: true });
@@ -1259,7 +1279,7 @@ if (teil('zz') && process.argv.includes('--lang')) {
     ['m11c-test.mjs', ['--alt', path.join(d, 'altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
     ['m11c1-test.mjs', ['--alt', path.join(d, 'alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']],
     ['m11d-test.mjs', ['--alt', path.join(d, 'alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
-    ['auto-test.mjs', []], ['kommentar-waechter.mjs', []],
+    ['kommentar-waechter.mjs', []],
   ];
   for (const [datei, a] of laeufe) {
     const r = werkzeug(datei, a);

@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.11d';
+export const VERSION = '0.12a';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1656,7 +1656,8 @@ export const CONFIG = {
 
   // --- Innenraum (M12a, js/innenraum.js): Cockpit je Auto, alles in Auto-Koordinaten (Meter): z vorne, x links, y Höhe ---
   // scheibe: Frontscheibe unten/oben je [y, z, halbe Breite] (die Säulen laufen an den Kanten); dach: Höhe, hinteres Ende,
-  // halbe Breite; dachkante: Anteil der Scheibe, den die Kante oben verdeckt; armaturen: Hinterkante (y, z), Vorderkante an
+  // halbe Breite; dachkante: Anteil der Scheibe, den die Kante oben verdeckt; verkleidung: dunkle Fläche knapp über der Brüstungshöhe
+  // (deckt die Oberseite der Aussenkarosserie im Innenraum ab: y, hinteres Ende bis, halbe Breite); armaturen: Hinterkante (y, z), Vorderkante an
   // der Scheibe (yVorne), Tiefe der Front nach unten; tacho: Mitte [x, y, z] auf der Front, Breite/Höhe (Seitenverhältnis wie
   // die Tacho-Leinwand), Hutze darüber; lenkrad: Mitte [x, y, z], Radius, Kranz-Dicke, Neigung (Grad, oben zum Fahrer),
   // eckig (0 rund … 1 eckig), Speichen (Grad, 0 = rechts, 90 = oben), Markierung oben (Streifen, zeigt das Drehen)
@@ -1664,7 +1665,7 @@ export const CONFIG = {
     farben: {
       dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
       armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#141416', kranzKante: '#0c0c0e', speiche: '#5a5a60',
-      nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020',
+      nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020', verkleidung: '#1a1a1d',
     },
     tachoGrund: '#0e0e10',     // Hintergrund der Tacho-Fläche im Armaturenbrett (um die Zifferblätter)
     autos: {
@@ -1674,9 +1675,10 @@ export const CONFIG = {
         dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
         dachkante: 0.035, saeule: 0.075, saeuleTiefe: 0.06,
         bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.3, von: 0.6, bis: -0.9 },
+        verkleidung: { y: 0.865, bis: -1.0, halbBreite: 0.8 },
         armaturen: { y: 0.95, hinten: 0.4, yVorne: 0.89, halbBreite: 0.78, tief: 0.32, neigung: 0.04 },
-        tacho: { mitte: [0.36, 0.88, 0.395], breite: 0.19, hoehe: 0.108, rand: 0.02, hutze: 0.025, tiefe: 0.07 },
-        lenkrad: { mitte: [0.36, 0.88, 0.22], radius: 0.19, dicke: 0.03, neigung: 25, eckig: 0.45, breiter: 1.08, segmente: 24,
+        tacho: { mitte: [0.36, 0.935, 0.395], breite: 0.19, hoehe: 0.108, rand: 0.02, hutze: 0.015, tiefe: 0.06 },
+        lenkrad: { mitte: [0.36, 0.8, 0.22], radius: 0.19, dicke: 0.03, neigung: 25, eckig: 0.45, breiter: 1.08, segmente: 24,
           speichen: [20, 160, 250, 290], speicheBreite: 0.035, nabe: 0.05, markierung: true },
         farben: { armaturen: '#1c1c1e', armaturenOben: '#26262a', speiche: '#4a4a50' },
         // 80er-Jahre: Mittelkonsole mit Schalterreihe (rot, gelb, grün), Radio-Schacht, Handschuhfach rechts
@@ -1696,9 +1698,10 @@ export const CONFIG = {
         dach: { y: 1.24, hinten: -0.6, halbBreite: 0.62 },
         dachkante: 0.03, saeule: 0.07, saeuleTiefe: 0.05,
         bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.3, von: 0.7, bis: -0.8 },
+        verkleidung: { y: 0.845, bis: -0.8, halbBreite: 0.78 },
         armaturen: { y: 0.88, hinten: 0.32, yVorne: 0.815, halbBreite: 0.76, tief: 0.3, neigung: 0.03 },
-        tacho: { mitte: [0.34, 0.775, 0.315], breite: 0.19, hoehe: 0.108, rand: 0.015, hutze: 0.025, tiefe: 0.06 },
-        lenkrad: { mitte: [0.34, 0.80, 0.13], radius: 0.165, dicke: 0.03, neigung: 22, eckig: 0, segmente: 24,
+        tacho: { mitte: [0.34, 0.89, 0.315], breite: 0.14, hoehe: 0.08, rand: 0.015, hutze: 0.012, tiefe: 0.05 },
+        lenkrad: { mitte: [0.34, 0.74, 0.13], radius: 0.165, dicke: 0.03, neigung: 22, eckig: 0, segmente: 24,
           speichen: [0, 180, 270], speicheBreite: 0.03, nabe: 0.045, markierung: true },
         farben: { dach: '#2e2a28', armaturen: '#221e1c', armaturenOben: '#2c2724', kranz: '#2a2420', kranzKante: '#1a1612', speiche: '#6a6a70' },
         // Mitteltunnel mit drei kleinen Zusatzinstrumenten (helle Felder) und Kippschaltern
