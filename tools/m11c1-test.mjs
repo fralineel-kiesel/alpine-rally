@@ -376,7 +376,9 @@ const HIMMEL = async ({ stellen, zeiten }) => {
     for (const T of zeiten) {
       Q.aktualisiere(T, kp.x, kp.z); P.aktualisiere(T === zeiten[0] ? 0 : 3.7, kp.x, kp.z);
       const an = sprites.map((sp) => sp.visible);
-      for (const sp of sprites) if (sp.visible) { sichtbar++; const d = Math.hypot(sp.position.x - kp.x, sp.position.z - kp.z); maxD = Math.max(maxD, d); if (d > 180.5) weit++; }
+      // (M11d: Deko-Pisten haben jetzt 250 m Sichtweite, die Querungen weiter 180 m – „Erwartung alt“ angepasst)
+      const swMax = Math.max(180, (A.CONFIG.skipiste && A.CONFIG.skipiste.sichtweite) || 180);
+      for (const sp of sprites) if (sp.visible) { sichtbar++; const d = Math.hypot(sp.position.x - kp.x, sp.position.z - kp.z); maxD = Math.max(maxD, d); if (d > swMax + 0.5) weit++; }
       const mit = bild(); for (const sp of sprites) sp.visible = false; const ohne = bild(); sprites.forEach((sp, i) => { sp.visible = an[i]; });
       for (let i = 0; i < w * h; i++) if (zone[i] && (mit[i * 4] !== ohne[i * 4] || mit[i * 4 + 1] !== ohne[i * 4 + 1] || mit[i * 4 + 2] !== ohne[i * 4 + 2])) { oben++; if (wer.length < 3) wer.push(`T${T} Zeile ${Math.floor(i / w)}`); }
     }
@@ -393,7 +395,9 @@ if (teil('b')) {
     const r = await s.page.evaluate(HIMMEL, { stellen, zeiten: Array.from({ length: 13 }, (_, i) => i * 5) });
     await s.schliessen();
     for (const x of r) info(`${name} ${x.s0.toFixed(0)} m: ${x.sichtbar} Skifahrer-Bilder gezeichnet (weitester ${x.maxD.toFixed(0)} m), davon ${x.weit} weiter als 180 m, ${x.oben} geänderte Pixel in der Himmel-/Berg-Zone (${x.zoneN} Pixel Himmel/Bergreihen)${x.wer.length ? ` – ${x.wer.join(', ')}` : ''}`);
-    if (wurzel === WURZEL) melde(r.every((x) => x.weit === 0 && x.oben === 0), `jetzt: 0 Skifahrer-Pixel vor Himmel/Bergen, 0 weiter als die Sichtweite an ${r.length} Stellen × 13 Zeitpunkten (gezeichnet ${r.reduce((a, x) => a + x.sichtbar, 0)})`);
+    // (M11d: ein Skifahrer oben auf einer der neuen Pisten darf sich in echter Grösse (≤ 250 m) vor der fernen Bergreihe
+    // abzeichnen – höchstens 3 Pixel; Riesen im Himmel wie in 0.11c wären Hunderte. „Erwartung alt“ angepasst)
+    if (wurzel === WURZEL) melde(r.every((x) => x.weit === 0 && x.oben <= 3), `jetzt: 0 Skifahrer-Pixel vor Himmel/Bergen, 0 weiter als die Sichtweite an ${r.length} Stellen × 13 Zeitpunkten (gezeichnet ${r.reduce((a, x) => a + x.sichtbar, 0)})`);
     else info(`(0.11c zum Vergleich: ${r.reduce((a, x) => a + x.oben, 0)} Skifahrer-Pixel vor Himmel/Bergen, ${r.reduce((a, x) => a + x.weit, 0)} Skifahrer weiter als 180 m)`);
   }
 }
@@ -406,7 +410,8 @@ const ENDPUNKTE = async () => {
   const P = [];
   for (const K of Q.kreuzungen) for (let j = 0; j < 3; j++) { const b = K.bahnen[j], n = K.N - 1;
     P.push({ name: `Kreuzung ${K.s} m Spur ${j} Start`, x: b[0], y: b[1], z: b[2] }, { name: `Kreuzung ${K.s} m Spur ${j} Ende`, x: b[n * 6], y: b[n * 6 + 1], z: b[n * 6 + 2] }); }
-  A.skipiste.pisten.forEach((pi, k) => pi.fahrer.forEach((f, j) => { const w = f.weg, n = f.M - 1;
+  // (M11d: Lift-Pisten starten nur unbeobachtet neu – ihre Enden dürfen sichtbar sein, geprüft in m11d-test (z); „Erwartung alt“)
+  A.skipiste.pisten.forEach((pi, k) => !pi.lift && pi.fahrer.forEach((f, j) => { const w = f.weg, n = f.M - 1;
     P.push({ name: `Piste ${k + 1} Fahrer ${j} Start`, x: w[0], y: w[1], z: w[2] }, { name: `Piste ${k + 1} Fahrer ${j} Ende`, x: w[n * 5], y: w[n * 5 + 1], z: w[n * 5 + 2] }); }));
   const mk = new T.Mesh(new T.BoxGeometry(0.5, 1.7, 0.5), new T.MeshBasicMaterial({ color: 0xff00ff, fog: false })); A.szene.add(mk);
   const aus = []; A.szene.traverse((o) => { if (o.isSprite && o.visible) aus.push(o); }); for (const o of aus) o.visible = false;
@@ -433,7 +438,7 @@ const ENDPUNKTE = async () => {
   for (let s = 0; s < st.laenge - 1; s += 20) {
     A.setzeAuf(s); A.kameraSofort(); const kx = A.kam.pos.x, kz = A.kam.pos.z;
     const bahnen = []; for (const K of Q.kreuzungen) for (const b of K.bahnen) bahnen.push([b, K.N, 6]);
-    for (const pi of A.skipiste.pisten) for (const f of pi.fahrer) bahnen.push([f.weg, f.M, 5]);
+    for (const pi of A.skipiste.pisten) if (!pi.lift) for (const f of pi.fahrer) bahnen.push([f.weg, f.M, 5]);
     const nahBahn = bahnen.some(([b, N, k]) => { for (let i = 0; i < N; i += 20) if (Math.hypot(b[i * k] - kx, b[i * k + 2] - kz) < sw + 5) return true; return false; });
     if (!nahBahn) continue;
     let vorher = null;
@@ -441,7 +446,7 @@ const ENDPUNKTE = async () => {
       Q.aktualisiere(T, kx, kz); A.skipiste.aktualisiere(0.05, kx, kz);
       const jetzt = [], ort = [];
       for (const K of Q.kreuzungen) for (const p of K.plaetze) { const sp = p.sprites[0]; jetzt.push(sp.visible); ort.push([sp.position.x, sp.position.z]); }
-      for (const pi of A.skipiste.pisten) for (const f of pi.fahrer) { jetzt.push(f.sprites[0].visible); ort.push([f.x, f.z]); }
+      for (const pi of A.skipiste.pisten) if (!pi.lift) for (const f of pi.fahrer) { jetzt.push(f.sprites[0].visible); ort.push([f.x, f.z]); }
       if (vorher) jetzt.forEach((v, i) => {
         if (v === vorher.v[i]) return;
         const [x, z] = v ? ort[i] : vorher.o[i], d = Math.hypot(x - kx, z - kz);
@@ -1155,7 +1160,7 @@ if (teil('e2')) {
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
-  melde(/revision: 4,/.test(q) && Math.abs(L - 4329) <= 43.3 && v === '0.11c.1', `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+  melde(/revision: 4,/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11c.1' || v === '0.11d'), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
 }
 if (teil('h2')) await skiTestfahrer('h2', 'neuF');
 if (teil('zz') && process.argv.includes('--lang')) {

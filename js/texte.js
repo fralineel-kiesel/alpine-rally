@@ -130,6 +130,14 @@ export const TEXTE = {
   'wert.ruhig': { de: 'RUHIG', en: 'CALM' }, // M10c.2: Sprungkamera-Stufe
   'wert.gross': { de: 'GROSS', en: 'LARGE' },
   'wert.gespiegelt': { de: 'GESPIEGELT', en: 'MIRRORED' },
+  // M11d: Kameras (Einblendung im Rennen, Einstellung STANDARD-KAMERA, Gamepad-Knopf)
+  'kamera.heck': { de: 'HECK', en: 'CHASE' },
+  'kamera.vogel': { de: 'VOGELPERSPEKTIVE', en: "BIRD'S EYE" },
+  'kamera.haube': { de: 'MOTORHAUBE', en: 'HOOD' },
+  'einst.kamera': { de: 'STANDARD-KAMERA', en: 'DEFAULT CAMERA' },
+  'einst.kameraHinweis': { de: 'IM RENNEN WECHSELN: {taste}', en: 'SWITCH IN RACE: {taste}' },
+  'einst.kameraHinweisTouch': { de: 'IM RENNEN WECHSELN: KNOPF KAM', en: 'SWITCH IN RACE: CAM BUTTON' },
+  'tasten.kameraKnopf': { de: 'KAMERA (GAMEPAD)', en: 'CAMERA (GAMEPAD)' },
   // M9a.1: nur im Touch-Modus
   'einst.autoGas': { de: 'AUTO-GAS', en: 'AUTO THROTTLE' },
   'einst.autoGasHinweis': { de: 'GAS LÄUFT VON ALLEIN, B BREMST', en: 'GAS IS AUTOMATIC, B BRAKES' },
@@ -213,6 +221,7 @@ export const TEXTE = {
   'aktion.zurueck': { de: 'ZURÜCK AUF STRASSE', en: 'BACK ON ROAD' },
   'aktion.notes': { de: 'PACE-NOTES AN/AUS', en: 'PACE NOTES ON/OFF' },
   'aktion.hud': { de: 'HUD AUS/AN', en: 'HUD OFF/ON' },
+  'aktion.kamera': { de: 'KAMERA WECHSELN', en: 'SWITCH CAMERA' }, // M11d
   'aktion.pause': { de: 'PAUSE', en: 'PAUSE' },
   'aktion.debug': { de: 'FPS/DEBUG', en: 'FPS/DEBUG' },
 
@@ -237,7 +246,11 @@ export const TEXTE = {
   'pad.3': { de: 'Y / DREIECK', en: 'Y / TRIANGLE' },
   'pad.6': { de: 'LT / L2', en: 'LT / L2' },
   'pad.7': { de: 'RT / R2', en: 'RT / R2' },
+  'pad.4': { de: 'LB / L1', en: 'LB / L1' }, // M11d (Kamera-Knopf wählbar)
+  'pad.5': { de: 'RB / R1', en: 'RB / R1' },
   'pad.8': { de: 'BACK / SHARE', en: 'BACK / SHARE' },
+  'pad.10': { de: 'L3 (STICK DRÜCKEN)', en: 'L3 (STICK CLICK)' },
+  'pad.11': { de: 'R3 (STICK DRÜCKEN)', en: 'R3 (STICK CLICK)' },
   'pad.9': { de: 'START', en: 'START' },
   'pad.stickLinks': { de: 'LINKER STICK', en: 'LEFT STICK' },
   'pad.keiner': { de: '-', en: '-' },
@@ -259,6 +272,7 @@ export const TEXTE = {
   'touch.start': { de: 'START', en: 'START' },
   'touch.select': { de: 'SELECT', en: 'SELECT' },
   'touch.notes': { de: 'NOTES', en: 'NOTES' },
+  'touch.kamera': { de: 'KAM', en: 'CAM' }, // M11d: Kamera wechseln (kleine Pille neben L)
   'touch.auto': { de: 'AUTO', en: 'AUTO' }, // M9a.1: klein im Knopf A bei AUTO-GAS (Mini-Schrift: nur A U T O)
   'symbole.titel': { de: 'PACE-NOTES-SYMBOLE', en: 'PACE NOTE SYMBOLS' },
   'symbole.farben': { de: 'ROT = STUFE 1-2, GELB = 3-4, GRÜN = 5-6', en: 'RED = GRADE 1-2, YELLOW = 3-4, GREEN = 5-6' },

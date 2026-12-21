@@ -293,6 +293,20 @@ export function waehleBild(sp, dir, h, fx, fz, pf, d) {
   setzeBild(m, st, nr, spiegel);
   return st;
 }
+// M11d: Stehen (Lift-Schlange, Gruppen): Ansicht nach Blickrichtung, Pose wechselt langsam (stehen, wippen, auf die Stöcke
+// gestützt); dieselben Bilder wie beim Fahren und Aufstehen, keine neuen Zeichnungen
+export function waehleSteh(sp, dir, fx, fz, pf, d, takt) {
+  const dx = Math.sin(dir), dz = Math.cos(dir);
+  const c = dx * fx + dz * fz, rechts = dx * -fz + dz * fx > 0;
+  const st = stufeFuer(1.7 * pf / Math.max(1, d)), k = Math.floor(takt) % 3;
+  let nr, spiegel = false;
+  if (k === 2) { nr = BILD.aufstehen + 1; spiegel = !rechts; } // auf die Stöcke gestützt
+  else if (c > 0.5) nr = k ? BILD.hintenL : BILD.hintenM;
+  else if (c < -0.5) nr = k ? BILD.vornL : BILD.vornM;
+  else { nr = k ? BILD.seiteA : BILD.seiteHocke; spiegel = !rechts; }
+  setzeBild(sp.material, st, nr, spiegel);
+  return st;
+}
 // Sturz-Bild (d = Zeit seit dem Treffer), gespiegelt nach Fahrtrichtung
 export function waehleSturz(sp, dt, dir, fx, fz, pf, d, F) {
   const dx = Math.sin(dir), dz = Math.cos(dir), rechts = dx * -fz + dz * fx > 0;

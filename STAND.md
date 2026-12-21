@@ -2,11 +2,11 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 11c.1 fertig** (Version 0.11c.1) – **Skigebiet-Feinschliff** nach Linos Review: Skifahrer in echter Grösse
-(kein Mitwachsen, Sichtweite 180 m, tauchen nur verdeckt auf und ab, Auslauf den Hang hinunter), echte Skifahrer-Bilder (16 Posen,
-3 Grössenstufen, 9 Jacken), glatte Absturzkante ohne Zeug im Weg, Gondelkabinen, Masten ≤ 30 m, Tal- und Bergstation, kürzere
-Wartezeit an den Kreuzungen, Ton für Absturz/Treffer/Skifahrer. **Nur Chromium, kein Handy, Ton nur gemessen.** **Bitte zuerst die
-Test-Anleitung in `docs/meilensteine/m11c1.md`.** Nächster Schritt: M11d (Kameras), siehe `KONZEPT.md`.
+Aktuell: **Meilenstein 11d fertig** (Version 0.11d) – **Kameras und mehr Skifahrer:** neben HECK (unverändert) eine
+**Vogelperspektive** und eine **Motorhauben-Kamera**; Umschalten im Rennen mit **C**, Gamepad **BACK / SHARE** oder Touch **KAM**,
+Standard in EINSTELLUNGEN → STANDARD-KAMERA. Im Skigebiet 20 Pisten mit je 12 Skifahrern, Lift-Schlangen und stehende Gruppen
+(Ziel „überall 5–8 im Blick“ verfehlt, siehe Bericht). **Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert.** **Bitte zuerst
+die Test-Anleitung in `docs/meilensteine/m11d.md`.** Nächster Schritt: M12 (First-Person-Cockpit), siehe `KONZEPT.md`.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -25,6 +25,7 @@ Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
 | Debug-Anzeige | F3 | – |
 | Pace-Notes (Ansagen) aus/ein | N | – |
 | **HUD aus/an** (neu in M6, für Screenshots) | **H** | – |
+| **Kamera wechseln** (neu in M11d: HECK → VOGEL → HAUBE) | **C** | **BACK / SHARE** (wählbar) |
 
 Im Menü: Pfeile oder WASD (bzw. Steuerkreuz/linker Stick) zum Wählen, **Enter/Leertaste** (A / Kreuz) zum
 Bestätigen, **Esc/Rücktaste** (B / Kreis) für zurück. Die Maus geht auch (zeigen = wählen, klicken = bestätigen,
@@ -148,6 +149,11 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m11d-test.mjs --alt <0.11c.1 = 6eacf88> [--nur a,b] [--lang]` – alle Prüfungen von M11d (a … af, e2, zz);
+  `node tools/m11d-bilder.mjs` – 4 Bilder nach `screenshots/m11d/`; `node tools/skifahrer-zaehler.mjs [--kamera vogel]` – sichtbare
+  Skifahrer alle 100 m; `tools/kamera-messung.js` (Sicht voraus, Horizont, Auto verdeckt, Kamera im Objekt; im Browser).
+  Der m11c1-Test im `--lang`-Lauf braucht 0.11c als Ordner `alt-0.11c` neben dem 0.11c.1-Ordner (und `altB111`).
+
 - `node tools/m11c1-test.mjs --alt <0.11c = 89e3424> [--nur a,b] [--lang]` – alle Prüfungen von M11c.1 (a … af, e2, h2, zz);
   `node tools/m11c1-bilder.mjs` – Bilder 2–4 nach `screenshots/m11c1/`; `node tools/skifahrer-vorschau.mjs` – Blatt mit allen
   Skifahrer-Posen und -Stufen. Der m11c-Test im `--lang`-Lauf braucht 0.11b.1 als Ordner `altB111` neben dem 0.11c-Ordner.
@@ -257,6 +263,12 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
+- **Offen aus M11d:** (1) **Skifahrer nah an der Strasse** (parallel/schräg, ≥ 6 m vom Rand, deterministisch) – nicht gebaut; sie
+  wären am wirksamsten fürs Ziel „5–8 Skifahrer überall im Blick“ (die Pisten liegen quer zur Strasse und sind nur kurz voraus im
+  Bild). (2) Pisten, die an der Strasse beginnen: Start in einer Felsgruppe verstecken, dann dürfen auch beim Heranfahren welche
+  losfahren (heute sind sie dann leer). (3) Vogelperspektive in dichtem Wald (Finnland, Abflug): Kamera kurz in Baumkronen.
+  (4) Kamera-Abstand/-Höhe einstellbar. (5) Ton-Hörer bleibt bei VOGEL/HAUBE an der Heck-Stelle (bewusst, klingt wie bisher).
+
 - **Offen aus M11c.1:** Wartezeit an der Kreuzung im ungünstigsten Fall 1.80 s (Ziel ca. 1.5 s): Warte-Hilfe (Pistenwart mit Fahne,
   der kurz vorher winkt) oder Skifahrer, die bei langsamem Auto kurz warten. Kante aus 100 m: erst mit anderer Kamera (M11d, Höhe)
   sichtbar. Hellere Piste (heute grau-blau, Jacken nur über Farbe kontrastreich). Statistik-Seite im Menü (heute Zielbildschirm).
@@ -352,6 +364,14 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M11d** (0.11d) – **Kameras und mehr Skifahrer.** Neu: Vogelperspektive (9 m über, 8 m hinter dem Auto, Winkel zum Auto 46°,
+  Blickachse 23–27°, Horizont-Sicherung, gedämpft, weicht Bäumen aus) und Motorhaube (Kamerapunkt je Auto, Haube 14–19 % der
+  Bildhöhe, Nicken/Rollen ≤ 0.8°, Blick zur Strasse voraus, Ruck bei Wums/Landung). Umschalten: Taste C (belegbar), Gamepad
+  BACK/SHARE (wählbar), Touch KAM neben L; Einblendung 1 s; EINSTELLUNGEN → STANDARD-KAMERA. HECK bit- und pixelgleich (alle
+  Etappen, auch Sprünge). Vogel sieht weiter (Alpen 1.31×, Finnland 1.87×, Skigebiet 2.77×), Bildzeit ≤ +5 %. Skigebiet: 20 Pisten
+  à 12 Skifahrer mit Lift-Schlange (neu starten nur unbeobachtet: 0 sichtbare in allen Kameras), 3 stehende Gruppen, Sichtweite
+  250 m. **Ziel 5–8 Skifahrer überall im Blick verfehlt** (Mittel 3.4 statt 0.0). Bericht: `docs/meilensteine/m11d.md`.
 
 - **M11c.1** (0.11c.1) – **Skigebiet-Feinschliff.** Riesen-Skifahrer kamen vom Mitwachsen ab 50 m ohne Sichtweite: jetzt echte Grösse
   (Person 1.7 m), Sichtweite 180 m, Start/Ende hinter Felsgruppen (`felsgruppen`) oder Geländekante (32 Punkte, 0 sichtbar), Auslauf

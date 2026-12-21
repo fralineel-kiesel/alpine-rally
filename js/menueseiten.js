@@ -317,6 +317,12 @@ export function baueSeiten(api) {
         },
       },
       ...AKTIONEN.map((a) => ({ typ: 'taste', aktion: a })),
+      // M11d: Gamepad-Knopf für KAMERA WECHSELN (nur Knöpfe, die im Rennen sonst nichts tun: kein Konflikt möglich)
+      {
+        typ: 'auswahl', text: 'tasten.kameraKnopf',
+        optionen: () => M.gamepad.kameraKnoepfe.map((k) => ({ wert: k, text: () => knopfName(k) })),
+        lesen: () => einstellungen.kameraKnopf, setzen: (w) => setze('kameraKnopf', w),
+      },
       leer(3),
       { typ: 'aktion', text: 'tasten.standard', aktion: () => { tastenStandard(); menue.zeigeMeldung(t('tasten.zurueckgesetzt'), M.farbeTitel); } },
       ZURUECK,
@@ -391,6 +397,13 @@ export function baueSeiten(api) {
       { typ: 'auswahl', text: 'einst.sprungkamera', hinweis: 'einst.sprungkameraHinweis', // M10c.2: drei Stufen
         optionen: () => [{ wert: 'aus', text: 'wert.aus' }, { wert: 'ruhig', text: 'wert.ruhig' }, { wert: 'normal', text: 'wert.normal' }],
         lesen: () => einstellungen.sprungkamera, setzen: (w) => setze('sprungkamera', w) },
+      // M11d: STANDARD-KAMERA (neues Rennen und Neustart beginnen damit; im Rennen wechselt Taste C / KAM / Gamepad)
+      {
+        typ: 'auswahl', text: 'einst.kamera',
+        hinweis: () => (touchAn() ? t('einst.kameraHinweisTouch') : t('einst.kameraHinweis', { taste: tastenName(einstellungen.tasten.kamera[0]) })),
+        optionen: () => [{ wert: 'heck', text: 'kamera.heck' }, { wert: 'vogel', text: 'kamera.vogel' }, { wert: 'haube', text: 'kamera.haube' }],
+        lesen: () => einstellungen.kamera, setzen: (w) => setze('kamera', w),
+      },
       { typ: 'umschalter', text: 'einst.fps', lesen: () => einstellungen.fps, setzen: (b) => setze('fps', b) },
       // M6: Minimap und Live-Vergleich (sofort wirksam)
       { typ: 'gruppe', text: 'einst.anzeige' },
@@ -467,6 +480,7 @@ export function baueSeiten(api) {
     ['aktion.zurueck', tastenVon('zurueck'), knopfName(G.zurueck)],
     ['aktion.notes', tastenVon('notes'), t('pad.keiner')],
     ['aktion.hud', tastenVon('hud'), t('pad.keiner')],
+    ['aktion.kamera', tastenVon('kamera'), knopfName(einstellungen.kameraKnopf)], // M11d
     ['aktion.pause', tastenName('Escape'), knopfName(G.pause)],
     ['aktion.debug', 'F3', t('pad.keiner')],
   ];
@@ -542,7 +556,7 @@ export function baueSeiten(api) {
   const TOUCH_ZEILEN = [
     ['touch.dpadLenken', 'aktion.lenken'], ['touch.dpadGas', 'aktion.gas'], ['touch.dpadBremse', 'aktion.bremse'],
     ['touch.r', 'aktion.handbremse'], ['touch.l', 'aktion.zurueck'], ['touch.start', 'aktion.pause'], // M9a.1: R/L getauscht
-    ['touch.select', 'aktion.hud'], ['touch.notes', 'aktion.notes'],
+    ['touch.select', 'aktion.hud'], ['touch.notes', 'aktion.notes'], ['touch.kamera', 'aktion.kamera'], // M11d: KAM
   ];
   const touchSpalte = () => Math.max(...TOUCH_ZEILEN.map((z) => textBreite(t(z[0]))));
   const touchZeile = ([knopf, aktion]) => ({

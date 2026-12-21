@@ -33,6 +33,7 @@ import { baueWelt } from './world.js';
 import { baueNetz } from './netz.js';
 import { bauePflanzen, baueDeko, spriteGruppe } from './sprites.js';
 import { baueAuto } from './car.js';
+import { baueKameras } from './kameras.js'; // M11d: Vogelperspektive und Motorhaube
 import { baueGarage } from './garage.js';
 import { autoZuordnung, gibtAuto, STANDARD_AUTO, AUTO_MODELLE } from './autos.js';
 import { baueFederung } from './federung.js';
@@ -61,7 +62,7 @@ import { bauePaceNotes } from './pacenotes.js';
 import { winkelNorm, begrenze } from './util.js';
 import { baueSchneewall } from './schneewall.js';
 import { baueEisseen } from './eissee.js';
-import { baueSkipiste } from './skipiste.js';
+import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
@@ -230,6 +231,7 @@ const eisseen = baueEisseen(szene, strecke, welt.eisseen); // M11a.1: Eisseen (n
 const felsgruppen = baueFelsgruppen(szene, strecke, welt); // M11c.1: Felsgruppen (ohne Daten: nichts)
 strassenrand.hindernisse.push(...felsgruppen.hindernisse);
 const skipiste = baueSkipiste(szene, strecke, welt); // M11a.1: Skipiste mit Skifahrern (nur Gletscher, reine Deko)
+const skigruppen = baueSkigruppen(szene, strecke, welt); // M11d: stehende Skifahrer-Gruppen (Talstation, Bergstation, Pisten)
 strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
 const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...startZiel.buesche, ...leben.buesche]);
@@ -338,6 +340,7 @@ function aufprallZaehlen(wucht) {
   if (rennen.uhr - stat.letzterAufprall < RA.aufprallSperre) return;
   stat.aufpralle++;
   stat.letzterAufprall = rennen.uhr;
+  kams.stoss(Math.min(1, wucht / CONFIG.kamera.modi.haube.ruckWucht)); // M11d: Haube: kleiner Kamera-Ruck (sonst nichts)
 }
 // Tempo in die Grenze hinein (Richtung nx/nz zeigt in die Wand, wie bei physik.anGrenze)
 const grenzWucht = (nx, nz) => Math.max(0, physik.vx * nx + physik.vz * nz);
@@ -355,6 +358,32 @@ const kam = { yaw: 0, pos: new THREE.Vector3(), ziel: new THREE.Vector3() };
 const sk = { e: 0, yAb: 0, land: 99, ruckT: 99, ruckAmp: 0, ruckPx: 0, ruckAktiv: 0, ab: 0, landung: 0, frei: 0, dz: 0 };
 const sprungTonInfo = { haerte: 0, klasse: 'sauber', s: 0, untergrund: 'asphalt' };
 const optik = { neigX: 0, neigZ: 0 }; // Neigung zum Gelände (seit M8a: Nicken und Rollen in js/federung.js)
+// M11d: Kameras HECK (unten, kameraFuehren), VOGEL und HAUBE (js/kameras.js); STANDARD-KAMERA gilt ab neustart()
+const kams = baueKameras({
+  kamera, physik, flug, auto: () => auto, bodenHoehe: (x, z) => bodenHoehe(x, z), korrektur: (p, u) => kameraKorrektur(p, u),
+  steigung: () => Math.tan(optik.neigX),
+  // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
+  baeume: () => [...pflanzen.tannen, ...(pflanzen.laubbaeume || [])].map((b) => ({ x: b.x, z: b.z, r: (b.b || 4) * 0.4, h: b.h || 10, y: b.y ?? welt.gelaendeHoehe(b.x, b.z) })),
+  hauben: () => { const H = CONFIG.kamera.modi.haube; return H.autos[auto.modell.id] || H.autos.rt4; },
+  // Steigung der Strasse voraus gegen die Neigung des Autos (Winkel, + = Strasse steigt stärker als das Auto)
+  steigungVoraus: () => {
+    const q = strecke.abfrage(physik.x, physik.z, qHaube), n = strecke.anzahl, i = Math.max(0, Math.min(n - 1, Math.round(q.s)));
+    const r = Math.sin(physik.richtung) * strecke.tx[i] + Math.cos(physik.richtung) * strecke.tz[i] >= 0 ? 1 : -1;
+    const j = Math.max(0, Math.min(n - 1, i + r * CONFIG.kamera.modi.haube.vorausMeter));
+    return j === i ? 0 : Math.atan((strecke.py[j] - strecke.py[i]) / Math.abs(j - i)) - optik.neigX;
+  },
+});
+const qHaube = {};
+// M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
+const federHaube = { nicken: 0, rollen: 0, hub: 0 };
+function federungFuer() {
+  if (kams.modus !== 'haube') return federung;
+  const H = CONFIG.kamera.modi.haube, F = CONFIG.autoOptik.feder;
+  federHaube.nicken = federung.nicken * H.nickGrad / F.nickenMax;
+  federHaube.rollen = federung.rollen * H.rollGrad / F.rollenMax;
+  federHaube.hub = federung.hub * H.hubAnteil;
+  return federHaube;
+}
 
 // M10b.2: Wasserbad (zu tief ins Wasser): aktiv = Schwarzbild läuft, t = Zeit seitdem, sicherS = letzte sichere Stelle
 // auf der Strasse (dorthin geht es zurück, nicht zum nächsten Strassenpunkt über den See hinweg), anzahl (Tests)
@@ -377,6 +406,7 @@ function setzeAuf(s, seite = 0) {
 }
 
 function neustart() {
+  kams.setze(einstellungen.kamera, false); // M11d: neues Rennen und Neustart beginnen mit der STANDARD-KAMERA
   setzeAuf(CONFIG.strasse.spawnBeiMeter);
   rennen.zustand = 'bereit';
   rennen.zeit = 0;
@@ -394,6 +424,7 @@ function neustart() {
   stat.spruenge = 0; stat.weitester = 0; stat.hoechster = 0; stat.laengste = 0; // M10c
   stat.abstuerze = 0; stat.skifahrer = 0; stat.strafzeit = 0; // M11c
   querungen.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen
+  skipiste.zuruecksetzen(); // M11d: Deko-Skifahrer wieder am Anfang (jeder Lauf gleich)
   lauf.countdown = 0; lauf.go = 0; lauf.zielWarte = 0; lauf.zielErledigt = false; lauf.ergebnis = null;
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
   ton.allesAus();
@@ -454,7 +485,7 @@ function aufStrasse() {
 const qAuto = {}, qGrenze = {};
 const SPERRE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false };
 // leere Eingabe (nichts gedrückt); wird nie verändert
-const LEER = Object.freeze({ gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false, pause: false, hud: false });
+const LEER = Object.freeze({ gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false, pause: false, hud: false, kamera: false });
 const SCHRITT = 1 / 120;
 let untergrund = 'asphalt';
 
@@ -919,7 +950,7 @@ function autoZeichnen(dt, wegStrecke) {
       : (bodenHoehe(x + fx * a, z + fz * a) - 2 * hm + bodenHoehe(x - fx * a, z - fz * a)) / (a * a);
     federung.schritt(dt, physik.beschlVor, physik.beschlSeit, flug.inLuft ? 0 : physik.vVor * physik.vVor * krumm);
   }
-  auto.federung(federung);
+  auto.federung(federungFuer()); // (M11d: im Haube-Modus abgeschwächt, nur Optik)
   const radMax = o.radEinschlagMax * Math.PI / 180; // sichtbarer Einschlag begrenzt (Physik unverändert)
   radZustand.lenkwinkel = begrenze(physik.lenkwinkel, -radMax, radMax);
   radZustand.strecke = wegStrecke; radZustand.tempo = physik.vVor;
@@ -984,6 +1015,7 @@ function kameraSofort() {
   autoZeichnen(0, 0);
   kameraZiel();
   kam.pos.copy(kam.ziel);
+  kams.sofort(); // M11d: andere Kameras ohne Dämpfung und ohne Übergang
 }
 const qKam = {}, qKamS = {}, qKamAuto = {};
 // Absperrungen an Start und Ziel mit ihrer Höhe (für die Kamera)
@@ -1015,6 +1047,8 @@ function kameraFuehren(dt) {
   } else kamera.lookAt(
     physik.x + Math.sin(kam.yaw) * c.blickVoraus, y + c.blickHoehe, physik.z + Math.cos(kam.yaw) * c.blickVoraus,
   );
+  // M11d: VOGEL / HAUBE (und der Übergang) setzen die Kamera neu; ohne Sprungkamera-Ruck. HECK bleibt genau wie oben.
+  if (kams.aktiv()) { if (kams.modus !== 'heck') ruckSetzen(0); kams.bild(dt); } else kams.merke();
   // nur für automatische Screenshots: Kamera frei setzen
   const t = window.__alpineRally && window.__alpineRally.testKamera;
   if (t) {
@@ -1053,6 +1087,7 @@ function sprungBild(dt, imRennen) {
     sk.ruckT = 0; sk.ruckAmp = an ? Math.max(1, (K.ruckAnteil[0] + (K.ruckAnteil[1] - K.ruckAnteil[0]) * L.haerte) * renderer.domElement.height) : 0;
     sprungTonInfo.haerte = L.haerte; sprungTonInfo.klasse = L.klasse; sprungTonInfo.s = rennen.letztesS; sprungTonInfo.untergrund = untergrund; // (M11a: Schnee-Landung)
     if (imRennen) { ton.sprung('landung', sprungTonInfo); spielTick('landung', L.haerte); }
+    kams.stoss(L.haerte * CONFIG.kamera.modi.haube.ruckLandung); // M11d: Haube: kleiner Stoss bei der Landung
     staub.stoss(physik.x, bodenHoehe(physik.x, physik.z), physik.z, Math.round(ST.landungMin + (ST.landungMax - ST.landungMin) * L.haerte), 0.4 + 0.6 * L.haerte, untergrund);
   }
   // Kamera: zurückziehen beim Abheben, nach der Landung wieder normal; Ruck als ganze Bildpunkte
@@ -1349,6 +1384,8 @@ beiAenderung((name, wert) => {
   if (name === 'signale') ton.signalLautstaerke(wert); // M7a.1: Regler SIGNALTÖNE, sofort
   if (name === 'musik') ton.musikLautstaerke(wert); // M7b: Regler MUSIK, sofort
   if (name === 'touch') touch.aktualisiere(); // M9a: Knöpfe sofort ein/aus
+  // M11d: STANDARD-KAMERA in der Pause (oder im Rennen) gewählt: gilt sofort, ohne Übergang; im Menü ab dem nächsten Start
+  if (name === 'kamera' && (ablauf.def.welt === 'rennen' || ablauf.zustand === 'pause')) kams.setze(wert, false);
   menue.neuZeichnen();
 });
 document.addEventListener('fullscreenchange', () => {
@@ -1421,6 +1458,11 @@ function garageTachoZeichnen(dt, vId, lage, alpha) {
 }
 // Taste H (M6): ganzes HUD aus/an, nicht gespeichert (jeder Start der Seite mit HUD); hinweis = Sekunden "HUD AUS/AN"
 const hudSchalter = { an: true, hinweis: 0 };
+// M11d: nächste Kamera (HECK → VOGEL → HAUBE → HECK), Name kurz einblenden (nicht bei HUD aus)
+function kameraWechseln() {
+  const m = kams.naechste();
+  if (hudSchalter.an) rennen.meldung = { text: t(`kamera.${m}`), farbe: 'gelb', bis: rennen.uhr + CONFIG.kamera.modi.hinweisDauer, verpasstCp: -1 };
+}
 function hudUmschalten() {
   hudSchalter.an = !hudSchalter.an;
   hudSchalter.hinweis = CONFIG.hud.hudSchalter.hinweisDauer;
@@ -1471,6 +1513,7 @@ function schleife(jetzt) {
     }
     if (e.reset && !imCountdown) rTaste();
     if (e.hud) hudUmschalten(); // (geht auch im Countdown)
+    if (e.kamera) kameraWechseln(); // M11d: C / Gamepad / KAM (auch im Countdown, in der Luft und im Zielbildschirm)
     akku += dt;
     if (anhalten) akku = 0;
     while (akku >= SCHRITT) {
@@ -1517,8 +1560,9 @@ function schleife(jetzt) {
   startZiel.aktualisiere(dtWelt, kamera.position);
   leben.aktualisiere(dtWelt, kamera.position);
   // M11c.1: Pixel-Faktor für die Grössenstufe der Skifahrer-Bilder (Bildhöhe/2 / tan(Sichtfeld/2))
-  if (skipiste.an || querungen.an || seilbahn.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
-  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera)
+  if (skipiste.an || querungen.an || seilbahn.an || skigruppen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
+  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x, kamera); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera; M11d: Lift-Schlange)
+  skigruppen.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11d: stehende Gruppen
   if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
   seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
   nebenwegSperrenZeigen(kamera.position);
@@ -1731,8 +1775,9 @@ window.__alpineRally = {
   touch, // M9a (Tests): Touch-Steuerung
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
-  eisseen, skipiste, // M11a.1 (Tests): Eisseen (Plan: welt.eisseen), Skipiste
+  eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
+  kams, kameraWechseln, // M11d (Tests): Kameras (modus, setze, naechste, info)
   flug, sk, sprungBild, ruckSetzen, // M10c (Tests, Testfahrer): Flugphase (inLuft, y, letzteLandung, ereignis), Sprungkamera
 };

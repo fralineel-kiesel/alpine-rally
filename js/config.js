@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.11c.1';
+export const VERSION = '0.11d';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1348,8 +1348,12 @@ export const CONFIG = {
     welle: [8, 11],            // alle so viele Meter ein ganzer Schwung (von … bis; Schwungtakt ca. 0.3 s je Pose)
     schwungMax: 4,             // Schwünge höchstens so breit (m)
     einfahren: 14,             // so viele Meter vom Start (Felsgruppe) bis in die eigene Spur
-    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet
+    sichtweite: 250,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (M11d: 250 statt 180)
     wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
+    // M11d: Lift-Pisten (skipiste.lift): unten Schlange mit so vielen Plätzen je Reihe; stehende Figuren wechseln die Pose
+    // so oft je Sekunde (stehen → wippen → auf die Stöcke gestützt)
+    schlangeBreite: 4,
+    stehTakt: 0.6,
   },
 
   strassenrand: {
@@ -1562,6 +1566,67 @@ export const CONFIG = {
       senken: 0.8,             // ... und so tief wie die Strasse dort (Anteil des Gefälles mal Blick-Abstand)
       hinten: 5, vorne: 35,    // Gefälle der Strasse von 5 m hinter bis 35 m vor dem Auto (schaut voraus: hebt sich vor der Kante)
       glaetten: 1.5,           // Tiefpass (je Sekunde): kleiner = weicher; kein Wackeln auf Kuppen und Mulden
+    },
+    // M11d: mehrere Kameras (js/kameras.js). HECK = alles oben (unverändert). Umschalten im Rennen mit Taste C (Gamepad und
+    // Touch siehe menue.standard.kameraKnopf / KAM-Knopf), Standard-Kamera in EINSTELLUNGEN → STANDARD-KAMERA.
+    modi: {
+      uebergang: 0.4,          // weicher Übergang beim Umschalten (Sekunden; 0 = direkter Wechsel)
+      hinweisDauer: 1.0,       // Name der Kamera so lange einblenden (Sekunden; bei HUD aus keine Einblendung)
+      // Vogelperspektive: schräg von oben hinter dem Auto, Auto im unteren Drittel, Horizont oben sichtbar.
+      // Winkel von der Kamera hinunter zum Auto = atan(hoehe / abstand); die Blickachse ist flacher (Horizont im Bild).
+      vogel: {
+        hoehe: 9,              // Meter über dem Auto
+        abstand: 8,            // Meter hinter dem Auto
+        sichtfeld: 66,         // Blickwinkel senkrecht (Grad), etwas weiter als HECK (62)
+        autoImBild: -0.55,     // Lage des Autos im Bild senkrecht (−1 = unterer Rand, 0 = Mitte): unteres Drittel
+        autoHoehe: 0.6,        // auf diesen Punkt des Autos (Meter über dem Boden) wird gezielt
+        nachfuehren: 2.2,      // wie schnell sie der Drehung folgt (kleiner = weicher als HECK mit 3.2)
+        drehMax: 80,           // höchstens so viele Grad je Sekunde (Dreher: Kamera schwenkt nicht ruckartig mit)
+        kroneLuft: 0.5,        // so viel Abstand (Meter) zu Baumkronen; sonst rückt die Kamera zum Auto hin ...
+        hebenHoch: 8, hebenRunter: 1, // ... oder hebt sich (Auto unter dem Baum) weich darüber (Tiefpass je Sekunde)
+        fahrtrichtungAnteil: 0.3, // wie HECK: Anteil der Fahrtrichtung (Drift)
+        hoeheGlaetten: 3,      // Tiefpass der Höhe am Boden (je Sekunde)
+        hoeheLuft: 5,          // ... in der Luft (Sprung): etwas schneller (kein Zoom, kein Zurückziehen; bergab sonst zu weit weg)
+        neigungGlaetten: 1.2,  // Tiefpass der Strassen-Steigung
+        neigungAnteil: 0.25,   // Steigung/Gefälle nur schwach: so viel der Strassenneigung kippt den Blick mit
+        neigungMin: 10,        // Blick nie flacher als so viele Grad nach unten
+        // Horizont-Sicherung: Gelände voraus in diesen Abständen (Meter) prüfen; oben bleiben so viele Grad über dem höchsten
+        // Punkt frei (Himmel/Berge). Das Auto rutscht dafür im Bild höchstens bis autoMin nach unten. blickGlaetten = Tiefpass.
+        horizontProben: [40, 80, 150, 300, 600, 950],
+        horizontLuft: 5,
+        autoMin: -0.8,
+        blickGlaetten: 2.5,
+        // (Billboards von oben: gemessen, nicht verzerrt – Seitenverhältnis wie in HECK; keine Korrektur nötig, Bericht M11d)
+        ueberBoden: 2.5,       // mindestens so hoch über dem Gelände unter der Kamera (Meter)
+        sichtLuft: 0.6,        // Sichtlinie zum Auto: so viel Luft über dem Gelände dazwischen, sonst hebt sie sich
+      },
+      // Motorhaube: vorne auf der Haube, Blick geradeaus, Haube leicht unten im Bild (kein Dach, keine Säulen, kein Innenraum).
+      // Kamerapunkt je Auto (vor = Meter vor der Wagenmitte, hoch = Meter über dem Boden, blickNeigung = Grad nach unten).
+      haube: {
+        sichtfeld: 62,         // wie HECK
+        nickGrad: 0.8,         // Nicken bei Gas/Bremse höchstens so viele Grad (Federung, sonst bis 4°): sehr schwach
+        rollGrad: 0.8,         // Rollen in Kurven höchstens so viele Grad (Federung, sonst bis 5°)
+        hubAnteil: 0.3,        // Einfedern (Kuppe/Senke) nur so viel wie sonst
+        vorausAnteil: 0.6,     // Blick neigt sich so viel zur Strasse voraus (Kuppe: runter, Senke/Anstieg: hoch)
+        vorausMeter: 30,       // ... Steigung der Strasse bis so weit voraus gegen die Neigung des Autos
+        vorausGlaetten: 2,     // ... Tiefpass (je Sekunde), kein Wackeln
+        vorausLuft: 0.5,       // ... in der Luft (Sprung) fast eingefroren: die Kamera bleibt ruhig
+        ruckStoss: 0.35,       // Aufprall/Landung: Stoss (rad/s bei Stärke 1, Nase kurz runter)
+        ruckFeder: 90,         // ... gedämpfte Feder: Steifigkeit
+        ruckDaempfung: 16,     // ... und Dämpfung (gross = klingt schnell aus, kein Nachwippen)
+        ruckWucht: 15,         // Aufprall mit so viel m/s = voller Stoss (weniger: anteilig)
+        ruckLandung: 0.6,      // Landung: Stoss mal Härte der Landung (0..1)
+        // Kamerapunkt je Auto: vor = Meter vor der Wagenmitte, hoch = Meter über dem Boden (Haube darunter), blickNeigung =
+        // Grad nach unten (Haube leicht unten im Bild). Lanza 073: Mittelmotor, kurze, steil abfallende Haube.
+        autos: {
+          // (gemessen: Haube 14–16 % der Bildhöhe, Kamera 0.2–0.35 m über dem Blech, darüber nichts vom Auto)
+          rt4: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
+          delto: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
+          escorta: { vor: 1.45, hoch: 1.05, blickNeigung: 3 },
+          imprexa: { vor: 1.2, hoch: 1.15, blickNeigung: 0 },   // (Haubenhutze vorne im Bild)
+          l073: { vor: 0.95, hoch: 0.95, blickNeigung: 0 },     // Mittelmotor: kurze, steil abfallende Nase
+        },
+      },
     },
   },
 
@@ -1923,6 +1988,7 @@ export const CONFIG = {
         zurueck: ['KeyR', null],    // zurück auf die Strasse (R)
         notes: ['KeyN', null],      // Pace-Notes an/aus (N)
         hud: ['KeyH', null],        // ganzes HUD aus/an (H, M6; wird nicht gespeichert, jeder Start mit HUD)
+        kamera: ['KeyC', null],     // M11d: Kamera wechseln im Rennen (HECK → VOGEL → HAUBE → HECK)
       },
       // Anzeige (M6)
       minimap: true,           // Minimap oben rechts an/aus
@@ -1938,6 +2004,8 @@ export const CONFIG = {
       knopfGroesse: 'normal',  // M9a.2: KNOPFGRÖSSE (nur Touch) 'klein', 'normal', 'gross' (Faktoren: touch.knopfGroessen)
       touchLayout: 'normal',   // M9a.2: LAYOUT (nur Touch) 'normal' oder 'gespiegelt' (D-Pad rechts, A/B links: Linkshänder)
       hudGroesse: 'mittel',    // M9a.2: HUD-GRÖSSE (alle Geräte) 'klein', 'mittel' (wie bisher), 'gross' (Faktoren: hud.groesse)
+      kamera: 'heck',          // M11d: STANDARD-KAMERA 'heck' (wie bisher), 'vogel' (Vogelperspektive) oder 'haube' (Motorhaube)
+      kameraKnopf: 8,          // M11d: Gamepad-Knopf für KAMERA WECHSELN (8 = BACK / SHARE; Auswahl: gamepad.kameraKnoepfe)
     },
     aufloesungen: [[320, 180], [480, 270], [640, 360]], // 3D-Bild; HUD und Menü bleiben 320x180
     // M10c.1: AUTO schaltet eine Stufe herunter, wenn im Rennen der Median der Bildrate in "fenster" Sekunden unter "grenze"
@@ -1965,6 +2033,9 @@ export const CONFIG = {
       bestaetigen: 0,          // Menü: A / Kreuz
       abbrechen: 1,            // Menü: B / Kreis
       hoch: 12, runter: 13, links: 14, rechts: 15, // Menü: Steuerkreuz
+      // M11d: KAMERA WECHSELN – belegbar (EINSTELLUNGEN → TASTEN BELEGEN), nur mit Knöpfen, die sonst nichts tun:
+      // 8 = BACK / SHARE (Standard), 2 = X / QUADRAT, 4 = LB / L1, 5 = RB / R1, 10 = L3, 11 = R3
+      kameraKnoepfe: [8, 2, 4, 5, 10, 11],
     },
     stickSchwelle: 0.5,        // Menü: so weit muss der Stick ausschlagen
     wiederholenNach: 0.4,      // Menü: gehaltene Richtung wiederholt nach ... Sekunden ...
