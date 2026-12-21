@@ -1639,7 +1639,7 @@ export const CONFIG = {
       // die anderen überspringen es beim Umschalten (gespeicherte Standard-Kamera COCKPIT: Start mit HAUBE).
       cockpit: {
         sichtfeld: 66,         // Blickwinkel senkrecht (Grad)
-        nah: 0.05,             // nächste gezeichnete Entfernung (Meter; sonst 0.3: Lenkrad und Säulen sind näher)
+        nah: 0.15,             // nächste gezeichnete Entfernung (Meter; sonst 0.3: Lenkrad und Säulen sind näher; kleiner = Flimmern in der Ferne)
         lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
         lenkradMax: 150,       // ... aber höchstens so viele Grad
         lenkradGlaetten: 25,   // ... gedämpft (Tiefpass je Sekunde; gross = folgt fast sofort, ohne Zittern)
@@ -1648,6 +1648,7 @@ export const CONFIG = {
         // (Fahrersitz links; 0 = mittig), blickNeigung = Grad nach unten
         autos: {
           rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 1 },
+          l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 1 },  // tief, niedriges Dach
         },
       },
     },
@@ -1678,6 +1679,36 @@ export const CONFIG = {
         lenkrad: { mitte: [0.36, 0.88, 0.22], radius: 0.19, dicke: 0.03, neigung: 25, eckig: 0.45, breiter: 1.08, segmente: 24,
           speichen: [20, 160, 250, 290], speicheBreite: 0.035, nabe: 0.05, markierung: true },
         farben: { armaturen: '#1c1c1e', armaturenOben: '#26262a', speiche: '#4a4a50' },
+        // 80er-Jahre: Mittelkonsole mit Schalterreihe (rot, gelb, grün), Radio-Schacht, Handschuhfach rechts
+        teile: [
+          { min: [-0.13, 0.66, 0.37], max: [0.13, 0.94, 0.41], farbe: '#2a2a2e', oben: '#323236' },
+          { min: [-0.1, 0.87, 0.365], max: [-0.06, 0.895, 0.372], farbe: '#c83a28' },
+          { min: [-0.04, 0.87, 0.365], max: [0.0, 0.895, 0.372], farbe: '#d8b828' },
+          { min: [0.02, 0.87, 0.365], max: [0.06, 0.895, 0.372], farbe: '#3aa048' },
+          { min: [-0.1, 0.78, 0.365], max: [0.1, 0.83, 0.372], farbe: '#0e0e10' },
+          { min: [-0.72, 0.82, 0.392], max: [-0.24, 0.9, 0.402], farbe: '#242428' },
+        ],
+      },
+      // Lanza 073: Mittelmotor, tiefe Sitzposition, niedriges Dach, flache Frontscheibe, Armaturenbrett fällt nach vorne ab,
+      // kleines Sportlenkrad mit drei Speichen (Wildleder-Kranz)
+      l073: {
+        scheibe: { unten: [0.81, 0.86, 0.78], oben: [1.25, 0.18, 0.62] },
+        dach: { y: 1.24, hinten: -0.6, halbBreite: 0.62 },
+        dachkante: 0.03, saeule: 0.07, saeuleTiefe: 0.05,
+        bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.3, von: 0.7, bis: -0.8 },
+        armaturen: { y: 0.88, hinten: 0.32, yVorne: 0.815, halbBreite: 0.76, tief: 0.3, neigung: 0.03 },
+        tacho: { mitte: [0.34, 0.775, 0.315], breite: 0.19, hoehe: 0.108, rand: 0.015, hutze: 0.025, tiefe: 0.06 },
+        lenkrad: { mitte: [0.34, 0.80, 0.13], radius: 0.165, dicke: 0.03, neigung: 22, eckig: 0, segmente: 24,
+          speichen: [0, 180, 270], speicheBreite: 0.03, nabe: 0.045, markierung: true },
+        farben: { dach: '#2e2a28', armaturen: '#221e1c', armaturenOben: '#2c2724', kranz: '#2a2420', kranzKante: '#1a1612', speiche: '#6a6a70' },
+        // Mitteltunnel mit drei kleinen Zusatzinstrumenten (helle Felder) und Kippschaltern
+        teile: [
+          { min: [-0.1, 0.6, 0.29], max: [0.1, 0.84, 0.33], farbe: '#262220', oben: '#2e2926' },
+          { min: [-0.085, 0.78, 0.284], max: [-0.035, 0.82, 0.292], farbe: '#d8d0b8' },
+          { min: [-0.025, 0.78, 0.284], max: [0.025, 0.82, 0.292], farbe: '#d8d0b8' },
+          { min: [0.035, 0.78, 0.284], max: [0.085, 0.82, 0.292], farbe: '#d8d0b8' },
+          { min: [-0.07, 0.72, 0.284], max: [0.07, 0.74, 0.292], farbe: '#b0b0b8' },
+        ],
       },
     },
   },

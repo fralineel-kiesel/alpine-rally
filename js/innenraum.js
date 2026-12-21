@@ -94,11 +94,14 @@ function lenkradForm(L, F) {
 // Innenraum bauen. daten = CONFIG.innenraum.autos[id], auge = [x, y, z] (Kamerapunkt im Cockpit, Auto-Koordinaten).
 // Ergebnis: { gruppe (unsichtbar, an die Karosserie hängen), lenkrad (Gruppe, dreht um die Lenksäule), tachoMaterial,
 // tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel) }
+// Ein Eintrag je Auto (CONFIG.innenraum.autos): scheibe, dach, dachkante, saeule, saeuleTiefe, bruestung, armaturen, tacho,
+// lenkrad, farben, teile (weitere Kästen). Siehe die Einträge für Audan Quarto und Lanza 073 in js/config.js.
 export function baueInnenraum(daten, auge) {
   const D = daten, I = CONFIG.innenraum;
-  const farbe = (n) => new THREE.Color(D.farben[n] || I.farben[n] || '#ff00ff');
+  const farbe = (n) => new THREE.Color((D.farben && D.farben[n]) || I.farben[n] || (n && n[0] === '#' ? n : '#ff00ff'));
   const F = {};
   for (const n of Object.keys({ ...I.farben, ...D.farben })) F[n] = farbe(n);
+  const fx = (n) => F[n] || (F[n] = farbe(n)); // (Name aus den Farben oder direkt '#rrggbb')
   const S = sammler();
   const sc = D.scheibe, su = sc.unten, so = sc.oben; // je [y, z, halbe Breite]
   const ecke = (p, seite) => [seite * p[2], p[0], p[1]];
@@ -132,6 +135,8 @@ export function baueInnenraum(daten, auge) {
   const hx = T.breite / 2 + T.rand, oben = tm[1] + T.hoehe / 2;
   kasten(S, [tm[0] - hx, oben, tm[2] - T.tiefe], [tm[0] + hx, oben + T.hutze, tm[2] + 0.01], F.armaturen, auge, F.armaturenOben);
   const L = D.lenkrad, lm = L.mitte;
+  // 6. weitere Kästen je Auto (Mittelkonsole, Schalter, Handschuhfach …): { min, max, farbe, oben? }
+  for (const t of D.teile || []) kasten(S, t.min, t.max, fx(t.farbe), auge, fx(t.oben || t.farbe));
   const geo = S.geometrie();
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   const gruppe = new THREE.Group();
