@@ -1348,8 +1348,12 @@ export const CONFIG = {
     welle: [8, 11],            // alle so viele Meter ein ganzer Schwung (von … bis; Schwungtakt ca. 0.3 s je Pose)
     schwungMax: 4,             // Schwünge höchstens so breit (m)
     einfahren: 14,             // so viele Meter vom Start (Felsgruppe) bis in die eigene Spur
-    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet
+    sichtweite: 250,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (M11d: 250 statt 180)
     wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
+    // M11d: Lift-Pisten (skipiste.lift): unten Schlange mit so vielen Plätzen je Reihe; stehende Figuren wechseln die Pose
+    // so oft je Sekunde (stehen → wippen → auf die Stöcke gestützt)
+    schlangeBreite: 4,
+    stehTakt: 0.6,
   },
 
   strassenrand: {

@@ -62,7 +62,7 @@ import { bauePaceNotes } from './pacenotes.js';
 import { winkelNorm, begrenze } from './util.js';
 import { baueSchneewall } from './schneewall.js';
 import { baueEisseen } from './eissee.js';
-import { baueSkipiste } from './skipiste.js';
+import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
@@ -231,6 +231,7 @@ const eisseen = baueEisseen(szene, strecke, welt.eisseen); // M11a.1: Eisseen (n
 const felsgruppen = baueFelsgruppen(szene, strecke, welt); // M11c.1: Felsgruppen (ohne Daten: nichts)
 strassenrand.hindernisse.push(...felsgruppen.hindernisse);
 const skipiste = baueSkipiste(szene, strecke, welt); // M11a.1: Skipiste mit Skifahrern (nur Gletscher, reine Deko)
+const skigruppen = baueSkigruppen(szene, strecke, welt); // M11d: stehende Skifahrer-Gruppen (Talstation, Bergstation, Pisten)
 strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
 const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...startZiel.buesche, ...leben.buesche]);
@@ -423,6 +424,7 @@ function neustart() {
   stat.spruenge = 0; stat.weitester = 0; stat.hoechster = 0; stat.laengste = 0; // M10c
   stat.abstuerze = 0; stat.skifahrer = 0; stat.strafzeit = 0; // M11c
   querungen.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen
+  skipiste.zuruecksetzen(); // M11d: Deko-Skifahrer wieder am Anfang (jeder Lauf gleich)
   lauf.countdown = 0; lauf.go = 0; lauf.zielWarte = 0; lauf.zielErledigt = false; lauf.ergebnis = null;
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
   ton.allesAus();
@@ -1558,8 +1560,9 @@ function schleife(jetzt) {
   startZiel.aktualisiere(dtWelt, kamera.position);
   leben.aktualisiere(dtWelt, kamera.position);
   // M11c.1: Pixel-Faktor für die Grössenstufe der Skifahrer-Bilder (Bildhöhe/2 / tan(Sichtfeld/2))
-  if (skipiste.an || querungen.an || seilbahn.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
-  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera)
+  if (skipiste.an || querungen.an || seilbahn.an || skigruppen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
+  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x, kamera); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera; M11d: Lift-Schlange)
+  skigruppen.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11d: stehende Gruppen
   if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
   seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
   nebenwegSperrenZeigen(kamera.position);
@@ -1772,7 +1775,7 @@ window.__alpineRally = {
   touch, // M9a (Tests): Touch-Steuerung
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
-  eisseen, skipiste, // M11a.1 (Tests): Eisseen (Plan: welt.eisseen), Skipiste
+  eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   kams, kameraWechseln, // M11d (Tests): Kameras (modus, setze, naechste, info)

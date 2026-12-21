@@ -71,8 +71,38 @@ export default {
   // Pistenkreuzung bei 3200 m nach Süden; oben an der Strasse, gut sichtbar, nicht bei den Kickern
   skipiste: [
     // M11c.1: start = Felsgruppe oben (Skifahrer tauchen dort auf), bis = Anteil der Piste: dort sind sie hinter der Kante
-    { s: [2200, 2260], seite: -1, lat: [30, 250], breite: 28, skifahrer: 5, seed: 5151, start: [2186, 36], bis: 0.7 },
-    { s: [3200, 3230], seite: 1, lat: [30, 230], breite: 26, skifahrer: 5, seed: 5152, start: [3224, 36], bis: 0.5 },
+    { s: [2200, 2260], seite: -1, lat: [30, 250], breite: 28, skifahrer: 12, seed: 5151, start: [2186, 36], bis: 0.7, lift: true },
+    { s: [3200, 3230], seite: 1, lat: [30, 230], breite: 26, skifahrer: 12, seed: 5152, start: [3224, 36], bis: 0.5, lift: true },
+    // M11d: acht weitere Pisten (Anstieg, Grat-Ende, Abfahrt; beide Seiten; je 10 Skifahrer). Oben 180 m von der Strasse,
+    // unten 40 m davor eine Lift-Schlange (lift: wer unten ankommt, wartet und fährt erst oben wieder los, wenn Start und
+    // Ende gerade nicht zu sehen sind). Plätze gesucht: bergab zur Strasse (12–30 %), überall ≥ 25 m von jeder Strasse,
+    // kaum Bäume/Felsen (die wenigen räumt freiraeume weg), nicht im Hohlweg, an den Kanten, Kreuzungen, Kickern oder Sprüngen
+    { s: [200, 200], seite: -1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5153, lift: true },
+    { s: [275, 275], seite: 1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5154, lift: true },
+    { s: [630, 600], seite: -1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5155, lift: true },
+    { s: [855, 825], seite: 1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5156, lift: true },
+    { s: [1330, 1300], seite: 1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5157, lift: true },
+    { s: [1620, 1650], seite: -1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5158, lift: true },
+    { s: [3100, 3100], seite: 1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5159, lift: true },
+    { s: [3400, 3400], seite: -1, lat: [180, 40], breite: 26, skifahrer: 12, seed: 5160, lift: true },
+    // M11d: zehn Pisten, die oben an der Strasse beginnen und von ihr weg talwärts führen (Grat, Abfahrt, Zielhang)
+    { s: [550, 520], seite: -1, lat: [34, 174], breite: 24, skifahrer: 12, seed: 5161, lift: true },
+    { s: [1150, 1210], seite: 1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5162, lift: true },
+    { s: [1700, 1730], seite: 1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5163, lift: true },
+    { s: [1875, 1935], seite: -1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5164, lift: true },
+    { s: [2025, 2085], seite: 1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5165, lift: true },
+    { s: [2350, 2290], seite: 1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5166, lift: true },
+    { s: [2525, 2555], seite: -1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5167, lift: true },
+    { s: [3325, 3355], seite: 1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5168, lift: true },
+    { s: [3900, 3930], seite: -1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5169, lift: true },
+    { s: [4025, 4085], seite: 1, lat: [34, 144], breite: 24, skifahrer: 12, seed: 5170, lift: true },
+  ],
+  // M11d: stehende Gruppen (js/skipiste.js, baueSkigruppen): Schlange an der Talstation, Wartende an der Bergstation,
+  // Plaudernde am Pistenanfang oben am Grat. Nur Deko, keine Kollision, nicht auf der Strasse und nicht im Korridor
+  skigruppen: [
+    { s: 58, seite: 1, lat: 26, anzahl: 6, blick: null },
+    { s: 2004, seite: -1, lat: 26, anzahl: 5, blick: null },
+    { s: 2232, seite: -1, lat: 44, anzahl: 4, blick: null },
   ],
   // M11b Teil D: Funpark-Optik (js/skigebiet.js): farbige Kanten an den Kickern, Fahnenreihe, Bande am Ende
   funpark: { von: 3490, bis: 3840, kicker: [3560, 3670, 3780], bande: 3870 },
@@ -403,6 +433,16 @@ export default {
     { von: 2790, bis: 2850, seite: -1, lat: [10, 30] }, // (ab 10 m: die Kehren-Schilder am Bankett bleiben)
     { von: 1015, bis: 1097, seite: -1, lat: [8, 75] }, // M11c Teil B: Sicht auf die Absturzkante Kehre 3 und Ausblick
     { von: 1495, bis: 1577, seite: -1, lat: [8, 75] }, // M11c Teil B: Absturzkante Kehre 5
+    // M11d: Flächen der neuen Pisten (die paar Bäume, Felsen und Hütten darauf weg)
+    { von: 185, bis: 215, seite: -1, lat: [26, 196] }, { von: 260, bis: 290, seite: 1, lat: [26, 196] },
+    { von: 585, bis: 645, seite: -1, lat: [26, 196] }, { von: 810, bis: 870, seite: 1, lat: [26, 196] },
+    { von: 1285, bis: 1345, seite: 1, lat: [26, 196] }, { von: 1605, bis: 1665, seite: -1, lat: [26, 196] },
+    { von: 3085, bis: 3115, seite: 1, lat: [26, 196] }, { von: 3385, bis: 3415, seite: -1, lat: [26, 196] },
+    { von: 505, bis: 565, seite: -1, lat: [22, 190] }, { von: 1135, bis: 1225, seite: 1, lat: [22, 160] },
+    { von: 1685, bis: 1745, seite: 1, lat: [22, 160] }, { von: 1860, bis: 1950, seite: -1, lat: [22, 160] },
+    { von: 2010, bis: 2100, seite: 1, lat: [22, 160] }, { von: 2275, bis: 2365, seite: 1, lat: [22, 160] },
+    { von: 2510, bis: 2570, seite: -1, lat: [22, 160] }, { von: 3310, bis: 3370, seite: 1, lat: [22, 160] },
+    { von: 3885, bis: 3945, seite: -1, lat: [22, 160] }, { von: 4010, bis: 4100, seite: 1, lat: [22, 160] },
     // M11c.1: Sichtfeld-Streifen an Kehre 3 und 5 (120 m vor der Kehre bis 40 m dahinter, aussen bis 60 m): kein Baum, Fels,
     // keine Hütte und kein Schild (Bäume nach dem Würfeln entfernt, Hütten/Felsen/Schilder nach dem Bauen)
     { von: 909, bis: 1135, seite: -1, lat: [5, 66.75] }, { von: 1392, bis: 1618, seite: -1, lat: [5, 66.75] },

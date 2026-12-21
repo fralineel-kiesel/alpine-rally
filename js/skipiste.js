@@ -8,7 +8,7 @@ import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
 import { leinwand, setze, zuTextur, hexZuRgb } from './pixel.js';
 import { zufall, mische } from './util.js';
-import { skifahrerSprite, waehleBild } from './skifahrerbild.js'; // M11c.1: echte Skifahrer (Atlas)
+import { skifahrerSprite, waehleBild, waehleSteh } from './skifahrerbild.js'; // M11c.1: echte Skifahrer (Atlas); M11d: stehen
 
 // Pistenspuren: helle Fläche mit feinen Rillen längs (Pistenbully), dazwischen etwas Glitzer
 function pistenTextur(C) {
@@ -26,14 +26,38 @@ export function baueSkipiste(szene, strecke, welt) {
   const S = STRECKE && STRECKE.skipiste, C = CONFIG.skipiste;
   // (?skipiste=aus in der Adresse: nur für den Bildzeit-Vergleich in den Tests)
   const aus = typeof location !== 'undefined' && /[?&]skipiste=aus/.test(location.search);
-  if (!S || !C || aus) return { an: false, aktualisiere: () => {}, fahrer: [], meshes: [] };
+  if (!S || !C || aus) return { an: false, aktualisiere: () => {}, zuruecksetzen: () => {}, fahrer: [], meshes: [] };
   if (!Array.isArray(S)) return bauePiste(szene, strecke, welt, S, C);
   const teile = S.map((D) => bauePiste(szene, strecke, welt, D, C));
-  const aktualisiere = (dt, kx, kz, pf) => { for (let i = 0; i < teile.length; i++) teile[i].aktualisiere(dt, kx, kz, pf); };
+  const aktualisiere = (dt, kx, kz, pf, kam) => { if (kam) sichtVorbereiten(kam); for (let i = 0; i < teile.length; i++) teile[i].aktualisiere(dt, kx, kz, pf, kam); };
   return {
-    an: true, aktualisiere, fahrer: teile.flatMap((x) => x.fahrer), meshes: teile.flatMap((x) => x.meshes), pisten: teile,
+    an: true, aktualisiere, zuruecksetzen: () => { for (const t of teile) t.zuruecksetzen(); }, fahrer: teile.flatMap((x) => x.fahrer), meshes: teile.flatMap((x) => x.meshes), pisten: teile,
     laenge: Math.min(...teile.map((x) => x.laenge)), oben: teile[0].oben, unten: teile[0].unten,
   };
+}
+
+// M11d: Ist ein Punkt von der Kamera aus zu sehen? (Sichtweite, Blickfeld mit Rand, Gelände dazwischen). Pisten mit
+// lift = true: wer unten ankommt, stellt sich in die Schlange (steht) und fährt erst wieder oben los, wenn weder das
+// Pistenende noch der Start gerade zu sehen sind – so taucht nie ein Skifahrer sichtbar auf oder verschwindet.
+const frustum = new THREE.Frustum(), projM = new THREE.Matrix4(), kugel = new THREE.Sphere(new THREE.Vector3(), 4);
+let sichtKam = null;
+function sichtVorbereiten(kam) {
+  sichtKam = kam; kam.updateMatrixWorld();
+  projM.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); frustum.setFromProjectionMatrix(projM);
+}
+export function punktSichtbar(welt, x, y, z, weit) {
+  if (!sichtKam) return true;
+  const k = sichtKam.position, dx = x - k.x, dz = z - k.z;
+  if (dx * dx + dz * dz > weit * weit) return false;
+  kugel.center.set(x, y + 1, z);
+  if (!frustum.intersectsSphere(kugel)) return false;
+  // (vorsichtig: nur deutlich verdeckt zählt als unsichtbar; die letzten 2 m vor der Figur zählen nicht)
+  const d = Math.hypot(dx, dz, y + 1 - k.y), bis = Math.max(0, 1 - 2 / Math.max(d, 1e-3));
+  for (let i = 1; i < 32; i++) {
+    const u = (i / 32) * bis, px = k.x + (x - k.x) * u, py = k.y + (y + 1 - k.y) * u, pz = k.z + (z - k.z) * u;
+    if (welt.gelaendeHoehe(px, pz) > py + 0.5) return false;
+  }
+  return true;
 }
 
 function bauePiste(szene, strecke, welt, D, C) {
@@ -99,25 +123,79 @@ function bauePiste(szene, strecke, welt, D, C) {
     if (M > 1) weg[4] = weg[9];
     const sp = skifahrerSprite(200 + (D.seed ?? 0) % 7 * 11 + j * 3); // (Farben fest je Nummer)
     szene.add(sp);
-    fahrer.push({ dauer, phase, weg, M, sprites: [sp], t: 0, x: 0, z: 0 });
+    // (M11d: Lift-Pisten: gestaffelter Start, eigener Fortschritt statt Weltzeit-Takt; platz = Stelle in der Schlange)
+    const fort0 = D.lift ? (j + 0.5 * rnd()) / D.skifahrer : 0;
+    fahrer.push({ dauer, phase, weg, M, sprites: [sp], t: 0, x: 0, z: 0, fort: fort0, fort0, wartet: false, platz: j % C.schlangeBreite, takt: 0 });
   }
   let zeit = 0;
+  // Lift-Pisten: Schlange unten am Pistenende (quer zur Piste in Reihen), Start oben
+  const endX = ox + ex * aE, endZ = oz + ez * aE, endY = boden(endX, endZ), startY = boden(sx, sz);
   // je Bild (dt = Weltzeit, Pause steht still); kx/kz = Kamera (weiter weg als C.sichtweite: nicht gezeichnet), pf = Pixel-Faktor
-  function aktualisiere(dt, kx = 0, kz = 0, pf = 150) {
+  function aktualisiere(dt, kx = 0, kz = 0, pf = 150, kam = null) {
     zeit += dt;
     const S2 = C.sichtweite * C.sichtweite;
+    let wechsel = false; // höchstens ein Start je Bild und Piste (sonst fahren alle gleichzeitig los)
     for (const f of fahrer) {
-      const t = (zeit / f.dauer + f.phase) % 1, a = t * (f.M - 1), m = Math.min(f.M - 2, Math.floor(a)), r = a - m, w = f.weg, o = m * 5;
-      const x = w[o] + (w[o + 5] - w[o]) * r, y = w[o + 1] + (w[o + 6] - w[o + 1]) * r, z = w[o + 2] + (w[o + 7] - w[o + 2]) * r;
+      let t;
+      if (D.lift) {
+        if (!f.wartet) { f.fort += dt / f.dauer; if (f.fort >= 1) { f.fort = 1; f.wartet = true; } }
+        else if (dt > 0 && !wechsel && kam && !punktSichtbar(welt, f.x, f.sprites[0].position.y, f.z, C.sichtweite + 20) && !punktSichtbar(welt, sx, startY, sz, C.sichtweite + 20)) { f.wartet = false; f.fort = 0; wechsel = true; }
+        t = Math.min(1, f.fort);
+      } else t = (zeit / f.dauer + f.phase) % 1;
+      const a = t * (f.M - 1), m = Math.min(f.M - 2, Math.floor(a)), r = a - m, w = f.weg, o = m * 5;
+      let x = w[o] + (w[o + 5] - w[o]) * r, y = w[o + 1] + (w[o + 6] - w[o + 1]) * r, z = w[o + 2] + (w[o + 7] - w[o + 2]) * r;
+      if (f.wartet) {
+        // in der Schlange: Reihen quer zur Piste, je Reihe C.schlangeBreite Plätze (1.3 m), die nächste Reihe 1.6 m weiter hinten
+        const reihe = Math.floor(fahrer.indexOf(f) / C.schlangeBreite), b = (f.platz - (C.schlangeBreite - 1) / 2) * 1.3;
+        x = endX + qx * b - ex * (2 + reihe * 1.6); z = endZ + qz * b - ez * (2 + reihe * 1.6); y = boden(x, z);
+      }
       const dx = x - kx, dz = z - kz, e2 = dx * dx + dz * dz, sp = f.sprites[0];
       f.t = t; f.x = x; f.z = z;
       sp.visible = e2 <= S2;
       if (!sp.visible) continue;
       const e = Math.sqrt(e2) || 1;
-      waehleBild(sp, w[o + 4], w[o + 3], dx / e, dz / e, pf, e);
+      if (f.wartet) { f.takt += dt * C.stehTakt; waehleSteh(sp, Math.atan2(ex, ez), dx / e, dz / e, pf, e, f.takt); }
+      else waehleBild(sp, w[o + 4], w[o + 3], dx / e, dz / e, pf, e);
       sp.position.set(x, y, z);
     }
   }
   aktualisiere(0, 1e9, 1e9);
-  return { an: true, aktualisiere, fahrer, meshes, laenge: L, oben: [ox, oz], unten: [ux, uz] };
+  // M11d: Neustart des Rennens = alle wieder am Anfang (gleicher Zustand: zwei Läufe sehen dieselben Skifahrer)
+  const zuruecksetzen = () => { zeit = 0; for (const f of fahrer) { f.fort = f.fort0; f.wartet = false; f.takt = 0; } };
+  return { an: true, aktualisiere, zuruecksetzen, fahrer, meshes, laenge: L, oben: [ox, oz], unten: [ux, uz], lift: !!D.lift, start: [sx, startY, sz], ende: [endX, endY, endZ] };
+}
+
+// M11d: stehende Gruppen (Streckenfeld skigruppen: { s, seite, lat, anzahl, blick }): Skifahrer, die warten oder plaudern
+// (Talstation, Bergstation, Pistenanfang). Nur Deko, keine Kollision; Stehposen (stehen, wippen, auf die Stöcke gestützt)
+export function baueSkigruppen(szene, strecke, welt) {
+  const G = STRECKE && STRECKE.skigruppen, C = CONFIG.skipiste;
+  if (!G || !G.length) return { an: false, aktualisiere: () => {}, figuren: [] };
+  const figuren = [], rnd = zufall(4848);
+  G.forEach((g, gi) => {
+    const p = strecke.punktBei(g.s), sd = g.seite >= 0 ? 1 : -1;
+    const cx = p.x - p.tz * sd * g.lat, cz = p.z + p.tx * sd * g.lat;
+    for (let i = 0; i < g.anzahl; i++) {
+      const w = (i / g.anzahl) * Math.PI * 2 + rnd() * 0.6, r = 1.2 + rnd() * 1.6;
+      const x = cx + Math.sin(w) * r, z = cz + Math.cos(w) * r;
+      const sp = skifahrerSprite(400 + gi * 13 + i * 5);
+      szene.add(sp);
+      // Blick: zur Gruppenmitte (plaudern) oder in die Richtung g.blick (Grad, Schlange zur Station)
+      const blick = g.blick != null ? g.blick * Math.PI / 180 : Math.atan2(cx - x, cz - z);
+      figuren.push({ sprite: sp, x, y: welt.gelaendeHoehe(x, z), z, blick, takt: rnd() * 3 });
+    }
+  });
+  function aktualisiere(dt, kx, kz, pf) {
+    const S2 = C.sichtweite * C.sichtweite;
+    for (const f of figuren) {
+      const dx = f.x - kx, dz = f.z - kz, e2 = dx * dx + dz * dz, sp = f.sprite;
+      sp.visible = e2 <= S2;
+      if (!sp.visible) continue;
+      const e = Math.sqrt(e2) || 1;
+      f.takt += dt * C.stehTakt;
+      waehleSteh(sp, f.blick, dx / e, dz / e, pf, e, f.takt);
+      sp.position.set(f.x, f.y, f.z);
+    }
+  }
+  aktualisiere(0, 1e9, 1e9, 150);
+  return { an: true, aktualisiere, figuren };
 }

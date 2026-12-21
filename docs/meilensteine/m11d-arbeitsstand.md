@@ -11,4 +11,6 @@ Test: `node tools/m11d-test.mjs --alt <0.11c.1 = 6eacf88> [--nur a,b]`, Log `/tm
 - **C fertig:** Haube fest an der Karosserie, Punkt je Auto (Haube 14–19 % der Höhe), Nicken/Rollen ≤ 0.8° (gemessen 0.70/0.80),
   Blick zur Strasse voraus (≤ 7.4°), Wums-Ruck 0.66° (0.48 s), Landung 0.39°, Sprung ohne Zoom. Anstieg 44 m / Gefälle 206 m
   Strasse voraus. 80'932 Bilder: nie im Gelände, Drehung gegen Karosserie ≤ 0.37°/Bild. Lack = gewählte Lackierung (alle).
-- Offen: D Skifahrer, E Bericht.
+- **D fertig:** 20 Pisten à 12 (Lift-Schlange: Neustart nur unbeobachtet, 0 sichtbar in HECK/VOGEL/HAUBE), 3 Gruppen, Sichtweite
+  250 m. Zähler HECK Mittel 3.4 (0.11c.1: 0.0), ≥ 5 an 31 % – Ziel verfehlt. Bildzeit +0.6 %. Nah an der Strasse: offen.
+- Offen: E (volle Regression, Bilder, Bericht, Version).

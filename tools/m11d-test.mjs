@@ -9,6 +9,8 @@
 //       Zoom, HECK unverändert, Vogel-Referenzbilder (tools/m11d-vogel-ref.json), (kv) Absturzkante und Absturz in VOGEL
 //   Teil C – Motorhaube: (p) Haube je Auto und Lack, (q/u) ganze Fahrten: Nicken/Rollen, gedämpft, nie im Gelände,
 //       (r) Strasse voraus im steilsten Anstieg/Gefälle, (s/t) Sprung ohne Zoom, Ruck gedämpft, (v) Bildzeit, (w) HECK/VOGEL
+//   Teil D – Skifahrer: (x/aa/ad) Pisten, Figuren, Lage, Gruppen, (y/ac) Zähler und deterministisch, (z) verdeckt neu starten,
+//       (ab) Querungen unverändert, (ae) Bildzeit, (af) Alpen/Finnland
 //   Teil E: (zz) volle Regression (nur mit --lang)
 // Umgebungsvariablen: M11D_AUTOS=rt4,l073 (weniger Autos), M11D_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11d).
 import fs from 'node:fs';
@@ -982,6 +984,142 @@ if (teil('w')) {
   melde(anders.length === 0, `VOGEL an ${Object.values(VOGEL_STELLEN).flat().length} Stellen pixelgleich zur Referenz${anders.length ? ` – ANDERS: ${anders.join(', ')}` : ''}`);
   await heckSkigebiet('w2');
   await unveraendert('w3');
+}
+
+// ===================================================================== Teil D: mehr Skifahrer im Skigebiet
+if (teil('x') || teil('aa') || teil('ad')) {
+  titel('(x/aa/ad) Pisten und Gruppen: ≥ 6 Pisten, 8–12 Figuren je Piste, gestaffelt; nie auf der Strasse, im Korridor, an der Kante oder am Kicker; stehende Gruppen');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const r = await s.page.evaluate(() => {
+    const A = window.__alpineRally, S = A.strecke, q = {}, P = A.skipiste.pisten, out = { pisten: [], verstoss: [], gruppen: [] };
+    const pruefe = (x, z, was) => {
+      const a = S.abfrage(x, z, q), s0 = a.s, lat = a.abstand, pp = S.punktBei(s0);
+      const quer = (x - pp.x) * -pp.tz + (z - pp.z) * pp.tx, seite = Math.sign(quer || 1); // (+ = seite 1 wie bei Pisten und Freiräumen)
+      if (lat < 12) out.verstoss.push(`${was}: ${lat.toFixed(1)} m neben der Strassenmitte bei ${Math.round(s0)} m`);
+      else if ((Math.abs(s0 - 2940) < 13 && quer > -27.5 && quer < 87.5) || (Math.abs(s0 - 3200) < 13 && quer > -87.5 && quer < 27.5)) out.verstoss.push(`${was}: im Korridor bei ${Math.round(s0)} m`);
+      else if (seite < 0 && ((s0 > 1031 && s0 < 1081) || (s0 > 1511 && s0 < 1561)) && lat < 40) out.verstoss.push(`${was}: an der Absturzkante ${Math.round(s0)} m`);
+      else if (((s0 > 3540 && s0 < 3820) || (s0 > 2620 && s0 < 2720)) && lat < 40) out.verstoss.push(`${was}: Kicker/Landezone ${Math.round(s0)} m`);
+    };
+    P.forEach((p, i) => {
+      const forts = p.fahrer.map((f) => f.fort).sort((a, b) => a - b);
+      out.pisten.push({ n: p.fahrer.length, lift: p.lift, spanne: forts[forts.length - 1] - forts[0], gleich: forts.some((v, k) => k && v - forts[k - 1] < 1e-6) });
+      for (const f of p.fahrer) for (let m = 0; m < f.M; m += 10) pruefe(f.weg[m * 5], f.weg[m * 5 + 2], `Piste ${i + 1}`);
+      if (p.ende) pruefe(p.ende[0], p.ende[2], `Schlange Piste ${i + 1}`);
+    });
+    for (const g of A.skigruppen.figuren) pruefe(g.x, g.z, 'Gruppe');
+    out.gruppen = (A.STRECKE_SKIGRUPPEN || []).length;
+    out.figuren = A.skigruppen.figuren.length;
+    return out;
+  });
+  const g = (await import(path.join(WURZEL, 'strecken', 'skigebiet.js'))).default.skigruppen || [];
+  await s.schliessen();
+  const neu = r.pisten.length;
+  melde(neu >= 6 && r.pisten.every((p) => p.n >= 8 && p.n <= 12) && r.pisten.every((p) => p.lift && p.spanne > 0.5 && !p.gleich), `(x) ${neu} Pisten (0.11c.1: 2), je ${[...new Set(r.pisten.map((p) => p.n))].join('/')} Skifahrer (0.11c.1: 5), Start gestaffelt (Fortschritt über ${Math.min(...r.pisten.map((p) => p.spanne)).toFixed(2)}–${Math.max(...r.pisten.map((p) => p.spanne)).toFixed(2)} der Piste verteilt, keine zwei gleich)`);
+  melde(r.verstoss.length === 0, `(aa) alle Wegpunkte, Schlangen und Gruppen: nicht auf der Strasse (≥ 12 m von der Mitte), nicht im Korridor, nicht an den Absturzkanten, nicht an Kickern/Landezonen${r.verstoss.length ? ` – ${r.verstoss.slice(0, 5).join('; ')}` : ''}`);
+  melde(g.length >= 3 && g.every((x) => x.anzahl >= 3 && x.anzahl <= 6) && r.figuren === g.reduce((a, x) => a + x.anzahl, 0), `(ad) stehende Gruppen: ${g.length} (Talstation, Bergstation, Pistenanfang am Grat) mit ${g.map((x) => x.anzahl).join('/')} Figuren; dazu die Lift-Schlangen unten an jeder Piste. Skifahrer nah an der Strasse: nicht gebaut (offen, STAND.md)`);
+}
+if (teil('y') || teil('ac')) {
+  titel('(y/ac) Sichtbarkeits-Zähler (tools/skifahrer-zaehler.mjs, alle 100 m, HECK und VOGEL), zweimal: bit-gleich');
+  const lauf = (k, wurzel = WURZEL, n = '') => { const d = path.join(LOG, `zaehler-${k}${n}.json`); const t = werkzeug('skifahrer-zaehler.mjs', ['--kamera', k, '--json', d], wurzel); fs.writeFileSync(d.replace('.json', '.txt'), t.text); return JSON.parse(fs.readFileSync(d, 'utf8')); };
+  const h = lauf('heck'), h2 = lauf('heck', WURZEL, '-2'), v = lauf('vogel');
+  let alt = null;
+  if (ALT) { fs.copyFileSync(path.join(WURZEL, 'tools', 'skifahrer-zaehler.mjs'), path.join(ALT, 'tools', 'skifahrer-zaehler.mjs')); fs.copyFileSync(path.join(WURZEL, 'tools', 'kamera-messung.js'), path.join(ALT, 'tools', 'kamera-messung.js')); alt = lauf('heck', ALT, '-alt'); }
+  const null0 = h.punkte.filter((x) => x.summe === 0).map((x) => x.s);
+  info(`HECK: ${h.punkte.map((x) => `${x.s}:${x.summe}`).join(' ')}`);
+  info(`HECK: Messpunkte ${h.n}, mit 0: ${null0.length} (bei ${null0.join(', ')} m), mit ≥ 5: ${h.mit5} (${(h.mit5 / h.n * 100).toFixed(0)} %), Mittelwert ${h.mittel.toFixed(1)}; VOGEL: mit ≥ 5 ${(v.mit5 / v.n * 100).toFixed(0)} %, Mittelwert ${v.mittel.toFixed(1)}${alt ? `; 0.11c.1: mit ≥ 5 ${alt.mit5}, Mittelwert ${alt.mittel.toFixed(1)}` : ''}`);
+  const ziel = null0.length === 0 && h.mit5 / h.n >= 0.9 && h.mittel >= 6.5;
+  melde(alt ? h.mittel > alt.mittel + 2 && h.mit5 > alt.mit5 : h.mittel > 2, `(y) deutlich mehr Skifahrer im Blick als 0.11c.1 (Mittel ${alt ? alt.mittel.toFixed(1) : '?'} → ${h.mittel.toFixed(1)})${ziel ? ' – Ziele erreicht' : ' – Ziele (kein 0, 90 % ≥ 5, Mittel ≥ 6.5) VERFEHLT, Stellen und Grund im Bericht'}`);
+  melde(JSON.stringify(h.punkte) === JSON.stringify(h2.punkte), '(ac) zwei Läufe des Zählers bit-gleich (Stellen und Zahlen)');
+}
+if (teil('z')) {
+  titel('(z) Auftauchen/Verschwinden nur verdeckt: jeder Neustart oben (aus der Lift-Schlange) – Start- und Endpunkt dabei nicht zu sehen (HECK, VOGEL, HAUBE, ganze Fahrt)');
+  for (const k of ['heck', 'vogel', 'haube']) {
+    const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: 'rt4' });
+    const r = await s.page.evaluate(async (kamera) => {
+      const A = window.__alpineRally, M = await import('/tools/kamera-messung.js'), F = await import('/tools/testfahrer-browser.js'), K = A.kamera;
+      A.anhalten = true; A.einstellungen.kamera = kamera;
+      let schritt = 0, starts = 0, gesehen = 0; const alle = A.skipiste.fahrer, vorher = alle.map(() => false), wo = [];
+      const sieht = (x, y, z) => { const d = Math.hypot(x - K.position.x, z - K.position.z); return d <= A.CONFIG.skipiste.sichtweite && M.imBild(A, x, y + 1, z) && M.sichtFrei(A, K.position.x, K.position.y, K.position.z, x, y + 1, z, { rest: 0.5 }); };
+      F.fahreEtappe(A, 'mittel', () => {
+        if (++schritt % 4) return;
+        const dt = 4 * A.SCHRITT; A.autoZeichnen(dt, 0); A.kameraFuehren(dt);
+        const pf = A.renderer.domElement.height / 2 / Math.tan(K.fov * Math.PI / 360);
+        const alt = alle.map((f) => [f.x, f.sprites[0].position.y, f.z]);
+        alle.forEach((f, i) => { vorher[i] = f.wartet; });
+        A.skipiste.aktualisiere(dt, K.position.x, K.position.z, pf, K);
+        alle.forEach((f, i) => {
+          if (vorher[i] && !f.wartet) {
+            starts++;
+            const p = f.sprites[0].position;
+            if (sieht(alt[i][0], alt[i][1], alt[i][2]) || sieht(p.x, p.y, p.z)) { gesehen++; if (wo.length < 5) wo.push(Math.round(A.rennen.letztesS)); }
+          }
+        });
+      });
+      return { starts, gesehen, wo };
+    }, k);
+    await s.schliessen();
+    melde(r.gesehen === 0 && r.starts > 0, `${k.toUpperCase()}: ${r.starts} Neustarts auf einer ganzen Fahrt, davon sichtbar (alte Stelle in der Schlange oder neue oben): ${r.gesehen}${r.wo.length ? ` bei ${r.wo.join(', ')} m` : ''}`);
+  }
+}
+if (teil('ab')) {
+  titel('(ab) Querungen an den Kreuzungen unverändert (Takt, Gruppen, Tempo, Treffer, Sichtweite 180 m wie 0.11c.1)');
+  const neu = (await import(path.join(WURZEL, 'strecken', 'skigebiet.js') + '?n')).default.pistenkreuzungen;
+  const alt = ALT ? (await import(path.join(ALT, 'strecken', 'skigebiet.js'))).default.pistenkreuzungen : null;
+  const cfg = (w) => { const t = fs.readFileSync(path.join(w, 'js', 'config.js'), 'utf8'); const i = t.indexOf('  querung: {'); return t.slice(i, t.indexOf('\n  },', i)); };
+  melde(alt && JSON.stringify(neu) === JSON.stringify(alt) && cfg(WURZEL) === cfg(ALT), `Kreuzungen und CONFIG.querung Zeichen für Zeichen wie 0.11c.1 (Wartezeit im ungünstigsten Fall weiter 1.80 s, M11c.1)`);
+}
+if (teil('ae')) {
+  titel('(ae) Bildzeit Skigebiet HECK vorher (0.11c.1) / nachher (Median aus 5 Läufen): Grenze +5 %');
+  const z = { alt: [], neu: [] };
+  for (let l = 0; l < 5; l++) for (const [k, w] of (l % 2 ? [['neu', WURZEL], ['alt', ALT]] : [['alt', ALT], ['neu', WURZEL]])) {
+    const s = await oeffne(w, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180');
+    await s.page.evaluate(() => new Promise((ok) => setTimeout(ok, 4500)));
+    const m = [];
+    for (const s0 of BILDZEIT_STELLEN.skigebiet) m.push(await s.page.evaluate(async (s0) => {
+      const A = window.__alpineRally, P = A.physik; A.setzeAuf(s0); A.kameraSofort();
+      P.vx = Math.sin(P.richtung) * 110 / 3.6; P.vz = Math.cos(P.richtung) * 110 / 3.6; A.testEingabe = { gas: 1 };
+      const zeiten = []; let t0 = performance.now();
+      await new Promise((ok) => { const f = () => { const t = performance.now(); zeiten.push(t - t0); t0 = t; if (zeiten.length < 150) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
+      A.testEingabe = null; zeiten.sort((a, b) => a - b); return zeiten[75];
+    }, s0));
+    await s.schliessen();
+    z[k].push(m.reduce((a, b) => a + b, 0) / m.length);
+  }
+  const a = median(z.alt), n = median(z.neu);
+  melde(n <= a * 1.05, `Skigebiet HECK: 0.11c.1 ${a.toFixed(1)} ms, jetzt ${n.toFixed(1)} ms (${((n / a - 1) * 100).toFixed(1)} %)`);
+}
+if (teil('af')) await unveraendert('af');
+
+// ===================================================================== Teil E: Version, frühere Tests
+if (teil('e2')) {
+  titel('(e2) Version 0.11d, Skigebiet revision 4 (Fahrphysik unverändert), Länge 4329 m (±1 %)');
+  const q = fs.readFileSync(G_DATEI, 'utf8'), v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
+  const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
+  await s.schliessen();
+  melde(/revision: 4,/.test(q) && Math.abs(L - 4329) <= 43.3 && v === '0.11d', `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+}
+if (teil('zz') && process.argv.includes('--lang')) {
+  titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');
+  const alt0 = path.join(path.dirname(ALT || '.'), 'alt-0.11c');
+  const laeufe = [
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']],
+    ['m11c-test.mjs', ['--alt', path.join(path.dirname(ALT || '.'), 'altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11c1-test.mjs', ['--alt', alt0, '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']], ['kommentar-waechter.mjs', []],
+  ];
+  for (const [datei, a] of laeufe) {
+    const r = werkzeug(datei, a);
+    fs.writeFileSync(path.join(LOG, `zz-${datei.replace('.mjs', '')}${a.length ? '-' + a.join('').replace(/[^a-z0-9]/gi, '').slice(0, 40) : ''}.log`), r.text);
+    const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x));
+    const rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 160));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${a.join(' ').slice(0, 60)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}`);
+  }
 }
 
 // ===================================================================== Ende
