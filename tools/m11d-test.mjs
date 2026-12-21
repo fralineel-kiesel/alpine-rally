@@ -7,6 +7,8 @@
 //   Teil B – Vogelperspektive: (g) Winkel/Höhe/Abstand, (h) Sicht voraus gegen Heck, (i) Horizont, (j/k/l) ganze Fahrten:
 //       Kamera nie in Gelände/Objekt, Auto nie verdeckt, gedämpft, (m) Billboards nicht platt, (n) Bildzeit, (o) Sprung ohne
 //       Zoom, HECK unverändert, Vogel-Referenzbilder (tools/m11d-vogel-ref.json), (kv) Absturzkante und Absturz in VOGEL
+//   Teil C – Motorhaube: (p) Haube je Auto und Lack, (q/u) ganze Fahrten: Nicken/Rollen, gedämpft, nie im Gelände,
+//       (r) Strasse voraus im steilsten Anstieg/Gefälle, (s/t) Sprung ohne Zoom, Ruck gedämpft, (v) Bildzeit, (w) HECK/VOGEL
 //   Teil E: (zz) volle Regression (nur mit --lang)
 // Umgebungsvariablen: M11D_AUTOS=rt4,l073 (weniger Autos), M11D_NEU=1 (Testfahrer-Läufe neu statt aus /tmp/m11d).
 import fs from 'node:fs';
@@ -100,10 +102,11 @@ const WEITEN = (kmhs) => {
   return { out };
 };
 // Bild-Prüfsumme an festen Stellen (eigene Bild-Uhr, 320x180)
-const BILD_SUMME = async ({ stellen }) => {
+const BILD_SUMME = async ({ stellen, pose = false }) => {
   const A = window.__alpineRally, out = [];
   for (const s0 of stellen) {
     A.setzeAuf(s0); A.kameraSofort(); window.__bild(3, 1000 / 60);
+    if (pose) { out.push([...A.kamera.position.toArray(), ...A.kamera.quaternion.toArray(), A.kamera.fov].join(',')); continue; }
     const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl');
     const w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4);
     A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px);
@@ -112,14 +115,17 @@ const BILD_SUMME = async ({ stellen }) => {
   }
   return out;
 };
-async function bildSummen(wurzel, strecke, schattenAn, stellen) {
+async function bildSummen(wurzel, strecke, schattenAn, stellen, pose = false) {
   const sp = { 'alpineRally.einstellungen': JSON.stringify({ schatten: schattenAn }) };
   const s = await oeffne(wurzel, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { uhr: true, speicher: sp });
   await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
-  const r = await s.page.evaluate(BILD_SUMME, { stellen });
+  const r = await s.page.evaluate(BILD_SUMME, { stellen, pose });
   await s.schliessen();
   return r;
 }
+// M11d Teil D ändert die Skigebiet-Deko absichtlich (Pisten, Gruppen, Freiräume): dort vergleicht HECK dann Lage und Drehung
+// der Kamera (exakt, Zahl für Zahl) statt Pixel; Alpen und Finnland bleiben pixelgleich geprüft
+const SKI_DEKO_NEU = fs.readFileSync(G_DATEI, 'utf8').includes('lift: true');
 // Unveränderlich: Alpen/Finnland (Testfahrer bit-gleich zum Referenz-Stand, Längen, Sprünge, Bilder) – in jedem Teil (e, m, v, ac)
 async function unveraendert(buchstabe, { bilder = true, stile = STILE } = {}) {
   titel(`(${buchstabe}) Alpen und Finnland unverändert: Testfahrer bit-gleich zum Referenz-Stand (alle Autos, Stile ${stile.join('/')}), Länge, Sprünge${bilder ? ', Bilder pixelgleich' : ''}`);
@@ -153,7 +159,7 @@ async function unveraendert(buchstabe, { bilder = true, stile = STILE } = {}) {
 }
 
 // M11d: Fahrt als Bildfolge (eigene Bild-Uhr, Physik läuft mit Vollgas): Prüfsumme alle 10 Bilder – deckt die Sprungkamera ab
-const FAHRT_SUMME = async ({ s0, kmh, n }) => {
+const FAHRT_SUMME = async ({ s0, kmh, n, pose = false }) => {
   const A = window.__alpineRally, P = A.physik;
   A.anhalten = false; A.setzeAuf(s0); A.kameraSofort();
   P.vx = Math.sin(P.richtung) * kmh / 3.6; P.vz = Math.cos(P.richtung) * kmh / 3.6; A.testEingabe = { gas: 1 };
@@ -162,6 +168,7 @@ const FAHRT_SUMME = async ({ s0, kmh, n }) => {
   for (let i = 1; i <= n; i++) {
     window.__bild(1, 1000 / 60);
     if (i % 10) continue;
+    if (pose) { out.push([...A.kamera.position.toArray(), ...A.kamera.quaternion.toArray(), A.kamera.fov].join(',')); continue; }
     const w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4);
     A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px);
     let x = 0; for (let j = 0; j < px.length; j += 3) x = (x * 31 + px[j]) % 1000000007;
@@ -170,20 +177,20 @@ const FAHRT_SUMME = async ({ s0, kmh, n }) => {
   A.testEingabe = null; A.anhalten = true;
   return { summen: out, luft: A.flug.ereignis.abheben };
 };
-async function fahrtSummen(wurzel, strecke, s0, kmh = 100, n = 120, speicher = {}) {
+async function fahrtSummen(wurzel, strecke, s0, kmh = 100, n = 120, speicher = {}, pose = false) {
   const s = await oeffne(wurzel, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { uhr: true, auto: 'rt4', speicher: { 'alpineRally.einstellungen': JSON.stringify(speicher) } });
   await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
-  const r = await s.page.evaluate(FAHRT_SUMME, { s0, kmh, n });
+  const r = await s.page.evaluate(FAHRT_SUMME, { s0, kmh, n, pose });
   await s.schliessen();
   return r;
 }
 // VOGEL an festen Stellen (Prüfsummen, 320x180, Bild-Uhr)
 const VOGEL_STELLEN = { alpen: [300, 1200, 2100, 3000], finnland: [600, 1500, 2600, 3500], skigebiet: [300, 1200, 2200, 3300] };
-async function vogelSummen(strecke, kamera = 'vogel') {
+async function vogelSummen(strecke, kamera = 'vogel', pose = false) {
   const sp = { 'alpineRally.einstellungen': JSON.stringify({ kamera }) };
   const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180&skipiste=aus`, { uhr: true, speicher: sp, auto: 'rt4' });
   await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
-  const r = await s.page.evaluate(BILD_SUMME, { stellen: VOGEL_STELLEN[strecke] });
+  const r = await s.page.evaluate(BILD_SUMME, { stellen: VOGEL_STELLEN[strecke], pose });
   await s.schliessen();
   return r;
 }
@@ -198,14 +205,15 @@ async function heckSkigebiet(buchstabe, { stile = ['mittel', 'flott', 'digital']
   });
   melde(anders.length === 0, `skigebiet: ${n - anders.length} von ${n} Läufen bit-gleich${anders.length ? ` – ANDERS: ${anders.join('; ')}` : ''}`);
   const stellen = [80, 700, 1050, 1530, 2030, 2210, 2940, 3200, 3700, 4200];
-  const bn = await bildSummen(WURZEL, 'skigebiet', true, stellen), ba = await bildSummen(ALT, 'skigebiet', true, stellen);
+  const bn = await bildSummen(WURZEL, 'skigebiet', true, stellen, SKI_DEKO_NEU), ba = await bildSummen(ALT, 'skigebiet', true, stellen, SKI_DEKO_NEU);
   const ab = stellen.filter((_, i) => bn[i] !== ba[i]);
-  melde(ab.length === 0, `skigebiet: 3D-Bilder an ${stellen.length} Stellen pixelgleich (Kamera HECK, Gefälle-Kamera)${ab.length ? ` – ANDERS bei ${ab.join(', ')} m` : ''}`);
+  melde(ab.length === 0, `skigebiet: ${SKI_DEKO_NEU ? 'Kamera-Lage und -Drehung (Zahl für Zahl; Bilder ändern sich durch die neuen Pisten absichtlich)' : '3D-Bilder'} an ${stellen.length} Stellen gleich (Kamera HECK, Gefälle-Kamera)${ab.length ? ` – ANDERS bei ${ab.join(', ')} m` : ''}`);
   const folgen = [['skigebiet', 2600, 'normal'], ['skigebiet', 3530, 'ruhig'], ['skigebiet', 3530, 'aus'], ['alpen', 2100, 'normal'], ['finnland', 1790, 'normal'], ['skigebiet', 1300, 'normal']];
   for (const [strecke, s0, stufe] of folgen) {
-    const nn = await fahrtSummen(WURZEL, strecke, s0, 100, 150, { sprungkamera: stufe }), aa = await fahrtSummen(ALT, strecke, s0, 100, 150, { sprungkamera: stufe });
+    const pz = SKI_DEKO_NEU && strecke === 'skigebiet';
+    const nn = await fahrtSummen(WURZEL, strecke, s0, 100, 150, { sprungkamera: stufe }, pz), aa = await fahrtSummen(ALT, strecke, s0, 100, 150, { sprungkamera: stufe }, pz);
     const gleich = nn.summen.length === aa.summen.length && nn.summen.every((x, i) => x === aa.summen[i]);
-    melde(gleich && nn.luft === aa.luft, `${strecke} ab ${s0} m, SPRUNGKAMERA ${stufe.toUpperCase()}: 15 Bilder einer Fahrt (150 Bilder, ${nn.luft} Absprünge) pixelgleich`);
+    melde(gleich && nn.luft === aa.luft, `${strecke} ab ${s0} m, SPRUNGKAMERA ${stufe.toUpperCase()}: 15 Bilder einer Fahrt (150 Bilder, ${nn.luft} Absprünge) ${pz ? 'Kamera-Lage gleich' : 'pixelgleich'}`);
   }
 }
 
@@ -616,6 +624,15 @@ async function bildzeiten(modi, laeufe = 5) {
   return out;
 }
 
+// Vogel-Referenz schreiben (Bilder aller Etappen, dazu die Kamera-Lage im Skigebiet für die Zeit nach Teil D)
+if (teil('ref')) {
+  titel('(ref) Vogel-Referenz schreiben (tools/m11d-vogel-ref.json)');
+  const ref = {};
+  for (const strecke of ETAPPEN) ref[strecke] = await vogelSummen(strecke);
+  ref.skigebietPose = await vogelSummen('skigebiet', 'vogel', true);
+  fs.writeFileSync(path.join(WURZEL, 'tools', 'm11d-vogel-ref.json'), JSON.stringify(ref, null, 1));
+  melde(true, 'geschrieben');
+}
 if (teil('g')) {
   titel('(g) Vogelperspektive: Winkel Kamera→Auto 45–55°, Höhe und Abstand, Blickachse (Horizont), Auto im unteren Drittel – feste Stellen alle 250 m');
   for (const strecke of ETAPPEN) {
@@ -785,6 +802,186 @@ if (teil('kv')) {
   }, [[1030, 0.9, 43], [1518, 1.0, 43]]);
   await a.schliessen();
   melde(f.every((x) => x.n > 5 && x.imBild === x.n && x.minLuft > 0.3), `Absturz in VOGEL: ${f.map((x) => `${x.s0} m: Auto in ${x.imBild} von ${x.n} Bildern bis zum Schwarzbild im Bild, Kamera mind. ${x.minLuft.toFixed(1)} m über dem Hang`).join('; ')}`);
+}
+
+// ===================================================================== Teil C: Motorhaube
+// Haube im Bild: Bild mit und ohne Auto, Unterschied = Auto; Anteil der Bildhöhe (oberste Auto-Zeile), Fläche, Farbe
+const HAUBE_BILD = async ({ s0 }) => {
+  const A = window.__alpineRally, T = A.THREE; A.anhalten = true;
+  A.setzeAuf(s0); A.kams.setze('haube', false); A.kameraSofort(); window.__bild(3, 1000 / 60);
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+  const bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+  const mit = bild(); A.autoModell.objekt.visible = false; const ohne = bild(); A.autoModell.objekt.visible = true;
+  let n = 0, oben = -1, r = 0, gg = 0, b = 0, mitteUnten = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (Math.abs(mit[i] - ohne[i]) + Math.abs(mit[i + 1] - ohne[i + 1]) + Math.abs(mit[i + 2] - ohne[i + 2]) > 12) {
+      n++; oben = Math.max(oben, y); // (readPixels: Zeile 0 = unten)
+      if (Math.abs(x - w / 2) < w * 0.15) { r += mit[i]; gg += mit[i + 1]; b += mit[i + 2]; mitteUnten++; }
+    }
+  }
+  // Kamera nicht im Modell: nach oben kein Teil des Autos (kein Dach), nach unten die Haube in 5–60 cm
+  const ray = new T.Raycaster(), teile = []; A.autoModell.objekt.traverse((o) => { if (o.isMesh) teile.push(o); });
+  A.autoModell.objekt.updateMatrixWorld(true);
+  ray.set(A.kamera.position, new T.Vector3(0, 1, 0)); const hoch = ray.intersectObjects(teile, false);
+  ray.set(A.kamera.position, new T.Vector3(0, -1, 0)); const runter = ray.intersectObjects(teile, false);
+  // Strasse direkt voraus: Strassenmitte 6–40 m voraus über der Haube sichtbar?
+  return {
+    anteil: (oben + 1) / h, flaeche: n / (w * h), farbe: mitteUnten ? [r / mitteUnten, gg / mitteUnten, b / mitteUnten] : null,
+    hoch: hoch.length ? hoch[0].distance : null, runter: runter.length ? runter[0].distance : null, fov: A.kamera.fov, lackName: A.autoModell.lackName,
+  };
+};
+const HELL = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+if (teil('p')) {
+  titel('(p) Motorhaube: alle 5 Autos und alle Lackierungen – Haube sichtbar, ≤ ca. 20 % der Bildhöhe, Lack = gewählte Lackierung, kein Dach/Fahrer, Kamera nicht im Modell');
+  for (const id of AUTOS) {
+    const s0 = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: id });
+    const lacke = await s0.page.evaluate((id) => { const A = window.__alpineRally; const m = A.autoModell.modell; return { lacke: m.lackierungen, farben: Object.fromEntries(m.lackierungen.map((l) => [l, A.CONFIG.autoOptik.lackierungen[l] ? A.CONFIG.autoOptik.lackierungen[l].lack : null])), id: m.id }; }, id);
+    await s0.schliessen();
+    const zeilen = [];
+    for (const lack of lacke.lacke) {
+      const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: id, uhr: true, speicher: { 'alpineRally.einstellungen': JSON.stringify({ lacke: { [lacke.id]: lack } }) } });
+      await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
+      const r = await s.page.evaluate(HAUBE_BILD, { s0: 2900 });
+      await s.schliessen();
+      zeilen.push({ lack, ...r, soll: lacke.farben[lack] });
+    }
+    // Lack: je Lackierung eine andere mittlere Farbe der Haube; nächste Lackfarbe (Farbton) = die eigene
+    // (die Haube trägt die ganze Lackierung: Grundlack, Streifen, Bemalung – darum: gewählte Lackierung am Modell, und je
+    // Lackierung sieht die Haube anders aus)
+    // (zwei Lackierungen mit demselben Grundlack, z. B. Audan WERK und GLETSCHER, haben zu Recht dieselbe Haube)
+    const passt = zeilen.every((z) => z.farbe && z.lackName === z.lack && zeilen.every((o) => o === z || (o.soll && o.soll === z.soll) || Math.abs(o.farbe[0] - z.farbe[0]) + Math.abs(o.farbe[1] - z.farbe[1]) + Math.abs(o.farbe[2] - z.farbe[2]) > 25));
+    const ok = zeilen.every((z) => z.anteil > 0.04 && z.anteil <= 0.21 && z.hoch === null && z.runter !== null && z.runter > 0.05 && z.runter < 0.6);
+    melde(ok && passt, `${id}: ${zeilen.map((z) => `${z.lack}: Haube ${(z.anteil * 100).toFixed(1)} % der Höhe (${(z.flaeche * 100).toFixed(1)} % Fläche), Farbe ${z.farbe ? z.farbe.map((x) => Math.round(x)).join('/') : '–'} (Lackierung am Modell ${z.lackName}), über der Kamera ${z.hoch === null ? 'nichts' : z.hoch.toFixed(2) + ' m'}, Haube ${z.runter === null ? '–' : z.runter.toFixed(2) + ' m'} darunter`).join('; ')}${passt ? '' : ' – LACK PASST NICHT'}`);
+  }
+}
+// Haube auf einer ganzen Fahrt: Kamera gegen die Karosserie (Lage und Drehung je Bild), Nicken/Rollen, Neigung zur Strasse
+const HAUBE_FAHRT = async ({ profil }) => {
+  const A = window.__alpineRally, M = await import('/tools/kamera-messung.js'), F = await import('/tools/testfahrer-browser.js');
+  A.anhalten = true; A.einstellungen.kamera = 'haube';
+  const T = A.THREE, qa = new T.Quaternion(), qk = new T.Quaternion(), rel = new T.Quaternion(), relAlt = new T.Quaternion();
+  const FE = A.CONFIG.autoOptik.feder, H = A.CONFIG.kamera.modi.haube, GR = 180 / Math.PI;
+  let schritt = 0, n = 0, maxNick = 0, maxRoll = 0, maxKorr = 0, maxRelW = 0, maxRelS = 0, imGelaende = 0, erster = true;
+  const r = F.fahreEtappe(A, profil, () => {
+    if (++schritt % 4) return;
+    const dt = 4 * A.SCHRITT;
+    A.autoZeichnen(dt, 0); A.kameraFuehren(dt); n++;
+    const k = A.kamera; k.updateMatrixWorld();
+    A.autoModell.objekt.getWorldQuaternion(qa); qk.copy(k.quaternion);
+    rel.copy(qa).invert().multiply(qk);
+    if (!erster) { const w = rel.angleTo(relAlt) * GR; if (w > maxRelW) { maxRelW = w; maxRelS = A.rennen.letztesS; } }
+    erster = false; relAlt.copy(rel);
+    maxNick = Math.max(maxNick, Math.abs(A.federung.nicken) * GR * H.nickGrad / FE.nickenMax);
+    maxRoll = Math.max(maxRoll, Math.abs(A.federung.rollen) * GR * H.rollGrad / FE.rollenMax);
+    maxKorr = Math.max(maxKorr, Math.abs(A.kams.hb.korr) * GR);
+    if (k.position.y < M.flaeche(A, k.position.x, k.position.z) + 0.2) imGelaende++;
+  });
+  return { ziel: r.ziel, n, maxNick, maxRoll, maxKorr, maxRelW, maxRelS, imGelaende, nickGrad: H.nickGrad, rollGrad: H.rollGrad };
+};
+async function haubeFahrt(strecke, auto) {
+  const datei = path.join(LOG, `haubefahrt-${strecke}-${auto}.json`);
+  if (fs.existsSync(datei) && !process.env.M11D_NEU) return JSON.parse(fs.readFileSync(datei, 'utf8'));
+  const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { auto });
+  const r = await s.page.evaluate(HAUBE_FAHRT, { profil: 'mittel' });
+  await s.schliessen();
+  fs.writeFileSync(datei, JSON.stringify(r));
+  return r;
+}
+if (teil('q') || teil('u')) {
+  titel('(q/u) Haube auf ganzen Fahrten (alle Autos, 3 Etappen): Nicken/Rollen in den Grenzen, Bewegung gegen die Karosserie gedämpft, nie im Gelände');
+  const auftraege = [];
+  for (const strecke of ETAPPEN) for (const id of AUTOS) auftraege.push(() => haubeFahrt(strecke, id).then((r) => ({ strecke, id, r })));
+  const alle = await parallel(auftraege, 3);
+  const H = { nickGrad: alle[0].r.nickGrad, rollGrad: alle[0].r.rollGrad };
+  const mn = Math.max(...alle.map((x) => x.r.maxNick)), mr = Math.max(...alle.map((x) => x.r.maxRoll)), mk = Math.max(...alle.map((x) => x.r.maxKorr));
+  melde(alle.every((x) => x.r.ziel), `alle ${alle.length} Fahrten im Ziel`);
+  melde(mn <= H.nickGrad + 0.01 && mr <= H.rollGrad + 0.01 && mn > 0.1 && mr > 0.1, `(q) Nicken höchstens ${mn.toFixed(2)}° (Grenze ${H.nickGrad}°), Rollen höchstens ${mr.toFixed(2)}° (Grenze ${H.rollGrad}°): spürbar, kein Wackeln; Blick zur Strasse voraus höchstens ${mk.toFixed(1)}°`);
+  const n = alle.reduce((s, x) => s + x.r.n, 0), g = alle.reduce((s, x) => s + x.r.imGelaende, 0);
+  const mw = Math.max(...alle.map((x) => x.r.maxRelW)), wo = alle.find((x) => x.r.maxRelW === mw);
+  melde(g === 0 && mw <= 1.5, `(u) Kamera im Gelände: ${g} von ${n} Bildern; grösste Drehung der Kamera gegen die Karosserie je Bild ${mw.toFixed(2)}° (${wo.strecke}/${wo.id} ${Math.round(wo.r.maxRelS)} m; Grenze 1.5°)`);
+}
+// Strasse voraus über der Haube (Meter, zusammenhängend und weitester Punkt) an einer Stelle
+const HAUBE_STRASSE = async ({ s0, rueckwaerts }) => {
+  const A = window.__alpineRally, M = await import('/tools/kamera-messung.js'); A.anhalten = true;
+  A.setzeAuf(s0); A.kams.setze('haube', false); A.kameraSofort();
+  for (let i = 0; i < 60; i++) { A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); }
+  const k = A.kamera; k.updateMatrixWorld();
+  // Haube: oberste Zeile des Autos im Bild (wie HAUBE_BILD, ohne Rendern geschätzt über die Haubenkante: Punkt vorne)
+  const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+  const bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, k); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+  const mit = bild(); A.autoModell.objekt.visible = false; const ohne = bild(); A.autoModell.objekt.visible = true;
+  let oben = -1;
+  for (let i = 0; i < mit.length; i += 4) if (Math.abs(mit[i] - ohne[i]) + Math.abs(mit[i + 1] - ohne[i + 1]) + Math.abs(mit[i + 2] - ohne[i + 2]) > 12) oben = Math.max(oben, Math.floor(i / 4 / w));
+  const ndcHaube = ((oben + 1) / h) * 2 - 1, S = A.strecke;
+  let zus = 0, weitest = 0, offen = true, luecke = 0, erst = null;
+  for (let d = 2; d <= 300; d += 2) {
+    const s = s0 + d; if (s > S.laenge - 1) break;
+    const i = Math.round(s), x = S.px[i], z = S.pz[i], y = S.py[i] + 0.3;
+    const p = M.imBild(A, x, y, z);
+    const sicht = p && p.y > ndcHaube && M.sichtFrei(A, k.position.x, k.position.y, k.position.z, x, y, z);
+    if (sicht) { if (erst === null) erst = d; weitest = d; luecke = 0; if (offen) zus = d - erst + 2; } else if (erst !== null) { luecke += 2; if (luecke > 6) offen = false; }
+  }
+  return { zus, weitest, erst, haube: (oben + 1) / h };
+};
+if (teil('r')) {
+  titel('(r) Skigebiet steilster Anstieg / steilstes Gefälle in HAUBE: Strasse voraus über der Haube (Ziel ≥ 30 m bergauf, ≥ 50 m bergab)');
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: 'rt4', uhr: true });
+  const st = await s.page.evaluate(() => {
+    const S = window.__alpineRally.strecke; let auf = { g: 0 }, ab = { g: 0 };
+    for (let i = 100; i < S.laenge - 120; i += 2) { const g = (S.py[i + 10] - S.py[i - 10]) / 20; if (g > auf.g) auf = { g, s: i }; if (g < ab.g) ab = { g, s: i }; }
+    return { auf, ab };
+  });
+  const out = [];
+  for (const [art, p] of [['Anstieg', st.auf], ['Gefälle', st.ab]]) for (const v of [-20, 0]) out.push({ art, g: p.g, s0: p.s + v, ...(await s.page.evaluate(HAUBE_STRASSE, { s0: p.s + v })) });
+  await s.schliessen();
+  for (const x of out) info(`${x.art} ${(x.g * 100).toFixed(1)} % bei ${x.s0} m: Strasse sichtbar ab ${x.erst} m, zusammenhängend ${x.zus} m, weitester Punkt ${x.weitest} m, Haube ${(x.haube * 100).toFixed(1)} % der Bildhöhe`);
+  const auf = Math.min(...out.filter((x) => x.art === 'Anstieg').map((x) => x.zus)), ab = Math.min(...out.filter((x) => x.art === 'Gefälle').map((x) => x.zus));
+  melde(auf >= 30 && ab >= 50 && out.every((x) => x.haube <= 0.21), `steilster Anstieg: mindestens ${auf} m Strasse voraus (Ziel 30), steilstes Gefälle: mindestens ${ab} m (Ziel 50), Haube ≤ ${(Math.max(...out.map((x) => x.haube)) * 100).toFixed(1)} %`);
+}
+if (teil('s') || teil('t')) {
+  titel('(s/t) HAUBE: Sprung ohne Zoom, Landung kleiner Stoss; Aufprall (Wums): Kamera-Ruck gedämpft');
+  for (const strecke of ['skigebiet', 'finnland']) {
+    const s = await oeffne(WURZEL, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { uhr: true, auto: 'rt4', speicher: { 'alpineRally.einstellungen': JSON.stringify({ sprungkamera: 'normal' }) } });
+    await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
+    const r = await s.page.evaluate(SPRUNG_VOGEL, { modus: 'haube' });
+    const ruck = await s.page.evaluate(() => { const A = window.__alpineRally; return Math.abs(A.kams.hb.ruck); });
+    await s.schliessen();
+    const b = median(r.boden), lo = Math.min(...r.luft), hi = Math.max(...r.luft);
+    melde(r.luft.length > 10 && hi - lo < 0.05 && r.ruck === 0, `(s) ${strecke}: Abstand Kamera–Wagenmitte am Boden ${b.toFixed(2)} m, in der Luft ${lo.toFixed(2)}–${hi.toFixed(2)} m (fest an der Haube: kein Zoom), Ruck-Bilder (Bildausschnitt) ${r.ruck}`);
+  }
+  const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: 'rt4' });
+  const r = await s.page.evaluate(() => {
+    const A = window.__alpineRally, GR = 180 / Math.PI; A.anhalten = true; A.setzeAuf(600); A.kams.setze('haube', false); A.kameraSofort();
+    const out = {};
+    for (const [name, st] of [['wums', 1], ['landung', 0.6]]) {
+      A.kams.sofort(); A.kams.stoss(st); let max = 0, min = 0, ruhig = null;
+      for (let i = 0; i < 120; i++) { A.kameraFuehren(1 / 60); const w = A.kams.hb.ruck * GR; max = Math.max(max, w); min = Math.min(min, w); if (ruhig === null && i > 3 && Math.abs(w) < 0.05 && Math.abs(A.kams.hb.ruckV) < 0.01) ruhig = (i + 1) / 60; }
+      out[name] = { max, min, ruhig };
+    }
+    return out;
+  });
+  await s.schliessen();
+  melde(r.wums.max <= 1.5 && r.wums.max >= 0.3 && Math.abs(r.wums.min) <= 0.2 * r.wums.max && r.wums.ruhig !== null && r.wums.ruhig <= 0.6, `(t) Wums (volle Stärke): Nase ${r.wums.max.toFixed(2)}° runter, Nachwippen ${Math.abs(r.wums.min).toFixed(2)}°, ruhig nach ${r.wums.ruhig} s; Landung (Stärke 0.6): ${r.landung.max.toFixed(2)}°`);
+}
+if (teil('v')) {
+  titel('(v) Bildzeit je Kamera (Median aus 5 Läufen, 320x180): HECK / VOGEL / HAUBE');
+  const r = await bildzeiten(['heck', 'vogel', 'haube']);
+  for (const strecke of ETAPPEN) {
+    const h = median(r[strecke].heck), v = median(r[strecke].vogel), u = median(r[strecke].haube);
+    melde(v <= h * 1.25 && u <= h * 1.25, `${strecke}: Heck ${h.toFixed(1)} ms, Vogel ${v.toFixed(1)} ms (${((v / h - 1) * 100).toFixed(0)} %), Haube ${u.toFixed(1)} ms (${((u / h - 1) * 100).toFixed(0)} %)`);
+  }
+}
+if (teil('w')) {
+  titel('(w) HECK und VOGEL unverändert (HECK bit-/pixelgleich zu 0.11c.1, VOGEL pixelgleich zur Referenz aus Teil B)');
+  const datei = path.join(WURZEL, 'tools', 'm11d-vogel-ref.json'), alt = JSON.parse(fs.readFileSync(datei, 'utf8')), anders = [];
+  for (const strecke of ETAPPEN) {
+    // (nach Teil D im Skigebiet: Lage und Drehung der Kamera statt Pixel, die Deko dort ist absichtlich neu)
+    const pz = SKI_DEKO_NEU && strecke === 'skigebiet', n = await vogelSummen(strecke, 'vogel', pz), r = pz ? alt.skigebietPose : alt[strecke];
+    n.forEach((x, i) => { if (!r || x !== r[i]) anders.push(`${strecke} ${VOGEL_STELLEN[strecke][i]} m`); });
+  }
+  melde(anders.length === 0, `VOGEL an ${Object.values(VOGEL_STELLEN).flat().length} Stellen pixelgleich zur Referenz${anders.length ? ` – ANDERS: ${anders.join(', ')}` : ''}`);
+  await heckSkigebiet('w2');
+  await unveraendert('w3');
 }
 
 // ===================================================================== Ende

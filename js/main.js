@@ -339,6 +339,7 @@ function aufprallZaehlen(wucht) {
   if (rennen.uhr - stat.letzterAufprall < RA.aufprallSperre) return;
   stat.aufpralle++;
   stat.letzterAufprall = rennen.uhr;
+  kams.stoss(Math.min(1, wucht / CONFIG.kamera.modi.haube.ruckWucht)); // M11d: Haube: kleiner Kamera-Ruck (sonst nichts)
 }
 // Tempo in die Grenze hinein (Richtung nx/nz zeigt in die Wand, wie bei physik.anGrenze)
 const grenzWucht = (nx, nz) => Math.max(0, physik.vx * nx + physik.vz * nz);
@@ -363,9 +364,25 @@ const kams = baueKameras({
   // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
   baeume: () => [...pflanzen.tannen, ...(pflanzen.laubbaeume || [])].map((b) => ({ x: b.x, z: b.z, r: (b.b || 4) * 0.4, h: b.h || 10, y: b.y ?? welt.gelaendeHoehe(b.x, b.z) })),
   hauben: () => { const H = CONFIG.kamera.modi.haube; return H.autos[auto.modell.id] || H.autos.rt4; },
-  federWerte: () => { federWerteAus.nick = federung.nicken / (CONFIG.autoOptik.feder.nickenMax * Math.PI / 180); federWerteAus.roll = federung.rollen / (CONFIG.autoOptik.feder.rollenMax * Math.PI / 180); return federWerteAus; },
+  // Steigung der Strasse voraus gegen die Neigung des Autos (Winkel, + = Strasse steigt stärker als das Auto)
+  steigungVoraus: () => {
+    const q = strecke.abfrage(physik.x, physik.z, qHaube), n = strecke.anzahl, i = Math.max(0, Math.min(n - 1, Math.round(q.s)));
+    const r = Math.sin(physik.richtung) * strecke.tx[i] + Math.cos(physik.richtung) * strecke.tz[i] >= 0 ? 1 : -1;
+    const j = Math.max(0, Math.min(n - 1, i + r * CONFIG.kamera.modi.haube.vorausMeter));
+    return j === i ? 0 : Math.atan((strecke.py[j] - strecke.py[i]) / Math.abs(j - i)) - optik.neigX;
+  },
 });
-const federWerteAus = { nick: 0, roll: 0 };
+const qHaube = {};
+// M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
+const federHaube = { nicken: 0, rollen: 0, hub: 0 };
+function federungFuer() {
+  if (kams.modus !== 'haube') return federung;
+  const H = CONFIG.kamera.modi.haube, F = CONFIG.autoOptik.feder;
+  federHaube.nicken = federung.nicken * H.nickGrad / F.nickenMax;
+  federHaube.rollen = federung.rollen * H.rollGrad / F.rollenMax;
+  federHaube.hub = federung.hub * H.hubAnteil;
+  return federHaube;
+}
 
 // M10b.2: Wasserbad (zu tief ins Wasser): aktiv = Schwarzbild läuft, t = Zeit seitdem, sicherS = letzte sichere Stelle
 // auf der Strasse (dorthin geht es zurück, nicht zum nächsten Strassenpunkt über den See hinweg), anzahl (Tests)
@@ -931,7 +948,7 @@ function autoZeichnen(dt, wegStrecke) {
       : (bodenHoehe(x + fx * a, z + fz * a) - 2 * hm + bodenHoehe(x - fx * a, z - fz * a)) / (a * a);
     federung.schritt(dt, physik.beschlVor, physik.beschlSeit, flug.inLuft ? 0 : physik.vVor * physik.vVor * krumm);
   }
-  auto.federung(federung);
+  auto.federung(federungFuer()); // (M11d: im Haube-Modus abgeschwächt, nur Optik)
   const radMax = o.radEinschlagMax * Math.PI / 180; // sichtbarer Einschlag begrenzt (Physik unverändert)
   radZustand.lenkwinkel = begrenze(physik.lenkwinkel, -radMax, radMax);
   radZustand.strecke = wegStrecke; radZustand.tempo = physik.vVor;
@@ -1068,6 +1085,7 @@ function sprungBild(dt, imRennen) {
     sk.ruckT = 0; sk.ruckAmp = an ? Math.max(1, (K.ruckAnteil[0] + (K.ruckAnteil[1] - K.ruckAnteil[0]) * L.haerte) * renderer.domElement.height) : 0;
     sprungTonInfo.haerte = L.haerte; sprungTonInfo.klasse = L.klasse; sprungTonInfo.s = rennen.letztesS; sprungTonInfo.untergrund = untergrund; // (M11a: Schnee-Landung)
     if (imRennen) { ton.sprung('landung', sprungTonInfo); spielTick('landung', L.haerte); }
+    kams.stoss(L.haerte * CONFIG.kamera.modi.haube.ruckLandung); // M11d: Haube: kleiner Stoss bei der Landung
     staub.stoss(physik.x, bodenHoehe(physik.x, physik.z), physik.z, Math.round(ST.landungMin + (ST.landungMax - ST.landungMin) * L.haerte), 0.4 + 0.6 * L.haerte, untergrund);
   }
   // Kamera: zurückziehen beim Abheben, nach der Landung wieder normal; Ruck als ganze Bildpunkte

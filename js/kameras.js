@@ -28,8 +28,8 @@ export function baueKameras(api) {
   const ende = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: K.sichtfeld };
   // Vogel: gedämpfte Richtung, Höhe und Neigung
   const vg = { yaw: 0, y: 0, neig: 0, pitch: 0, heben: 0, pos: new THREE.Vector3(), blick: new THREE.Vector3() };
-  // Haube: gedämpfte Neigung (Strasse), Nicken/Rollen (Federung), Ruck (Aufprall/Landung)
-  const hb = { nick: 0, roll: 0, neig: 0, ruck: 0, ruckV: 0, yaw: 0 };
+  // Haube: gedämpfter Blick zur Strasse voraus (korr), Ruck (Aufprall/Landung)
+  const hb = { ruck: 0, ruckV: 0, korr: 0 };
   const info = { wechsel: 0, ueberBoden: 0, korrigiert: 0 }; // (für Tests)
 
   // Baumkronen (Tannen, Laubbäume) in einem Raster (16 m): Kreis r = halbe Bildbreite mal kroneAnteil, bis zur Baumhöhe
@@ -125,35 +125,28 @@ export function baueKameras(api) {
     fovSetzen(V.sichtfeld);
   }
 
-  // Haube: Kamera vorne auf der Motorhaube des gewählten Autos, Blick geradeaus. Neigung folgt der Strasse gedämpft;
-  // Nicken (Gas/Bremse) und Rollen (Kurve) aus der Federung nur sehr schwach; Ruck bei Aufprall und Landung.
+  // Haube: Kamera vorne auf der Motorhaube des gewählten Autos, fest an der Karosserie (die Haube steht im Bild still),
+  // Blick geradeaus und blickNeigung nach unten. Nicken und Rollen kommen aus der Federung, im Haube-Modus aber nur sehr
+  // schwach (main.js schwächt die Federung dann ab, nickGrad/rollGrad). Dazu gedämpft ein Blick zur Strasse voraus
+  // (Kuppe/Senke: die Strasse bleibt im Bild) und ein kleiner Ruck bei Aufprall und Landung.
+  // M12 (Cockpit): derselbe Punkt je Auto (autos), dort kommen Dach, Säulen, Armaturenbrett und Lenkrad dazu.
   function haubeZiel(dt, sofort) {
-    const H = M.haube, P = api.hauben();
-    const o = api.auto().objekt;
-    const neigAuto = -o.rotation.x; // Nase hoch = +
-    const f = api.federWerte ? api.federWerte() : null;
-    const nickF = f ? f.nick : 0, rollF = f ? f.roll : 0;
-    if (sofort) { hb.neig = neigAuto; hb.nick = 0; hb.roll = 0; hb.ruck = 0; hb.ruckV = 0; } else {
-      hb.neig += (neigAuto - hb.neig) * glatt(flug.inLuft ? H.neigungLuft : H.neigungGlaetten, dt);
-      const nz = Math.max(-1, Math.min(1, nickF)) * H.nickGrad * Math.PI / 180;
-      const rz = Math.max(-1, Math.min(1, rollF)) * H.rollGrad * Math.PI / 180;
-      hb.nick += (nz - hb.nick) * glatt(H.federGlaetten, dt);
-      hb.roll += (rz - hb.roll) * glatt(H.federGlaetten, dt);
+    const H = M.haube, P = api.hauben(), a = api.auto();
+    const korr = api.steigungVoraus ? api.steigungVoraus() * H.vorausAnteil : 0;
+    if (sofort) { hb.ruck = 0; hb.ruckV = 0; hb.korr = korr; } else {
+      hb.korr += (korr - hb.korr) * glatt(flug.inLuft ? H.vorausLuft : H.vorausGlaetten, dt);
       // Ruck: gedämpfte Feder (Stoss von aussen über stoss())
       hb.ruckV += (-H.ruckFeder * hb.ruck - H.ruckDaempfung * hb.ruckV) * dt;
       hb.ruck += hb.ruckV * dt;
     }
-    // Punkt am Auto (lokal: vor = +z, hoch = +y), mit Gierwinkel des Autos und der gedämpften Neigung
-    const yaw = o.rotation.y;
-    eu.set(-(hb.neig + hb.nick + hb.ruck), yaw, o.rotation.z * H.rollAnteil + hb.roll, 'YXZ');
-    q1.setFromEuler(eu);
-    v1.set(0, P.hoch, P.vor).applyQuaternion(q1).add(o.position);
+    const k = a.karosse;
+    k.updateWorldMatrix(true, false);
+    v1.set(0, P.hoch - a.modell.schwerpunktHoehe, P.vor).applyMatrix4(k.matrixWorld);
     kamera.position.copy(v1);
-    // Blick geradeaus, um blickNeigung nach unten (Haube unten im Bild)
-    eu.set(-(hb.neig + hb.nick + hb.ruck) - P.blickNeigung * Math.PI / 180, yaw, o.rotation.z * H.rollAnteil + hb.roll, 'YXZ');
-    kamera.quaternion.setFromEuler(eu);
-    // (Three: die Kamera schaut entlang −z; das Auto fährt entlang +z: halbe Drehung um die eigene Hochachse)
-    q1.setFromAxisAngle(OBEN, Math.PI);
+    k.getWorldQuaternion(kamera.quaternion);
+    // (Three: die Kamera schaut entlang −z; halbe Drehung um die Hochachse = Blick nach vorne (+z); dann neigen, + = hoch)
+    eu.set(hb.korr - hb.ruck - P.blickNeigung * Math.PI / 180, Math.PI, 0, 'YXZ');
+    q1.setFromEuler(eu);
     kamera.quaternion.multiply(q1);
     fovSetzen(P.sichtfeld || H.sichtfeld);
   }
@@ -183,7 +176,7 @@ export function baueKameras(api) {
     // neu hingesetzt (Start, R, Absturz zurück): ohne Dämpfung und ohne Übergang
     sofort() { ueb.t = 1; hb.ruck = 0; hb.ruckV = 0; if (modus !== 'heck') zeige(0, true); },
     // Aufprall / Landung: kleiner Ruck der Haubenkamera (staerke 0..1)
-    stoss(staerke) { if (modus === 'haube') hb.ruckV -= M.haube.ruckStoss * Math.max(0, Math.min(1, staerke)); },
+    stoss(staerke) { if (modus === 'haube') hb.ruckV += M.haube.ruckStoss * Math.max(0, Math.min(1, staerke)); }, // (+ = Nase kurz runter)
     // je Bild nach der Heckkamera (kamera steht dann auf der Heck-Lage)
     bild(dt) {
       if (modus !== 'heck') zeige(dt, false);

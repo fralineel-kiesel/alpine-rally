@@ -1600,21 +1600,27 @@ export const CONFIG = {
       // Kamerapunkt je Auto (vor = Meter vor der Wagenmitte, hoch = Meter über dem Boden, blickNeigung = Grad nach unten).
       haube: {
         sichtfeld: 62,         // wie HECK
-        neigungGlaetten: 4,    // Neigung folgt der Strasse gedämpft (je Sekunde)
-        neigungLuft: 1.0,      // ... in der Luft langsamer (Kamera bleibt ruhig)
-        nickGrad: 0.8,         // Nicken bei Gas/Bremse höchstens so viele Grad (aus der Federung, sehr schwach)
-        rollGrad: 0.8,         // Rollen in Kurven höchstens so viele Grad
-        federGlaetten: 5,      // Tiefpass für Nicken und Rollen
-        rollAnteil: 0.5,       // so viel der Gelände-Querneigung des Autos übernimmt die Kamera
-        ruckStoss: 0.35,       // Aufprall/Landung: Stoss (rad/s bei Stärke 1)
+        nickGrad: 0.8,         // Nicken bei Gas/Bremse höchstens so viele Grad (Federung, sonst bis 4°): sehr schwach
+        rollGrad: 0.8,         // Rollen in Kurven höchstens so viele Grad (Federung, sonst bis 5°)
+        hubAnteil: 0.3,        // Einfedern (Kuppe/Senke) nur so viel wie sonst
+        vorausAnteil: 0.6,     // Blick neigt sich so viel zur Strasse voraus (Kuppe: runter, Senke/Anstieg: hoch)
+        vorausMeter: 30,       // ... Steigung der Strasse bis so weit voraus gegen die Neigung des Autos
+        vorausGlaetten: 2,     // ... Tiefpass (je Sekunde), kein Wackeln
+        vorausLuft: 0.5,       // ... in der Luft (Sprung) fast eingefroren: die Kamera bleibt ruhig
+        ruckStoss: 0.35,       // Aufprall/Landung: Stoss (rad/s bei Stärke 1, Nase kurz runter)
         ruckFeder: 90,         // ... gedämpfte Feder: Steifigkeit
         ruckDaempfung: 16,     // ... und Dämpfung (gross = klingt schnell aus, kein Nachwippen)
+        ruckWucht: 15,         // Aufprall mit so viel m/s = voller Stoss (weniger: anteilig)
+        ruckLandung: 0.6,      // Landung: Stoss mal Härte der Landung (0..1)
+        // Kamerapunkt je Auto: vor = Meter vor der Wagenmitte, hoch = Meter über dem Boden (Haube darunter), blickNeigung =
+        // Grad nach unten (Haube leicht unten im Bild). Lanza 073: Mittelmotor, kurze, steil abfallende Haube.
         autos: {
-          rt4: { vor: 0.95, hoch: 1.08, blickNeigung: 3 },
-          delto: { vor: 1.0, hoch: 1.13, blickNeigung: 3 },
-          escorta: { vor: 1.1, hoch: 1.06, blickNeigung: 3 },
-          imprexa: { vor: 1.05, hoch: 1.15, blickNeigung: 3 },
-          l073: { vor: 1.05, hoch: 1.0, blickNeigung: 5 },
+          // (gemessen: Haube 14–16 % der Bildhöhe, Kamera 0.2–0.35 m über dem Blech, darüber nichts vom Auto)
+          rt4: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
+          delto: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
+          escorta: { vor: 1.45, hoch: 1.05, blickNeigung: 3 },
+          imprexa: { vor: 1.2, hoch: 1.15, blickNeigung: 0 },   // (Haubenhutze vorne im Bild)
+          l073: { vor: 0.95, hoch: 0.95, blickNeigung: 0 },     // Mittelmotor: kurze, steil abfallende Nase
         },
       },
     },
