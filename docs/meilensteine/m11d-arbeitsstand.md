@@ -1,6 +1,5 @@
 # M11d Arbeitsstand (Kameras, mehr Skifahrer)
-
-Test: `node tools/m11d-test.mjs --alt <0.11c.1 = 6eacf88> [--nur a,b]`, Log `/tmp/m11d`.
+Test: `node tools/m11d-test.mjs --alt <0.11c.1 = 6eacf88> [--nur a,b] [--lang]`, Log `/tmp/m11d`.
 
 - **A fertig:** `js/kameras.js`, C, Gamepad BACK/SHARE (wählbar), Touch KAM neben L, Einblendung 1 s, STANDARD-KAMERA, Legende.
 - **B fertig:** Vogel 9 m hoch, 8 m hinter, Winkel zum Auto 46.4°, Blickachse 23–27°, Auto bei y −0.55, Horizont-Sicherung,
@@ -13,4 +12,4 @@ Test: `node tools/m11d-test.mjs --alt <0.11c.1 = 6eacf88> [--nur a,b]`, Log `/tm
   Strasse voraus. 80'932 Bilder: nie im Gelände, Drehung gegen Karosserie ≤ 0.37°/Bild. Lack = gewählte Lackierung (alle).
 - **D fertig:** 20 Pisten à 12 (Lift-Schlange: Neustart nur unbeobachtet, 0 sichtbar in HECK/VOGEL/HAUBE), 3 Gruppen, Sichtweite
   250 m. Zähler HECK Mittel 3.4 (0.11c.1: 0.0), ≥ 5 an 31 % – Ziel verfehlt. Bildzeit +0.6 %. Nah an der Strasse: offen.
-- Offen: E (volle Regression, Bilder, Bericht, Version).
+- **E:** Version 0.11d, Bilder `screenshots/m11d/`, Bericht `docs/meilensteine/m11d.md` (Arbeitsstand in D 16 Zeilen).
