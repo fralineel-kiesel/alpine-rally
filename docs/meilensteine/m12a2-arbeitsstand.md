@@ -2,6 +2,9 @@
 
 Ziel: das Cockpit lebt (Audan Quarto, Lanza 073). Referenz 0.12a.1 (213e548), 0.12a (d39edf2). Tests: `tools/m12a2-test.mjs`.
 
-- **A fertig:** `cockpitSicht(an)` in `js/car.js` ist der einzige Schalter Innenraum/ganzes Auto. Garage, Titel, Demofahrt: immer das
-  ganze Auto, normales Sichtfeld. Umschalten auf COCKPIT: Innenraum erst ab 0.6 m vor dem Auge. Test a/a2 grün, alter Stand rot.
-- Offen: B Bewegung, C Lenkräder, D Innenraum, E Tests/Bericht/Version.
+- **A fertig:** `cockpitSicht(an)` (`js/car.js`) ist der einzige Schalter Innenraum/ganzes Auto. Test a/a2 grün, alter Stand rot.
+- **B fertig:** `kippen()` weg, Auto starr. `cockpitZiel` (`js/kameras.js`) = Kopf, Werte `kamera.modi.cockpit.bewegung`. Messung
+  `tools/m12a2-bewegung.mjs`. M12a: Kurve 0°, Luft +6…12, Landung −3 px; M12a.1: 0; neu: Kurve 2.8–3.5°, Bremsen −5, Gas +4,
+  Luft +8…9, Landung −2…−9, Rütteln ±1 px, alles zusammen höchstens ±9.6 px. Tests b, c, e, f grün.
+- d (Lochprobe): nur noch 1–3 Pixel Spalt an der Ecke der alten Hutze, die in C/D neu gebaut wird.
+- Offen: C Lenkräder, D Innenraum, E Tests/Bericht/Version.

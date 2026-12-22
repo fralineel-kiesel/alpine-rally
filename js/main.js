@@ -367,7 +367,7 @@ const kams = baueKameras({
   hauben: () => { const H = CONFIG.kamera.modi.haube; return H.autos[auto.modell.id] || H.autos.rt4; },
   // M12a: Kamerapunkt im Cockpit (nur Autos mit Innenraum, sonst null: COCKPIT wird übersprungen)
   cockpit: () => (auto.innenraum ? CONFIG.kamera.modi.cockpit.autos[auto.modell.id] : null),
-  cockpitKippen: (w) => auto.innenraum.kippen(w), // M12a.1: der Innenraum hebt und senkt sich mit dem Blick (steht im Bild still)
+  federung, neigung: optik, belag: () => untergrund, // M12a.2: fürs Cockpit (Kopf und Auto bewegen sich getrennt)
   // Steigung der Strasse voraus gegen die Neigung des Autos (Winkel, + = Strasse steigt stärker als das Auto)
   steigungVoraus: () => {
     const q = strecke.abfrage(physik.x, physik.z, qHaube), n = strecke.anzahl, i = Math.max(0, Math.min(n - 1, Math.round(q.s)));
@@ -379,11 +379,19 @@ const kams = baueKameras({
 const qHaube = {};
 const lenkrad = { w: 0 }; // M12a: Lenkrad-Winkel im Cockpit (Bogenmass, + = links)
 // M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
-// (M12a: im Cockpit genauso)
+// M12a.2: im Cockpit deutlich (CONFIG.kamera.modi.cockpit.bewegung: kurve, bremsen, gas): die Karosserie mit allem darin nickt und rollt,
+// der Kopf macht nur kopfMit davon mit. tanh = weiche Grenze
 const federHaube = { nicken: 0, rollen: 0, hub: 0 };
 function federungFuer() {
   if (kams.modus !== 'haube' && kams.modus !== 'cockpit' || ablauf.def && ablauf.def.welt === 'demo') return federung; // (M12a.2: Demofahrt von aussen: voll)
   const H = CONFIG.kamera.modi.haube, F = CONFIG.autoOptik.feder;
+  if (kams.modus === 'cockpit') {
+    const C = CONFIG.kamera.modi.cockpit.bewegung, G = Math.PI / 180, k = C.faktor / (1 - C.kopfMit) * G;
+    federHaube.nicken = k * (federung.nicken > 0 ? C.bremsen : C.gas) * Math.tanh(federung.nicken / (C.nickenVoll * G));
+    federHaube.rollen = k * C.kurve * Math.tanh(federung.rollen / (C.kurveVoll * G) * 1.2);
+    federHaube.hub = federung.hub * H.hubAnteil;
+    return federHaube;
+  }
   federHaube.nicken = federung.nicken * H.nickGrad / F.nickenMax;
   federHaube.rollen = federung.rollen * H.rollGrad / F.rollenMax;
   federHaube.hub = federung.hub * H.hubAnteil;
@@ -1104,7 +1112,7 @@ function sprungBild(dt, imRennen) {
     sk.ruckT = 0; sk.ruckAmp = an ? Math.max(1, (K.ruckAnteil[0] + (K.ruckAnteil[1] - K.ruckAnteil[0]) * L.haerte) * renderer.domElement.height) : 0;
     sprungTonInfo.haerte = L.haerte; sprungTonInfo.klasse = L.klasse; sprungTonInfo.s = rennen.letztesS; sprungTonInfo.untergrund = untergrund; // (M11a: Schnee-Landung)
     if (imRennen) { ton.sprung('landung', sprungTonInfo); spielTick('landung', L.haerte); }
-    kams.stoss(L.haerte * CONFIG.kamera.modi.haube.ruckLandung); // M11d: Haube: kleiner Stoss bei der Landung
+    kams.stoss(L.haerte * CONFIG.kamera.modi.haube.ruckLandung, L.haerte); // M11d: Haube: kleiner Stoss bei der Landung (M12a.2: Cockpit taucht ein)
     staub.stoss(physik.x, bodenHoehe(physik.x, physik.z), physik.z, Math.round(ST.landungMin + (ST.landungMax - ST.landungMin) * L.haerte), 0.4 + 0.6 * L.haerte, untergrund);
   }
   // Kamera: zurückziehen beim Abheben, nach der Landung wieder normal; Ruck als ganze Bildpunkte

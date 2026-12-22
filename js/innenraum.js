@@ -107,7 +107,7 @@ const meterJePixel = (d) => (2 * Math.tan((CONFIG.kamera.modi.cockpit.sichtfeld 
 
 // Innenraum bauen. daten = CONFIG.innenraum.autos[id], auge = [x, y, z] (Kamerapunkt im Cockpit, Auto-Koordinaten), neigung = Blick
 // nach unten (Grad). Ergebnis: { gruppe (unsichtbar, an die Karosserie hängen), lenkrad (Gruppe, dreht um die Lenksäule),
-// tachoMaterial, tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel), kippen(winkel) }
+// tachoMaterial, tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel) }
 // Ein Eintrag je Auto (CONFIG.innenraum.autos): scheibe, dach, dachkante, saeule, saeuleTiefe, bruestung, armaturen, kombi, lenkrad,
 // farben, teile (weitere Kästen). Siehe die Einträge für Audan Quarto und Lanza 073 in js/config.js.
 export function baueInnenraum(daten, auge, neigung = 0) {
@@ -223,25 +223,16 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   achse.add(lenkrad);
   gruppe.add(achse);
   const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + dp.length / 3) / 3 + 2;
-  let fuss = 0; // Höhe der Gruppe in der Karosserie (setzt js/car.js über hoehe())
   return {
     gruppe, lenkrad, tachoMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
     dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
     tachoGroesse: [KI.breite * mp, KI.hoehe * mp],
-    hoehe(y) { fuss = y; gruppe.position.y = y; },
+    hoehe(y) { gruppe.position.y = y; }, // (Höhe der Gruppe in der Karosserie, setzt js/car.js)
     // Lenkrad drehen (Winkel in Bogenmass, + = nach links wie die Räder): direkt als Quaternion, ohne Garbage
     lenken(w) {
       const q = lenkrad.quaternion, e = lenkrad.rotation;
       const s = Math.sin(-w / 2), c = Math.cos(-w / 2);
       q._x = 0; q._y = 0; q._z = s; q._w = c; e._z = -w;
-    },
-    // Innenraum um das Auge kippen (Bogenmass, + = hoch), zusammen mit dem Blick zur Strasse voraus (js/kameras.js): Uhren und
-    // Lenkrad stehen im Bild still, nur die Welt und die Haube bewegen sich (weniger Übelkeit, nichts rutscht aus dem Bild)
-    kippen(w) {
-      const s = Math.sin(-w / 2), c = Math.cos(-w / 2), sw = Math.sin(-w), cw = Math.cos(-w);
-      const q = gruppe.quaternion; q._x = s; q._y = 0; q._z = 0; q._w = c; gruppe.rotation._x = -w;
-      gruppe.position.y = fuss + auge[1] - (auge[1] * cw - auge[2] * sw);
-      gruppe.position.z = auge[2] - (auge[1] * sw + auge[2] * cw);
     },
   };
 }

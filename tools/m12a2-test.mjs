@@ -1,6 +1,8 @@
 // Meilenstein 12a.2 prüfen:  node tools/m12a2-test.mjs [--alt <ordner 0.12a.1>] [--alt12a <ordner 0.12a>] [--nur a,b,...] [--stand F] [--lang]
 // (0.12a.1: git worktree add <ordner> 213e548, 0.12a: d39edf2). Alles in Chromium (Playwright, Software-Grafik), kein Handy, Touch nur emuliert.
 //   Teil A – Garage: (a) Garage, Titel und Demofahrt mit Kamera COCKPIT pixelgleich zu HECK, (a2) Umschalten zeigt nie ein halbes Auto
+//   Teil B – Bewegung: (b) starres Auto, (c) Auslenkung je Auslöser M12a / M12a.1 / neu, (d) Lochprobe bei voller Auslenkung, (e) Uhren im
+//       Bild, (f) ruhig im Stand und in der Pause, zwei Läufe gleich
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -92,6 +94,64 @@ if (teil('a2')) {
   await s.schliessen();
   melde(r.uebergang.every(([m, an, d]) => an === (m === 'cockpit' && d < 0.65) || (an && d < 0.7) || (!an && m === 'cockpit' && d > 0.5)), `Übergang: grösster Abstand vom Auge mit sichtbarem Innenraum ${Math.max(...r.uebergang.filter((x) => x[1]).map((x) => x[2])).toFixed(2)} m`);
   melde(r.nachGarage.every(Boolean) && r.pause.every(([m, an]) => an === (m === 'cockpit')), 'nach der Garage ist die Cockpit-Sicht wieder an, in der Pause folgt sie der Kamera');
+}
+// ===================================================================== Teil B: Bewegung
+// volle Auslenkung: auf/ab (Grenze plus Rütteln) und Neigen (Grenze plus Rütteln) in allen Ecken
+const { CONFIG: KONF } = await import(path.join(STAND, 'js/config.js')), BW = KONF.kamera.modi.cockpit.bewegung;
+const VOLL = BW ? [BW.grenze + BW.ruetteln * 1.3, BW.grenzeNeigen + BW.ruettelnNeigen * 1.3] : [0, 0];
+const PROBEN = [[0, 0], ...[-1, 1].flatMap((a) => [[a, 0], [0, a], [a, -1], [a, 1]])].map(([a, b]) => [a * VOLL[0], b * VOLL[1]]);
+const FORMATE = [['320x180', { adr: '&aufloesung=320x180' }], ['640x360', { adr: '&aufloesung=640x360' }], ['Touch quer 874x402', { adr: '', breite: 874, hoehe: 402, geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } }], ['Touch hoch 402x874', { adr: '', breite: 402, hoehe: 874, geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } }]];
+if (teil('b')) {
+  titel('(b) Starres Auto: Haube, Innenraum, Spiegel und Uhren in der Karosserie unbeweglich, nur Lenkrad und Schalthebel drehen');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=finnland&aufloesung=320x180', { auto: id }), r = await s.ruf('STARR', { bis: 1500 }); await s.schliessen();
+    const frei = /lenkrad|hebel/, fest = r.teile.filter(([n]) => !frei.test(n)), dreht = r.teile.filter(([n]) => frei.test(n)), m = Math.max(...fest.map(([, d]) => d));
+    melde(m < 1e-5 && dreht.every(([, d]) => d > 0.01) && r.bewegt > 4, `${NAME[id]}: ${fest.length} feste Teile (${fest.map(([n]) => n).join(', ')}), grösste Abweichung ${m.toExponential(1)}; beweglich: ${dreht.map(([n]) => n).join(', ')}; das Auto bewegte sich dabei im Bild bis ${r.bewegt.toFixed(1)} Pixel`);
+  });
+}
+if (teil('c')) {
+  titel('(c) Bewegung im Bild (fester Punkt am Armaturenbrett, 320x180, Testfahrer flott): M12a / M12a.1 / neu');
+  const { fahrt, werte } = await import('./m12a2-bewegung.mjs'), auf = [], w = {};
+  for (const id of COCKPIT) for (const strecke of ['alpen', 'finnland', 'skigebiet']) for (const [name, wurzel] of [['M12a', ALT12A], ['M12a.1', ALT], ['neu', STAND], ['neu2', STAND]]) if (wurzel) auf.push({ id, strecke, name, wurzel });
+  const roh = {}; let i = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (i < auf.length) { const a = auf[i++], r = await fahrt({ wurzel: a.wurzel, auto: a.id, strecke: a.strecke }); (w[a.id] ||= {}); ((w[a.id][a.strecke] ||= {})[a.name] = werte(r)); roh[`${a.id}${a.strecke}${a.name}`] = JSON.stringify(r.zeilen); } }));
+  fs.writeFileSync(path.join(LOG, 'c-bewegung.json'), JSON.stringify(w));
+  const f1 = (x) => x.toFixed(1);
+  for (const id of COCKPIT) for (const [st, x] of Object.entries(w[id])) {
+    const reihe = (g) => ['M12a', 'M12a.1', 'neu'].filter((n) => x[n]).map((n) => g(x[n])).join(' | ');
+    info(`${NAME[id]} ${st}: Kurve Neigen im Bild (95 %/max) ${reihe((v) => `${f1(v.kurveBild[1])}/${f1(v.kurveBild[2])}°`)}; Bremsen (Mitte) ${reihe((v) => f1(v.bremsen[0]))} px; Gas ${reihe((v) => f1(v.gas[0]))} px; Luft bis ${reihe((v) => f1(v.luftHoch))} px; Landung ${reihe((v) => f1(v.landung[0]))} px; Rütteln (95 %) ${reihe((v) => ['asphalt', 'schotter', 'schnee'].map((b) => (v.zitter[b] ? f1(v.zitter[b][1]) : '–')).join('/'))} px`);
+    const n = x.neu, z = n.zitter;
+    melde(n.kurveBild[1] >= 2 && n.kurveBild[2] <= 4 && n.richtung > 0.98 && n.bremsen[0] <= -3.5 && n.bremsen[0] >= -6 && n.gas[0] >= 2.5 && n.gas[0] <= 6 && n.luftHoch >= 6 && n.luftHoch <= 10.5 && n.dyAlle[0] >= -10.5 && n.dyAlle[4] <= 10.5, `${NAME[id]} ${st}: im Zielbereich (Kurve bis ${f1(n.kurveBild[2])}°, Bremsen ${f1(n.bremsen[0])}, Gas ${f1(n.gas[0])}, Luft ${f1(n.luftHoch)}, Landung ${f1(n.landung[0])}, alles zusammen ${f1(n.dyAlle[0])} … ${f1(n.dyAlle[4])} Pixel)`);
+    melde(z.asphalt[1] <= 0.3 && ['schotter', 'schnee'].every((b) => !z[b] || (z[b][1] >= 0.6 && z[b][1] <= 1.4)), `${NAME[id]} ${st}: Rütteln Asphalt ${f1(z.asphalt[1])}, Schotter ${z.schotter ? f1(z.schotter[1]) : '–'}, Schnee ${z.schnee ? f1(z.schnee[1]) : '–'} Pixel`);
+    melde(roh[`${id}${st}neu`] === roh[`${id}${st}neu2`], `${NAME[id]} ${st}: zwei Läufe gleich (${n.n} Bilder)`);
+  }
+}
+if (teil('d')) {
+  titel(`(d) Lochprobe: volle Auslenkung (±${VOLL[0].toFixed(1)} Pixel, ±${VOLL[1].toFixed(1)}°), überall wo man durchs Auto sieht, ist eine Scheibe; kein Spalt unter der Haube`);
+  await jeCockpit(async (id) => { for (const [name, o] of FORMATE) {
+    const s = await oeffne(`strecke=alpen${o.adr}`, { auto: id, ...o }), r = await s.ruf('LOCH', { s0: 600, proben: PROBEN, bildAus: name === '640x360' }), g = name === '320x180' ? await s.ruf('LOCH', { s0: 600, proben: [[0, 0]], gegenprobe: true }) : null; await s.schliessen(); const max = Math.max(...r.map((x) => x.loch + x.spalt)), x = r.find((y) => y.loch + y.spalt === max);
+    if (r[0].url) r.forEach((y, k) => fs.writeFileSync(path.join(LOG, `d-${id}-${k}.png`), Buffer.from(y.url.split(',')[1], 'base64')));
+    melde(max === 0, `${NAME[id]} ${name} (Bild ${r[0].w}x${r[0].h}): ${r.length} Stellungen, Löcher höchstens ${max} Pixel${max ? ` (Loch ${x.loch}, Spalt ${x.spalt} bei ${x.wo}, Stellung ${x.probe.map((v) => v.toFixed(1))})` : ''}`);
+    if (g) melde(g[0].loch > 500, `${NAME[id]}: Gegenprobe (Armaturenbrett ausgeblendet): die Probe findet ${g[0].loch} Pixel Loch`);
+  } });
+}
+if (teil('e')) {
+  titel('(e) Alle drei Uhren und die Motorlampe bei voller Auslenkung im Bild; in Mittelstellung frei: Zeiger, Gang, Digital-Tempo, Schaltlicht, Motorlampe');
+  await jeCockpit(async (id) => { for (const [name, o] of FORMATE) {
+    const s = await oeffne(`strecke=alpen${o.adr}`, { auto: id, ...o }), r = await s.ruf('UHREN', { s0: 600, proben: PROBEN }); await s.schliessen();
+    const ueber = Math.max(...r.map((x) => x.ueber)), mitte = r[0].sicht, voll = {}; for (const x of r) for (const [n, v] of Object.entries(x.sicht)) voll[n] = Math.min(voll[n] ?? 9, v);
+    melde(ueber <= 0, `${NAME[id]} ${name}: Uhren bei voller Auslenkung ganz im Bild (Abstand zum Rand mindestens ${(-ueber).toFixed(1)} Pixel)`);
+    melde(Object.values(mitte).every((v) => v >= 0.97), `${NAME[id]} ${name}: sichtbar in Mittelstellung ${Object.entries(mitte).map(([n, v]) => `${n} ${(v * 100).toFixed(0)}`).join(', ')} %; bei voller Auslenkung mindestens ${Object.values(voll).map((v) => (v * 100).toFixed(0)).join('/')} %`);
+  } });
+}
+if (teil('f')) {
+  titel('(f) Im Stand kein Zittern, die Pause friert ein, der gemeinsame Regler (faktor) wirkt');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=finnland&aufloesung=320x180', { auto: id, uhr: true }), r = await s.ruf('RUHE', { s0: 1500 });
+    const p = await s.page.evaluate(() => { const A = window.__alpineRally; A.anhalten = false; A.start({ countdown: false }); A.kams.setze('cockpit', false); A.testEingabe = { gas: 1 }; window.__bild(300); const v = [A.kams.cp.hoch, A.kams.cp.neigen, A.kams.cp.rau]; A.pausieren(); const l = []; for (let i = 0; i < 30; i++) { window.__bild(1); l.push(A.kams.cp.hoch, ...A.kamera.quaternion.toArray(), ...A.kamera.position.toArray()); } const gl = l.every((x, i) => x === l[i % 8]); A.weiter(); window.__bild(20); return { v, gl, danach: A.kams.cp.hoch }; });
+    await s.schliessen();
+    melde(r.stand < 0.01 && r.rau < 1e-3, `${NAME[id]}: im Stand auf Schotter bewegt sich das Bild um ${r.stand.toFixed(4)} Pixel`);
+    melde(p.gl && p.danach !== p.v[0], `${NAME[id]}: in der Pause 30 Bilder lang gleiche Kamera, danach geht es weiter`);
+  });
 }
 // --- Schluss
 console.log('\nZusammenfassung');

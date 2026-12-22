@@ -1647,13 +1647,40 @@ export const CONFIG = {
           l073: { vor: 0.95, hoch: 0.95, blickNeigung: 0 },     // Mittelmotor: kurze, steil abfallende Nase
         },
       },
-      // M12a: Cockpit (Sicht des Fahrers): Bewegung wie HAUBE (Nicken/Rollen, Ruck, Blick zur Strasse voraus: dieselben Werte),
-      // Kamera fest an der Karosserie auf Augenhöhe. Nur Autos mit einem Eintrag hier (und in innenraum.autos) haben ein Cockpit;
+      // M12a: Cockpit (Sicht des Fahrers), Kamera auf Augenhöhe. M12a.2: Haube, Innenraum, Spiegel und Uhren sind ein starres Stück;
+      // die Kamera ist der Kopf des Fahrers und folgt dem Auto etwas weicher: man sieht das ganze Auto arbeiten. Nur Autos mit einem Eintrag hier (und in innenraum.autos) haben ein Cockpit;
       // die anderen überspringen es beim Umschalten (gespeicherte Standard-Kamera COCKPIT: Start mit HAUBE).
       cockpit: {
         sichtfeld: 66,         // Blickwinkel senkrecht (Grad)
         nah: 0.15,             // nächste gezeichnete Entfernung (Meter; sonst 0.3: Lenkrad und Säulen sind näher; kleiner = Flimmern in der Ferne)
         sichtAb: 0.6,          // Umschalten auf COCKPIT: ab so vielen Metern vor dem Auge wird aus dem ganzen Auto der Innenraum
+        // M12a.2: Wie stark sich das Auto im Bild bewegt. Bildpunkte gelten bei 320x180 (640x360: doppelt so viele).
+        // Zu viel (Übelkeit) oder zu wenig? Zuerst nur "faktor" ändern: 1 = wie gebaut, 0.5 = halb so stark, 0 = Auto steht im Bild still
+        bewegung: {
+          faktor: 1,             // gemeinsamer Regler für alles hier unten (ausser dem Blick zur Strasse voraus)
+          kurve: 3.4,            // Kurven: Auto neigt sich im Bild bis so viele Grad ...
+          kurveVoll: 3.2,        // ... (weich begrenzt; fast voll, wenn die Federung sich so viele Grad neigt; kleiner = früher)
+          bremsen: 2, gas: 2,    // Bremsen / Gas: Nase taucht bzw. hebt sich im Bild bis so viele Grad ...
+          nickenVoll: 1.5,       // ... (weich begrenzt; fast voll bei so viel Grad Nicken der Federung)
+          kopfMit: 0.2,          // so viel davon macht der Kopf mit (dann neigt sich auch der Horizont; 1 = wie M12a: nur der Horizont)
+          nachlauf: 0.5,         // Bodenwellen: der Kopf folgt der Neigung des Autos verzögert, so viel davon sieht man (0 = nichts)
+          nachlaufRate: 6,       // ... wie schnell er nachkommt (je Sekunde; kleiner = weicher)
+          gelaende: 3,           // Kuppe/Senke: die Karosserie federt im Bild bis so viele Bildpunkte aus und ein
+          abheben: 3,            // Sprung: in der Luft steht das Auto so viele Bildpunkte höher im Bild
+          landung: 8,            // Landung: es taucht so viele Bildpunkte ein (harte Landung; weiche: landungMin davon) ...
+          landungMin: 0.8,
+          aufprall: 6,           // Aufprall an Wand oder Baum: Stoss in Bildpunkten (Stärke 1)
+          federHz: 1.7, federDaempfung: 0.45, // ... und schwingt so aus (Schwingungen je Sekunde; Dämpfung 1 = ohne Nachschwingen)
+          ruetteln: 1,           // Rütteln: so viele Bildpunkte auf und ab (volles Tempo, lauter Belag) ...
+          ruettelnNeigen: 0.15,  // ... und so viele Grad hin und her
+          ruettelnAb: 3, ruettelnVoll: 25, // ... ab so viel m/s, voll ab so viel m/s
+          ruettelnHz: 9, ruettelnJeMeter: 0.45, // ... Stösse je Meter, höchstens so viele je Sekunde
+          belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1 }, // je Belag (fehlt = 0, Asphalt: ruhig)
+          kopfSeite: 0.01,       // der Kopf wird dabei bis so viele Meter zur Seite ...
+          kopfHoch: 0.006,       // ... und auf und ab geschoben (nahe Teile bewegen sich mehr als ferne: wirkt räumlich)
+          grenze: 7.5,           // alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
+          grenzeNeigen: 3.5,     // ... und so viele Grad Neigung
+        },
         lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
         lenkradMax: 150,       // ... aber höchstens so viele Grad
         lenkradGlaetten: 25,   // ... gedämpft (Tiefpass je Sekunde; gross = folgt fast sofort, ohne Zittern)
@@ -1700,10 +1727,10 @@ export const CONFIG = {
         scheibe: { unten: [0.86, 0.70, 0.78], oben: [1.34, 0.30, 0.60] },
         dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
         dachkante: 0.035, saeule: 0.075, saeuleTiefe: 0.06,
-        bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.6, bis: -0.9 },
+        bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.8, bis: -0.9 },
         armaturen: { y: 0.93, hinten: 0.52, yVorne: 0.87, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08] },
-        kombi: { abstand: 0.6, mitte: 0, unten: 1, rand: 3, hutze: 0.05, dicke: 5, ecke: 7, weit: 0.92 },
-        lenkrad: { mitte: [0, -9], abstand: 0.36, radius: 0.226, dicke: 0.02, neigung: 14, eckig: 0.3, breiter: 1.03, segmente: 32,
+        kombi: { abstand: 0.6, mitte: 0, unten: 12, rand: 3, hutze: 0.05, dicke: 5, ecke: 7, weit: 0.92 },
+        lenkrad: { mitte: [0, 0], abstand: 0.36, radius: 0.226, dicke: 0.02, neigung: 14, eckig: 0.3, breiter: 1.03, segmente: 32,
           speichen: [8, 172, 250, 290], speicheBreite: 0.02, nabe: 0.027, markierung: true },
         farben: { armaturen: '#2d2e33', armaturenOben: '#3a3b41', speiche: '#55565c', kombi: '#1c1c20', hutze: '#3f4047', hutzeSeite: '#33343a' },
         teile: [],
@@ -1726,10 +1753,10 @@ export const CONFIG = {
         scheibe: { unten: [0.81, 0.86, 0.78], oben: [1.25, 0.18, 0.62] },
         dach: { y: 1.24, hinten: -0.6, halbBreite: 0.62 },
         dachkante: 0.03, saeule: 0.07, saeuleTiefe: 0.05,
-        bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.6, von: 0.7, bis: -0.8 },
+        bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.6, von: 0.98, bis: -0.8 },
         armaturen: { y: 0.85, hinten: 0.42, yVorne: 0.81, halbBreite: 0.76, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.12] },
-        kombi: { abstand: 0.6, mitte: 0, unten: 1, rand: 3, hutze: 0.05, dicke: 5, ecke: 12, weit: 0.92 },
-        lenkrad: { mitte: [0, -9], abstand: 0.36, radius: 0.226, dicke: 0.021, neigung: 14, eckig: 0, segmente: 32,
+        kombi: { abstand: 0.6, mitte: 0, unten: 12, rand: 3, hutze: 0.05, dicke: 5, ecke: 12, weit: 0.92 },
+        lenkrad: { mitte: [0, 0], abstand: 0.36, radius: 0.226, dicke: 0.021, neigung: 14, eckig: 0, segmente: 32,
           speichen: [6, 174, 270], speicheBreite: 0.02, nabe: 0.026, markierung: true },
         farben: { dach: '#2e2a28', armaturen: '#26282b', armaturenOben: '#303236', kranz: '#4e3b2b', kranzLicht: '#6e543d', kranzKante: '#2a1f16', speiche: '#8a8c92', nabe: '#2a2a2e', hutze: '#3a3c41', hutzeSeite: '#2f3135' },
         teile: [],
