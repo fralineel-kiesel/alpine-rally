@@ -78,7 +78,7 @@ if (teil('b')) {
   titel(`(b) Lochprobe: volle Auslenkung am Boden (±${f1(BODEN[0])} Pixel, ±${f1(BODEN[1])}°) und im Sprung (+${SP.grenzeHoch}/−${SP.grenzeTief} Pixel, ±${SP.grenzeNeigen}°, Kopf aus dem Sitz): überall wo man durchs Auto sieht, ist eine Scheibe`);
   const auf = AUTOS.flatMap((id) => FORMATE.map(([name, o]) => ({ id, name, o })));
   await parallel(auf, async ({ id, name, o }) => {
-    const s = await oeffne(`strecke=alpen${o.adr}`, { auto: id, ...o }), r = await s.ruf('LOCH', { s0: 600, proben: PROBEN, bildAus: name === '640x360' }), g = name === '320x180' ? await s.ruf('LOCH', { s0: 600, proben: [[0, 0]], gegenprobe: true }) : null; await s.schliessen(); const max = Math.max(...r.map((x) => x.loch + x.spalt));
+    const s = await oeffne(`strecke=alpen${o.adr}`, { auto: id, ...o }), r = await s.ruf('LOCH', { s0: 600, proben: PROBEN, bildAus: name === '640x360', spaltAb: 1 }), g = name === '320x180' ? await s.ruf('LOCH', { s0: 600, proben: [[0, 0]], gegenprobe: true }) : null; await s.schliessen(); const max = Math.max(...r.map((x) => x.loch + x.spalt));
     if (r[0].url) r.forEach((y, k) => fs.writeFileSync(path.join(LOG, `b-${id}-${k}.png`), Buffer.from(y.url.split(',')[1], 'base64')));
     melde(max === 0, `${NAME[id]} ${name} (Bild ${r[0].w}x${r[0].h}): ${r.length} Stellungen, Löcher höchstens ${max} Pixel${max ? ` (${r.map((x, k) => (x.loch + x.spalt ? `Nr. ${k}: Loch ${x.loch}, Spalt ${x.spalt} bei ${x.wo}` : '')).filter(Boolean).slice(0, 5).join('; ')})` : ''}`);
     if (g) melde(g[0].loch > 500, `${NAME[id]}: Gegenprobe (Armaturenbrett ausgeblendet): die Probe findet ${g[0].loch} Pixel Loch`);
@@ -90,6 +90,32 @@ if (teil('c')) {
     const s = await oeffne(`strecke=alpen${o.adr}`, { auto: id, ...o }), b = await s.rufB('UHRENTEIL', { proben: [RUHE, ...PROBEN_BODEN] }), l = await s.rufB('UHRENTEIL', { proben: PROBEN_SPRUNG }); await s.schliessen();
     const min = (r) => Math.min(...r.flatMap((x) => x.teile)); melde(min(b) >= 0.999 && min(l) >= 0.667, `${NAME[id]} ${name}: am Boden ${(min(b) * 100).toFixed(0)} %, im Sprung mindestens ${(min(l) * 100).toFixed(0)} %`);
   });
+}
+if (teil('d')) {
+  titel('(d) In Mittelstellung frei (nicht vom Lenkrad verdeckt): Zeiger, Gang, Digital-Tempo, Schaltlicht, Motorlampe');
+  await parallel(AUTOS, async (id) => { const s = await oeffne('strecke=alpen&aufloesung=640x360', { auto: id }), r = await s.ruf('UHREN', { s0: 600, proben: [[0, 0]] }); await s.schliessen(); const m = r[0].sicht; melde(Object.values(m).every((v) => v >= 0.95), `${NAME[id]}: sichtbar ${Object.entries(m).map(([n, v]) => `${n} ${(v * 100).toFixed(0)}`).join(', ')} %`); });
+}
+if (teil('e')) {
+  titel('(e) Unten höchstens 50 % verdeckt; Lenkrad kreisrund; Schalthebel im Bild und in der richtigen Gasse; Strasse voraus im Skigebiet');
+  await parallel(AUTOS, async (id) => {
+    const s = await oeffne('strecke=skigebiet&aufloesung=640x360', { auto: id }), L = await s.ruf('LENKRAD', {}), H = await s.ruf('HEBEL', {}), v = [];
+    for (const s0 of [1200, 2900]) v.push(await s.ruf('VERDECKT', { s0 })); const st = [];
+    const p = await s.page.evaluate(() => { const S = window.__alpineRally.strecke; let auf = { g: 0 }, ab = { g: 0 }; for (let i = 100; i < S.laenge - 120; i += 2) { const g = (S.py[i + 10] - S.py[i - 10]) / 20; if (g > auf.g) auf = { g, s: i }; if (g < ab.g) ab = { g, s: i }; } return [['Anstieg', auf, 30], ['Gefälle', ab, 50]]; });
+    for (const [art, q, soll] of p) for (const o of [-20, 0]) st.push({ art, soll, ...(await s.ruf('STRASSE', { s0: q.s + o })) }); await s.schliessen();
+    const R = KONF.innenraum.autos[id].lenkrad.radius, m = (n) => Math.max(...v.map((x) => x[n]));
+    melde(L.rund[1] - L.rund[0] <= 1.6 && Math.abs(L.rund[1] - R) < 1.2 && L.dicke > 10.5, `${NAME[id]}: Lenkrad rund (${L.rund.map(f1).join(' … ')} Pixel Radius), Kranz ${f1(L.dicke)} Pixel`);
+    melde(m('median') <= 0.5 && m('mitte') <= 0.5, `${NAME[id]}: unten verdeckt höchstens ${(m('median') * 100).toFixed(0)} % (Median), Bildmitte ${(m('mitte') * 100).toFixed(0)} %`);
+    melde(H.pixel > 200 && H.wechsel.every((x) => Math.hypot(...x.max) >= 2.5 && Math.sign(x.w[0]) === (x.nach > 0 && x.nach % 2 ? 1 : -1)), `${NAME[id]}: Schalthebel ${H.pixel.toFixed(0)} Bildpunkte, Ausschlag ${f1(Math.min(...H.wechsel.map((x) => Math.hypot(...x.max))))} … ${f1(Math.max(...H.wechsel.map((x) => Math.hypot(...x.max))))}`);
+    melde(st.every((x) => x.zus >= x.soll && x.erst <= 14), `${NAME[id]}: Strasse ${st.map((x) => `${x.art} ab ${x.erst} m, ${x.zus} m`).join('; ')}`);
+  });
+}
+if (teil('f')) {
+  titel('(f) Limits: Auto im Cockpit ≤ 13 Zeichenaufrufe, Innenraum ≤ 3000 Dreiecke, andere Kameras 0 zusätzlich');
+  await parallel(AUTOS, async (id) => { const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id }), r = await s.ruf('LIMITS', {}); await s.schliessen(); melde(r.cockpit <= 13 && r.innen <= 3000 && Object.values(r.zusatz).every((x) => x === 0), `${NAME[id]}: ${r.cockpit} Zeichenaufrufe, Innenraum ${r.innen} Dreiecke, in HECK/VOGEL/HAUBE ${Object.values(r.zusatz).join('/')} zusätzlich`); });
+}
+if (teil('g')) {
+  titel('(g) Innenspiegel nie vor der Strasse (drei Etappen, alle 20 m), auch bei voller Auslenkung am Boden');
+  await parallel(AUTOS.flatMap((id) => ['alpen', 'finnland', 'skigebiet'].map((e) => ({ id, e }))), async ({ id, e }) => { const s = await oeffne(`strecke=${e}&aufloesung=320x180`, { auto: id }), r = await s.ruf('SPIEGELLAGE', { proben: [RUHE, ...PROBEN_BODEN] }); await s.schliessen(); melde(r.strasse === 0, `${NAME[id]} ${e}: ${r.strasse} von ${r.n}${r.wo ? ` bei ${r.wo}` : ''}`); });
 }
 //#WEITER
 // --- Schluss

@@ -1716,6 +1716,7 @@ export const CONFIG = {
         autos: {
           rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 5.5 },
           l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 5.5 },  // tief, niedriges Dach
+          delto: { vor: -0.14, hoch: 1.16, seite: 0.36, blickNeigung: 5.5 }, // M12b
         },
       },
     },
@@ -1737,13 +1738,19 @@ export const CONFIG = {
   // M12a.2: rohre (Überrollkäfig): punkte (Auto-Koordinaten), radius (Meter), farbe (sonst kaefig), beide (auch rechts); hebel: fuss und knauf
   // [x, y, abstand] (Pixel, Meter), stange (halbe Dicke), form des Knaufs [[Anteil der Länge, Radius, Farbe?], …]; innenspiegel: bild (Mitte),
   // groesse, gehaeuse (Rand), halter (Punkt am Dach); trip: bild [x, y, Breite, Höhe], anzeige (Lage der Leinwand darin); loescher: von, bis, radius
+  // M12b: uhren = Aufteilung und Farben der Uhren dieses Autos (sonst gilt kombi unten): breite, hoehe (Leinwand), dreh, tempo (Mitten),
+  // drehRadius, tempoRadius, lader [x, y, Radius], laderArt ('oel' = Öldruck), schild, lampe, gang (Versatz der Gangzahl), digital [rechte Kante,
+  // oben], kleine (Zusatzuhren [x, y, Radius, Zeiger 0..1]), lampen [x, y, Farbe], striche [x, y, Breite, Höhe, Farbe], pruef (Prüftafel), stil
+  // (Farben wie hud.tachoStile; stilDreh, stilTempo, stilLader je Uhr), felder (sichtbare Stücke der Leinwand), aufsatz (Uhr an anderer Stelle).
+  // Im Eintrag dazu: kombi.tafel [links, rechts, unten] (Gehäuse), kombi.bogen (gewölbte Hutze), armaturen.rundung, flaechen, formen, kabel
+  // (js/innenraum.js, in Bildpunkten), lenkrad: baender, loecher, pralltopf, schrauben: false
   innenraum: {
     farben: {
       dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
       armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#1b1b1f', speiche: '#26262b', schlitz: '#050506',
       nabe: '#141417', nabenRing: '#a8abb2', schraube: '#8d9098', scheibe: '#2a78c8', schrift: '#f0c020', kombi: '#17171a', hutze: '#34343a', hutzeSeite: '#2a2a2f',
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
-      kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c',
+      kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c', balg: '#17181b',
     },
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
@@ -1835,6 +1842,54 @@ export const CONFIG = {
         ],
         spiegel: [{ bild: [-122, 60], groesse: [24, 18], rund: 0.5, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.72, fuss: [0.73, 0.86, 0.4], arm: [4, -6], armDicke: 0.018 }],
         wischer: [{ von: [0.3, 0.84, 0.9], bis: [-0.5, 0.86, 0.9], arm: [-0.05, 0.83, 0.93], dicke: 0.012 }],
+      },
+      // Lanza Delto: edler Italiener (M12b): grau-blaues Wildleder, breites Kombi voller kleiner Uhren mit gelben Zeigern, orange Prüftafel,
+      // Lamellengitter, Kassettenradio, Taster und drei grosse Drehknöpfe; Lenkrad mit drei geschlitzten Speichen und silberner Scheibe
+      delto: {
+        scheibe: { unten: [0.91, 0.78, 0.78], oben: [1.41, 0.14, 0.64] },
+        dach: { y: 1.40, hinten: -0.9, halbBreite: 0.66 },
+        dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
+        bruestung: { y: 0.95, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.88, bis: -0.9 },
+        armaturen: { y: 0.945, hinten: 0.5, yVorne: 0.905, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08], rundung: 0.04 },
+        kombi: { abstand: 0.6, mitte: 31, unten: 18, rand: 2, hutze: 0.035, dicke: 6, ecke: 9, lippe: 5, tafel: [-64, 172, 18] },
+        uhren: {
+          id: 'delto', breite: 190, hoehe: 56, grund: '#0a0b0e', felder: [[0, 0, 128, 56], [135, 0, 55, 34]],
+          tempo: [34, 30], tempoRadius: 20, dreh: [94, 30], drehRadius: 20, lader: [64, 11, 8], schild: [74, 21], lampe: [0, 3],
+          tempoBlatt: { zahlen: 50, zahlAbstand: 9, wort: false }, drehWort: false,
+          kleine: [[58, 38, 5, 0.6], [70, 38, 5, 0.45], [174, 9, 7, 0.55], [174, 25, 7, 0.4]],
+          lampen: [[55, 28, '#ff3a28'], [60, 28, '#48d060'], [65, 28, '#ff9a20'], [70, 28, '#ff3a28'], [117, 13, '#ff9a20'], [122, 13, '#48d060'],
+            [117, 3, '#ff3a28'], [122, 3, '#ff9a20'], [117, 8, '#48d060'], [122, 8, '#ff3a28'], [184, 1, '#48d060'], [184, 6, '#ff3a28'], [184, 11, '#ff9a20']],
+          pruef: [143, 2],
+          stil: { farbeBlatt: '#08090b', farbeRand: '#565a64', farbeRandAussen: '#08090b', muster: 'glatt', farbeMuster: null, farbeStriche: '#ffc81e', farbeZahlen: '#ffc81e', farbeNadel: '#ffc81e', farbeNadelSpitze: null, farbeNabe: '#3a3d44', farbeDigital: '#ffc81e', farbeBeschriftung: '#ffc81e',
+            gang: { form: 'rahmen', farbeRahmen: '#7a5e10', farbeZiffer: '#ffc81e' } },
+        },
+        lenkrad: { mitte: [0, 16], abstand: 0.36, radius: 69, dicke: 12.5, speichen: [-9, 189, 270], speicheBreite: [15, 9], schlitz: 0.3, nabe: 14, scheibe: 9.5, schrauben: false },
+        farben: {
+          dach: '#5b6474', saeule: '#4c5462', saeuleInnen: '#3c4350', bruestung: '#75839a', bruestungInnen: '#66738a', kaefig: '#3a3d45',
+          armaturen: '#56637a', armaturenOben: '#6a7890', kombi: '#15171c', hutze: '#76859d', hutzeSeite: '#5f6d85', naht: '#a9b4c6',
+          speiche: '#54575f', scheibe: '#c2c6cd', nabe: '#1c1e23', trip: '#2c3038', knauf: '#5a4436', balg: '#4c586e', hebelStange: '#9a9ea8',
+        },
+        teile: [],
+        rohre: [
+          { punkte: [[0.705, 0.86, 0.70], [0.695, 0.955, 0.665], [0.61, 1.36, 0.09], [0.61, 1.345, -0.5]], radius: 0.019, beide: true },
+          { punkte: [[0.61, 1.36, 0.09], [-0.61, 1.36, 0.09]], radius: 0.017 },
+          { punkte: [[0.70, 0.87, 0.66], [0.72, 0.80, -0.5]], radius: 0.017, beide: true },
+          { punkte: [[0.70, 0.86, 0.63], [0.71, 0.46, -0.1]], radius: 0.017, beide: true },
+        ],
+        flaechen: [{ punkte: [[60, 6], [174, 6], [174, 75], [60, 75]], abstand: 0.601, farbe: 'kombi' }],
+        hebel: { fuss: [85, -62, 0.6], knauf: [82, 27, 0.5], stange: 1.6, form: [[0.6, 11, 'balg'], [0.7, 9, 'balg'], [0.76, 6, 'balg'], [0.8, 2.6, 'nabenRing'], [0.83, 2.6], [0.85, 4.6], [0.92, 6.2], [0.97, 5.6], [0.985, 3.4, 'nabenRing'], [1.001, 0]] },
+        innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.37, 0.12] },
+        trip: { bild: [118, 75, 34, 15], abstand: 0.58, anzeige: [3, 3] },
+        details: [
+          { art: 'leder', bild: [89, -44, 110, 84], farbe: '#5f6d85', hell: '#8391aa', dunkel: '#4c586e', naht: '#c2ccdc' },
+          { art: 'luefter', bild: [123, 57, 37, 16] }, { art: 'luefter', bild: [123, 41, 37, 15] },
+          { art: 'kassette', bild: [94, 21, 64, 12] },
+          { art: 'taster', bild: [94, 11, 64, 8], anzahl: 7, licht: '#48d060' },
+          { art: 'grossknoepfe', bild: [94, -8, 64, 17], anzahl: 3, grund: '#1b1d23' },
+          { art: 'tuerStoff', flaeche: 'tuer', lage: [-0.1, 0.62, 0.945, 0.48], pixel: [84, 60] },
+        ],
+        spiegel: [{ bild: [-121, 62], groesse: [34, 20], rund: 0.35, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.95, 0.42], arm: [8, -6], armDicke: 0.022 }],
+        wischer: [{ von: [0.02, 0.935, 0.81], bis: [-0.62, 0.95, 0.81], arm: [-0.1, 0.925, 0.84], dicke: 0.012 }, { von: [0.68, 0.935, 0.81], bis: [0.1, 0.95, 0.81], arm: [0.5, 0.925, 0.84], dicke: 0.012 }],
       },
     },
   },

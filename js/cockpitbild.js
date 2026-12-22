@@ -4,7 +4,12 @@
 // (CONFIG.innenraum.autos[id].details: { art, bild: [x, y, Breite, Höhe], … }); ein neues Auto braucht keinen neuen Code.
 // Jede Zeichnung bekommt M = { b, h, r(x, y, b, h, farbe) } mit dem Ursprung links oben und den Eintrag d (eigene Farben, Anzahl).
 
+import { miniText, miniBreite } from './tacho.js'; // M12b: Schildchen in Mini-Schrift (3x5)
+
 const kasten = (M, x, y, b, h, f, hell, dunkel) => { M.r(x, y, b, h, f); M.r(x, y, b, 1, hell); M.r(x, y, 1, h, hell); M.r(x, y + h - 1, b, 1, dunkel); M.r(x + b - 1, y, 1, h, dunkel); };
+// Mini-Text auf ein Detail schreiben (x, y = links oben)
+const wort = (M, t, x, y, f) => miniText({ fillStyle: f, fillRect(a, b, c, d) { M.r(a, b, c, d, this.fillStyle); } }, t, x, y, f);
+
 // gefüllter Kreis (Mitte in halben Pixeln erlaubt)
 const kreis = (M, cx, cy, r, f) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) M.r(x, y, 1, 1, f); };
 
@@ -152,6 +157,71 @@ export const COCKPIT_BILDER = {
       const c = heck ? (y < M.h * 0.42 ? [168, 192, 214] : [112, 122, 118]) : [52, 56, 64], g = glanz ? 40 : 0; M.r(x, y, 1, 1, `rgb(${c.map((v) => Math.min(255, v + g)).join(',')})`);
     }
   },
+  // ===== M12b: Lanza Delto, Subora Imprexa, Fard Escorta =====
+  // Autoradio mit Kassette (80er): zwei geriffelte Drehknöpfe, Skala mit gelben Strichen, Kassettenklappe, kleine Tasten
+  kassette(M) {
+    kasten(M, 0, 0, M.b, M.h, '#15161a', '#5a5d66', '#08090a'); const m = M.h / 2 - 0.5;
+    for (const x of [5.5, M.b - 6.5]) { kreis(M, x, m, 4.2, '#7a7e88'); kreis(M, x, m, 3.2, '#23252b'); kreis(M, x, m, 1.4, '#a8acb6'); }
+    kasten(M, 12, 2, M.b - 24, 4, '#07080a', '#33363e', '#6a6e78'); M.r(14, 3, M.b - 28, 1, '#3a2c22'); for (let x = 13; x < M.b - 13; x += 4) M.r(x, 7, 1, 2, '#e8c028'); M.r(12, 9, M.b - 24, 1, '#c8ccd2'); M.r((M.b * 0.6) | 0, 6, 1, 4, '#ff5a30');
+  },
+  // Reihe eckiger Taster mit hellen Zeichen (jedes anders), einer leuchtet
+  taster(M, d) {
+    const Z = [['###', '#.#', '###'], ['#..', '###', '#..'], ['.#.', '#.#', '###'], ['#.#', '.#.', '#.#'], ['###', '..#', '###'], ['##.', '#.#', '##.'], ['..#', '###', '..#']], n = d.anzahl || 6, b = Math.floor((M.b + 1) / n) - 1;
+    for (let i = 0; i < n; i++) { const x = i * (b + 1); kasten(M, x, 0, b, M.h, '#1b1d22', '#5a5e68', '#08090a'); Z[i % Z.length].forEach((z, yy) => [...z].forEach((q, xx) => { if (q === '#') M.r(x + (b >> 1) - 1 + xx, 2 + yy, 1, 1, i === (d.an ?? 3) ? '#ff5a30' : '#d8dce4'); })); if (d.licht) M.r(x + (b >> 1) - 1, M.h - 2, 2, 1, d.licht); }
+  },
+  // drei grosse Drehknöpfe (Heizung) mit gerändertem Rand und weisser Marke
+  grossknoepfe(M, d) {
+    const n = d.anzahl || 3, s = M.b / n; if (d.grund) kasten(M, 0, 0, M.b, M.h, d.grund, d.hell || '#44464d', '#121316');
+    for (let i = 0; i < n; i++) { const cx = Math.round(s * (i + 0.5)) - 0.5, cy = M.h / 2 - 0.5, r = Math.min(s, M.h) / 2 - 1.5; kreis(M, cx, cy, r + 0.6, d.ring || '#5a5e68'); kreis(M, cx, cy, r - 0.4, '#141519'); kreis(M, cx - 0.6, cy - 0.6, r - 2, '#33363e'); const w = [2.2, 1.57, 0.8][i % 3]; for (let t = 1; t < r - 0.6; t += 0.5) M.r(Math.round(cx + Math.cos(w) * t), Math.round(cy - Math.sin(w) * t), 1, 1, '#f4f4ee'); }
+  },
+  // Tür mit Wildleder und gestreiftem Stoffeinsatz (Streifen je Auto), Griffmulde, Armlehne
+  tuerStoff(M, d) {
+    const L = d.farbe || '#66738a', H = d.hell || '#8390a6', D = d.dunkel || '#485468', y0 = 9, y1 = M.h * 0.6 | 0, F = d.streifen || ['#23344f', '#d8763a', '#23344f', '#e8dcc0', '#7a3038', '#23344f', '#4c8078', '#e8dcc0'];
+    M.r(0, 0, M.b, M.h, L); M.r(0, 0, M.b, 2, H); for (let y = 2; y < M.h; y += 3) for (let x = (y * 5) % 7; x < M.b; x += 7) M.r(x, y, 1, 1, d.korn || '#5e6b81');
+    for (let x = 0, i = 0; x < M.b; i++) { const b = [4, 2, 3, 1, 3, 4, 2, 1][i % 8]; M.r(x, y0, b, y1 - y0, F[i % F.length]); x += b; } M.r(0, y0 - 1, M.b, 1, D); M.r(0, y1, M.b, 1, D); M.r(0, y1 + 1, M.b, 1, H);
+    kasten(M, M.b * 0.6 | 0, y1 + 4, 18, 6, '#1a1c22', D, H); M.r((M.b * 0.6 | 0) + 3, y1 + 6, 12, 2, '#c8ccd4');
+  },
+  // Tür der 90er: dunkler Kunststoff mit breitem Stoffeinsatz, Zierlinie, Griffschale und Lautsprecher
+  tuer90(M, d) {
+    M.r(0, 0, M.b, M.h, '#33363d'); M.r(0, 0, M.b, 2, '#565a64'); const y1 = M.h * 0.55 | 0; M.r(0, 8, M.b, y1 - 8, d.stoff || '#1c4fc0'); for (let y = 9; y < y1; y += 2) for (let x = (y >> 1) % 2 * 2; x < M.b; x += 4) M.r(x, y, 1, 1, d.korn || '#1840a0');
+    M.r(0, 7, M.b, 1, d.zier || '#d8a838'); M.r(0, y1, M.b, 1, d.zier || '#d8a838'); kasten(M, M.b * 0.56 | 0, 13, 20, 9, '#16181c', '#08090a', '#6a6e78'); M.r((M.b * 0.56 | 0) + 4, 16, 11, 3, d.zier || '#d8a838');
+    for (let y = y1 + 5; y < M.h - 3; y += 2) for (let x = 6 + (y % 4 ? 1 : 0); x < M.b * 0.4; x += 2) M.r(x, y, 1, 1, '#17181c');
+  },
+  // Tür des Bastlers: blankes Blech in einer Farbe, ein aufgenietetes Stück in fremder Farbe, Klebeband, Zugschlaufe
+  tuerFlick(M, d) {
+    const L = d.farbe || '#8d9098'; M.r(0, 0, M.b, M.h, L); M.r(0, 0, M.b, 2, '#b8bcc2'); for (let y = 5; y < M.h; y += 6) for (let x = (y * 3) % 13; x < M.b; x += 17) M.r(x, y, 7, 1, '#80838b');
+    const x0 = M.b * 0.38 | 0, b = M.b * 0.44 | 0, h = M.h * 0.5 | 0; M.r(x0, 8, b, h, d.fleck || '#c8642c'); M.r(x0, 8, b, 1, '#e88850'); M.r(x0, 7 + h, b, 1, '#7a3812'); for (let x = x0 + 2; x < x0 + b - 2; x += 8) for (const y of [10, h + 4]) { M.r(x, y, 2, 2, '#4a4d54'); M.r(x, y, 1, 1, '#f0f2f4'); }
+    M.r(x0 - 7, 14, 14, 6, '#c8ccd0'); M.r(x0 - 7, 14, 14, 1, '#eceef0'); M.r(x0 - 7, 16, 14, 1, '#b0b4ba'); M.r(4, M.h - 18, 22, 5, '#1c1d20'); // Klebeband silber und schwarz
+    M.r(x0 + 12, 18, 22, 5, '#1a1b1e'); M.r(x0 + 12, 18, 22, 1, '#55585f');
+  },
+  // selbstgebauter Schalterkasten: schwarzes Blech mit weisser Linie, Startknopf, rote Schutzkappe, gelbe Öldrucklampe, zwei kleine Uhren,
+  // zwei Reihen Kippschalter mit bunten Kappen und Schildchen, roter Hauptschalter
+  schalterkasten(M) {
+    const W = '#e8e8e0', b = M.b; kasten(M, 0, 0, b, M.h, '#131417', '#5a5d64', '#050506'); M.r(2, 2, b - 4, 1, W); M.r(2, M.h - 3, b - 4, 1, W); M.r(2, 2, 1, M.h - 4, W); M.r(b - 3, 2, 1, M.h - 4, W);
+    const kipp = (x, y, f, oben) => { kreis(M, x + 0.5, y + 2.5, 2.3, '#8d9098'); M.r(x, oben ? y - 1 : y + 2, 2, 4, f); M.r(x, oben ? y - 1 : y + 5, 2, 1, '#ffffff'); };
+    wort(M, 'START', 5, 5, W); kreis(M, 13.5, 16.5, 5, '#c4c7cc'); kreis(M, 13.5, 16.5, 3.8, '#6a6d74'); kreis(M, 12.8, 15.8, 1.6, '#e4e6ea');
+    M.r(26, 5, 9, 13, '#d8241a'); M.r(26, 5, 9, 2, '#ff7a68'); M.r(33, 7, 2, 11, '#8a1410'); M.r(28, 18, 5, 3, '#8d9098'); // Schutzkappe
+    kreis(M, 42.5, 9.5, 4, '#8a6a10'); kreis(M, 42.5, 9.5, 3, '#ffc020'); M.r(41, 8, 2, 1, '#fff4c0'); // Öldrucklampe
+    for (const [cx, z] of [[54.5, 2.2], [66.5, 0.9]]) { kreis(M, cx, 11.5, 5.4, '#c8ccd2'); kreis(M, cx, 11.5, 4.3, '#0c0d10'); for (const w of [0.3, 1, 1.57, 2.14, 2.84]) M.r(Math.round(cx + Math.cos(w) * 3.2), Math.round(11.5 - Math.sin(w) * 3.2), 1, 1, w < 0.5 ? '#ff4a3a' : '#48d060'); for (let t = 0; t < 3.4; t += 0.5) M.r(Math.round(cx + Math.cos(z) * t), Math.round(11.5 - Math.sin(z) * t), 1, 1, W); }
+    M.r(39, 17, 7, 1, W); M.r(51, 19, 8, 1, W); M.r(63, 19, 8, 1, W);
+    const F = ['#e8e8e0', '#e0b020', '#3a7ad8', '#e8e8e0', '#48b058', '#d8281c']; F.forEach((f, i) => { kipp(6 + i * 9, 27, f, i % 3 !== 1); M.r(5 + i * 9, 24, 4 - (i % 2), 1, W); });
+    kreis(M, 65.5, 31.5, 7.4, '#d8241a'); kreis(M, 65.5, 31.5, 5.8, '#b01810'); M.r(63, 25, 5, 13, '#18191c'); M.r(63, 25, 1, 13, '#5a5d64'); // Hauptschalter
+    wort(M, 'STOP', 58, 41, '#ff5a48'); F.slice(0, 5).forEach((f, i) => kipp(8 + i * 10, 40, F[(i * 2 + 1) % 6], i % 2 === 0));
+  },
+  // runde Lüftungsdüse mit Chromring und Kreuz
+  duese(M, d) { const c = M.b / 2 - 0.5, r = M.b / 2 - 0.5; kreis(M, c, c, r, '#e4e6ea'); kreis(M, c + 0.4, c + 0.4, r - 0.8, '#9a9ea6'); kreis(M, c, c, r - 1.8, '#0a0b0d'); for (let i = -Math.floor(r - 2); i <= r - 2; i++) { M.r(c + 0.5 + i, c, 1, 1, '#5a5d64'); M.r(c, c + 0.5 + i, 1, 1, '#5a5d64'); } kreis(M, c, c, 1.9, d.farbe || '#b8bcc4'); },
+  // Klebeband (Gewebeband, leicht gewellte Enden) mit Falten
+  klebeband(M, d) { M.r(0, 0, M.b, M.h, d.farbe || '#b4b8be'); M.r(0, 0, M.b, 1, d.hell || '#dfe2e6'); M.r(0, M.h - 1, M.b, 1, d.dunkel || '#7c8088'); for (let x = 3; x < M.b; x += 7) M.r(x, 1, 1, M.h - 2, d.falte || '#a4a8ae'); if (d.text) wort(M, d.text, (M.b - miniBreite(d.text)) >> 1, (M.h - 5) >> 1, d.schrift || '#22242a'); },
+  // Schalter der 90er mit Schild (Wassersprühung für den Ladeluftkühler): Tropfen und Strich, dazu leere Blenden
+  spruehschalter(M) {
+    const b = Math.floor(M.b / 4); for (let i = 0; i < 4; i++) { const x = i * b, an = i === 1 || i === 3; kasten(M, x, 0, b - 1, M.h, an ? '#23262c' : '#17191d', '#555962', '#07080a'); if (!an) continue; const m = x + (b >> 1) - 1; for (const [xx, yy, h] of [[-2, 3, 2], [0, 2, 3], [2, 3, 2]]) M.r(m + xx, yy, 1, h, '#7ac0ff'); M.r(m - 2, M.h - 4, 5, 1, i === 3 ? '#ffb020' : '#e8e8e0'); }
+  },
+  // Klimaregler der 90er: drei Drehregler in goldenen Ringen auf grauem Kunststoff
+  regler90(M, d) { kasten(M, 0, 0, M.b, M.h, '#2c2f36', '#555a64', '#121418'); const n = 3, s = M.b / n; for (let i = 0; i < n; i++) { const cx = Math.round(s * (i + 0.5)) - 0.5, cy = M.h / 2 - 0.5, r = Math.min(s, M.h) / 2 - 1.5; kreis(M, cx, cy, r, d.ring || '#d8a838'); kreis(M, cx, cy, r - 1.2, '#0e0f12'); kreis(M, cx, cy, r - 2.6, '#3a3e47'); M.r(Math.round(cx), Math.round(cy - r + 2), 1, 4, '#ffffff'); } },
+  // Digital-Uhr / Display (90er): grüne Segmente auf dunklem Grund
+  display(M, d) { kasten(M, 0, 0, M.b, M.h, '#0a1210', '#4a4e58', '#050706'); wort(M, d.text || '12/45', (M.b - miniBreite(d.text || '12/45')) >> 1, (M.h - 5) >> 1, d.farbe || '#50e0a0'); },
+  // genopptes Wildleder: gleichmässige Fläche mit hellen und dunklen Punkten, auf Wunsch Naht oben
+  leder(M, d) { M.r(0, 0, M.b, M.h, d.farbe); for (let y = 1; y < M.h; y += 2) for (let x = (y * 3) % 5; x < M.b; x += 5) M.r(x, y, 1, 1, (x + y) % 4 ? d.dunkel : d.hell); M.r(0, 0, M.b, 1, d.hell); M.r(0, M.h - 1, M.b, 1, d.dunkel); if (d.naht) for (let x = 1; x < M.b; x += 4) M.r(x, 2, 2, 1, d.naht); },
 };
 
 // Leinwand mit allen Details eines Autos: Liste → { leinwand, felder: [[u0, v0, u1, v1], …] } (v von unten, wie Three.js)

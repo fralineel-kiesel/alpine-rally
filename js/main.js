@@ -1483,7 +1483,8 @@ const garageWerte = { ladedruck: 0, gas: 0, schaltet: false, lichtDrehzahl: 0 };
 // Innenraums. Bei 320x180 ist ein Leinwand-Pixel genau ein Bildpunkt. Neu gemalt nur im Cockpit, nur bei sichtbarer Änderung (Zahl,
 // Gang, Nadel um etwa ein Pixel, Lampe) und höchstens alle tachoTakt Sekunden.
 const cockpitTacho = (() => {
-  const t = CONFIG.hud.tacho, KI = CONFIG.innenraum.kombi, W = CONFIG.kollision.wandStrafe;
+  const t = CONFIG.hud.tacho, W = CONFIG.kollision.wandStrafe;
+  let KI = CONFIG.innenraum.kombi; // (M12b: je Auto, setze())
   const leinwand = document.createElement('canvas');
   leinwand.width = KI.breite; leinwand.height = KI.hoehe;
   const ctx = leinwand.getContext('2d');
@@ -1513,12 +1514,15 @@ const cockpitTacho = (() => {
       if (zahl === z.zahl && nt === z.nt && nd === z.nd && gang === z.gang && werte.schaltet === z.schaltet && warn === z.warn && lade === z.lade && !licht) return false;
       z.zahl = zahl; z.nt = nt; z.nd = nd; z.gang = gang; z.schaltet = werte.schaltet; z.warn = warn; z.lade = lade;
       tachos.setzeEinheit(einstellungen.einheit); tachos.setzeModus(einstellungen.tacho); tachos.setzeSkala(aktivesProfil());
-      ctx.fillStyle = CONFIG.innenraum.tachoGrund; ctx.fillRect(0, 0, leinwand.width, leinwand.height);
+      ctx.fillStyle = KI.grund || CONFIG.innenraum.tachoGrund; ctx.fillRect(0, 0, leinwand.width, leinwand.height);
       tachos.zeichne(z.seit, kmh, dz, gang, werte);
       z.seit = 0; z.gemalt++;
       textur.needsUpdate = true;
       return true;
     },
+    // M12b: Uhren dieses Autos (andere Grösse der Leinwand: die Grafik braucht dann eine neue Textur)
+    get kombi() { return KI; },
+    setze(k) { KI = k; if (leinwand.width !== k.breite || leinwand.height !== k.hoehe) { leinwand.width = k.breite; leinwand.height = k.hoehe; textur.dispose(); } tachos.setzeKombi(k); this.neu(); },
     // neu hinsetzen (Rennstart, anderes Auto): beim nächsten Bild sicher malen
     neu() { z.seit = 1; z.zahl = -1; },
   };
@@ -1545,6 +1549,7 @@ const tripAnzeige = (() => {
 function cockpitBild(dt) {
   const I = auto.innenraum;
   if (!I || kams.modus !== 'cockpit') return;
+  if (cockpitTacho.kombi !== I.kombi) cockpitTacho.setze(I.kombi); // M12b
   if (I.tachoMaterial.map !== cockpitTacho.textur) { I.tachoMaterial.map = cockpitTacho.textur; I.tachoMaterial.needsUpdate = true; cockpitTacho.neu(); }
   cockpitTacho.malen(dt);
   if (I.tripMaterial.map !== tripAnzeige.textur) { I.tripMaterial.map = tripAnzeige.textur; I.tripMaterial.needsUpdate = true; }

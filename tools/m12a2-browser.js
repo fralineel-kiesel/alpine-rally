@@ -49,7 +49,7 @@ const magenta = (p, i) => p[i * 4] > 250 && p[i * 4 + 1] < 5 && p[i * 4 + 2] > 2
 // Lochprobe: Wo man durchs Auto hindurchsieht, muss eine Scheibe sein. Je durchsichtigem Pixel ein Strahl vom Auge (Auto-Koordinaten): er
 // muss durch die Frontscheibe oder ein Seitenfenster gehen. Dazu: unter der Haube darf kein Spalt zum Armaturenbrett offen sein
 // gegenprobe: ein Stück Innenraum ausgeblendet, dann muss die Probe Löcher finden
-export const LOCH = ({ s0, proben, lenk = 0, gegenprobe = false, bildAus = false }) => {
+export const LOCH = ({ s0, proben, lenk = 0, gegenprobe = false, bildAus = false, spaltAb = 0 }) => { // (spaltAb, M12b: Spalt erst ab mehr als so vielen Bildpunkten Breite bei 320x180, 0 = ab zwei Spalten)
   const alsBild = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'), d = k.createImageData(w, h); for (let y = 0; y < h; y++) d.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); k.putImageData(d, 0, 0); return c.toDataURL(); };
   const A = window.__alpineRally, T = A.THREE, D = A.CONFIG.innenraum.autos[A.autoModell.modell.id], g = A.autoModell.innenraum.gruppe, out = [];
   const [yu, zu, bu] = D.scheibe.unten, [yo, zo, bo] = D.scheibe.oben, B = D.bruestung, inv = new T.Matrix4(), au = new T.Vector3(), v = new T.Vector3();
@@ -71,9 +71,9 @@ export const LOCH = ({ s0, proben, lenk = 0, gegenprobe = false, bildAus = false
     }
     // Spalt: von unten her Auto, dann durchsichtig, dann wieder ein dickes Stück Auto (Haube), noch unter dem Horizont
     // (nur zwischen den Füssen der A-Säulen; mindestens zwei Spalten breit: eine einzelne ist die überhängende Kante eines Kastens vor der Scheibe)
-    let vorher = -9;
+    let vorher = -9, lauf = 0; const breit = spaltAb ? spaltAb * f : 1;
     const fuss = (sd) => { v.set(sd * bu, yu, zu).applyMatrix4(g.matrixWorld).project(A.kamera); return (v.x + 1) / 2 * w; }, vonX = Math.max(0, Math.ceil(fuss(1) + 14 * f)), bisX = Math.min(w, Math.floor(fuss(-1) - 14 * f));
-    for (let x = vonX; x < bisX; x++) { let y = 0; while (y < h && !magenta(px, y * w + x)) y++; const y0 = y; while (y < h && magenta(px, y * w + x)) y++; const y1 = y; while (y < h && !magenta(px, y * w + x)) y++; if (y1 < 85 * f && y < 95 * f && y - y1 > 4 * f) { if (x === vorher + 1) spalt++; vorher = x; wo ||= [Math.round(x / f - 160), Math.round(y0 / f)]; } }
+    for (let x = vonX; x < bisX; x++) { let y = 0; while (y < h && !magenta(px, y * w + x)) y++; const y0 = y; while (y < h && magenta(px, y * w + x)) y++; const y1 = y; while (y < h && !magenta(px, y * w + x)) y++; if (y1 < 85 * f && y < 95 * f && y - y1 > 4 * f) { lauf = x === vorher + 1 ? lauf + 1 : 1; if (lauf > breit) spalt++; vorher = x; wo ||= [Math.round(x / f - 160), Math.round(y0 / f)]; } }
     out.push({ probe, w, h, loch, spalt, wo, ...(bildAus ? { url: alsBild(px, w, h) } : {}) });
   }
   fest.visible = true; for (const o of beweglich) o.visible = true; A.kams.cp.probe = null; return out;
@@ -81,14 +81,15 @@ export const LOCH = ({ s0, proben, lenk = 0, gegenprobe = false, bildAus = false
 // Uhren: (1) liegen alle drei Uhren mit ihrem ganzen Kreis und die Lampe im Bild? Grösster Überstand in Bildpunkten (≤ 0 = im Bild)
 // (2) Was ist verdeckt? Jeder Bereich bekommt auf der Leinwand eine reine Farbe; Anteil, der davon im Bild zu sehen ist
 export const UHREN = ({ s0, proben, lenk = 0 }) => {
-  const A = window.__alpineRally, T = A.THREE, I = A.autoModell.innenraum, K = A.CONFIG.innenraum.kombi, H = A.CONFIG.hud.tacho, out = [], v = new T.Vector3();
+  const A = window.__alpineRally, T = A.THREE, I = A.autoModell.innenraum, K = I.kombi || A.CONFIG.innenraum.kombi, H = { drehzahlRadius: K.drehRadius || A.CONFIG.hud.tacho.drehzahlRadius, tempoRadius: K.tempoRadius || A.CONFIG.hud.tacho.tempoRadius }, out = [], v = new T.Vector3(); // (M12b: Uhren je Auto)
+  const [gx, gy] = K.gang || [0, 0], AU = K.aufsatz;
   const kreis = (c, r, bogen) => { const l = []; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const w = Math.atan2(-y, x) * 180 / Math.PI; if (x * x + y * y <= r * r && (!bogen || x * x + y * y < 9 || w > -31 || w < -149)) l.push([c[0] + x, c[1] + y]); } return l; };
   const feld = (x, y, b, h) => { const l = []; for (let i = 0; i < b * h; i++) l.push([x + (i % b), y + ((i / b) | 0)]); return l; };
   const [dx, dy] = K.dreh, [tx, ty] = K.tempo, [lx, ly, lr] = K.lader, teile = {
     'Zeiger Drehzahl': kreis([dx, dy], H.drehzahlRadius - 3, true), 'Zeiger Tempo': kreis([tx, ty], H.tempoRadius - 3, true), 'Zeiger Lader': kreis([lx, ly], lr - 1, true),
-    Gang: feld(dx - 4, dy + 3, 9, 10), Digital: feld(tx - 9, ty + 10, 18, 7), Schaltlicht: feld(dx - 8, dy - 9, 17, 4), Lampe: feld(...K.lampe, 13, 10),
+    Gang: feld(dx + gx - 4, dy + gy + 3, 9, 10), Digital: K.digital ? feld(K.digital[0] - 18, K.digital[1], 18, 7) : feld(tx - 9, ty + 10, 18, 7), Schaltlicht: feld(dx - 8, dy - 9, 17, 4), Lampe: feld(...K.lampe, 13, 10),
   };
-  const kreise = [[dx, dy, H.drehzahlRadius], [tx, ty, H.tempoRadius], [lx, ly, lr]];
+  const kreise = [[dx, dy, H.drehzahlRadius], [tx, ty, H.tempoRadius], ...(AU ? [] : [[lx, ly, lr]])]; // (Aufsatz-Uhr sitzt an anderer Stelle)
   for (const probe of proben) {
     stelleHin(A, { s0, probe, lenk, bilder: lenk ? 60 : 3 }); const o = { probe, sicht: {} }, { w, h, bild } = leser(A), f2 = (h / 180) ** 2;
     let ueber = -1e9; I.tacho.updateWorldMatrix(true, false); A.kamera.updateMatrixWorld(); const [mb, mh] = I.tachoGroesse;
