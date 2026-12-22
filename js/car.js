@@ -300,6 +300,13 @@ function flaecheAnhaengen(s, f, uvVon, farbe) {
   for (let i = 1; i + 1 < p.length; i++) dreieck(s, p[0], p[i], p[i + 1], f.aussen, uvVon, farbe);
 }
 
+// M12b: Fläche nur vor z = ab (in Fahrtrichtung): was dahinter liegt, wird abgeschnitten
+function schneideAb(f, ab) {
+  const out = [];
+  f.punkte.forEach((p, i) => { const q = f.punkte[(i + 1) % f.punkte.length], d = p[2] > ab, e = q[2] > ab; if (d) out.push(p); if (d !== e) { const u = (ab - p[2]) / (q[2] - p[2]); out.push([0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * u)); } });
+  return { ...f, punkte: out };
+}
+
 function zuGeometrie(s) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3));
@@ -509,7 +516,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
       const uv = uvFuer(t.slot);
       for (const f of flaechen) {
         flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
-        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
+        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
       }
     }
   }

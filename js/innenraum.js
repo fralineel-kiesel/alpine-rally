@@ -208,7 +208,7 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
   }
   // M12b: flache Vielecke im Bild: { punkte [[x, y], …], abstand, farbe } (Klebeband, Zierleisten, Sitzwange), Drehkörper { von, bis [x, y,
   // Abstand], form [[Anteil, Radius in Pixeln, Farbe], …] } (Handbremse, Balg, Gehäuse) und Kabel { punkte [[x, y, Abstand], …], radius, farbe }
-  for (const t of D.flaechen || []) { const l = t.punkte.map(([x, y]) => im(x, y, t.abstand)); for (let i = 1; i + 1 < l.length; i++) S.viereck(l[0], l[i], l[i + 1], l[0], fx(t.farbe), auge); }
+  for (const t of D.flaechen || []) { const l = t.punkte.map(([x, y]) => im(x, y, t.abstand)); for (let i = 1; i + 1 < l.length; i++) S.viereck(l[0], l[i], l[i + 1], l[i + 1], fx(t.farbe), auge); }
   for (const t of D.formen || []) { const pk = meterJePixel((t.von[2] + t.bis[2]) / 2); drehkoerper(S, im(...t.von), im(...t.bis), t.form.map(([q, rr, f]) => [q, rr * pk, fx(f)]), auge, t.seiten || 10); }
   for (const t of D.kabel || []) { // (weich durch die Punkte: Catmull-Rom, vier Stücke je Abschnitt)
     const P = t.punkte, l = []; for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < 4; j++) { const u = j / 4, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; l.push(im(...[0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u)))); }

@@ -199,14 +199,14 @@ export const COCKPIT_BILDER = {
   schalterkasten(M) {
     const W = '#e8e8e0', b = M.b; kasten(M, 0, 0, b, M.h, '#131417', '#5a5d64', '#050506'); M.r(2, 2, b - 4, 1, W); M.r(2, M.h - 3, b - 4, 1, W); M.r(2, 2, 1, M.h - 4, W); M.r(b - 3, 2, 1, M.h - 4, W);
     const kipp = (x, y, f, oben) => { kreis(M, x + 0.5, y + 2.5, 2.3, '#8d9098'); M.r(x, oben ? y - 1 : y + 2, 2, 4, f); M.r(x, oben ? y - 1 : y + 5, 2, 1, '#ffffff'); };
-    wort(M, 'START', 5, 5, W); kreis(M, 13.5, 16.5, 5, '#c4c7cc'); kreis(M, 13.5, 16.5, 3.8, '#6a6d74'); kreis(M, 12.8, 15.8, 1.6, '#e4e6ea');
-    M.r(26, 5, 9, 13, '#d8241a'); M.r(26, 5, 9, 2, '#ff7a68'); M.r(33, 7, 2, 11, '#8a1410'); M.r(28, 18, 5, 3, '#8d9098'); // Schutzkappe
-    kreis(M, 42.5, 9.5, 4, '#8a6a10'); kreis(M, 42.5, 9.5, 3, '#ffc020'); M.r(41, 8, 2, 1, '#fff4c0'); // Öldrucklampe
-    for (const [cx, z] of [[54.5, 2.2], [66.5, 0.9]]) { kreis(M, cx, 11.5, 5.4, '#c8ccd2'); kreis(M, cx, 11.5, 4.3, '#0c0d10'); for (const w of [0.3, 1, 1.57, 2.14, 2.84]) M.r(Math.round(cx + Math.cos(w) * 3.2), Math.round(11.5 - Math.sin(w) * 3.2), 1, 1, w < 0.5 ? '#ff4a3a' : '#48d060'); for (let t = 0; t < 3.4; t += 0.5) M.r(Math.round(cx + Math.cos(z) * t), Math.round(11.5 - Math.sin(z) * t), 1, 1, W); }
-    M.r(39, 17, 7, 1, W); M.r(51, 19, 8, 1, W); M.r(63, 19, 8, 1, W);
-    const F = ['#e8e8e0', '#e0b020', '#3a7ad8', '#e8e8e0', '#48b058', '#d8281c']; F.forEach((f, i) => { kipp(6 + i * 9, 27, f, i % 3 !== 1); M.r(5 + i * 9, 24, 4 - (i % 2), 1, W); });
-    kreis(M, 65.5, 31.5, 7.4, '#d8241a'); kreis(M, 65.5, 31.5, 5.8, '#b01810'); M.r(63, 25, 5, 13, '#18191c'); M.r(63, 25, 1, 13, '#5a5d64'); // Hauptschalter
-    wort(M, 'STOP', 58, 41, '#ff5a48'); F.slice(0, 5).forEach((f, i) => kipp(8 + i * 10, 40, F[(i * 2 + 1) % 6], i % 2 === 0));
+    wort(M, 'START', 4, 5, W); kreis(M, 13.5, 16.5, 5, '#c4c7cc'); kreis(M, 13.5, 16.5, 3.8, '#6a6d74'); kreis(M, 12.8, 15.8, 1.6, '#e4e6ea');
+    M.r(25, 5, 9, 13, '#d8241a'); M.r(25, 5, 9, 2, '#ff7a68'); M.r(32, 7, 2, 11, '#8a1410'); M.r(27, 18, 5, 3, '#8d9098'); // Schutzkappe
+    kreis(M, 39.5, 9.5, 4, '#8a6a10'); kreis(M, 39.5, 9.5, 3, '#ffc020'); M.r(38, 8, 2, 1, '#fff4c0'); // Öldrucklampe
+    for (const [cx, z] of [[50.5, 2.2], [62.5, 0.9]]) { kreis(M, cx, 11.5, 5.4, '#c8ccd2'); kreis(M, cx, 11.5, 4.3, '#0c0d10'); for (const w of [0.3, 1, 1.57, 2.14, 2.84]) M.r(Math.round(cx + Math.cos(w) * 3.2), Math.round(11.5 - Math.sin(w) * 3.2), 1, 1, w < 0.5 ? '#ff4a3a' : '#48d060'); for (let t = 0; t < 3.4; t += 0.5) M.r(Math.round(cx + Math.cos(z) * t), Math.round(11.5 - Math.sin(z) * t), 1, 1, W); }
+    M.r(36, 17, 7, 1, W); M.r(47, 19, 8, 1, W); M.r(59, 19, 8, 1, W);
+    const F = ['#e8e8e0', '#e0b020', '#3a7ad8', '#e8e8e0', '#48b058', '#d8281c']; F.forEach((f, i) => { kipp(6 + i * 8, 27, f, i % 3 !== 1); M.r(5 + i * 8, 24, 4 - (i % 2), 1, W); });
+    kreis(M, 61.5, 31.5, 7.4, '#d8241a'); kreis(M, 61.5, 31.5, 5.8, '#b01810'); M.r(59, 25, 5, 13, '#18191c'); M.r(59, 25, 1, 13, '#5a5d64'); // Hauptschalter
+    wort(M, 'STOP', 54, 41, '#ff5a48'); F.slice(0, 5).forEach((f, i) => kipp(7 + i * 9, 40, F[(i * 2 + 1) % 6], i % 2 === 0));
   },
   // runde Lüftungsdüse mit Chromring und Kreuz
   duese(M, d) { const c = M.b / 2 - 0.5, r = M.b / 2 - 0.5; kreis(M, c, c, r, '#e4e6ea'); kreis(M, c + 0.4, c + 0.4, r - 0.8, '#9a9ea6'); kreis(M, c, c, r - 1.8, '#0a0b0d'); for (let i = -Math.floor(r - 2); i <= r - 2; i++) { M.r(c + 0.5 + i, c, 1, 1, '#5a5d64'); M.r(c, c + 0.5 + i, 1, 1, '#5a5d64'); } kreis(M, c, c, 1.9, d.farbe || '#b8bcc4'); },
