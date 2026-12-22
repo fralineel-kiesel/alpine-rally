@@ -197,6 +197,7 @@ function maleBlatt(r, skala, t = tachoStil('klassisch')) {
 // Skalenzahlen auf dem Radius r - abstand, jede n-te Zahl. Ergebnis: [{ text, x, y, b }] (x, y = links oben)
 function zahlenAuf(m, r, skala, abstand, n) {
   const out = [];
+  if (!skala.zahlen) return out; // (M12b: kleine Uhr ohne Zahlen)
   let i = 0;
   for (let v = 0; v <= skala.max + 1e-9; v += skala.zahlen, i++) {
     if (i % n) continue;
@@ -292,7 +293,7 @@ export function baueTachos(ctx, text) {
   }
   const blattId = () => (kombi && kombi.id ? `|${kombi.id}` : '');
   // Angaben fürs Tempo-Blatt im Cockpit: Zahlen alle … (zahlen), ihr Abstand vom Rand, Beschriftung KM/H, freies Feld der Digitalanzeige
-  const tempoDaten = (zahlen, wort) => { const T = (kombi && kombi.tempoBlatt) || {}; return { zahlen: T.zahlen || zahlen, teiler: 1, zahlAbstand: T.zahlAbstand || 11, beschriftung: T.wort === false ? null : [wort, T.wortBei || 18], frei: kombi && kombi.digital ? [FREI_TEMPO[0]] : FREI_TEMPO }; };
+  const tempoDaten = (zahlen, wort) => { const T = (kombi && kombi.tempoBlatt) || {}; return { zahlen: T.zahlen ?? zahlen, teiler: 1, zahlAbstand: T.zahlAbstand || 11, beschriftung: T.wort === false ? null : [wort, T.wortBei || 18], frei: kombi && kombi.digital ? [FREI_TEMPO[0]] : FREI_TEMPO }; };
   const tempoBlatt = (einheit) => (einheit === 'mph'
     ? ausVorrat(`tempo|${stilT.id}|mph|${skala.tempoMaxMph}${blattId()}`, () => maleBlatt(rT, { max: skala.tempoMaxMph, lang: t.tempoStrichLangMph, kurz: t.tempoStrichKurzMph, ...tempoDaten(t.tempoZahlenMph, tx('einheit.mph')) }, stilT))
     : ausVorrat(`tempo|${stilT.id}|kmh|${skala.tempoMax}${blattId()}`, () => maleBlatt(rT, { max: skala.tempoMax, lang: t.tempoStrichLang, kurz: t.tempoStrichKurz, ...tempoDaten(t.tempoZahlen, tx('einheit.kmh')) }, stilT)));

@@ -1717,6 +1717,7 @@ export const CONFIG = {
           rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 5.5 },
           l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 5.5 },  // tief, niedriges Dach
           delto: { vor: -0.14, hoch: 1.16, seite: 0.36, blickNeigung: 5.5 }, // M12b
+          imprexa: { vor: -0.08, hoch: 1.16, seite: 0.36, blickNeigung: 5.5 },
         },
       },
     },
@@ -1890,6 +1891,58 @@ export const CONFIG = {
         ],
         spiegel: [{ bild: [-121, 62], groesse: [34, 20], rund: 0.35, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.95, 0.42], arm: [8, -6], armDicke: 0.022 }],
         wischer: [{ von: [0.02, 0.935, 0.81], bis: [-0.62, 0.95, 0.81], arm: [-0.1, 0.925, 0.84], dicke: 0.012 }, { von: [0.68, 0.935, 0.81], bis: [0.1, 0.95, 0.81], arm: [0.5, 0.925, 0.84], dicke: 0.012 }],
+      },
+      // Subora Imprexa: 90er-Rallycockpit (M12b): rundliches dunkelgraues Armaturenbrett mit gewölbter Hutze, weisse Zifferblätter, grosser
+      // Drehzahlmesser in der Mitte, Ladedruck als Aufsatz-Uhr oben, blauer Käfig, goldene Akzente; Lenkrad mit vier Speichen und Pralltopf
+      imprexa: {
+        scheibe: { unten: [0.91, 0.98, 0.78], oben: [1.42, 0.24, 0.64] },
+        dach: { y: 1.41, hinten: -0.9, halbBreite: 0.66 },
+        dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
+        bruestung: { y: 0.95, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 1.08, bis: -0.9 },
+        armaturen: { y: 0.945, hinten: 0.58, yVorne: 0.905, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08], rundung: 0.06 },
+        kombi: { abstand: 0.6, mitte: 0, unten: -6, rand: 2, hutze: 0.05, dicke: 5, ecke: 3, lippe: 4, bogen: 5, tafel: [-68, 68, 20] },
+        uhren: {
+          id: 'imprexa', breite: 132, hoehe: 78, grund: '#23262d', felder: [[14, 0, 104, 52]], aufsatz: { von: [0, 53, 25, 25], bild: [83, 67], abstand: 0.53 },
+          dreh: [66, 23], drehRadius: 22, gang: [0, 1], tempo: [99, 25], tempoRadius: 11, digital: [109, 38], lader: [12, 65, 11], schild: null, lampe: [23, 33],
+          tempoBlatt: { zahlen: 0, wort: false }, drehWort: false,
+          kleine: [[28, 23, 7, 0.7], [39, 11, 5, 0.45]],
+          lampen: [[40, 44, '#48d060'], [45, 47, '#ff3a28'], [92, 8, '#ff9a20'], [92, 13, '#4a90f0']],
+          striche: [[88, 36, 23, 11, '#0a1210'], [88, 36, 23, 1, '#d8a838'], [88, 46, 23, 1, '#d8a838']],
+          stil: { farbeBlatt: '#eceae2', farbeRand: '#d8a838', farbeRandAussen: '#14161b', muster: 'glatt', farbeMuster: null, farbeStriche: '#1c1e24', farbeZahlen: '#1c1e24', zahlenSchatten: false, farbeRot: '#d8281c', farbeNadel: '#e03018', nadelSchatten: false, farbeNabe: '#2a2d34',
+            farbeDigital: '#ffb428', digitalSchatten: false, gang: { form: 'kasten', farbeZiffer: '#ffb428' }, farbeKasten: '#14161b' },
+        },
+        lenkrad: { mitte: [0, 14], abstand: 0.36, radius: 70, dicke: 13, speichen: [3, 177, 220, 320], speicheBreite: [16, 13], schlitz: 0, nabe: 9, scheibe: 6, schrauben: false, kranzSchrauben: true,
+          pralltopf: { breite: 50, hoehe: 28, unten: 34, y: -2 }, baender: [[31, 33, '#d8a838'], [147, 149, '#d8a838'], [204, 206, '#d8a838'], [334, 336, '#d8a838']] },
+        farben: {
+          dach: '#3c3f46', saeule: '#33363d', saeuleInnen: '#26282e', bruestung: '#4a4e57', bruestungInnen: '#33363d', kaefig: '#1f5ad0',
+          armaturen: '#343840', armaturenOben: '#454a54', kombi: '#23262d', hutze: '#565c68', hutzeSeite: '#454a55', naht: '#d8a838',
+          speiche: '#22252b', scheibe: '#1a3f9c', nabe: '#1c1e23', nabenRing: '#d8a838', trip: '#23262d', knauf: '#2a2d34', balg: '#1c1e24', gold: '#d8a838', sitz: '#1c52cc', sitzHell: '#3a74e8', sitzDunkel: '#143a94', griff: '#c4c8d0',
+        },
+        teile: [],
+        // Sockel der Aufsatz-Uhr, blaue Sitzwange des Beifahrers (unten rechts)
+        flaechen: [{ punkte: [[79, 80], [112, 80], [115, 56], [76, 56]], abstand: 0.57, farbe: 'hutzeSeite' }, { punkte: [[134, -50], [138, -4], [143, 9], [151, 16], [162, 18], [200, 18], [200, -50]], abstand: 0.44, farbe: 'sitz' }, { punkte: [[138, -4], [143, 9], [151, 16], [162, 18], [162, 13], [152, 11], [146, 5], [142, -6]], abstand: 0.438, farbe: 'sitzHell' }, { punkte: [[156, -50], [158, 8], [200, 8], [200, -50]], abstand: 0.438, farbe: 'sitzDunkel' }],
+        rohre: [
+          { punkte: [[0.705, 0.86, 0.90], [0.695, 0.955, 0.865], [0.61, 1.37, 0.19], [0.61, 1.355, -0.5]], radius: 0.02, beide: true },
+          { punkte: [[0.61, 1.37, 0.19], [-0.61, 1.37, 0.19]], radius: 0.018 },
+          { punkte: [[0.70, 0.87, 0.86], [0.72, 0.80, -0.5]], radius: 0.018, beide: true },
+          { punkte: [[0.70, 0.86, 0.80], [0.71, 0.46, 0]], radius: 0.018, beide: true },
+        ],
+        formen: [
+          { von: [95.5, 79.5, 0.60], bis: [95.5, 79.5, 0.546], seiten: 16, form: [[0, 10, 'kombi'], [0.3, 14, 'kombi'], [0.9, 14, 'kombi'], [0.9, 14.4, 'gold'], [1, 14, 'gold'], [1, 12.6, 'kombi'], [1, 0, 'kombi']] }, // Gehäuse der Aufsatz-Uhr
+          { von: [126, -34, 0.46], bis: [107, 12, 0.52], seiten: 9, form: [[0, 5, 'griff'], [0.86, 5, 'griff'], [0.86, 5.6, 'gold'], [0.92, 5.4, 'gold'], [0.92, 3, 'griff'], [1, 2.4, 'griff'], [1.001, 0, 'griff']] }, // Handbremse mit Silbergriff
+        ],
+        hebel: { fuss: [85, -62, 0.6], knauf: [82, 29, 0.5], stange: 1.6, form: [[0.6, 11, 'balg'], [0.7, 9, 'balg'], [0.76, 6, 'balg'], [0.8, 2.8, 'gold'], [0.83, 2.8], [0.85, 4], [0.92, 6], [0.97, 5.6], [1, 3], [1.001, 0]] },
+        innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.38, 0.2] },
+        trip: { bild: [124, 66, 34, 17], abstand: 0.58, anzeige: [3, 5] },
+        details: [
+          { art: 'platte', bild: [89, -44, 110, 106], farbe: '#2f333b', hell: '#5a606c', dunkel: '#17191e' },
+          { art: 'luefter', bild: [93, 44, 32, 15] }, { art: 'luefter', bild: [127, 44, 32, 15] },
+          { art: 'display', bild: [93, 33, 28, 9] }, { art: 'spruehschalter', bild: [123, 31, 36, 11] },
+          { art: 'regler90', bild: [93, 13, 66, 17] },
+          { art: 'tuer90', flaeche: 'tuer', lage: [-0.05, 0.76, 0.945, 0.48], pixel: [84, 60] },
+        ],
+        spiegel: [{ bild: [-121, 62], groesse: [34, 20], rund: 0.45, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.75, fuss: [0.75, 0.95, 0.5], arm: [8, -6], armDicke: 0.022 }],
+        wischer: [{ von: [0.02, 0.935, 1.01], bis: [-0.62, 0.95, 1.01], arm: [-0.1, 0.925, 1.04], dicke: 0.012 }, { von: [0.68, 0.935, 1.01], bis: [0.1, 0.95, 1.01], arm: [0.5, 0.925, 1.04], dicke: 0.012 }],
       },
     },
   },
