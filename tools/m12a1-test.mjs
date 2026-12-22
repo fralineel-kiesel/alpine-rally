@@ -221,7 +221,7 @@ if (teil('j2')) {
   for (const [stil, r] of erg) melde(r.nie.every((x) => x === 'kuppe 2074') && r.max <= 2 && r.ski.length === 5 && r.ski.every(([, d]) => d >= 165), `${stil}: SKIFAHRER ${r.ski.map(([s, d]) => `${s} m: ${d} m vorher`).join(', ')}; höchstens ${r.max} Kacheln; nie erschienen: ${r.nie.join(', ') || 'keine'}${r.nie.length ? ' (KUPPE weicht: Kurve und SKIFAHRER belegen beide Plätze)' : ''}`);
 }
 // ===================================================================== Teil B: Cockpit (Lenkrad, Uhren, Lampe)
-const COCKPIT = ['rt4', 'l073'];
+const COCKPIT = ['rt4', 'l073'], KONF_LACK = { rt4: ['werk', 'gletscher', 'dunkel'], l073: ['l073Werk', 'l073Nacht', 'l073Eis'] };
 const jeCockpit = (f) => Promise.all(COCKPIT.map(f));
 const STELLEN_C = [['alpen', 600], ['alpen', 2100], ['finnland', 1500], ['skigebiet', 1200], ['skigebiet', 2900]];
 if (teil('k')) {
@@ -291,6 +291,43 @@ if (teil('p')) {
   const n3 = await s.page.evaluate(() => { window.__alpineRally.kams.setze('heck', false); return window.__alpineRally.cockpitTacho.z.gemalt; }); await warte(1000); const n4 = await s.page.evaluate(() => window.__alpineRally.cockpitTacho.z.gemalt); await s.schliessen();
   melde(h1 - h0 < 600000, `Speicher ${((h1 - h0) / 1000).toFixed(0)} kB mehr nach 56 s`);
   melde(n1 === n0 && n2 > n1 && n4 === n3, `gemalt: im Stand ${n1 - n0} Mal, in 4 s Vollgas ${n2 - n1} Mal, in HECK ${n4 - n3} Mal`);
+}
+// ===================================================================== Teil C: Spiegel und Details
+if (teil('q')) {
+  titel('(q) Aussenspiegel links mit Tür verbunden (kein Spalt, nichts schwebt), Glas hell; rechter Spiegel ausserhalb des Bildes');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=skigebiet&aufloesung=640x360', { auto: id }), r = [];
+    for (const s0 of [700, 1200, 2900, 3700]) r.push(await s.ruf('SPIEGEL', { s0 })); await s.schliessen();
+    melde(r.every((x) => x.unten === 0 && x.rechts > x.w * 0.95 && x.n > 20000), `${id}: vom Spiegelglas aus hängt alles zusammen bis zum unteren Bildrand und zum Armaturenbrett rechts (4 Stellen, je mindestens ${Math.min(...r.map((x) => x.n))} Pixel)`);
+    melde(r[0].glas[2] > 100 && r[0].glas[2] > r[0].glas[0], `${id}: Glas blaugrau (rgb ${r[0].glas.join('/')})`);
+    info(`${id}: der rechte Spiegel läge bei ${r[0].rechterSpiegel} Pixeln rechts der Bildmitte (Bildrand 160): nicht im Bild, darum nicht gebaut`);
+  });
+}
+if (teil('r')) {
+  titel('(r) Limits: Auto im Cockpit ≤ 12 Zeichenaufrufe, Innenraum ≤ 1500 Dreiecke, andere Kameras 0 zusätzlich; Bildzeit Cockpit ≤ +10 % gegen HAUBE (Median aus 5)');
+  for (const id of COCKPIT) {
+    const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id }), r = await s.ruf('ANTEILE', { s0: 600 });
+    const v = await s.page.evaluate(() => { const A = window.__alpineRally, o = []; for (const m of ['heck', 'vogel', 'haube']) { A.kams.setze(m, false); A.kameraFuehren(1 / 60); const I = A.autoModell.innenraum.gruppe, R = A.renderer; R.render(A.szene, A.kamera); const a = R.info.render.calls, p = I.parent; p.remove(I); R.render(A.szene, A.kamera); o.push(a - R.info.render.calls); p.add(I); } return o; });
+    const z = await s.page.evaluate(async () => {
+      const A = window.__alpineRally, g = A.renderer.getContext(), px = new Uint8Array(4), aus = { haube: [], cockpit: [] };
+      for (let l = 0; l < 5; l++) for (const m of l % 2 ? ['cockpit', 'haube'] : ['haube', 'cockpit']) { const t = []; for (const s0 of [600, 1900]) { A.setzeAuf(s0); A.kams.setze(m, false); A.kameraSofort(); for (let i = 0; i < 22; i++) { const t0 = performance.now(); A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); if (m === 'cockpit') { A.cockpitTacho.neu(); A.cockpitTacho.malen(1 / 60); } A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i > 2) t.push(performance.now() - t0); } } t.sort((a, b) => a - b); aus[m].push(t[t.length >> 1]); }
+      return aus;
+    });
+    await s.schliessen();
+    melde(r.aufrufe <= 12 && r.innen <= 1500 && v.every((x) => x === 0), `${id}: ${r.aufrufe} Zeichenaufrufe für das Auto im Cockpit, Innenraum ${r.innen} Dreiecke, in HECK/VOGEL/HAUBE ${v.join('/')} zusätzlich`);
+    const p = (median(z.cockpit) / median(z.haube) - 1) * 100; melde(p <= 10, `${id}: Bildzeit HAUBE ${median(z.haube).toFixed(1)} ms, COCKPIT ${median(z.cockpit).toFixed(1)} ms (${z2(p)} %; der Tacho wird dabei jedes Bild neu gemalt)`);
+  }
+}
+if (teil('s')) {
+  titel('(s) Alle Lackfarben im Cockpit: Haube in Wagenfarbe, Innenraum gleich, keine Aussenhaut im Innenraum');
+  await jeCockpit(async (id) => {
+    const out = [];
+    for (const lack of KONF_LACK[id]) { const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id, speicher: { 'alpineRally.einstellungen': JSON.stringify({ lacke: { [id]: lack } }) } });
+      out.push({ lack, ...(await s.page.evaluate(async () => { const B = await import('/tools/m12a1-browser.js'), A = window.__alpineRally; B.stelleHin(A, { s0: 600 }); const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight, bild = () => { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
+        const I = A.autoModell.innenraum.gruppe, haut = A.autoModell.karosse.children.filter((x) => x !== I), a = bild(); for (const x of haut) x.visible = false; const b = bild(); for (const x of haut) x.visible = true; let n = 0, unten = 0, hell = 0, sum = 0; for (let i = 0; i < w * h; i++) if (a[i * 4] !== b[i * 4] || a[i * 4 + 1] !== b[i * 4 + 1] || a[i * 4 + 2] !== b[i * 4 + 2]) { n++; hell += a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2]; if (((i / w) | 0) < h * 0.25) unten++; }
+        for (let y = 0; y < 60; y++) for (let x = 60; x < w; x++) { const i = (y * w + x) * 4; sum = (sum * 31 + b[i] + b[i + 1] * 3 + b[i + 2] * 7) % 1000000007; } return { name: A.autoModell.lackName, n, unten, hell: n ? hell / n / 3 : 0, sum }; })) }); await s.schliessen(); }
+    melde(out.every((x) => x.name === x.lack && x.unten === 0) && new Set(out.map((x) => x.sum)).size === 1, `${id}: ${out.map((x) => `${x.lack} Haube ${x.n} Pixel (Helligkeit ${x.hell.toFixed(0)})`).join(', ')}; Aussenhaut im Innenraum ${Math.max(...out.map((x) => x.unten))} Pixel, Innenraum bei allen gleich`);
+  });
 }
 // ===================================================================== unverändert gegen 0.12a
 if (teil('u1')) {

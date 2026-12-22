@@ -10,5 +10,6 @@ Ziel: Querungen vom Auto ausgelöst (LÜCKE/SCHWARM), Cockpit-Feinschliff Audan 
 - Pace-Note SKIFAHRER überall 175 m vorher; dafür erscheint KUPPE 2074 m nicht mehr (Kurve + SKIFAHRER belegen beide Plätze).
 - **B fertig:** Kombi-Instrument (110 x 66 Pixel, drei Uhren 45/51/21 Pixel bei 320x180, Lampe), HUD-Tacho im Cockpit weg, Lenkrad halb im
   Bild (Oberkante 43 %), Aussenhaut hinter der Scheibe im Cockpit weg (js/car.js `cockpitHaut`), Innenraum kippt mit dem Blick.
+- **C fertig:** `js/cockpitbild.js` (gemalte Details, eine Textur), Spiegel mit Halterung, Wischer; 9 Zeichenaufrufe, 366/358 Dreiecke.
 - Offen aus A: im COCKPIT 2940 m nur 2.2 s Vorwarnzeit (Säule), nach Teil B/C nochmals messen.
 - Tests: `node tools/m12a1-test.mjs --alt <0.12a> [--nur a,b]`.

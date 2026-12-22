@@ -170,3 +170,16 @@ export const KOMBI = async ({ kmh, rpm, gang, strafe, hudAus }) => {
   A.wand.strafeRest = 0; A.hudSchalter.an = true;
   return { anzeige: { ...C.tachos.anzeige }, gang: A.getriebe.anzeige, lampe, summe: h, hudPixel: hp, sichtbar: A.autoModell.innenraum.gruppe.visible };
 };
+// Aussenspiegel im Cockpit: hängt das Glas (gemaltes Detail) über Gehäuse und Halterung mit dem übrigen Innenraum zusammen? Nur der
+// Innenraum wird gezeichnet (Hintergrund magenta), vom Spiegelglas aus geflutet: erreicht die Flut die Tür und das Armaturenbrett?
+export const SPIEGEL = ({ s0 }) => {
+  const A = window.__alpineRally, I = A.autoModell.innenraum, o = A.autoModell.objekt, D = A.CONFIG.innenraum.autos[A.autoModell.modell.id]; stelleHin(A, { s0 });
+  const { w, h, bild } = leser(A), kinder = A.szene.children.map((c) => [c, c.visible]), bg = A.szene.background, fog = A.szene.fog; for (const [c] of kinder) c.visible = c === o;
+  const haut = A.autoModell.karosse.children.filter((c) => c !== I.gruppe).map((c) => [c, c.visible]); for (const [c] of haut) c.visible = false; const rad = I.lenkrad.visible; I.lenkrad.visible = false;
+  const sonst = o.children.filter((c) => c !== A.autoModell.karosse).map((c) => [c, c.visible]); for (const [c] of sonst) c.visible = false;
+  A.szene.background = new A.THREE.Color(1, 0, 1); A.szene.fog = null; const px = bild(); A.szene.background = bg; A.szene.fog = fog; I.lenkrad.visible = rad; for (const [c, v] of [...kinder, ...haut, ...sonst]) c.visible = v;
+  const leer = (i) => px[i * 4] > 250 && px[i * 4 + 1] < 5 && px[i * 4 + 2] > 250, f = h / 180, M = D.spiegel[0], x0 = Math.round((160 + M.bild[0]) * f), y0 = Math.round(M.bild[1] * f), v = new Uint8Array(w * h), st = [y0 * w + x0]; let n = 0, rechts = 0, unten = h;
+  while (st.length) { const i = st.pop(); if (v[i] || leer(i)) continue; v[i] = 1; n++; const x = i % w, y = (i / w) | 0; rechts = Math.max(rechts, x); unten = Math.min(unten, y); if (x > 0) st.push(i - 1); if (x < w - 1) st.push(i + 1); if (y > 0) st.push(i - w); if (y < h - 1) st.push(i + w); }
+  const P = new A.THREE.Vector3(-D.bruestung.halbBreite - 0.08, D.spiegel[0].fuss[1] + 0.08, D.spiegel[0].fuss[2] + 0.1); I.gruppe.localToWorld(P).project(A.kamera);
+  return { w, h, n, rechts, unten, rechterSpiegel: +(P.x * 160).toFixed(0), glas: [...px.slice((y0 * w + x0) * 4, (y0 * w + x0) * 4 + 3)] };
+};

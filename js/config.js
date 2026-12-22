@@ -1676,11 +1676,15 @@ export const CONFIG = {
   // Auge): kombi: mitte (x), unten (y), rand, hutze (Meter zum Fahrer), dicke/ecke/weit (Form der Hutze, Pixel und Faktor);
   // lenkrad: mitte [x, y], abstand, radius und dicke (Meter), neigung der Lenksäule (Grad), eckig (0 rund … 1 eckig), breiter
   // (Faktor), Speichen (Grad, 0 = rechts, 90 = oben), Markierung oben (Streifen, zeigt das Drehen)
+  // details (js/cockpitbild.js): art und bild [x, y, Breite, Höhe] (Pixel, x ab der Bildmitte, y ab dem unteren Rand) oder flaeche 'tuer'
+  // mit lage [z von, z bis, y oben, y unten] und pixel [Breite, Höhe]; spiegel: bild (Mitte), groesse, rund (0 … 0.5), gehaeuse (Rand),
+  // tiefe (Versatz der Rückseite), abstand, fuss (Punkt an der Tür, Auto-Koordinaten), arm (Ansatz am Gehäuse); wischer: Strecken an der Scheibe
   innenraum: {
     farben: {
       dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
       armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#141416', kranzLicht: '#3a3a40', kranzKante: '#0c0c0e', speiche: '#5a5a60',
       nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020', kombi: '#17171a', hutze: '#34343a', hutzeSeite: '#2a2a2f',
+      naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
     },
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
@@ -1702,6 +1706,18 @@ export const CONFIG = {
           speichen: [8, 172, 250, 290], speicheBreite: 0.02, nabe: 0.027, markierung: true },
         farben: { armaturen: '#2d2e33', armaturenOben: '#3a3b41', speiche: '#55565c', kombi: '#1c1c20', hutze: '#3f4047', hutzeSeite: '#33343a' },
         teile: [],
+        // 80er-Jahre-Serienwagen: Kunststoff-Konsole mit Lüftern, Wippschaltern, Radio, Heizungsreglern, Handschuhfach, Stoff-Tür
+        details: [
+          { art: 'platte', bild: [76, 0, 56, 55], schrauben: true },
+          { art: 'luefter', bild: [84, 39, 22, 13] }, { art: 'luefter', bild: [107, 39, 22, 13] },
+          { art: 'schalter', bild: [89, 30, 40, 7], anzahl: 5 },
+          { art: 'radio', bild: [89, 15, 40, 13] },
+          { art: 'regler', bild: [89, 1, 40, 13], anzahl: 3 },
+          { art: 'fach', bild: [134, 5, 34, 46] },
+          { art: 'tuer', flaeche: 'tuer', lage: [0.0, 0.56, 0.895, 0.5], pixel: [72, 56] },
+        ],
+        spiegel: [{ bild: [-120, 62], groesse: [34, 20], rund: 0.25, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.9, 0.4], arm: [8, -6], armDicke: 0.022 }],
+        wischer: [{ von: [0.02, 0.885, 0.73], bis: [-0.62, 0.9, 0.73], arm: [-0.1, 0.875, 0.76], dicke: 0.012 }, { von: [0.68, 0.885, 0.73], bis: [0.1, 0.9, 0.73], arm: [0.5, 0.875, 0.76], dicke: 0.012 }],
       },
       // Lanza 073: Mittelmotor, tiefe Sitzposition, niedriges Dach, flache Frontscheibe, Armaturenbrett fällt nach vorne ab,
       // kleines Sportlenkrad mit drei Speichen (Wildleder-Kranz)
@@ -1716,6 +1732,17 @@ export const CONFIG = {
           speichen: [6, 174, 270], speicheBreite: 0.02, nabe: 0.026, markierung: true },
         farben: { dach: '#2e2a28', armaturen: '#26282b', armaturenOben: '#303236', kranz: '#4e3b2b', kranzLicht: '#6e543d', kranzKante: '#2a1f16', speiche: '#8a8c92', nabe: '#2a2a2e', hutze: '#3a3c41', hutzeSeite: '#2f3135' },
         teile: [],
+        // Rallyauto: Alublech mit Nieten, Zusatzuhren, Kippschalter mit roten Kappen, Sicherungsreihe, Starterknopf, Alu-Tür mit Schlaufe
+        details: [
+          { art: 'blech', bild: [74, 0, 92, 54] },
+          { art: 'zusatz', bild: [86, 34, 51, 17], anzahl: 3 },
+          { art: 'kipp', bild: [90, 18, 45, 13], anzahl: 5 },
+          { art: 'sicherungen', bild: [92, 5, 43, 10] },
+          { art: 'knopf', bild: [142, 34, 13, 13] }, { art: 'knopf', bild: [142, 16, 13, 13], farbe: '#e0b020' },
+          { art: 'tuerAlu', flaeche: 'tuer', lage: [0.0, 0.6, 0.855, 0.5], pixel: [72, 50] },
+        ],
+        spiegel: [{ bild: [-122, 60], groesse: [24, 18], rund: 0.5, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.72, fuss: [0.73, 0.86, 0.4], arm: [4, -6], armDicke: 0.018 }],
+        wischer: [{ von: [0.3, 0.84, 0.9], bis: [-0.5, 0.86, 0.9], arm: [-0.05, 0.83, 0.93], dicke: 0.012 }],
       },
     },
   },

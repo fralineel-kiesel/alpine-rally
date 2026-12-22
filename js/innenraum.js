@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { maleDetails } from './cockpitbild.js'; // M12a.1: Lüfter, Schalter, Radio, Spiegelglas … (einmal gemalt)
 
 // Sammler für Dreiecke mit Farbe je Fläche (wie js/car.js, aber ohne Textur)
 function sammler() {
@@ -150,16 +151,45 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   //    ist. Rundherum das Gehäuse, oben die Hutze (ragt zum Fahrer vor)
   const T = D.kombi, KI = I.kombi, mp = meterJePixel(T.abstand);
   const x0 = T.mitte - KI.breite / 2, y0 = T.unten, x1 = x0 + KI.breite, y1 = y0 + KI.hoehe, r = T.rand, dT = T.abstand;
-  const blende = (ax, ay, bx, by, f, d = dT) => S.viereck(im(ax, ay, d), im(bx, ay, d), im(bx, by, d), im(ax, by, d), f);
+  const blende = (ax, ay, bx, by, f, d = dT) => S.viereck(im(ax, ay, d), im(bx, ay, d), im(bx, by, d), im(ax, by, d), f, auge);
   blende(x0 - r, y0 - 12, x0, y1 + r, F.kombi); blende(x1, y0 - 12, x1 + r, y1 + r, F.kombi); blende(x0, y1, x1, y1 + r, F.kombi); blende(x0, y0 - 12, x1, y0, F.kombi);
   // Hutze: vordere Kante (nah beim Fahrer) mit abgeschrägten Ecken knapp über den Uhren, Oberseite läuft nach vorne (im Bild höher)
   const e = T.ecke, yo = y1 + r, kante = [[x0 - r, yo - e], [x0 - r + e, yo], [x1 + r - e, yo], [x1 + r, yo - e]];
   for (let i = 0; i < 3; i++) {
     const p = kante[i], q = kante[i + 1], ein = i === 1 ? 0 : 1;
-    S.viereck(im(p[0], p[1], dT - T.hutze), im(q[0], q[1], dT - T.hutze), im(q[0] * T.weit, q[1] + T.dicke, dT + T.hutze), im(p[0] * T.weit, p[1] + T.dicke, dT + T.hutze), ein ? F.hutzeSeite : F.hutze);
+    S.viereck(im(p[0], p[1], dT - T.hutze), im(q[0], q[1], dT - T.hutze), im(q[0] * T.weit, q[1] + T.dicke, dT + T.hutze), im(p[0] * T.weit, p[1] + T.dicke, dT + T.hutze), ein ? F.hutzeSeite : F.hutze, auge);
   }
-  // 6. weitere Kästen je Auto (Mittelkonsole, Schalter, Handschuhfach …): { min, max, farbe, oben? }
+  // 6. weitere Kästen je Auto: { min, max, farbe, oben? }
   for (const t of D.teile || []) kasten(S, t.min, t.max, fx(t.farbe), auge, fx(t.oben || t.farbe));
+  // 7. Kante am Armaturenbrett (Naht/heller Streifen), Lüftungsschlitze an der Scheibe, ruhende Scheibenwischer davor
+  const W = D.wischer, streifen = (p, q, dick, f, auge) => S.viereck([p[0], p[1], p[2]], [q[0], q[1], q[2]], [q[0], q[1] + dick, q[2]], [p[0], p[1] + dick, p[2]], f, auge);
+  streifen([-hb, A.y - 0.012, A.hinten - 0.003], [hb, A.y - 0.012, A.hinten - 0.003], 0.006, F.naht);
+  if (W) for (const w of W) { streifen(w.von, w.bis, w.dicke, F.wischer); streifen(w.arm, mische(w.von, w.bis, 0.5), w.dicke, F.wischer); }
+  // 8. Aussenspiegel (statt der Würfel am Aussenmodell, js/car.js cockpitHaut): Gehäuse mit runden Ecken, Halterung zur Tür. Er schaut zum
+  //    Auge; die Halterung beginnt im Gehäuse und endet in der Türbrüstung (kein Spalt). Glas: gemaltes Detail
+  const details = [...(D.details || [])];
+  for (const M of D.spiegel || []) {
+    const [mx, my] = M.bild, [b, h] = M.groesse, R = M.rund * h, dd = M.abstand, umriss = [], g = M.gehaeuse;
+    for (const [cx, cy, w0] of [[b / 2 - R, h / 2 - R, 0], [-b / 2 + R, h / 2 - R, 90], [-b / 2 + R, -h / 2 + R, 180], [b / 2 - R, -h / 2 + R, 270]]) for (let i = 0; i <= 4; i++) { const w = ((w0 + i * 22.5) * Math.PI) / 180; umriss.push([cx + Math.cos(w) * (R + g), cy + Math.sin(w) * (R + g)]); }
+    // Halterung: Fuss an der Tür (Auto-Koordinaten) bis in die Mitte des Gehäuses, dahinter
+    const fuss = M.fuss, ziel = im(mx + M.arm[0], my + M.arm[1], dd + 0.03), dk = M.armDicke;
+    S.viereck([fuss[0], fuss[1] - 0.02, fuss[2] + dk], [fuss[0], fuss[1] - 0.02, fuss[2] - dk], [ziel[0], ziel[1] - dk, ziel[2]], [ziel[0], ziel[1] + dk, ziel[2]], F.spiegelArm, auge);
+    for (let i = 0; i < umriss.length; i++) {
+      const p = umriss[i], q = umriss[(i + 1) % umriss.length], f = p[1] > 0 ? F.spiegelHell : F.spiegel;
+      S.viereck(im(mx, my, dd), im(mx + p[0], my + p[1], dd), im(mx + q[0], my + q[1], dd), im(mx, my, dd), F.spiegel, auge);
+      S.viereck(im(mx + p[0], my + p[1], dd), im(mx + q[0], my + q[1], dd), im(mx + q[0] * 0.8 + M.tiefe[0], my + q[1] * 0.8 + M.tiefe[1], dd + 0.07), im(mx + p[0] * 0.8 + M.tiefe[0], my + p[1] * 0.8 + M.tiefe[1], dd + 0.07), f, auge);
+    }
+    details.push({ art: 'glas', rund: M.rund, bild: [mx - b / 2, my - h / 2, b, h], abstand: dd - 0.004 });
+  }
+  // 9. gemalte Details: Vierecke mit einer gemeinsamen Textur (ein Zeichenaufruf). bild = [x, y, Breite, Höhe] im 320x180-Bild
+  //    (senkrecht zur Blickrichtung, ein Textur-Pixel = ein Bildpunkt); flaeche 'tuer': auf der Innenseite der linken Tür (z von/bis, y oben/unten)
+  const bild = maleDetails(details), dp = [], du = [];
+  details.forEach((d, i) => {
+    const [u0, v0, u1, v1] = bild.felder[i]; let q;
+    if (d.flaeche === 'tuer') { const x = B.halbBreite - B.breite - 0.003, [z0, z1, yo, yu] = d.lage; q = [[x, yu, z0], [x, yu, z1], [x, yo, z1], [x, yo, z0]]; } else { const [x, y, b, h] = d.bild, dd = d.abstand || T.abstand - 0.002 * (i + 1) / details.length; q = [im(x, y, dd), im(x + b, y, dd), im(x + b, y + h, dd), im(x, y + h, dd)]; }
+    const uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    for (const e of [0, 1, 2, 0, 2, 3]) { dp.push(...q[e]); du.push(...uv[e]); }
+  });
   const geo = S.geometrie();
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   const gruppe = new THREE.Group();
@@ -168,6 +198,14 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   const fest = new THREE.Mesh(geo, mat);
   fest.name = 'innenraum-fest';
   gruppe.add(fest);
+  const dGeo = new THREE.BufferGeometry();
+  dGeo.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3));
+  dGeo.setAttribute('uv', new THREE.Float32BufferAttribute(du, 2));
+  const dTex = new THREE.CanvasTexture(bild.leinwand);
+  dTex.colorSpace = THREE.SRGBColorSpace; dTex.magFilter = THREE.NearestFilter; dTex.minFilter = THREE.NearestFilter; dTex.generateMipmaps = false;
+  const detailMesh = new THREE.Mesh(dGeo, new THREE.MeshBasicMaterial({ map: dTex, alphaTest: 0.5, fog: false, side: THREE.DoubleSide }));
+  detailMesh.name = 'innenraum-details';
+  gruppe.add(detailMesh);
   // Instrumenten-Fläche: Textur setzt js/main.js (eine Leinwand für das gefahrene Auto)
   const tachoMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, map: null });
   const tacho = new THREE.Mesh(new THREE.PlaneGeometry(KI.breite * mp, KI.hoehe * mp), tachoMaterial);
@@ -184,10 +222,11 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   lenkrad.name = 'innenraum-lenkrad';
   achse.add(lenkrad);
   gruppe.add(achse);
-  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count) / 3 + 2;
+  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + dp.length / 3) / 3 + 2;
   let fuss = 0; // Höhe der Gruppe in der Karosserie (setzt js/car.js über hoehe())
   return {
-    gruppe, lenkrad, tachoMaterial, tacho, dreiecke,
+    gruppe, lenkrad, tachoMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
+    dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
     tachoGroesse: [KI.breite * mp, KI.hoehe * mp],
     hoehe(y) { fuss = y; gruppe.position.y = y; },
     // Lenkrad drehen (Winkel in Bogenmass, + = nach links wie die Räder): direkt als Quaternion, ohne Garbage

@@ -746,6 +746,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
       hautGanz.dispose(); if (hautCockpit) hautCockpit.dispose();
       for (const x of mats) x.dispose();
       lackTex.dispose(); radTex.dispose();
+      if (innenraum) innenraum.dispose();
       leinwand.width = 0; radLeinwand.width = 0; // (Leinwände klein machen: gibt ihren Speicher sofort frei)
     },
   };
