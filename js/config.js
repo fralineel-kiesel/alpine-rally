@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.12a.1';
+export const VERSION = '0.12a.2';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1745,7 +1745,7 @@ export const CONFIG = {
         dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
         dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
         bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.8, bis: -0.9 },
-        armaturen: { y: 0.93, hinten: 0.52, yVorne: 0.87, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08] },
+        armaturen: { y: 0.895, hinten: 0.52, yVorne: 0.86, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08] },
         kombi: { abstand: 0.6, mitte: 12, unten: 15, rand: 2, hutze: 0.03, dicke: 4, ecke: 3, lippe: 3 },
         lenkrad: { mitte: [0, 16], abstand: 0.36, radius: 69, dicke: 12.5, speichen: [-10, 190, 270], speicheBreite: [13, 8.5], schlitz: 0, nabe: 13, scheibe: 8,
           schrift: { y: -9.5, zeilen: ['#.##.#.##.#.##', '#.#..#.#..#..#', '##.#.##.#.##.#'] } },
@@ -1759,20 +1759,20 @@ export const CONFIG = {
           { punkte: [[0.57, 1.295, 0.245], [-0.57, 1.295, 0.245]], radius: 0.017 },                             // Querrohr oben
           { punkte: [[0.70, 0.81, 0.6], [0.72, 0.75, -0.5]], radius: 0.017, beide: true },                      // Tür: längs ...
           { punkte: [[0.70, 0.8, 0.57], [0.71, 0.42, -0.1]], radius: 0.017, beide: true },                      // ... und schräge Strebe
-          { punkte: [[0.74, 0.917, 0.5], [-0.74, 0.917, 0.5]], radius: 0.015 },                                 // Querrohr vor dem Armaturenbrett
+          { punkte: [[0.74, 0.882, 0.5], [-0.74, 0.882, 0.5]], radius: 0.015 },                                 // Querrohr vor dem Armaturenbrett
         ],
-        hebel: { fuss: [103, -62, 0.6], knauf: [97, 40, 0.5], stange: 1.8, form: [[0.76, 2.4, 'nabenRing'], [0.8, 2.4], [0.82, 4.6], [0.9, 5.6], [0.97, 5.2], [1, 3], [1.001, 0]] },
+        hebel: { fuss: [103, -62, 0.6], knauf: [97, 37, 0.5], stange: 1.8, form: [[0.76, 2.4, 'nabenRing'], [0.8, 2.4], [0.82, 4.6], [0.9, 5.6], [0.97, 5.2], [1, 3], [1.001, 0]] },
         innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.3, 0.26] },
-        trip: { bild: [113, 61, 38, 20], abstand: 0.58, anzeige: [3, 7] },
-        loescher: { von: [118, 7], bis: [184, 10], radius: 10, abstand: 0.55 },
+        trip: { bild: [122, 55, 34, 17], abstand: 0.58, anzeige: [3, 5] },
+        loescher: { von: [118, 3], bis: [184, 5], radius: 10, abstand: 0.55 },
         details: [
-          { art: 'lochblech', bild: [87, -36, 110, 57] },
-          { art: 'platte', bild: [88, 20, 106, 41], farbe: '#1b1b1e', hell: '#45474e', schrauben: true },
-          { art: 'warnlampe', bild: [91, 50, 13, 7] },
-          { art: 'drehknoepfe', bild: [107, 51, 52, 7], anzahl: 7 },
-          { art: 'schalter', bild: [107, 42, 52, 7], anzahl: 6, farben: ['#c8ccd4', '#e05038', '#c8ccd4', '#58b060', '#d8b828'] },
-          { art: 'luefter', bild: [107, 26, 24, 14] },
-          { art: 'zusatz', bild: [133, 26, 28, 14], anzahl: 2 },
+          { art: 'lochblech', bild: [87, -42, 110, 57] },
+          { art: 'platte', bild: [88, 14, 106, 41], farbe: '#1b1b1e', hell: '#45474e', schrauben: true },
+          { art: 'warnlampe', bild: [91, 45, 13, 7] },
+          { art: 'drehknoepfe', bild: [107, 46, 52, 7], anzahl: 7 },
+          { art: 'schalter', bild: [107, 37, 52, 7], anzahl: 6, farben: ['#c8ccd4', '#e05038', '#c8ccd4', '#58b060', '#d8b828'] },
+          { art: 'luefter', bild: [107, 21, 24, 14] },
+          { art: 'zusatz', bild: [133, 21, 28, 14], anzahl: 2 },
           { art: 'tuerBlech', flaeche: 'tuer', lage: [-0.1, 0.62, 0.895, 0.45], pixel: [84, 60] },
         ],
         spiegel: [{ bild: [-120, 62], groesse: [34, 20], rund: 0.25, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.9, 0.4], arm: [8, -6], armDicke: 0.022 }],

@@ -2,12 +2,13 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 12a.1 fertig** (Version 0.12a.1) – **Skifahrer kommen, wenn du kommst, und Cockpit-Feinschliff:** An allen fünf
-Pistenkreuzungen wartet eine Gruppe im Versteck und fährt los, wenn du ankommst: bei 350 und 3200 m ein SCHWARM (bremsen), bei 2140, 2940
-und 4090 m eine LÜCKE (ausweichen). Cockpit Audan Quarto und Lanza 073: Lenkrad und drei Zeiger-Uhren im Bild, Motorlampe im Armaturenbrett,
-richtige Spiegel, Details je Auto, kein HUD-Tacho mehr. Skigebiet-Bestzeiten zählen neu (revision 6).
-**Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m12a1.md`.**
-Nächster Schritt: M12b (Cockpit für Delto, Imprexa, Escorta).
+Aktuell: **Meilenstein 12a.2 fertig** (Version 0.12a.2) – **Das Cockpit lebt (Audan Quarto, Lanza 073):** Haube, Innenraum, Spiegel und
+Uhren sind ein Stück und bewegen sich gemeinsam: neigen in Kurven, nicken beim Bremsen und Gasgeben, abheben und eintauchen bei Sprüngen,
+rütteln auf Schotter und Schnee. Runde, dicke, schwarze Lenkräder mit blauer bzw. roter Nabe, Überrollkäfig, Schalthebel, volle
+Mittelkonsole, Innenspiegel, Tripmaster, Feuerlöscher. Die Garage zeigt wieder das ganze Auto.
+**Zu viel oder zu wenig Bewegung? Eine Zahl: `kamera.modi.cockpit.bewegung.faktor` in `js/config.js`.**
+**Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m12a2.md`.**
+Nächster Schritt: M12b (Cockpit für Delto, Imprexa, Escorta), danach Nacht-Alpen.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -71,8 +72,8 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/getriebe.js` – Getriebe und Motor (Meilenstein 1.2): 5 Gänge plus Rückwärts, Automatik m…
 - `js/hud.js` – HUD: Tachos, Zeit (oben links), Pace-Notes (oben Mitte, seit M4.1 als Kacheln)…
 - `js/inhalte.js` – Autos und Etappen für die Menüseiten AUTO und ETAPPE (seit M5a).
-- `js/innenraum.js` – Innenraum fürs Cockpit (M12a, neu in M12a.1): Armaturenbrett, Kombi-Instrument, Lenkrad, Spiegel, Tür aus einem Eintrag je Auto (`CONFIG.innenraum.autos`).
-- `js/cockpitbild.js` – gemalte Cockpit-Details (M12a.1): Lüfter, Schalter, Radio, Alublech, Sicherungen, Spiegelglas.
+- `js/innenraum.js` – Innenraum fürs Cockpit (M12a, neu eingerichtet in M12a.2): Käfig, Armaturenbrett, Uhren, Lenkrad, Schalthebel, Spiegel, Tripmaster, Feuerlöscher, Tür aus einem Eintrag je Auto (`CONFIG.innenraum.autos`). Die Bewegung (Kopf und Auto) rechnet `js/kameras.js` (`cockpitZiel`).
+- `js/cockpitbild.js` – gemalte Cockpit-Details (M12a.1, M12a.2): Lüfter, Schalter, Drehknöpfe, Kippschalter, Lochblech, Riffelblech, Spiegelglas …
 - `js/hohlweg.js` – Hohlwege (M11a.1): Strasse eingesenkt (nur die Höhe, wie die Sprünge); die Bank baut `js/schneewall.js`.
 - `js/input.js` – Steuerung: Tastatur und Gamepad gleichzeitig.
 - `js/kollision.js` – Kollisionen mit Bäumen, Steinen und Baumstämmen.
@@ -152,6 +153,10 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m12a2-test.mjs --alt <0.12a.1 = 213e548> --alt12a <0.12a = d39edf2> [--nur a,b] [--stand F] [--lang]` – alle Prüfungen von M12a.2
+  (a … o, u1, e2, zz; Messwerkzeug `tools/m12a2-browser.js`); `node tools/m12a2-bewegung.mjs neu=. alt=<ordner>` – wie stark sich das Auto im
+  Cockpit bewegt (je Auslöser, in Bildpunkten); `node tools/m12a2-bilder.mjs [--klein]` – 5 Bilder. `--lang` braucht neben dem 0.12a.1-Ordner
+  `alt-0.12a`, `alt-0.11d`, `alt-0.11c1`, `alt-0.11c` und `altB111`.
 - `node tools/m12a1-test.mjs --alt <0.12a = d39edf2> [--nur a,b] [--lang]` – alle Prüfungen von M12a.1 (a … s, u1, e2, zz; Messwerkzeug
   `tools/m12a1-browser.js`); `node tools/m12a1-bilder.mjs` – 4 Bilder. `--lang` braucht daneben auch `alt-0.11d` (32f9268).
 - `node tools/m12a-test.mjs --alt <0.11d = 32f9268> [--nur a,b] [--lang]` – alle Prüfungen von M12a (a … ac, e2, zz; Umgebung
@@ -380,6 +385,14 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M12a.2** (0.12a.2) – **Das Cockpit lebt.** Garage, Titel und Demofahrt zeigen immer das ganze Auto (auch bei Kamera COCKPIT). Auto starr,
+  Kamera = Kopf, der weicher folgt (`cockpitZiel` in `js/kameras.js`, Werte `kamera.modi.cockpit.bewegung`): Kurven 2.5–3.5°, Bremsen −4.7, Gas
+  +3.7, Luft +8, Landung bis −8.8, Rütteln ±1 Pixel, alles zusammen höchstens ±9 Pixel (M12a.1: 0). Lochprobe bei voller Auslenkung in vier Formaten: 0.
+  Lenkräder kreisrund, Kranz 12.5 Pixel (vorher 7.7), Ladedruck-Uhr rechts neben dem Kranz, unten 42–47 % verdeckt. Innenraum neu: Audan hell
+  (cremeweisser Käfig), Lanza 073 dunkel (silbergrau, rot, orange); 11 Zeichenaufrufe, 1650 Dreiecke. Staub erscheint nicht mehr im
+  Innenraum. HECK/VOGEL/HAUBE und Fahrphysik bit- und pixelgleich. Audan: von der Haube sieht man weniger als vorher.
+  Bericht: `docs/meilensteine/m12a2.md`.
 
 - **M12a.1** (0.12a.1) – **Skifahrer vom Auto ausgelöst, Cockpit-Feinschliff.** Kein fester Takt mehr: Auslösepunkt je Kreuzung (85–140 m davor),
   Ankunft einmal aus dem Tempo berechnet, kein Nachregeln, einmal pro Rennen. LÜCKE (7 Skifahrer): Lenken 149/150 trefferfrei, 0 s

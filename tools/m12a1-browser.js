@@ -139,8 +139,8 @@ export const ANTEILE = ({ s0, lenk = 0 }) => {
   const spalten = []; for (let x = 0; x < w; x++) { let u = 0; for (let y = 0; y < h; y++) { if (!gleich(mit, ohne, y * w + x)) u = y + 1; else if (y - u > 3) break; } spalten.push(u / h); }
   const L = I.lenkrad; L.visible = false; const ohneRad = bild(); L.visible = true; let rad = 0, oben = 0; for (let i = 0; i < w * h; i++) if (!gleich(mit, ohneRad, i)) { rad++; oben = Math.max(oben, ((i / w) | 0) + 1); }
   // obere Hälfte des Kranzes: Punkte auf dem Kranz (Winkel 10 … 170 Grad) im Bild?
-  const D = A.CONFIG.innenraum.autos[A.autoModell.modell.id].lenkrad, v = new A.THREE.Vector3(); let drin = 0, n = 0; o.updateMatrixWorld(true);
-  for (let g = 10; g <= 170; g += 5) { v.set(-Math.cos(g * Math.PI / 180) * D.radius * (D.breiter || 1) * 0.95, Math.sin(g * Math.PI / 180) * D.radius * 0.95, 0); L.parent.localToWorld(v).project(A.kamera); n++; if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1) drin++; }
+  const D = A.CONFIG.innenraum.autos[A.autoModell.modell.id].lenkrad, v = new A.THREE.Vector3(), mr = D.radius > 1 ? D.radius * 2 * Math.tan(A.CONFIG.kamera.modi.cockpit.sichtfeld * Math.PI / 360) * D.abstand / 180 : D.radius; /* (M12a.2: Radius in Bildpunkten) */ let drin = 0, n = 0; o.updateMatrixWorld(true);
+  for (let g = 10; g <= 170; g += 5) { v.set(-Math.cos(g * Math.PI / 180) * mr * (D.breiter || 1) * 0.95, Math.sin(g * Math.PI / 180) * mr * 0.95, 0); L.parent.localToWorld(v).project(A.kamera); n++; if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1) drin++; }
   const kinder = A.szene.children.map((c) => [c, c.visible]); for (const [c] of kinder) c.visible = c === o || c.isLight;
   const zaehle = () => { const R = A.renderer; R.info.autoReset = false; R.info.reset(); R.render(A.szene, A.kamera); const r = [R.info.render.calls, R.info.render.triangles]; R.info.autoReset = true; return r; };
   const a = zaehle(); o.visible = false; const b = zaehle(); o.visible = true; for (const [c, s] of kinder) c.visible = s;
@@ -174,10 +174,10 @@ export const KOMBI = async ({ kmh, rpm, gang, strafe, hudAus }) => {
 // Innenraum wird gezeichnet (Hintergrund magenta), vom Spiegelglas aus geflutet: erreicht die Flut die Tür und das Armaturenbrett?
 export const SPIEGEL = ({ s0 }) => {
   const A = window.__alpineRally, I = A.autoModell.innenraum, o = A.autoModell.objekt, D = A.CONFIG.innenraum.autos[A.autoModell.modell.id]; stelleHin(A, { s0 });
-  const { w, h, bild } = leser(A), kinder = A.szene.children.map((c) => [c, c.visible]), bg = A.szene.background, fog = A.szene.fog; for (const [c] of kinder) c.visible = c === o;
+  const { w, h, bild } = leser(A), kinder = [], alle = A.szene.children, bg = A.szene.background; // (M12a.2: die Landschaft wirklich herausnehmen; visible = false reichte nicht, die Prüfung war dadurch blind)
   const haut = A.autoModell.karosse.children.filter((c) => c !== I.gruppe).map((c) => [c, c.visible]); for (const [c] of haut) c.visible = false; const rad = I.lenkrad.visible; I.lenkrad.visible = false;
   const sonst = o.children.filter((c) => c !== A.autoModell.karosse).map((c) => [c, c.visible]); for (const [c] of sonst) c.visible = false;
-  A.szene.background = new A.THREE.Color(1, 0, 1); A.szene.fog = null; const px = bild(); A.szene.background = bg; A.szene.fog = fog; I.lenkrad.visible = rad; for (const [c, v] of [...kinder, ...haut, ...sonst]) c.visible = v;
+  A.szene.children = alle.filter((c) => c === o); A.szene.background = new A.THREE.Color(1, 0, 1); const px = bild(); A.szene.background = bg; A.szene.children = alle; I.lenkrad.visible = rad; for (const [c, v] of [...kinder, ...haut, ...sonst]) c.visible = v;
   const leer = (i) => px[i * 4] > 250 && px[i * 4 + 1] < 5 && px[i * 4 + 2] > 250, f = h / 180, M = D.spiegel[0], x0 = Math.round((160 + M.bild[0]) * f), y0 = Math.round(M.bild[1] * f), v = new Uint8Array(w * h), st = [y0 * w + x0]; let n = 0, rechts = 0, unten = h;
   while (st.length) { const i = st.pop(); if (v[i] || leer(i)) continue; v[i] = 1; n++; const x = i % w, y = (i / w) | 0; rechts = Math.max(rechts, x); unten = Math.min(unten, y); if (x > 0) st.push(i - 1); if (x < w - 1) st.push(i + 1); if (y > 0) st.push(i - w); if (y < h - 1) st.push(i + w); }
   const P = new A.THREE.Vector3(-D.bruestung.halbBreite - 0.08, D.spiegel[0].fuss[1] + 0.08, D.spiegel[0].fuss[2] + 0.1); I.gruppe.localToWorld(P).project(A.kamera);

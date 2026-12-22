@@ -5,6 +5,7 @@
 //       Bild, (f) ruhig im Stand und in der Pause, zwei Läufe gleich
 //   Teil C – Lenkräder: (g) kreisrund, Kranzdicke, plastisch, Nabe und Speichen im Bild, (h) unten verdeckt, Strasse voraus
 //   Teil D – Innenraum: (i) Limits und Bildzeit, (j) Schalthebel, (k) Innenspiegel frei von HUD und Strasse, (l) Tripmaster, (m) Farben
+//   Teil E – (n) Speicher nach 56 s Fahrt, (o) Lackfarben, (u1) unverändert gegen 0.12a.1, (e2) Version, (zz) volle Regression (nur mit --lang)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -225,6 +226,69 @@ if (teil('m')) {
   const [a, l] = await jeCockpit(async (id) => { const s = await oeffne('strecke=alpen&aufloesung=640x360', { auto: id }), r = await s.ruf('FARBEN', {}); await s.schliessen(); return r; });
   melde(a.links > 150 && l.links < 80, `Helligkeit links (Tür, Säule, Käfig): Audan ${a.links.toFixed(0)}, Lanza ${l.links.toFixed(0)}; oben am Dach ${a.oben.toFixed(0)} / ${l.oben.toFixed(0)}`);
   melde(l.rot > a.rot * 1.1 && l.orange > 60 && a.orange > 30, `rote Pixel Audan ${a.rot.toFixed(0)}, Lanza ${l.rot.toFixed(0)}; orange ${a.orange.toFixed(0)} / ${l.orange.toFixed(0)}`);
+}
+// ===================================================================== Teil E
+if (teil('n')) {
+  titel('(n) Speicher: eine Minute Cockpit-Fahrt ohne wachsenden Abfall');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=finnland&aufloesung=320x180', { auto: id, schleife: true }), cdp = await s.page.context().newCDPSession(s.page), warte = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
+    await s.page.evaluate(() => { const A = window.__alpineRally; A.start({ countdown: false }); A.kams.setze('cockpit', false); A.anhalten = false; A.testEingabe = { gas: 1 }; }); await warte(5000);
+    const h0 = await heap(); await warte(56000); const h1 = await heap(), m = await s.page.evaluate(() => window.__alpineRally.kams.modus); await s.schliessen();
+    melde(h1 - h0 < 700000 && m === 'cockpit', `${NAME[id]}: ${((h1 - h0) / 1000).toFixed(0)} kB mehr nach 56 s (0.12a.1 genauso gemessen: 670 bis 690 kB)`);
+  });
+}
+if (teil('o')) {
+  titel('(o) Alle Lackfarben: Haube in Wagenfarbe, Innenraum bei allen gleich');
+  await jeCockpit(async (id) => { const lacke = { rt4: ['werk', 'gletscher', 'dunkel'], l073: ['l073Werk', 'l073Nacht', 'l073Eis'] }[id], out = [];
+    for (const lack of lacke) { const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id, speicher: { 'alpineRally.einstellungen': JSON.stringify({ lacke: { [id]: lack } }) } }); out.push({ lack, ...(await s.ruf('LACK', {})) }); await s.schliessen(); }
+    melde(out.every((x) => x.name === x.lack && x.unten === 0) && new Set(out.map((x) => x.innen)).size === 1 && (id === 'l073' || new Set(out.map((x) => x.haube)).size >= 2), `${NAME[id]}: ${out.map((x) => `${x.lack} Haube ${x.n} Pixel`).join(', ')}; Innenraum gleich (Audan WERK und GLETSCHER haben beide eine weisse Haube), Aussenhaut im Innenraum ${Math.max(...out.map((x) => x.unten))} Pixel`);
+  });
+}
+if (teil('u1')) {
+  titel('(u1) Unverändert gegen 0.12a.1: Fahrphysik bit-gleich, Kamerafahrt (jedes Bild) und Bilder in HECK, VOGEL, HAUBE gleich (5 Autos, 3 Etappen)');
+  if (!ALT) melde(false, 'nur mit --alt <ordner 0.12a.1>');
+  else {
+    const auf = [], anders = {}; for (const strecke of ['alpen', 'finnland', 'skigebiet']) for (const id of AUTOS) auf.push({ strecke, id }); let i = 0, nf = 0, nb = 0, np = 0;
+    await Promise.all(Array.from({ length: 4 }, async () => { while (i < auf.length) {
+      const { strecke, id } = auf[i++], r = []; for (const wurzel of [STAND, ALT]) { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`, { wurzel, auto: id }); r.push(await s.ruf('UNVERAENDERT', { stellen: { alpen: [200, 1100, 2100, 3100], finnland: [300, 1500, 2700, 3900], skigebiet: [290, 1200, 2080, 2880, 3800] }[strecke] })); await s.schliessen(); }
+      for (const g of ['physik', 'kamera', 'bilder']) for (const k in r[1][g]) { if (g === 'physik') nf++; else if (g === 'bilder') nb++; else np += r[1].n[k]; if (r[0][g][k] !== r[1][g][k]) (anders[strecke] ||= []).push(`${id} ${g} ${k}`); }
+    } }));
+    for (const s of ['alpen', 'finnland', 'skigebiet']) melde(!anders[s], `${s}: ${anders[s] ? `ANDERS: ${anders[s].slice(0, 6).join('; ')}` : 'alles gleich'}`);
+    info(`${nf} Fahrten jeder Rechenschritt, ${np} Kamerabilder (Lage, Drehung, Sichtfeld, Karosserie; mit Sprüngen und Landungen), ${nb} gezeichnete Bilder`);
+  }
+}
+if (teil('e2')) {
+  titel('(e2) Version 0.12a.2, keine neue revision, Bestzeiten unangetastet');
+  const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1], rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1], lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8');
+  melde(v === '0.12a.2' && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
+  if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/bestzeiten.js', 'js/physics.js', 'js/querung.js'].every((d) => lies(WURZEL, d) === lies(ALT, d)), 'Strecken, Bestzeiten, Fahrphysik und Querungen: Dateien Zeichen für Zeichen wie in 0.12a.1');
+}
+if (teil('zz') && process.argv.includes('--lang')) {
+  // Volle Regression: zwei Tests gleichzeitig, je eine Log-Datei. Alte Stände (git worktree) neben --alt: alt-0.12a (d39edf2), altB111 (b15aaa3),
+  // alt-0.11c (89e3424), alt-0.11c1 (6eacf88), alt-0.11d (32f9268)
+  titel('(zz) volle Regression (--lang)');
+  const d = path.dirname(ALT || '.'), a = (n) => path.join(d, n);
+  const laeufe = [
+    ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'a,b,c,d,e,f,g,h,i,j,j2']], ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'k,l,m,n,o,p,q,r,s,u1,e2']],
+    ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 'a,b,j,k,l,m,n,o,p,q,e2']], ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 's,t,u,v,w,x,y,ab,ac']],
+    ['m11c1-test.mjs', ['--alt', a('alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']], ['m11c-test.mjs', ['--alt', a('altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11d-test.mjs', ['--alt', a('alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']], ['kommentar-waechter.mjs', []],
+  ];
+  let i = 0;
+  await Promise.all(Array.from({ length: 2 }, async () => { while (i < laeufe.length) {
+    const [datei, arg2] = laeufe[i++], t0 = Date.now(), log = path.join(LOG, `zz-${datei.replace('.mjs', '')}-${arg2.filter((x) => !x.includes('/')).join('').replace(/[^a-z0-9]/gi, '').slice(0, 24)}.log`);
+    const r = await new Promise((ok) => { const k = spawn(process.execPath, [path.join(WURZEL, 'tools', datei), ...arg2], { cwd: WURZEL }); let text = ''; k.stdout.on('data', (x) => { text += x; }); k.stderr.on('data', (x) => { text += x; }); k.on('close', (code) => ok({ code, text })); });
+    fs.writeFileSync(log, r.text); const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x)), rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 170));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${arg2.filter((x) => !x.includes('/')).join(' ').slice(0, 50)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}, ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  } }));
 }
 // --- Schluss
 console.log('\nZusammenfassung');
