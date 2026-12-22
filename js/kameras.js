@@ -32,6 +32,7 @@ export function baueKameras(api) {
   const vg = { yaw: 0, y: 0, neig: 0, pitch: 0, heben: 0, pos: new THREE.Vector3(), blick: new THREE.Vector3() };
   // Haube: gedämpfter Blick zur Strasse voraus (korr), Ruck (Aufprall/Landung)
   const hb = { ruck: 0, ruckV: 0, korr: 0 };
+  let weg = 0; // M12a.2: so weit (Meter) ist die gezeigte Kamera im Übergang noch von ihrem Ziel entfernt
   const info = { wechsel: 0, ueberBoden: 0, korrigiert: 0 }; // (für Tests)
 
   // Baumkronen (Tannen, Laubbäume) in einem Raster (16 m): Kreis r = halbe Bildbreite mal kroneAnteil, bis zur Baumhöhe
@@ -180,6 +181,10 @@ export function baueKameras(api) {
   return {
     get modus() { return modus; },
     info, hb, vg,
+    // M12a.2: schaut man gerade wirklich aus dem Cockpit (im Übergang erst kurz vor dem Auge des Fahrers)?
+    get imCockpit() { return modus === 'cockpit' && weg < M.cockpit.sichtAb; },
+    // M12a.2: die Kamera gehört gerade nicht zum Rennen (Demofahrt hinter Titel und Menü): Sichtfeld und nahe Grenze wie HECK
+    aussen() { nahSetzen(nahNormal); fovSetzen(K.sichtfeld); },
     // läuft gerade etwas anderes als die reine Heckkamera? (sonst bleibt alles genau wie bisher)
     aktiv: () => modus !== 'heck' || ueb.t < 1,
     // Modus setzen: weich = mit Übergang von der zuletzt gezeigten Kamera
@@ -189,7 +194,7 @@ export function baueKameras(api) {
       if (neu === modus) return;
       modus = neu;
       info.wechsel++;
-      if (weich && M.uebergang > 0) { ueb.t = 0; ueb.pos.copy(ende.pos); ueb.quat.copy(ende.quat); ueb.fov = ende.fov; } else ueb.t = 1;
+      if (weich && M.uebergang > 0) { ueb.t = 0; ueb.pos.copy(ende.pos); ueb.quat.copy(ende.quat); ueb.fov = ende.fov; weg = 1e3; } else { ueb.t = 1; weg = 0; }
       zeige(0, true);
       if (!weich) { ende.pos.copy(kamera.position); ende.quat.copy(kamera.quaternion); ende.fov = kamera.fov; }
     },
@@ -201,16 +206,18 @@ export function baueKameras(api) {
     },
     hatCockpit,
     // neu hingesetzt (Start, R, Absturz zurück): ohne Dämpfung und ohne Übergang
-    sofort() { ueb.t = 1; hb.ruck = 0; hb.ruckV = 0; if (modus !== 'heck') zeige(0, true); },
+    sofort() { ueb.t = 1; weg = 0; hb.ruck = 0; hb.ruckV = 0; if (modus !== 'heck') zeige(0, true); },
     // Aufprall / Landung: kleiner Ruck der Haubenkamera (staerke 0..1)
     stoss(staerke) { if (modus === 'haube' || modus === 'cockpit') hb.ruckV += M.haube.ruckStoss * Math.max(0, Math.min(1, staerke)); }, // (+ = Nase kurz runter)
     // je Bild nach der Heckkamera (kamera steht dann auf der Heck-Lage)
     bild(dt) {
       if (modus !== 'heck') zeige(dt, false);
       else nahSetzen(nahNormal);
+      weg = 0;
       if (ueb.t < 1) {
         ueb.t = Math.min(1, ueb.t + dt / M.uebergang);
         const u = ueb.t * ueb.t * (3 - 2 * ueb.t);
+        weg = ueb.pos.distanceTo(kamera.position) * (1 - u);
         kamera.position.lerpVectors(ueb.pos, kamera.position, u);
         kamera.quaternion.slerpQuaternions(ueb.quat, kamera.quaternion, u);
         const f = ueb.fov + ((modus === 'heck' ? K.sichtfeld : kamera.fov) - ueb.fov) * u;

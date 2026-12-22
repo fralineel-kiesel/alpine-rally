@@ -382,7 +382,7 @@ const lenkrad = { w: 0 }; // M12a: Lenkrad-Winkel im Cockpit (Bogenmass, + = lin
 // (M12a: im Cockpit genauso)
 const federHaube = { nicken: 0, rollen: 0, hub: 0 };
 function federungFuer() {
-  if (kams.modus !== 'haube' && kams.modus !== 'cockpit') return federung;
+  if (kams.modus !== 'haube' && kams.modus !== 'cockpit' || ablauf.def && ablauf.def.welt === 'demo') return federung; // (M12a.2: Demofahrt von aussen: voll)
   const H = CONFIG.kamera.modi.haube, F = CONFIG.autoOptik.feder;
   federHaube.nicken = federung.nicken * H.nickGrad / F.nickenMax;
   federHaube.rollen = federung.rollen * H.rollGrad / F.rollenMax;
@@ -1064,7 +1064,8 @@ function kameraFuehren(dt) {
   if (kams.aktiv()) { if (kams.modus !== 'heck') ruckSetzen(0); kams.bild(dt); } else kams.merke();
   // M12a: Innenraum nur im Cockpit (sonst unsichtbar: keine Zeichenaufrufe)
   // (M12a.1: dazu die Aussenhaut ohne Kabine, Boden und Aussenspiegel, js/car.js)
-  if (auto.innenraum) { auto.innenraum.gruppe.visible = kams.modus === 'cockpit'; auto.cockpitHaut(kams.modus === 'cockpit'); }
+  // (M12a.2: im Übergang von einer anderen Kamera erst, wenn die Kamera beim Auge des Fahrers ist: sonst sieht man ein halbes Auto)
+  auto.cockpitSicht(kams.imCockpit);
   // nur für automatische Screenshots: Kamera frei setzen
   const t = window.__alpineRally && window.__alpineRally.testKamera;
   if (t) {
@@ -1401,7 +1402,7 @@ beiAenderung((name, wert) => {
   if (name === 'musik') ton.musikLautstaerke(wert); // M7b: Regler MUSIK, sofort
   if (name === 'touch') touch.aktualisiere(); // M9a: Knöpfe sofort ein/aus
   // M11d: STANDARD-KAMERA in der Pause (oder im Rennen) gewählt: gilt sofort, ohne Übergang; im Menü ab dem nächsten Start
-  if (name === 'kamera' && (ablauf.def.welt === 'rennen' || ablauf.zustand === 'pause')) kams.setze(wert, false);
+  if (name === 'kamera' && (ablauf.def.welt === 'rennen' || ablauf.zustand === 'pause')) { kams.setze(wert, false); auto.cockpitSicht(kams.imCockpit); } // (M12a.2: Innenraum in der Pause gleich mit)
   menue.neuZeichnen();
 });
 document.addEventListener('fullscreenchange', () => {
@@ -1619,6 +1620,7 @@ function schleife(jetzt) {
   let schwarz = 0;
   if (def.welt === 'rennen') kameraFuehren(dt);
   else if (def.welt === 'demo') {
+    auto.cockpitSicht(false); kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
     schwarz = demo.bild(dt, auto.objekt.position.y);
     welt.himmel.position.copy(kamera.position);
   }

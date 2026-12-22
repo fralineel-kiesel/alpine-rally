@@ -646,6 +646,10 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     karosse,
     // M12a.1: im Cockpit die Aussenhaut ohne Kabine zeigen (sonst immer die ganze)
     cockpitHaut(an) { const g = an && hautCockpit ? hautCockpit : hautGanz; if (hautMesh.geometry !== g) hautMesh.geometry = g; },
+    // M12a.2: Sicht aus dem Cockpit (Innenraum sichtbar, Aussenhaut ohne Kabine) oder von aussen (ganzes Auto, kein Innenraum).
+    // Der einzige Schalter dafür: Spiel, Demofahrt und Garage benutzen ihn; get liest den Zustand (Garage: merken und zurück)
+    cockpitSicht(an) { if (!innenraum) return; innenraum.gruppe.visible = an; this.cockpitHaut(an); },
+    get inCockpitSicht() { return !!(innenraum && innenraum.gruppe.visible); },
     innenraum, // M12a: { gruppe, lenkrad, tachoMaterial, lenken(w), dreiecke } oder null (Auto ohne Cockpit)
     modell: m,
     get lackName() { return lackName; },

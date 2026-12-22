@@ -64,6 +64,9 @@ export function baueGarage(renderer) {
     });
     const U = auto.uniforms, dreck = U.dreck.value, unschaerfe = U.unschaerfe.value;
     const [bremse, rueck] = auto.lichtZustand;
+    // M12a.2: in der Garage immer das ganze Auto, auch wenn das Spiel gerade aus dem Cockpit schaut (danach zurück)
+    const cockpit = auto.inCockpitSicht;
+    if (cockpit) auto.cockpitSicht(false);
     U.dreck.value = 0; U.unschaerfe.value = 0;
     auto.lichter(false, false);
     auto.federung(RUHIG);
@@ -88,6 +91,7 @@ export function baueGarage(renderer) {
     auto.raeder.forEach((r, i) => { r.dreh.quaternion.copy(radQ[i][0]); r.lenk.quaternion.copy(radQ[i][1]); });
     U.dreck.value = dreck; U.unschaerfe.value = unschaerfe;
     auto.lichter(bremse, rueck);
+    if (cockpit) auto.cockpitSicht(true);
   }
 
   return { zeichne, szene, kamera, scheibe, info, get winkel() { return winkel; } };

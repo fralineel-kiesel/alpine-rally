@@ -1653,6 +1653,7 @@ export const CONFIG = {
       cockpit: {
         sichtfeld: 66,         // Blickwinkel senkrecht (Grad)
         nah: 0.15,             // nächste gezeichnete Entfernung (Meter; sonst 0.3: Lenkrad und Säulen sind näher; kleiner = Flimmern in der Ferne)
+        sichtAb: 0.6,          // Umschalten auf COCKPIT: ab so vielen Metern vor dem Auge wird aus dem ganzen Auto der Innenraum
         lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
         lenkradMax: 150,       // ... aber höchstens so viele Grad
         lenkradGlaetten: 25,   // ... gedämpft (Tiefpass je Sekunde; gross = folgt fast sofort, ohne Zittern)
