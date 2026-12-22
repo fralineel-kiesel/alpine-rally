@@ -2,6 +2,9 @@
 // (0.12a.2: git worktree add <ordner> 1b74cf9). Alles in Chromium (Playwright, Software-Grafik), kein Handy, Touch nur emuliert.
 //   Teil A – Fliegen: (a) Verlauf je Sprung 0.12a.2 gegen neu, wilder als jede Kurve, am Boden unverändert, (b) Lochprobe und (c) Uhren bei
 //       voller Auslenkung am Boden und im Sprung
+//   Teile B bis D – neue Cockpits (alle Prüfungen für alle fünf Autos): (d) Uhren frei, (e) Lenkrad, Hebel, Sicht, (f) Limits, (g) Innenspiegel
+//   Teil E – (h) lose Teile: Bewegung, (h2) Grösse und Lage
+//   Teil F – (i) Garage, (j) Pause, Einstellungen, Regler, (k) Bildzeit, (l) Speicher, (m) unverändert, (n) HUD, (o) Version, (zz) volle Regression (--lang)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -136,7 +139,97 @@ if (teil('h2')) {
     melde(r.out.every((x) => x.uhr === 0) && r.out[0].pixel >= 90 && Math.min(...r.out.map((x) => x.pixel)) >= 60 && r.verdeckt === 0, `${NAME[id]} ${name}: in Ruhe ${r.out[0].pixel} Bildpunkte, bewegt ${r.out.slice(1).map((x) => x.pixel).join('/')}, Bereich ${r.kasten.map((x) => x.toFixed(0)).join(' ')}, Punkte vor den Uhren ${Math.max(...r.out.map((x) => x.uhr))}${r.m ? `, vor der Strasse ${r.verdeckt} von ${r.m}${r.wo ? ` bei ${r.wo}` : ''}` : ''}`);
   });
 }
-//#WEITER
+// ===================================================================== Teil F: Unveränderliches, Garage, Speicher, Version
+if (teil('i')) {
+  titel('(i) Titel, Demofahrt und Garage mit Kamera COCKPIT pixelgleich zu HECK (ganzes Auto), auch nach Rennen, Pause und Autowechsel; alle fünf Autos');
+  const WEG = async ({ id, andere }) => {
+    const A = window.__alpineRally, B = window.__bild, S = A.seiten, out = []; const halt = (n) => out.push([n, window.__foto()]), garage = (n) => { A.menue.oeffne(S.auto); B(40); halt(n); };
+    B(30); halt('Titel'); A.ablauf.wechsle('menue'); B(30); garage('Garage'); const rennen = () => { A.start({ countdown: false }); A.testEingabe = { gas: 1 }; B(90); A.testEingabe = { gas: 0 }; return [A.kams.modus, A.autoModell.inCockpitSicht]; };
+    const r1 = rennen(); A.pausieren(); B(5); A.zumHauptmenue(); B(30); halt('Demofahrt nach der Pause'); garage('Garage nach der Pause'); A.autoWechseln(andere); B(20); halt('anderes Auto'); A.autoWechseln(id); B(20); halt('zurückgewechselt'); return { out, r1, r2: rennen() };
+  };
+  await parallel(AUTOS, async (id) => {
+    const erg = {}; for (const kam of ['heck', 'cockpit']) { const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id, uhr: true, menue: true, speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera: kam }) } }); erg[kam] = await s.page.evaluate(WEG, { id, andere: AUTOS[(AUTOS.indexOf(id) + 1) % AUTOS.length] === id ? 'l073' : ['rt4', 'l073', 'delto', 'imprexa', 'escorta'][(['rt4', 'l073', 'delto', 'imprexa', 'escorta'].indexOf(id) + 1) % 5] }); erg[kam].fehler = s.fehler.length; await s.schliessen(); }
+    const anders = erg.heck.out.filter(([, p], i) => p !== erg.cockpit.out[i][1]).map(([n]) => n); melde(!anders.length && !erg.cockpit.fehler && [erg.cockpit.r1, erg.cockpit.r2].every((x) => x[0] === 'cockpit' && x[1] === true), `${NAME[id]}: ${erg.heck.out.length} Ansichten ${anders.length ? `ANDERS: ${anders.join(', ')}` : 'pixelgleich'}, im Rennen Cockpit mit Innenraum (${erg.cockpit.r1}, danach ${erg.cockpit.r2})`);
+  });
+}
+if (teil('j')) {
+  titel('(j) Pause friert Kopf, Sprung und loses Teil ein (auch mitten im Flug); TACHO = KLASSISCH, mph und Englisch laufen im Cockpit ohne Fehler; Regler sprung.faktor wirkt');
+  await parallel(AUTOS, async (id) => {
+    const s = await oeffne('strecke=finnland&aufloesung=320x180', { auto: id, uhr: true });
+    const r = await s.page.evaluate(async () => {
+      const A = window.__alpineRally, P = A.physik, z = A.strecke.sprungZonen[1], S = A.CONFIG.kamera.modi.cockpit.bewegung.sprung, out = {}; A.start({ countdown: false }); A.anhalten = false;
+      const flug = (halt) => { A.kams.setze('cockpit', false); A.setzeAuf(z.kante - 40); A.kameraSofort(); P.vx = Math.sin(P.richtung) * 34; P.vz = Math.cos(P.richtung) * 34; A.testEingabe = { gas: 1 }; let hoch = -1e9, tief = 1e9, n = 0; for (let i = 0; i < 260; i++) { window.__bild(1); hoch = Math.max(hoch, A.kams.cp.sprung.s * S.faktor); tief = Math.min(tief, A.kams.cp.sprung.s * S.faktor); if (A.flug.inLuft && ++n === halt) return null; } return hoch - tief; };
+      flug(20); const L = A.autoModell.innenraum.lose.z, stand = () => JSON.stringify([A.kams.cp.hoch, A.kams.cp.neigen, A.kams.cp.kopf, L.a, L.b, L.h, ...A.kamera.quaternion.toArray(), ...A.kamera.position.toArray(), ...Array.from(A.autoModell.innenraum.lose.mesh.geometry.attributes.position.array.slice(0, 60))]);
+      out.luft = A.flug.inLuft; A.pausieren(); window.__bild(2); const a = stand(); window.__bild(60); out.pause = a === stand(); A.weiter(); window.__bild(30); out.weiter = a !== stand();
+      out.voll = flug(0); const f = S.faktor; S.faktor = 0; out.aus = flug(0); S.faktor = f;
+      const { setzeSprache } = await import('/js/texte.js'); for (const [tacho, einheit, sp] of [['klassisch', 'kmh', 'de'], ['klassisch', 'mph', 'en'], ['auto', 'mph', 'en'], ['auto', 'kmh', 'de']]) { A.einstellungen.tacho = tacho; A.einstellungen.einheit = einheit; setzeSprache(sp); A.cockpitTacho.neu(); window.__bild(20); } out.stil = A.cockpitTacho.tachos.skala().stil; return out;
+    }); const fe = s.fehler.length; await s.schliessen();
+    melde(r.luft && r.pause && r.weiter && r.voll > 25 && r.aus === 0 && !fe && r.stil !== 'klassisch', `${NAME[id]}: Pause im Flug eingefroren ${r.pause}, danach weiter ${r.weiter}; Sprung ${f1(r.voll)} Bildpunkte, mit sprung.faktor 0: ${f1(r.aus)}; Fehler ${fe}`);
+  });
+}
+if (teil('k')) {
+  titel('(k) Bildzeit Cockpit ≤ +10 % gegen HAUBE (Median aus 5; nacheinander, sonst stören sich die Autos)');
+  for (const id of AUTOS) { const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id }), z = await s.ruf('BILDZEIT', { bloecke: 4 }); await s.schliessen(); const p = (median(z.cockpit) / median(z.haube) - 1) * 100; melde(p <= 10, `${NAME[id]}: HAUBE ${f1(median(z.haube))} ms, COCKPIT ${f1(median(z.cockpit))} ms (${p >= 0 ? '+' : ''}${f1(p)} %)`); }
+}
+if (teil('l')) {
+  // (gleich viele Bilder statt Stoppuhr: in den ersten rund 700 Bildern wärmt der Browser auf, rund 550 kB, in 0.12a.2 genauso)
+  titel('(l) Speicher: Fahrt im Cockpit mit losem Teil; nach dem Aufwärmen wächst nichts mehr');
+  await parallel(AUTOS, async (id) => {
+    const s = await oeffne('strecke=finnland&aufloesung=320x180', { auto: id, uhr: true }), cdp = await s.page.context().newCDPSession(s.page), heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
+    await s.page.evaluate(() => { const A = window.__alpineRally; A.start({ countdown: false }); A.kams.setze('cockpit', false); A.testEingabe = { gas: 1 }; window.__bild(300); });
+    const l = [await heap()]; for (let k = 0; k < 4; k++) { await s.page.evaluate(() => window.__bild(700)); l.push(await heap()); } const m = await s.page.evaluate(() => window.__alpineRally.kams.modus); await s.schliessen(); const d = l.slice(1).map((x, k) => (x - l[k]) / 1000);
+    melde(d[3] < 40 && d[2] < 100 && m === 'cockpit', `${NAME[id]}: Zuwachs je 700 Bilder ${d.map((x) => x.toFixed(0)).join(', ')} kB`);
+  }, 3);
+}
+if (teil('m')) {
+  titel('(m) Unverändert gegen 0.12a.2 (5 Autos, 3 Etappen): Fahrphysik bit-gleich, Kamerafahrt und Bilder in HECK, VOGEL, HAUBE gleich');
+  if (!ALT) melde(false, 'nur mit --alt <ordner 0.12a.2>'); else {
+    const auf = [], anders = {}; let nf = 0, nb = 0, np = 0; for (const strecke of ['alpen', 'finnland', 'skigebiet']) for (const id of AUTOS) auf.push({ strecke, id });
+    await parallel(auf, async ({ strecke, id }) => {
+      const r = []; for (const wurzel of [WURZEL, ALT]) { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`, { wurzel, auto: id }); r.push(await s.ruf('UNVERAENDERT', { stellen: { alpen: [200, 1100, 2100, 3100], finnland: [300, 1500, 2700, 3900], skigebiet: [290, 1200, 2080, 2880, 3800] }[strecke] })); await s.schliessen(); }
+      for (const g of ['physik', 'kamera', 'bilder']) for (const k in r[1][g]) { if (g === 'physik') nf++; else if (g === 'bilder') nb++; else np += r[1].n[k]; if (r[0][g][k] !== r[1][g][k]) (anders[strecke] ||= []).push(`${id} ${g} ${k}`); }
+    });
+    for (const s of ['alpen', 'finnland', 'skigebiet']) melde(!anders[s], `${s}: ${anders[s] ? `ANDERS: ${anders[s].slice(0, 6).join('; ')}` : 'alles gleich'}`); info(`${nf} Fahrten jeder Rechenschritt, ${np} Kamerabilder, ${nb} gezeichnete Bilder`);
+  }
+}
+if (teil('n')) {
+  titel('(n) HUD samt Tachos in HECK, VOGEL, HAUBE pixelgleich zu 0.12a.2 (Auto-Stil und klassisch, km/h und mph)');
+  if (!ALT) melde(false, 'nur mit --alt <ordner 0.12a.2>'); else await parallel(AUTOS, async (id) => {
+    const r = []; for (const wurzel of [WURZEL, ALT]) { const s = await oeffne('strecke=alpen&aufloesung=320x180', { wurzel, auto: id, uhr: true }); r.push(await s.page.evaluate(() => { const A = window.__alpineRally, out = []; A.start({ countdown: false }); A.anhalten = false; for (const m of ['heck', 'vogel', 'haube']) for (const [t, e] of [['auto', 'kmh'], ['klassisch', 'mph'], ['klassisch', 'kmh'], ['auto', 'mph']]) { A.einstellungen.tacho = t; A.einstellungen.einheit = e; A.kams.setze(m, false); A.testEingabe = { gas: 1 }; window.__bild(45); out.push(window.__foto()); } return out; })); await s.schliessen(); }
+    melde(JSON.stringify(r[0]) === JSON.stringify(r[1]) && new Set(r[0]).size === r[0].length, `${NAME[id]}: ${r[0].length} fertige Bilder (3D und HUD) ${JSON.stringify(r[0]) === JSON.stringify(r[1]) ? 'gleich' : 'ANDERS'}`);
+  });
+}
+if (teil('o')) {
+  titel('(o) Version 0.12b, keine neue revision, Strecken, Bestzeiten und Fahrphysik: Dateien Zeichen für Zeichen gleich; „80“ und „120“ im Cockpit getrennt');
+  const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), rev = (n) => /revision: (\d+)/.exec(lies(WURZEL, `strecken/${n}.js`))[1]; melde(VERSION === '0.12b', `Version ${VERSION}, revision ${['alpen', 'finnland', 'skigebiet'].map((n) => `${n} ${rev(n)}`).join(', ')}`);
+  if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/bestzeiten.js', 'js/physics.js', 'js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/hud.js'].every((d) => lies(WURZEL, d) === lies(ALT, d)), 'Strecken, Bestzeiten, Fahrphysik, Sprung, Federung, Querungen, HUD: Dateien gleich');
+  await parallel(AUTOS.filter((id) => ['rt4', 'l073'].includes(id)), async (id) => { const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id }), r = await s.page.evaluate(async () => { const A = window.__alpineRally; (await import('/tools/m12a2-browser.js')).stelleHin(A, {}); const T = A.cockpitTacho; T.setze(A.autoModell.innenraum.kombi); T.malen(1); return T.tachos.zahlen().tempo; }); await s.schliessen(); const a = r.find((z) => z.text === '80'), b = r.find((z) => z.text === '120'); melde(a && b && b.x - (a.x + a.b) >= 3, `${NAME[id]}: Lücke zwischen 80 und 120: ${a && b ? b.x - (a.x + a.b) : '?'} Pixel (im HUD 2)`); });
+}
+if (teil('zz') && process.argv.includes('--lang')) {
+  // Volle Regression: drei Tests gleichzeitig, je eine Log-Datei; alte Stände (git worktree) neben --alt: alt-0.12a1 (213e548), alt-0.12a (d39edf2),
+  // altB111 (b15aaa3), alt-0.11c (89e3424), alt-0.11c1 (6eacf88), alt-0.11d (32f9268)
+  titel('(zz) volle Regression (--lang)');
+  const d = path.dirname(ALT || '.'), a = (n) => path.join(d, n), laeufe = [
+    ['m12a2-test.mjs', ['--alt', a('alt-0.12a1'), '--alt12a', a('alt-0.12a'), '--nur', 'a,a2,b,c,d,e,f,g,h,i,j,k,l,m,n,o,e2']],
+    ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'a,b,c,d,e,f,g,h,i,j,j2']], ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'k,l,m,n,o,p,q,r,s,u1,e2']],
+    ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 'a,b,j,k,l,m,n,o,p,q,e2']], ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 's,t,u,v,w,x,y,ab,ac']],
+    ['m11c1-test.mjs', ['--alt', a('alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']], ['m11c-test.mjs', ['--alt', a('altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11d-test.mjs', ['--alt', a('alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']], ['kommentar-waechter.mjs', []],
+  ];
+  await parallel(laeufe, async ([datei, arg2]) => {
+    const t0 = Date.now(), log = path.join(LOG, `zz-${datei.replace('.mjs', '')}-${arg2.filter((x) => !x.includes('/')).join('').replace(/[^a-z0-9]/gi, '').slice(0, 24)}.log`);
+    const r = await new Promise((ok) => { const k = spawn(process.execPath, [path.join(WURZEL, 'tools', datei), ...arg2], { cwd: WURZEL }); let text = ''; k.stdout.on('data', (x) => { text += x; }); k.stderr.on('data', (x) => { text += x; }); k.on('close', (code) => ok({ code, text })); });
+    fs.writeFileSync(log, r.text); const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x)), rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 170));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${arg2.filter((x) => !x.includes('/')).join(' ').slice(0, 50)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}, ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  }, 3);
+}
 // --- Schluss
 console.log('\nZusammenfassung');
 for (const e of ergebnisse) console.log(`  ${e.rot ? 'ROT ' : 'grün'} ${e.titel.slice(0, 110)} (${e.ok} ok${e.rot ? `, ${e.rot} rot` : ''})`);

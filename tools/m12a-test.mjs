@@ -1150,7 +1150,7 @@ if (teil('x')) {
     // (Innenraum in HECK/VOGEL/HAUBE: mit und ohne Innenraum gleich viele Aufrufe; HECK/HAUBE dazu wie 0.11d – VOGEL hat seit Teil A eine andere Kamera)
     const gleich = ['heck', 'vogel', 'haube'].every((m) => zeilen[m].calls === zeilen[m].ohneInnen[0] && zeilen[m].dreiecke === zeilen[m].ohneInnen[1]) && (!alt || ['heck', 'haube'].every((m) => zeilen[m].calls === alt[m].calls && zeilen[m].dreiecke === alt[m].dreiecke));
     const c = zeilen.cockpit;
-    melde(gleich && (!c || (c.calls <= 12 && c.dreieckeInnen <= 3000 /* (M12a.2: Käfig, Hebel, Konsole; vorher 600) */)), `${id}: Auto-Zeichenaufrufe/Dreiecke HECK ${zeilen.heck.calls}/${zeilen.heck.dreiecke}, VOGEL ${zeilen.vogel.calls}/${zeilen.vogel.dreiecke}, HAUBE ${zeilen.haube.calls}/${zeilen.haube.dreiecke}${alt ? ` (0.11d ${['heck', 'vogel', 'haube'].map((m) => `${alt[m].calls}/${alt[m].dreiecke}`).join(', ')})` : ''}${c ? `; COCKPIT ${c.calls} Aufrufe, ${c.dreiecke} Dreiecke, davon Innenraum ${c.dreieckeInnen}` : ''}`);
+    melde(gleich && (!c || (c.calls <= 13 /* (M12b: loses Teil; vorher 12) */ && c.dreieckeInnen <= 3000 /* (M12a.2: Käfig, Hebel, Konsole; vorher 600) */)), `${id}: Auto-Zeichenaufrufe/Dreiecke HECK ${zeilen.heck.calls}/${zeilen.heck.dreiecke}, VOGEL ${zeilen.vogel.calls}/${zeilen.vogel.dreiecke}, HAUBE ${zeilen.haube.calls}/${zeilen.haube.dreiecke}${alt ? ` (0.11d ${['heck', 'vogel', 'haube'].map((m) => `${alt[m].calls}/${alt[m].dreiecke}`).join(', ')})` : ''}${c ? `; COCKPIT ${c.calls} Aufrufe, ${c.dreiecke} Dreiecke, davon Innenraum ${c.dreieckeInnen}` : ''}`);
   }
   // Garage: die Vorschau-Modelle zeichnen den Innenraum nie
   const s = await oeffne(WURZEL, '?ton=aus&strecke=alpen&aufloesung=320x180', { auto: 'rt4' });
@@ -1164,7 +1164,7 @@ const COCKPIT_FAHRT = async ({ profil }) => {
   A.anhalten = true; A.einstellungen.kamera = 'cockpit'; A.kams.setze('cockpit', false);
   const T = A.THREE, qa = new T.Quaternion(), qk = new T.Quaternion(), rel = new T.Quaternion(), relAlt = new T.Quaternion();
   const FE = A.CONFIG.autoOptik.feder, H = A.CONFIG.kamera.modi.haube, GR = 180 / Math.PI;
-  let schritt = 0, n = 0, maxNick = 0, maxRoll = 0, maxKorr = 0, maxRelW = 0, maxRelS = 0, imGelaende = 0, erster = true;
+  let schritt = 0, n = 0, maxNick = 0, maxRoll = 0, maxKorr = 0, maxRelW = 0, maxRelS = 0, maxSprungW = 0, seitLuft = 99, /* (M12b: Sprung getrennt: im Flug und 1.5 s danach) */ imGelaende = 0, erster = true;
   const r = F.fahreEtappe(A, profil, () => {
     if (++schritt % 4) return;
     const dt = 4 * A.SCHRITT;
@@ -1172,14 +1172,15 @@ const COCKPIT_FAHRT = async ({ profil }) => {
     const k = A.kamera; k.updateMatrixWorld();
     A.autoModell.objekt.getWorldQuaternion(qa); qk.copy(k.quaternion);
     rel.copy(qa).invert().multiply(qk);
-    if (!erster) { const w = rel.angleTo(relAlt) * GR; if (w > maxRelW) { maxRelW = w; maxRelS = A.rennen.letztesS; } }
+    seitLuft = A.flug.inLuft ? 0 : seitLuft + dt;
+    if (!erster) { const w = rel.angleTo(relAlt) * GR; if (seitLuft < 1.5) maxSprungW = Math.max(maxSprungW, w); else if (w > maxRelW) { maxRelW = w; maxRelS = A.rennen.letztesS; } }
     erster = false; relAlt.copy(rel);
     maxNick = Math.max(maxNick, Math.abs(A.federung.nicken) * GR * H.nickGrad / FE.nickenMax);
     maxRoll = Math.max(maxRoll, Math.abs(A.federung.rollen) * GR * H.rollGrad / FE.rollenMax);
     maxKorr = Math.max(maxKorr, Math.abs((A.kams.cp || A.kams.hb).korr) * GR); // (M12a.2: cp; wie stark sich das Auto im Cockpit bewegt, misst jetzt m12a2-test c)
     if (k.position.y < M.flaeche(A, k.position.x, k.position.z) + 0.2) imGelaende++;
   });
-  return { ziel: r.ziel, n, maxNick, maxRoll, maxKorr, maxRelW, maxRelS, imGelaende, nickGrad: H.nickGrad, rollGrad: H.rollGrad };
+  return { ziel: r.ziel, n, maxNick, maxRoll, maxKorr, maxRelW, maxRelS, maxSprungW, imGelaende, nickGrad: H.nickGrad, rollGrad: H.rollGrad };
 };
 const SPRUNG_KAM = async ({ modus }) => {
   const A = window.__alpineRally, P = A.physik; A.anhalten = false;
@@ -1207,7 +1208,7 @@ if (teil('y')) {
   }
   const mn = Math.max(...alle.map((x) => x.r.maxNick)), mr = Math.max(...alle.map((x) => x.r.maxRoll)), mk = Math.max(...alle.map((x) => x.r.maxKorr)), mw = Math.max(...alle.map((x) => x.r.maxRelW));
   const wo = alle.find((x) => x.r.maxRelW === mw);
-  melde(alle.every((x) => x.r.ziel) && mn <= 0.81 && mr <= 0.81 && mw <= 1.5 && alle.every((x) => x.r.imGelaende === 0), `${alle.length} Fahrten: Nicken höchstens ${mn.toFixed(2)}°, Rollen ${mr.toFixed(2)}° (Grenze 0.8°), Blick voraus höchstens ${mk.toFixed(1)}°, grösste Drehung gegen die Karosserie je Bild ${mw.toFixed(2)}° (${wo.strecke}/${wo.id}; Grenze 1.5°), im Gelände 0`);
+  melde(alle.every((x) => x.r.ziel) && mn <= 0.81 && mr <= 0.81 && mw <= 1.5 && alle.every((x) => x.r.maxSprungW <= 5) /* (M12b: im Sprung deutlich mehr, gewollt; Verlauf: m12b-test a) */ && alle.every((x) => x.r.imGelaende === 0), `${alle.length} Fahrten: Nicken höchstens ${mn.toFixed(2)}°, Rollen ${mr.toFixed(2)}° (Grenze 0.8°), Blick voraus höchstens ${mk.toFixed(1)}°, grösste Drehung gegen die Karosserie je Bild ${mw.toFixed(2)}° (${wo.strecke}/${wo.id}; Grenze 1.5°), im Sprung ${Math.max(...alle.map((x) => x.r.maxSprungW)).toFixed(2)}° (Grenze 5°), im Gelände 0`);
   for (const id of COCKPIT_AUTOS) {
     const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { uhr: true, auto: id, speicher: { 'alpineRally.einstellungen': JSON.stringify({ sprungkamera: 'normal' }) } });
     await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); });
@@ -1222,7 +1223,7 @@ if (teil('y')) {
     });
     await s.schliessen();
     const lo = Math.min(...r.luft), hi = Math.max(...r.luft);
-    melde(r.luft.length > 10 && hi - lo < 0.05 && r.ruck === 0 && r.fov === 66 && (w.tief !== undefined ? w.tief <= -4 && w.tief >= -8 && w.ruhig <= 1.5 : w.max >= 0.3 && w.max <= 1.5 && w.ruhig !== null && w.ruhig <= 0.6), `${id}: Sprung (Kicker): Abstand Kamera–Wagenmitte in der Luft ${lo.toFixed(2)}–${hi.toFixed(2)} m (kein Zoom, Sichtfeld ${r.fov}°), Wums: ${w.tief !== undefined ? `${w.tief.toFixed(1)} Pixel` : `Nase ${w.max.toFixed(2)}°`} runter, ruhig nach ${w.ruhig} s`);
+    melde(r.luft.length > 10 && hi - lo < 0.12 /* (M12b: die Nase hebt sich beim Abheben sichtbar, der Kopf schwebt; vorher 0.05) */ && r.ruck === 0 && r.fov === 66 && (w.tief !== undefined ? w.tief <= -4 && w.tief >= -8 && w.ruhig <= 1.5 : w.max >= 0.3 && w.max <= 1.5 && w.ruhig !== null && w.ruhig <= 0.6), `${id}: Sprung (Kicker): Abstand Kamera–Wagenmitte in der Luft ${lo.toFixed(2)}–${hi.toFixed(2)} m (kein Zoom, Sichtfeld ${r.fov}°), Wums: ${w.tief !== undefined ? `${w.tief.toFixed(1)} Pixel` : `Nase ${w.max.toFixed(2)}°`} runter, ruhig nach ${w.ruhig} s`);
   }
 }
 if (teil('z')) {
@@ -1271,7 +1272,7 @@ if (teil('e2')) {
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
   const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
   const alt = ALT ? { alpen: rev('alpen', ALT), finnland: rev('finnland', ALT) } : null;
-  melde(v.startsWith('0.12a') && ['5', '6'].includes(rev('skigebiet')) /* (M12a.1: 6, vom Auto ausgelöste Skifahrer) */ && (!alt || (rev('alpen') === alt.alpen && rev('finnland') === alt.finnland)), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}${alt ? ` (0.11d: ${alt.alpen} / ${alt.finnland})` : ''}`);
+  melde(v.startsWith('0.12') && ['5', '6'].includes(rev('skigebiet')) /* (M12a.1: 6, vom Auto ausgelöste Skifahrer) */ && (!alt || (rev('alpen') === alt.alpen && rev('finnland') === alt.finnland)), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}${alt ? ` (0.11d: ${alt.alpen} / ${alt.finnland})` : ''}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');

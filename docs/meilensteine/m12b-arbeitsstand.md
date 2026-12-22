@@ -9,6 +9,6 @@ Ziel: Sprung im Cockpit richtig spüren, drei neue Cockpits (Delto, Imprexa, Esc
 - **C Imprexa: fertig.**
 - **D Escorta: fertig** (Oberseite der Karosserie wird fürs Cockpit an der Scheibe abgeschnitten, `hautSchnitt`).
 - **E Eigenheiten: fertig** (`js/lose.js`, `CONFIG.innenraum.lose`; je Auto Eintrag `lose`). „80“ und „120“ nur im Cockpit getrennt (`versatz`). 12 Zeichenaufrufe.
-- F Tests, Bericht, Version: offen.
+- **F Tests, Bericht, Version: fertig.** Regression 28 von 30 grün, die zwei roten Messwerte einzeln wiederholt grün. Offen: Linos Test auf echten Geräten.
 
-Werkzeuge: `tools/m12b-test.mjs` (Gruppen a bis h2, `--autos delto`), `tools/m12b-bilder.mjs`. Vergleichsstand 0.12a.2 = 1b74cf9 (`--alt`).
+Werkzeuge: `tools/m12b-test.mjs` (Gruppen a bis o, zz, `--autos delto`), `tools/m12b-bilder.mjs`. Vergleichsstand 0.12a.2 = 1b74cf9 (`--alt`).

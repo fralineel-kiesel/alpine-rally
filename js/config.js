@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.12a.2';
+export const VERSION = '0.12b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1718,7 +1718,7 @@ export const CONFIG = {
           l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 5.5 },  // tief, niedriges Dach
           delto: { vor: -0.14, hoch: 1.16, seite: 0.36, blickNeigung: 5.5 }, // M12b
           imprexa: { vor: -0.08, hoch: 1.16, seite: 0.36, blickNeigung: 5.5 },
-          escorta: { vor: -0.18, hoch: 1.1, seite: 0.34, blickNeigung: 5.5 },
+          escorta: { vor: -0.18, hoch: 1.12, seite: 0.34, blickNeigung: 5.5 },
         },
       },
     },
@@ -1966,9 +1966,9 @@ export const CONFIG = {
         hautSchnitt: true, // (Oberseite der Karosserie ist eine lange Fläche: im Cockpit an der Frontscheibe abgeschnitten)
         scheibe: { unten: [0.85, 0.86, 0.74], oben: [1.34, 0.22, 0.62] },
         dach: { y: 1.33, hinten: -0.6, halbBreite: 0.64 },
-        dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
+        dachkante: 0.01, saeule: 0.05, saeuleTiefe: 0.03,
         bruestung: { y: 0.89, halbBreite: 0.76, breite: 0.08, tief: 0.6, von: 0.98, bis: -0.8 },
-        armaturen: { y: 0.955, hinten: 0.47, yVorne: 0.855, halbBreite: 0.74, tief: 0.7, neigung: 0.01, unterHaube: [0.3, 0.1], rundung: 0.02 },
+        armaturen: { y: 0.975, hinten: 0.47, yVorne: 0.855, halbBreite: 0.74, tief: 0.7, neigung: 0.01, unterHaube: [0.3, 0.1], rundung: 0.02 },
         kombi: { abstand: 0.6, mitte: 4, unten: 16, rand: 1, hutze: 0.015, dicke: 1, ecke: 0, lippe: 1 },
         uhren: {
           id: 'escorta', breite: 136, hoehe: 60, grund: '#1d1d20',
@@ -1988,8 +1988,8 @@ export const CONFIG = {
         },
         teile: [],
         rohre: [
-          { punkte: [[0.665, 0.81, 0.78], [0.655, 0.9, 0.745], [0.59, 1.295, 0.17], [0.59, 1.28, -0.4]], radius: 0.018, beide: true },
-          { punkte: [[0.59, 1.295, 0.17], [-0.59, 1.295, 0.17]], radius: 0.016 },
+          { punkte: [[0.665, 0.81, 0.78], [0.655, 0.9, 0.745], [0.59, 1.31, 0.17], [0.59, 1.295, -0.4]], radius: 0.018, beide: true },
+          { punkte: [[0.59, 1.31, 0.17], [-0.59, 1.31, 0.17]], radius: 0.016 },
           { punkte: [[0.647, 0.945, 0.68], [0.597, 1.25, 0.236]], beide: true, profil: [[0, 0.031, 'polster'], [0.2, 0.031, 'polster'], [0.2, 0.0325, 'polsterBand'], [0.25, 0.0325, 'polsterBand'], [0.25, 0.031, 'polster'], [0.62, 0.031, 'polster'], [0.62, 0.0325, 'polsterBand'], [0.67, 0.0325, 'polsterBand'], [0.67, 0.031, 'polster'], [1, 0.031, 'polster']] },
           { punkte: [[0.66, 0.82, 0.7], [0.68, 0.75, -0.5]], radius: 0.016, beide: true },
           { punkte: [[0.665, 0.8, 0.52], [0.68, 0.757, -0.38]], beide: true, profil: [[0, 0.028, 'polster'], [0.3, 0.028, 'polster'], [0.3, 0.0295, 'polsterBand'], [0.35, 0.0295, 'polsterBand'], [0.35, 0.028, 'polster'], [1, 0.028, 'polster']] },
@@ -1997,11 +1997,11 @@ export const CONFIG = {
         kabel: [
           { punkte: [[92, 52, 0.596], [84, 44, 0.57], [83, 30, 0.56], [90, 18, 0.57], [96, 8, 0.59]], radius: 1.1, farbe: 'kabelRot' },
           { punkte: [[90, 58, 0.596], [79, 50, 0.57], [77, 28, 0.56], [84, 8, 0.56], [80, -20, 0.55]], radius: 1.3, farbe: 'kabelSchwarz' },
-          { punkte: [[126, 60, 0.59], [131, 70, 0.565], [139, 74, 0.565], [143, 66, 0.59]], radius: 0.9, farbe: 'kabelGelb' },
+          { punkte: [[126, 58, 0.59], [131, 64, 0.575], [138, 66, 0.575], [144, 62, 0.59]], radius: 0.9, farbe: 'kabelGelb' },
         ],
         hebel: { fuss: [84, -62, 0.6], knauf: [82, 30, 0.5], stange: 1.7, form: [[0.5, 13, 'polsterBand'], [0.6, 11, 'polsterBand'], [0.61, 8, 'polsterBand'], [0.66, 7, 'polsterBand'], [0.67, 4, 'polsterBand'], [0.84, 1.8], [0.845, 4.4], [0.88, 6.8], [0.93, 7.6], [0.97, 6], [0.99, 3.4], [1.001, 0]] },
         innenspiegel: { bild: [60.5, 161], groesse: [30, 10], gehaeuse: 1.5, abstand: 0.42, halter: [0.14, 1.3, 0.19] },
-        trip: { bild: [122, 71, 34, 15], abstand: 0.57, anzeige: [3, 3] },
+        trip: { bild: [122, 69, 34, 15], abstand: 0.57, anzeige: [3, 3] },
         lose: { art: 'uhr', ort: [79, 62, 0.48], hz: 1.4 },
         details: [
           { art: 'lochblech', bild: [87, -46, 110, 58] },

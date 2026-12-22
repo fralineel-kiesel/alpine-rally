@@ -1173,7 +1173,7 @@ if (teil('e2')) {
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
   // (M12a/M12a.1, „Erwartung alt“: revision 5 und 6, Version 0.12a und 0.12a.1)
-  melde(/revision: [456],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11c.1' || v === '0.11d' || v.startsWith('0.12a')), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+  melde(/revision: [456],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11c.1' || v === '0.11d' || v.startsWith('0.12')), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
 }
 if (teil('h2')) await skiTestfahrer('h2', 'neuF');
 if (teil('zz') && process.argv.includes('--lang')) {

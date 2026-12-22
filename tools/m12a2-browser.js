@@ -210,7 +210,8 @@ export const TRIP = ({ meter }) => {
 };
 // Farbeindruck: mittlere Helligkeit und Farbe von Käfig/Säulen/Tür (links) und Konsole (rechts) im ruhigen Bild
 export const FARBEN = ({ s0 = 600 }) => {
-  const A = window.__alpineRally; stelleHin(A, { s0, probe: [0, 0] }); const { w, h, bild } = leser(A), px = nurAuto(A, bild), f = h / 180; A.kams.cp.probe = null;
+  const A = window.__alpineRally, L = A.autoModell.innenraum.lose; stelleHin(A, { s0, probe: [0, 0] }); if (L) L.mesh.visible = false; // (M12b: ohne das lose Teil: das Roadbook liegt vor dem Feuerlöscher)
+  const { w, h, bild } = leser(A), px = nurAuto(A, bild), f = h / 180; A.kams.cp.probe = null; if (L) L.mesh.visible = true;
   const mittel = (x0, x1, y0, y1) => { let s = 0, n = 0; for (let y = Math.round(y0 * f); y < y1 * f; y++) for (let x = Math.round((x0 + 160) * f); x < (x1 + 160) * f; x++) { const i = y * w + x; if (magenta(px, i)) continue; s += (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3; n++; } return n ? s / n : 0; };
   let rot = 0, orange = 0; for (let i = 0; i < w * h; i++) { const [r, g, b] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]; if (magenta(px, i)) continue; if (r > 170 && g < 70 && b < 70) rot++; if (r > 200 && g > 90 && g < 160 && b < 60) orange++; }
   return { links: mittel(-160, -75, 0, 60), oben: mittel(-160, 160, 172, 180), rot: rot / f / f, orange: orange / f / f };
