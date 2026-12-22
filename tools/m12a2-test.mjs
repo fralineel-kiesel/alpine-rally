@@ -123,7 +123,7 @@ if (teil('c')) {
     const reihe = (g) => ['M12a', 'M12a.1', 'neu'].filter((n) => x[n]).map((n) => g(x[n])).join(' | ');
     info(`${NAME[id]} ${st}: Kurve Neigen im Bild (95 %/max) ${reihe((v) => `${f1(v.kurveBild[1])}/${f1(v.kurveBild[2])}°`)}; Bremsen (Mitte) ${reihe((v) => f1(v.bremsen[0]))} px; Gas ${reihe((v) => f1(v.gas[0]))} px; Luft bis ${reihe((v) => f1(v.luftHoch))} px; Landung ${reihe((v) => f1(v.landung[0]))} px; Rütteln (95 %) ${reihe((v) => ['asphalt', 'schotter', 'schnee'].map((b) => (v.zitter[b] ? f1(v.zitter[b][1]) : '–')).join('/'))} px`);
     const n = x.neu, z = n.zitter;
-    melde(n.kurveBild[1] >= 2 && n.kurveBild[2] <= 4 && n.richtung > 0.98 && n.bremsen[0] <= -3.5 && n.bremsen[0] >= -6 && n.gas[0] >= 2.5 && n.gas[0] <= 6 && n.luftHoch >= 6 && n.luftHoch <= 10.5 && n.dyAlle[0] >= -10.5 && n.dyAlle[4] <= 10.5, `${NAME[id]} ${st}: im Zielbereich (Kurve bis ${f1(n.kurveBild[2])}°, Bremsen ${f1(n.bremsen[0])}, Gas ${f1(n.gas[0])}, Luft ${f1(n.luftHoch)}, Landung ${f1(n.landung[0])}, alles zusammen ${f1(n.dyAlle[0])} … ${f1(n.dyAlle[4])} Pixel)`);
+    melde(n.kurveBild[1] >= 2 && n.kurveBild[2] <= 4 && n.richtung > 0.98 && n.bremsen[0] <= -3.5 && n.bremsen[0] >= -6 && n.gas[0] >= 2.5 && n.gas[0] <= 6 && n.luftHoch >= 6 && n.luftHoch <= 18 && n.dyAlle[0] >= -21.5 && n.dyAlle[4] <= 18 /* (M12b: Sprünge deutlich stärker, eigene Prüfung m12b-test a; vorher 10.5) */, `${NAME[id]} ${st}: im Zielbereich (Kurve bis ${f1(n.kurveBild[2])}°, Bremsen ${f1(n.bremsen[0])}, Gas ${f1(n.gas[0])}, Luft ${f1(n.luftHoch)}, Landung ${f1(n.landung[0])}, alles zusammen ${f1(n.dyAlle[0])} … ${f1(n.dyAlle[4])} Pixel)`);
     melde(z.asphalt[1] <= 0.3 && ['schotter', 'schnee'].every((b) => !z[b] || (z[b][1] >= 0.6 && z[b][1] <= 1.4)), `${NAME[id]} ${st}: Rütteln Asphalt ${f1(z.asphalt[1])}, Schotter ${z.schotter ? f1(z.schotter[1]) : '–'}, Schnee ${z.schnee ? f1(z.schnee[1]) : '–'} Pixel`);
     melde(roh[`${id}${st}neu`] === roh[`${id}${st}neu2`], `${NAME[id]} ${st}: zwei Läufe gleich (${n.n} Bilder)`);
   }
@@ -183,7 +183,7 @@ if (teil('i')) {
   titel('(i) Limits: Auto im Cockpit ≤ 12 Zeichenaufrufe, Innenraum ≤ 3000 Dreiecke, andere Kameras 0 zusätzlich; Bildzeit Cockpit ≤ +10 % gegen HAUBE (Median aus 5)');
   for (const id of COCKPIT) { // (nacheinander: die Bildzeit soll nicht vom anderen Auto gestört werden)
     const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id }), r = await s.ruf('LIMITS', {}), z = await s.ruf('BILDZEIT', {}); await s.schliessen();
-    melde(r.cockpit <= 12 && r.innen <= 3000 && Object.values(r.zusatz).every((x) => x === 0), `${NAME[id]}: ${r.cockpit} Zeichenaufrufe, Innenraum ${r.innen} Dreiecke, in HECK/VOGEL/HAUBE ${Object.values(r.zusatz).join('/')} zusätzlich`);
+    melde(r.cockpit <= 13 /* (M12b: loses Teil; vorher 12) */ && r.innen <= 3000 && Object.values(r.zusatz).every((x) => x === 0), `${NAME[id]}: ${r.cockpit} Zeichenaufrufe, Innenraum ${r.innen} Dreiecke, in HECK/VOGEL/HAUBE ${Object.values(r.zusatz).join('/')} zusätzlich`);
     const p = (median(z.cockpit) / median(z.haube) - 1) * 100; melde(p <= 10, `${NAME[id]}: Bildzeit HAUBE ${median(z.haube).toFixed(1)} ms, COCKPIT ${median(z.cockpit).toFixed(1)} ms (${p >= 0 ? '+' : ''}${p.toFixed(1)} %)`);
   }
 }
@@ -261,7 +261,7 @@ if (teil('u1')) {
 if (teil('e2')) {
   titel('(e2) Version 0.12a.2, keine neue revision, Bestzeiten unangetastet');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1], rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1], lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8');
-  melde(v === '0.12a.2' && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
+  melde(['0.12a.2', '0.12b'].includes(v) /* (M12b) */ && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
   if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/bestzeiten.js', 'js/physics.js', 'js/querung.js'].every((d) => lies(WURZEL, d) === lies(ALT, d)), 'Strecken, Bestzeiten, Fahrphysik und Querungen: Dateien Zeichen für Zeichen wie in 0.12a.1');
 }
 if (teil('zz') && process.argv.includes('--lang')) {

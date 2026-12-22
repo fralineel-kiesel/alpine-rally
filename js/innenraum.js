@@ -5,10 +5,11 @@
 //
 // Koordinaten wie das Automodell (js/autos.js): +z vorne, +x links (Fahrerseite), y Höhe über dem Boden (Meter). Der Innenraum ist fest mit
 // der Karosserie verbunden (M12a.2); beweglich sind nur Lenkrad, Schalthebel und die Leinwände der Uhren und des Tripmasters.
-// Sechs Zeichenaufrufe: feste Teile, Details, Uhren, Tripmaster, Lenkrad, Schalthebel.
+// Sieben Zeichenaufrufe: feste Teile, Details, Uhren, Tripmaster, Lenkrad, Schalthebel, loses Teil (M12b, js/lose.js).
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { baueLose } from './lose.js'; // M12b: Schlüsselbund, Roadbook, Glückshorn, Funkmikrofon, Zusatzuhr
 import { maleDetails } from './cockpitbild.js'; // M12a.1: Lüfter, Schalter, Radio, Spiegelglas … (einmal gemalt)
 
 // Sammler für Dreiecke mit Farbe je Fläche (wie js/car.js, aber ohne Textur)
@@ -94,6 +95,8 @@ function lenkradForm(L, F, p) {
     for (let i = 0; i < n; i++) { const w0 = (i / n) * Math.PI * 2, w1 = ((i + 1) / n) * Math.PI * 2, r0 = R + Math.cos(u0) * r, r1 = R + Math.cos(u1) * r, z0 = -Math.sin(u0) * r, z1 = -Math.sin(u1) * r;
       flaeche([auf(w0, r0, z0), auf(w1, r0, z0), auf(w1, r1, z1), auf(w0, r1, z1)], f); }
   }
+  // M12b: Bänder um den Kranz (Naht, Klebeband): [Grad von, Grad bis, Farbe], etwas dicker als der Kranz
+  for (const [g0, g1, fb] of L.baender || []) { const f0 = new THREE.Color(fb), q = Math.max(1, Math.round((g1 - g0) / 9)), rr = r + 0.35; for (let i = 0; i < q; i++) for (let k = 1; k < m; k++) { const a = ((g0 + (g1 - g0) * i / q) * Math.PI) / 180, b = ((g0 + (g1 - g0) * (i + 1) / q) * Math.PI) / 180, u0 = (k / m) * Math.PI, u1 = ((k + 1) / m) * Math.PI, r0 = R + Math.cos(u0) * rr, r1 = R + Math.cos(u1) * rr, z0 = -Math.sin(u0) * rr, z1 = -Math.sin(u1) * rr; flaeche([auf(a, r0, z0), auf(b, r0, z0), auf(b, r1, z1), auf(a, r1, z1)], ton(f0, [1, 1.15, 1.25, 1.2, 1, 0.85, 0.7, 0.55, 0.45][k])); } }
   // Scheibe (Vieleck) in der Tiefe z, oben etwas heller als unten: verlauf (0 = einfarbig)
   const scheibe = (cx, cy, rr, z, f, ecken = 20, verlauf = 0) => { for (let i = 0; i < ecken; i++) { const a = (i / ecken) * Math.PI * 2, b = ((i + 1) / ecken) * Math.PI * 2; flaeche([[cx, cy, z], [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, z], [cx + Math.cos(b) * rr, cy + Math.sin(b) * rr, z]], verlauf ? ton(f, 1 + verlauf * Math.sin((a + b) / 2)) : f); } };
   const punkt = (x, y, z) => { scheibe(x, y, 1.15, z, F.schraube, 6); };
@@ -105,12 +108,20 @@ function lenkradForm(L, F, p) {
     flaeche([P(i0, -1), P(i1, -1), P(i1, 1), P(i0, 1)], F.speiche);
     for (const [q0, q1, hell] of [[0.68, 1, oben > 0 ? 1.9 : oben ? 0.55 : 1.5], [-1, -0.68, oben < 0 ? 1.9 : oben ? 0.55 : 0.7]]) flaeche([P(i0, q0, -0.1), P(i1, q0, -0.1), P(i1, q1, -0.1), P(i0, q1, -0.1)], ton(F.speiche, hell));
     if (L.schlitz) { const a = i0 + (i1 - i0) * 0.42, b = i0 + (i1 - i0) * 0.82; flaeche([P(a, -L.schlitz, -0.2), P(b, -L.schlitz, -0.2), P(b, L.schlitz, -0.2), P(a, L.schlitz, -0.2)], F.schlitz); }
-    punkt(...P(i1 - r - 1.5, 0, -0.3)); if (!L.schlitz) punkt(...P(i0 + (i1 - i0) * 0.45, 0, -0.3));
+    // M12b: runde Löcher in der Speiche (Anzahl), mit heller Kante
+    if (L.loecher) for (let i = 0; i < L.loecher; i++) { const l = i0 + (i1 - i0) * (0.36 + 0.46 * i / Math.max(1, L.loecher - 1)), t = (l - i0) / (i1 - i0), rl = (bn + (bk - bn) * t) * 0.3, [x, y, z] = P(l, 0, -0.2); scheibe(x, y, rl + 0.8, z, ton(F.speiche, 1.7), 10); scheibe(x, y, rl, z - 0.1, F.schlitz, 10); }
+    if (L.schrauben === false) continue;
+    punkt(...P(i1 - r - 1.5, 0, -0.3)); if (!L.schlitz && !L.loecher) punkt(...P(i0 + (i1 - i0) * 0.45, 0, -0.3));
+  }
+  // M12b: grosser Pralltopf (90er): Kissen mit runden Ecken über den Speichen, helle Oberkante; Ring und Scheibe kommen darauf
+  if (L.pralltopf) {
+    const { breite: b, hoehe: h, unten: bu, y: my } = L.pralltopf, l = [], e = 5, z = tief - 5; for (const [x, y, w0] of [[b / 2 - e, h / 2 - e, 0], [-b / 2 + e, h / 2 - e, 90], [-bu / 2 + e, -h / 2 + e, 180], [bu / 2 - e, -h / 2 + e, 270]]) for (let i = 0; i <= 3; i++) { const w = ((w0 + i * 30) * Math.PI) / 180; l.push([x + Math.cos(w) * e, my + y + Math.sin(w) * e]); }
+    for (const [k, dz, hell] of [[1, 0, 0], [0.93, -0.2, 1]]) l.forEach((q, i) => { const s = l[(i + 1) % l.length]; flaeche([[0, my, z + dz], [q[0] * k, my + (q[1] - my) * k, z + dz], [s[0] * k, my + (s[1] - my) * k, z + dz]], hell ? ton(F.nabe, 1.25) : ton(F.nabe, q[1] + s[1] > 2 * my + h * 0.5 ? 2.6 : 0.7)); });
   }
   // Nabe: dunkler Ring, darauf (Lanza) ein heller Ring mit Schrauben, in der Mitte die farbige Scheibe mit Glanzpunkt
-  const z = tief - 1.5; scheibe(0, 0, L.nabe, z, ton(F.nabe, 1.5), 20, 0.35); scheibe(0, 0, L.nabe - 1.2, z - 0.1, F.nabe);
+  const z = tief - (L.pralltopf ? 5.5 : 1.5); scheibe(0, 0, L.nabe, z, ton(F.nabe, 1.5), 20, 0.35); scheibe(0, 0, L.nabe - 1.2, z - 0.1, F.nabe);
   if (L.kranzSchrauben) { scheibe(0, 0, L.nabe - 1.2, z - 0.2, F.nabenRing, 20, 0.2); scheibe(0, 0, L.scheibe + 0.9, z - 0.3, F.nabe); }
-  for (let i = 0; i < 6; i++) { const w = ((i + 0.5) / 6) * Math.PI * 2, q = (L.nabe + L.scheibe) / 2 + 0.2; if (L.kranzSchrauben) scheibe(Math.cos(w) * q, Math.sin(w) * q, 0.9, z - 0.4, F.nabe, 6); else punkt(Math.cos(w) * q, Math.sin(w) * q, z - 0.4); }
+  if (L.schrauben !== false) for (let i = 0; i < 6; i++) { const w = ((i + 0.5) / 6) * Math.PI * 2, q = (L.nabe + L.scheibe) / 2 + 0.2; if (L.kranzSchrauben) scheibe(Math.cos(w) * q, Math.sin(w) * q, 0.9, z - 0.4, F.nabe, 6); else punkt(Math.cos(w) * q, Math.sin(w) * q, z - 0.4); }
   scheibe(0, 0, L.scheibe, z - 0.6, F.scheibe, 20, 0.3); scheibe(0, 0, L.scheibe - 1.4, z - 0.7, F.scheibe);
   scheibe(-L.scheibe * 0.3, L.scheibe * 0.38, L.scheibe * 0.26, z - 0.8, ton(F.scheibe, 2.2), 8);
   // Fantasie-Schriftzug: ein paar Pixel unter der Scheibe
@@ -133,7 +144,7 @@ const meterJePixel = (d) => (2 * Math.tan((CONFIG.kamera.modi.cockpit.sichtfeld 
 // tripMaterial (Leinwände setzt js/main.js), tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel), schalten(vor, seite) }
 // Einträge je Auto: siehe js/config.js (innenraum).
 export function baueInnenraum(daten, auge, neigung = 0) {
-  const D = daten, I = CONFIG.innenraum;
+  const D = daten, I = CONFIG.innenraum, KI = D.uhren ? { ...I.kombi, ...D.uhren } : I.kombi; // (M12b: uhren = Aufteilung und Farben der Uhren dieses Autos)
   const farbe = (n) => new THREE.Color((D.farben && D.farben[n]) || I.farben[n] || (n && n[0] === '#' ? n : '#ff00ff'));
   const F = {};
   for (const n of Object.keys({ ...I.farben, ...D.farben })) F[n] = farbe(n);
@@ -168,21 +179,46 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   const A = D.armaturen, hb = A.halbBreite;
   S.viereck([-hb, A.y, A.hinten], [hb, A.y, A.hinten], [hb, A.yVorne, su[1]], [-hb, A.yVorne, su[1]], F.armaturenOben, auge);
   S.viereck([-hb, A.yVorne, su[1]], [hb, A.yVorne, su[1]], [hb, A.yVorne - A.unterHaube[1], su[1] + A.unterHaube[0]], [-hb, A.yVorne - A.unterHaube[1], su[1] + A.unterHaube[0]], F.armaturenOben, auge);
-  S.viereck([-hb, A.y - A.tief, A.hinten - A.neigung], [hb, A.y - A.tief, A.hinten - A.neigung], [hb, A.y, A.hinten], [-hb, A.y, A.hinten], F.armaturen, auge);
+  // (M12b: rundung = Radius der weichen Kante zum Fahrer hin, in Stufen heller)
+  const Rd = A.rundung || 0, bogen = (w) => [A.y - Rd + Rd * Math.sin(w), A.hinten - Rd * Math.cos(w)];
+  if (Rd) for (let i = 0; i < 4; i++) { const [ya, za] = bogen(i * Math.PI / 8), [yb, zb] = bogen((i + 1) * Math.PI / 8); S.viereck([-hb, ya, za], [hb, ya, za], [hb, yb, zb], [-hb, yb, zb], ton(F.armaturen, 1 + 0.12 * (i + 1)), auge); }
+  S.viereck([-hb, A.y - A.tief, A.hinten - A.neigung - Rd], [hb, A.y - A.tief, A.hinten - A.neigung - Rd], [hb, A.y - Rd, A.hinten - Rd], [-hb, A.y - Rd, A.hinten - Rd], F.armaturen, auge);
   // 5. Kombi-Instrument (drei Uhren, Motorlampe): senkrecht zur Blickrichtung, damit ein Leinwand-Pixel bei 320x180 genau ein Bildpunkt
   //    ist. Rundherum das Gehäuse, oben die Hutze (ragt zum Fahrer vor)
-  const T = D.kombi, KI = I.kombi, mp = meterJePixel(T.abstand);
-  const x0 = T.mitte - KI.breite / 2, y0 = T.unten, x1 = x0 + KI.breite, y1 = y0 + KI.hoehe, r = T.rand, dT = T.abstand;
+  const T = D.kombi, mp = meterJePixel(T.abstand);
+  // (M12b: tafel [x links, x rechts, unten] = Gehäuse breiter oder schmaler als die Leinwand)
+  const lx = T.mitte - KI.breite / 2, ly = T.unten, y1 = ly + KI.hoehe, [x0, x1, y0] = T.tafel || [lx, lx + KI.breite, ly], r = T.rand, dT = T.abstand;
   const blende = (ax, ay, bx, by, f, d = dT) => S.viereck(im(ax, ay, d), im(bx, ay, d), im(bx, by, d), im(ax, by, d), f, auge);
-  blende(x0 - r, y0 - 12, x0, y1 + r, F.kombi); blende(x1, y0 - 12, x1 + r, y1 + r, F.kombi); blende(x0, y1, x1, y1 + r, F.kombi); blende(x0, y0 - 12, x1, y0, F.kombi);
+  if (!T.bogen) { blende(x0 - r, y0 - 12, x0, y1 + r, F.kombi); blende(x1, y0 - 12, x1 + r, y1 + r, F.kombi); blende(x0, y1, x1, y1 + r, F.kombi); blende(x0, y0 - 12, x1, y0, F.kombi); }
   // Hutze: ragt zum Fahrer vor, vorne eine Lippe, die ein Stück vor der Tafel hinunterreicht (kein Spalt, wenn der Kopf sich hebt),
   // an den Enden abgeschrägt, die Oberseite läuft nach vorne (im Bild höher)
   const yo = y1 + r, e = T.ecke, dv = dT - T.hutze, hl = x0 - r - 1, hr = x1 + r + 1, li = T.lippe;
-  S.viereck(im(hl, yo - li, dv), im(hr, yo - li, dv), im(hr - e, yo, dv), im(hl + e, yo, dv), F.hutzeSeite, auge);
-  S.viereck(im(hl + e, yo, dv), im(hr - e, yo, dv), im(hr - e - 2, yo + T.dicke, dT + 0.06), im(hl + e + 2, yo + T.dicke, dT + 0.06), F.hutze, auge);
+  if (T.bogen) {
+    // M12b: gewölbte Hutze (90er): Bogen, der in der Mitte um T.bogen Pixel höher ist und an den Seiten hinunterläuft
+    const n = 16, xm = (hl + hr) / 2, hw = (hr - hl) / 2, oben = (u) => yo - 14 + (14 + T.bogen) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 3.2)), 0.5);
+    for (let i = 0; i < n; i++) {
+      const u0 = -1 + (2 * i) / n, u1 = -1 + (2 * (i + 1)) / n, xa = xm + u0 * hw, xb = xm + u1 * hw, ya = oben(u0), yb = oben(u1), h = 1.25 - 0.5 * Math.abs(u0 + u1) / 2;
+S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, dT + 0.001), im(xa, ya, dT + 0.001), F.kombi, auge); // (Tafel hinter der Leinwand)
+      S.viereck(im(xa, ya - li, dv), im(xb, yb - li, dv), im(xb, yb, dv), im(xa, ya, dv), ton(F.hutzeSeite, h), auge);
+      S.viereck(im(xa, ya, dv), im(xb, yb, dv), im(xb, yb + T.dicke, dT + 0.06), im(xa, ya + T.dicke, dT + 0.06), ton(F.hutze, h), auge);
+    }
+    for (const x of [hl, hr]) S.viereck(im(x - 0.8, y0 - 12, dv), im(x + 0.8, y0 - 12, dv), im(x + 0.8, yo - 14, dv), im(x - 0.8, yo - 14, dv), F.hutzeSeite, auge);
+  } else {
+    S.viereck(im(hl, yo - li, dv), im(hr, yo - li, dv), im(hr - e, yo, dv), im(hl + e, yo, dv), F.hutzeSeite, auge);
+    S.viereck(im(hl + e, yo, dv), im(hr - e, yo, dv), im(hr - e - 2, yo + T.dicke, dT + 0.06), im(hl + e + 2, yo + T.dicke, dT + 0.06), F.hutze, auge);
+  }
+  // M12b: flache Vielecke im Bild: { punkte [[x, y], …], abstand, farbe } (Klebeband, Zierleisten, Sitzwange), Drehkörper { von, bis [x, y,
+  // Abstand], form [[Anteil, Radius in Pixeln, Farbe], …] } (Handbremse, Balg, Gehäuse) und Kabel { punkte [[x, y, Abstand], …], radius, farbe }
+  for (const t of D.flaechen || []) { const l = t.punkte.map(([x, y]) => im(x, y, t.abstand)); for (let i = 1; i + 1 < l.length; i++) S.viereck(l[0], l[i], l[i + 1], l[i + 1], fx(t.farbe), auge); }
+  for (const t of D.formen || []) { const pk = meterJePixel((t.von[2] + t.bis[2]) / 2); drehkoerper(S, im(...t.von), im(...t.bis), t.form.map(([q, rr, f]) => [q, rr * pk, fx(f)]), auge, t.seiten || 10); }
+  for (const t of D.kabel || []) { // (weich durch die Punkte: Catmull-Rom, vier Stücke je Abschnitt)
+    const P = t.punkte, l = []; for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < 4; j++) { const u = j / 4, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; l.push(im(...[0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u)))); }
+    l.push(im(...P[P.length - 1])); rohr(S, l, t.radius * meterJePixel(P[0][2]), fx(t.farbe), auge, 5);
+  }
   // 6. weitere Kästen je Auto: { min, max, farbe, oben? } und Rohre: { punkte (Auto-Koordinaten), radius, farbe, beide (auch rechts, gespiegelt) }
   for (const t of D.teile || []) kasten(S, t.min, t.max, fx(t.farbe), auge, fx(t.oben || t.farbe));
-  for (const t of D.rohre || []) for (const sd of t.beide ? [1, -1] : [1]) rohr(S, t.punkte.map(([x, y, z]) => [x * sd, y, z]), t.radius, fx(t.farbe || 'kaefig'), auge, t.seiten);
+  // (M12b: rohre mit profil [[Anteil, Radius in Metern, Farbe], …] zwischen zwei Punkten: Polster mit Bändern)
+  for (const t of D.rohre || []) for (const sd of t.beide ? [1, -1] : [1]) if (t.profil) drehkoerper(S, ...t.punkte.map(([x, y, z]) => [x * sd, y, z]), t.profil.map(([q, rr, f]) => [q, rr, fx(f)]), auge, t.seiten || 8); else rohr(S, t.punkte.map(([x, y, z]) => [x * sd, y, z]), t.radius, fx(t.farbe || 'kaefig'), auge, t.seiten);
   // 7. Kante am Armaturenbrett (Naht/heller Streifen), Lüftungsschlitze an der Scheibe, ruhende Scheibenwischer davor
   const W = D.wischer, streifen = (p, q, dick, f, auge) => S.viereck([p[0], p[1], p[2]], [q[0], q[1], q[2]], [q[0], q[1] + dick, q[2]], [p[0], p[1] + dick, p[2]], f, auge);
   streifen([-hb, A.y - 0.012, A.hinten - 0.003], [hb, A.y - 0.012, A.hinten - 0.003], 0.006, F.naht);
@@ -253,9 +289,21 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   gruppe.add(detailMesh);
   // Instrumenten-Fläche: Textur setzt js/main.js (eine Leinwand für das gefahrene Auto)
   const tachoMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, map: null });
-  const tacho = new THREE.Mesh(new THREE.PlaneGeometry(KI.breite * mp, KI.hoehe * mp), tachoMaterial);
+  // (M12b: felder = nur diese Stücke der Leinwand an ihrem Platz zeigen, [x, y, Breite, Höhe]; aufsatz = Stück der Leinwand an anderer Stelle:
+  // { von: [x, y, Breite, Höhe], bild: [x, y] (links unten), abstand }; alles ein Zeichenaufruf)
+  const tGeo = new THREE.PlaneGeometry(KI.breite * mp, KI.hoehe * mp);
+  if (KI.felder || KI.aufsatz) {
+    const tp = [], tu = [], B2 = KI.breite, H2 = KI.hoehe, dazu = (q, [x, y, b, h]) => { const uv = [[x, y + h], [x + b, y + h], [x + b, y], [x, y]].map(([a, c]) => [a / B2, 1 - c / H2]); for (const e of [0, 1, 2, 0, 2, 3]) { tp.push(...q[e]); tu.push(...uv[e]); } };
+    for (const f of KI.felder || [[0, 0, B2, H2]]) { const [x, y, b, h] = f, X = (a) => (a - B2 / 2) * mp, Y = (c) => (H2 / 2 - c) * mp; dazu([[X(x), Y(y + h), 0], [X(x + b), Y(y + h), 0], [X(x + b), Y(y), 0], [X(x), Y(y), 0]], f); }
+    if (KI.aufsatz) { // (Bildpunkte → Ebene der Tafel: dieselbe Ausrichtung, nur anderer Ort und Abstand)
+      const { von, bild: [bx, by], abstand: da } = KI.aufsatz, n0 = (neigung * Math.PI) / 180, o = im((lx + lx + B2) / 2, (ly + y1) / 2, dT), lokal = (p) => { const d = [0, 1, 2].map((q) => p[q] - o[q]); return [-d[0], d[1] * Math.cos(n0) + d[2] * Math.sin(n0), d[1] * Math.sin(n0) - d[2] * Math.cos(n0)]; };
+      dazu([[bx, by], [bx + von[2], by], [bx + von[2], by + von[3]], [bx, by + von[3]]].map(([x, y]) => lokal(im(x, y, da))), von);
+    }
+    tGeo.setIndex(null); tGeo.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tGeo.setAttribute('uv', new THREE.Float32BufferAttribute(tu, 2)); tGeo.deleteAttribute('normal'); tGeo.computeBoundingSphere();
+  }
+  const tacho = new THREE.Mesh(tGeo, tachoMaterial);
   tacho.name = 'innenraum-tacho';
-  tacho.position.set(...im((x0 + x1) / 2, (y0 + y1) / 2, dT));
+  tacho.position.set(...im(lx + KI.breite / 2, (ly + y1) / 2, dT));
   const n = (neigung * Math.PI) / 180;
   tacho.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, Math.cos(n), Math.sin(n)), new THREE.Vector3(0, Math.sin(n), -Math.cos(n))));
   gruppe.add(tacho);
@@ -282,13 +330,16 @@ export function baueInnenraum(daten, auge, neigung = 0) {
     hebel.position.set(...fuss);
     const hm = new THREE.Mesh(HS.geometrie(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); hm.name = 'innenraum-hebel'; hebel.add(hm); gruppe.add(hebel);
   }
+  // M12b: loses Teil (eigene Bewegung, ein Zeichenaufruf)
+  const lose = D.lose ? baueLose(D.lose, meterJePixel(D.lose.ort[2])) : null;
+  if (lose) { lose.mesh.position.set(...im(...D.lose.ort)); lose.mesh.quaternion.copy(tacho.quaternion); gruppe.add(lose.mesh); }
   // Zuerst zeichnen (nach dem Himmel, vor der Landschaft): was der Innenraum verdeckt, muss die Grafik dann gar nicht erst malen
   gruppe.traverse((o) => { if (o.isMesh) o.renderOrder = -0.5; });
-  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + HS.pos.length / 3 + dp.length / 3) / 3 + (tm ? 4 : 2);
+  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + HS.pos.length / 3 + dp.length / 3) / 3 + (tm ? 4 : 2) + (lose ? lose.dreiecke : 0);
   return {
-    gruppe, lenkrad, hebel, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
+    gruppe, lenkrad, hebel, lose, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
     dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
-    tachoGroesse: [KI.breite * mp, KI.hoehe * mp],
+    tachoGroesse: [KI.breite * mp, KI.hoehe * mp], kombi: KI, // (M12b: Uhren dieses Autos, js/main.js cockpitTacho)
     hoehe(y) { gruppe.position.y = y; }, // (Höhe der Gruppe in der Karosserie, setzt js/car.js)
     // Lenkrad drehen (Winkel in Bogenmass, + = nach links wie die Räder): direkt als Quaternion, ohne Garbage
     lenken(w) {

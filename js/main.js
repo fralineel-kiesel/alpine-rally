@@ -386,8 +386,16 @@ function hebelBewegen(dt) {
   // Gasse: 1/2 links, 3/4 Mitte, 5/R rechts; ungerade nach vorne, gerade und R nach hinten, N in der Mitte
   const quer = g < 0 ? 1 : g === 0 ? 0 : Math.floor((g - 1) / 2) - 1, laengs = g === 0 ? 0 : g > 0 && g % 2 ? 1 : -1;
   const k = hebel.halten > 0 || g < 0 ? 1 : H.ruhe, u = dt > 0 ? 1 - Math.exp(-H.rate * dt) : 1;
-  hebel.vor += (laengs * H.vor * G * k - hebel.vor) * u; hebel.seite += (quer * H.seite * G * k - hebel.seite) * u;
+  // M12b: Landung reisst ihn mit (Tempo des Eintauchens)
+  const J = kams.cp.sprung, SP = CONFIG.kamera.modi.cockpit.bewegung.sprung, mit = kams.modus === 'cockpit' && J.tL < 4 ? begrenze(-J.sv / 200, -1, 1) * SP.hebel * SP.faktor * G : 0;
+  hebel.vor += (laengs * H.vor * G * k + mit - hebel.vor) * u; hebel.seite += (quer * H.seite * G * k - hebel.seite) * u;
   auto.innenraum.schalten(hebel.vor, hebel.seite);
+}
+// M12b: loses Teil im Cockpit (js/lose.js): nur im Cockpit gerechnet; neu hingesetzt (dt 0) = in Ruhe
+function loseBewegen(dt) {
+  const L = auto.innenraum.lose, c = kams.cp;
+  if (!L || kams.modus !== 'cockpit') return;
+  if (dt > 0) L.schritt(Math.min(dt, 0.1), physik.beschlSeit, physik.beschlVor, c.rau, c.phase, flug.inLuft, Math.max(0.4, c.sprung.st), physik.tempo); else L.ruhe();
 }
 // M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
 // M12a.2: im Cockpit deutlich (CONFIG.kamera.modi.cockpit.bewegung: kurve, bremsen, gas): die Karosserie mit allem darin nickt und rollt,
@@ -398,7 +406,7 @@ function federungFuer() {
   const H = CONFIG.kamera.modi.haube, F = CONFIG.autoOptik.feder;
   if (kams.modus === 'cockpit') {
     const C = CONFIG.kamera.modi.cockpit.bewegung, G = Math.PI / 180, k = C.faktor / (1 - C.kopfMit) * G;
-    federHaube.nicken = k * (federung.nicken > 0 ? C.bremsen : C.gas) * Math.tanh(federung.nicken / (C.nickenVoll * G));
+    federHaube.nicken = k * (federung.nicken > 0 ? C.bremsen : C.gas) * Math.tanh(federung.nicken / (C.nickenVoll * G)) - kams.cp.sprung.nick; // (M12b: beim Abheben hebt sich die Nase)
     federHaube.rollen = k * C.kurve * Math.tanh(federung.rollen / (C.kurveVoll * G) * 1.2);
     federHaube.hub = federung.hub * H.hubAnteil;
     return federHaube;
@@ -986,7 +994,7 @@ function autoZeichnen(dt, wegStrecke) {
     const ziel = begrenze(radZustand.lenkwinkel * C.lenkradUebersetzung, -wMax, wMax);
     lenkrad.w = dt > 0 ? lenkrad.w + (ziel - lenkrad.w) * (1 - Math.exp(-C.lenkradGlaetten * dt)) : ziel;
     auto.innenraum.lenken(lenkrad.w);
-    hebelBewegen(dt);
+    hebelBewegen(dt); loseBewegen(dt);
   }
   // M8a: Bremslicht (Bremse vorwärts, Gas beim Rückwärtsrollen, Handbremse) und Rückfahrlicht (Gang R)
   const rueck = getriebe.gang < 0;
@@ -1481,7 +1489,8 @@ const garageWerte = { ladedruck: 0, gas: 0, schaltet: false, lichtDrehzahl: 0 };
 // Innenraums. Bei 320x180 ist ein Leinwand-Pixel genau ein Bildpunkt. Neu gemalt nur im Cockpit, nur bei sichtbarer Änderung (Zahl,
 // Gang, Nadel um etwa ein Pixel, Lampe) und höchstens alle tachoTakt Sekunden.
 const cockpitTacho = (() => {
-  const t = CONFIG.hud.tacho, KI = CONFIG.innenraum.kombi, W = CONFIG.kollision.wandStrafe;
+  const t = CONFIG.hud.tacho, W = CONFIG.kollision.wandStrafe;
+  let KI = CONFIG.innenraum.kombi; // (M12b: je Auto, setze())
   const leinwand = document.createElement('canvas');
   leinwand.width = KI.breite; leinwand.height = KI.hoehe;
   const ctx = leinwand.getContext('2d');
@@ -1511,12 +1520,15 @@ const cockpitTacho = (() => {
       if (zahl === z.zahl && nt === z.nt && nd === z.nd && gang === z.gang && werte.schaltet === z.schaltet && warn === z.warn && lade === z.lade && !licht) return false;
       z.zahl = zahl; z.nt = nt; z.nd = nd; z.gang = gang; z.schaltet = werte.schaltet; z.warn = warn; z.lade = lade;
       tachos.setzeEinheit(einstellungen.einheit); tachos.setzeModus(einstellungen.tacho); tachos.setzeSkala(aktivesProfil());
-      ctx.fillStyle = CONFIG.innenraum.tachoGrund; ctx.fillRect(0, 0, leinwand.width, leinwand.height);
+      ctx.fillStyle = KI.grund || CONFIG.innenraum.tachoGrund; ctx.fillRect(0, 0, leinwand.width, leinwand.height);
       tachos.zeichne(z.seit, kmh, dz, gang, werte);
       z.seit = 0; z.gemalt++;
       textur.needsUpdate = true;
       return true;
     },
+    // M12b: Uhren dieses Autos (andere Grösse der Leinwand: die Grafik braucht dann eine neue Textur)
+    get kombi() { return KI; },
+    setze(k) { KI = k; if (leinwand.width !== k.breite || leinwand.height !== k.hoehe) { leinwand.width = k.breite; leinwand.height = k.hoehe; textur.dispose(); } tachos.setzeKombi(k); this.neu(); },
     // neu hinsetzen (Rennstart, anderes Auto): beim nächsten Bild sicher malen
     neu() { z.seit = 1; z.zahl = -1; },
   };
@@ -1543,6 +1555,7 @@ const tripAnzeige = (() => {
 function cockpitBild(dt) {
   const I = auto.innenraum;
   if (!I || kams.modus !== 'cockpit') return;
+  if (cockpitTacho.kombi !== I.kombi) cockpitTacho.setze(I.kombi); // M12b
   if (I.tachoMaterial.map !== cockpitTacho.textur) { I.tachoMaterial.map = cockpitTacho.textur; I.tachoMaterial.needsUpdate = true; cockpitTacho.neu(); }
   cockpitTacho.malen(dt);
   if (I.tripMaterial.map !== tripAnzeige.textur) { I.tripMaterial.map = tripAnzeige.textur; I.tripMaterial.needsUpdate = true; }

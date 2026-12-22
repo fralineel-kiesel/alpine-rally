@@ -2,13 +2,12 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 12a.2 fertig** (Version 0.12a.2) – **Das Cockpit lebt (Audan Quarto, Lanza 073):** Haube, Innenraum, Spiegel und
-Uhren sind ein Stück und bewegen sich gemeinsam: neigen in Kurven, nicken beim Bremsen und Gasgeben, abheben und eintauchen bei Sprüngen,
-rütteln auf Schotter und Schnee. Runde, dicke, schwarze Lenkräder mit blauer bzw. roter Nabe, Überrollkäfig, Schalthebel, volle
-Mittelkonsole, Innenspiegel, Tripmaster, Feuerlöscher. Die Garage zeigt wieder das ganze Auto.
-**Zu viel oder zu wenig Bewegung? Eine Zahl: `kamera.modi.cockpit.bewegung.faktor` in `js/config.js`.**
-**Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m12a2.md`.**
-Nächster Schritt: M12b (Cockpit für Delto, Imprexa, Escorta), danach Nacht-Alpen.
+Aktuell: **Meilenstein 12b fertig** (Version 0.12b) – **Fliegen und drei neue Cockpits:** Beim Sprung steigt im Cockpit die Haube, das Auto
+sackt unter dem Fahrer weg, kippt nach vorne und schlägt hart auf. Lanza Delto, Subora Imprexa und Fard Escorta haben jetzt eigene
+Cockpits, und in jedem der fünf Autos baumelt, flattert oder wackelt etwas.
+**Sprung zu wild oder zu zahm? Eine Zahl: `kamera.modi.cockpit.bewegung.sprung.faktor` in `js/config.js`** (Rest der Bewegung: `bewegung.faktor`).
+**Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m12b.md`.**
+Nächster Schritt: Nacht-Alpen.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -73,7 +72,8 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/hud.js` – HUD: Tachos, Zeit (oben links), Pace-Notes (oben Mitte, seit M4.1 als Kacheln)…
 - `js/inhalte.js` – Autos und Etappen für die Menüseiten AUTO und ETAPPE (seit M5a).
 - `js/innenraum.js` – Innenraum fürs Cockpit (M12a, neu eingerichtet in M12a.2): Käfig, Armaturenbrett, Uhren, Lenkrad, Schalthebel, Spiegel, Tripmaster, Feuerlöscher, Tür aus einem Eintrag je Auto (`CONFIG.innenraum.autos`). Die Bewegung (Kopf und Auto) rechnet `js/kameras.js` (`cockpitZiel`).
-- `js/cockpitbild.js` – gemalte Cockpit-Details (M12a.1, M12a.2): Lüfter, Schalter, Drehknöpfe, Kippschalter, Lochblech, Riffelblech, Spiegelglas …
+- `js/lose.js` – lose Teile im Cockpit (M12b): Schlüsselbund, Roadbook, Glückshorn, Funkmikrofon, Zusatzuhr (pendeln, schweben im Sprung).
+- `js/cockpitbild.js` – gemalte Cockpit-Details (M12a.1 bis M12b): Lüfter, Schalter, Drehknöpfe, Kippschalter, Lochblech, Riffelblech, Spiegelglas …
 - `js/hohlweg.js` – Hohlwege (M11a.1): Strasse eingesenkt (nur die Höhe, wie die Sprünge); die Bank baut `js/schneewall.js`.
 - `js/input.js` – Steuerung: Tastatur und Gamepad gleichzeitig.
 - `js/kollision.js` – Kollisionen mit Bäumen, Steinen und Baumstämmen.
@@ -149,10 +149,13 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
   −65.6…178.9 m, `hangabtrieb` 1.6, Breite Dorf 10 / Anstieg+Grat 9.5 / Abfahrt 11 m, eigener `untergrund` (Bremsweg Piste 1.2×
   Schotter), `kameraGefaelle` 1, Sprünge 2640 / 3560 / 3670 / 3780 m (20 / 16.7 m bei 100 km/h), Hang-Check 0, Bestzeiten-Schlüssel
   `skigebiet`. Testfahrer-Zeiten: Tabelle in `docs/meilensteine/m11b1.md`. (Gletscher entfernt.)
-- **Limits:** Draw Calls pro Auto ≤ 12, Dreiecke pro Auto ≤ 1800, kein Garbage pro Bild, Ladezeit gleich, Ton ändert nie das Spiel.
+- **Limits:** Draw Calls pro Auto ≤ 12 (im Cockpit ≤ 13, Innenraum ≤ 3000 Dreiecke), Dreiecke pro Auto ≤ 1800, kein Garbage pro Bild, Ladezeit gleich, Ton ändert nie das Spiel.
 
 ## Werkzeuge und Tests
 
+- `node tools/m12b-test.mjs --alt <0.12a.2 = 1b74cf9> [--nur a,b] [--autos delto,rt4] [--lang]` – alle Prüfungen von M12b (a … o, zz; Messwerkzeuge
+  `tools/m12b-browser.js`, `tools/m12a2-browser.js`); `node tools/m12b-bilder.mjs [--klein] [--nur d,i,e,s1]` – Bilder. `--lang` braucht neben dem
+  0.12a.2-Ordner `alt-0.12a1`, `alt-0.12a`, `alt-0.11d`, `alt-0.11c1`, `alt-0.11c` und `altB111`.
 - `node tools/m12a2-test.mjs --alt <0.12a.1 = 213e548> --alt12a <0.12a = d39edf2> [--nur a,b] [--stand F] [--lang]` – alle Prüfungen von M12a.2
   (a … o, u1, e2, zz; Messwerkzeug `tools/m12a2-browser.js`); `node tools/m12a2-bewegung.mjs neu=. alt=<ordner>` – wie stark sich das Auto im
   Cockpit bewegt (je Auslöser, in Bildpunkten); `node tools/m12a2-bilder.mjs [--klein]` – 5 Bilder. `--lang` braucht neben dem 0.12a.1-Ordner
@@ -369,6 +372,7 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - **Digitaltempo als 7-Segment-LED** beim Lanza 073 (wie die Gang-Anzeige), und beim Escorta eine Kilometerzähler-Walze.
 - **Tempo-Blatt auch in der Garage** (braucht eine breitere Tafel oder ein zweites Layout).
 - **Öldruck / Wassertemperatur** als kleine Zusatzanzeigen je Auto (nur Optik), falls die Tachos „echter“ wirken sollen.
+- **M12b:** Hände oder Handschuhe am Lenkrad; das lose Teil in der Garage wählbar; Tür- und Handschuhfach-Klappern als Ton bei der Landung.
 - **M12a.1:** Lücken abwechselnd links und rechts (jetzt alle rechts); eine dritte Pace-Note-Kachel, damit KUPPE 2074 m wieder erscheint;
   Hütte oder Tannen als Verstecke; Spiegel, der wirklich spiegelt; kurzer Ruf der Skifahrer beim Losfahren.
 - **M12a:** Pistenkreuzungen auch im Anstieg, falls die Regel „nie zusammen mit einer Kehren-Note“ fallen darf (zwei Kacheln gehen schon);
@@ -385,6 +389,13 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M12b** (0.12b) – **Fliegen und drei neue Cockpits.** Sprung im Cockpit: Das Auto klebte im Flug am 7-Pixel-Deckel; jetzt eigener Ablauf
+  (`bewegung.sprung`): Haube hoch, wegsacken, Nase nach vorne, Aufschlag mit Nachwippen. Spanne lange Sprünge 33–36 Bildpunkte (vorher 9–17),
+  kürzester 22 (vorher 7), am Boden unverändert. Neu: Lanza Delto (Wildleder, gelbe Uhren, Prüftafel), Subora Imprexa (weisse Uhren,
+  Aufsatz-Uhr, blauer Käfig), Fard Escorta (Schalterkasten, Klebeband, Öldruck statt Ladedruck). Uhren je Auto einstellbar (`uhren`).
+  Lose Teile (`js/lose.js`): Schlüsselbund, Roadbook, Glückshorn, Funkmikrofon, Zusatzuhr. 12 Zeichenaufrufe, bis 2462 Dreiecke.
+  Lochprobe 0, HECK/VOGEL/HAUBE, HUD und Fahrphysik gleich. Bericht: `docs/meilensteine/m12b.md`.
 
 - **M12a.2** (0.12a.2) – **Das Cockpit lebt.** Garage, Titel und Demofahrt zeigen immer das ganze Auto (auch bei Kamera COCKPIT). Auto starr,
   Kamera = Kopf, der weicher folgt (`cockpitZiel` in `js/kameras.js`, Werte `kamera.modi.cockpit.bewegung`): Kurven 2.5–3.5°, Bremsen −4.7, Gas

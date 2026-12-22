@@ -328,7 +328,7 @@ if (teil('r')) {
       return aus;
     });
     await s.schliessen();
-    melde(r.aufrufe <= 12 && r.innen <= 3000 /* (M12a.2: Käfig, Hebel, Konsole; vorher 1500) */ && v.every((x) => x === 0), `${id}: ${r.aufrufe} Zeichenaufrufe für das Auto im Cockpit, Innenraum ${r.innen} Dreiecke, in HECK/VOGEL/HAUBE ${v.join('/')} zusätzlich`);
+    melde(r.aufrufe <= 13 /* (M12b: loses Teil; vorher 12) */ && r.innen <= 3000 /* (M12a.2: Käfig, Hebel, Konsole; vorher 1500) */ && v.every((x) => x === 0), `${id}: ${r.aufrufe} Zeichenaufrufe für das Auto im Cockpit, Innenraum ${r.innen} Dreiecke, in HECK/VOGEL/HAUBE ${v.join('/')} zusätzlich`);
     const p = (median(z.cockpit) / median(z.haube) - 1) * 100; melde(p <= 10, `${id}: Bildzeit HAUBE ${median(z.haube).toFixed(1)} ms, COCKPIT ${median(z.cockpit).toFixed(1)} ms (${z2(p)} %; der Tacho wird dabei jedes Bild neu gemalt)`);
   }
 }
@@ -390,7 +390,7 @@ if (teil('e2')) {
   titel('(e2) Version 0.12a.1; revision Skigebiet 6, Alpen und Finnland unverändert (Bestzeiten bleiben)');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
   const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
-  melde(/^0\.12a\.[12]$/.test(v) && // (M12a.2: neue Version)
+  melde(/^0\.12(a\.[12]|b)$/.test(v) && // (M12a.2, M12b: neue Version)
      rev('skigebiet') === '6' && (!ALT || (rev('alpen') === rev('alpen', ALT) && rev('finnland') === rev('finnland', ALT))), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {

@@ -45,6 +45,7 @@ export const MINI = {
   'W': ['#.#', '#.#', '###', '###', '#.#'],
   '/': ['..#', '..#', '.#.', '#..', '#..'],
   'G': ['.##', '#..', '#.#', '#.#', '.##'], // M10c.2 (ENGINE)
+  'C': ['.##', '#..', '#..', '#..', '.##'], 'F': ['###', '#..', '##.', '#..', '#..'], 'V': ['#.#', '#.#', '#.#', '#.#', '.#.'], // M12b (Schildchen im Cockpit)
   ' ': ['...', '...', '...', '...', '...'],
 };
 
@@ -188,6 +189,7 @@ function maleBlatt(r, skala, t = tachoStil('klassisch')) {
   for (const [x0, y0, x1, y1] of skala.frei || []) merker.fillRect(m + x0, m + y0, x1 - x0 + 1, y1 - y0 + 1);
   // Skalenzahlen (Mini-Schrift, gelb mit Schatten). Klassisch wie bis 0.8f; im Auto-Stil ohne Überlappung (zahlenLage)
   const zahlen = klassisch ? zahlenAuf(m, r, skala, skala.zahlAbstand, 1) : zahlenLage(m, r, skala, maske, groesse, !!schatten);
+  if (skala.versatz) for (const z of zahlen) z.x += skala.versatz[z.text] || 0; // (M12b: einzelne Zahlen im Cockpit zur Seite rücken)
   for (const z of zahlen) miniText(ctx, z.text, z.x, z.y, t.farbeZahlen, schatten);
   if (bText) miniText(ctx, bText, bx, m + skala.beschriftung[1], t.farbeBeschriftung || t.farbeStriche, schatten);
   return { bild: c, m, zahlen: zahlen.map((z) => ({ ...z, x: z.x - m, y: z.y - m })), weggelassen: skala.weggelassen || [] };
@@ -196,6 +198,7 @@ function maleBlatt(r, skala, t = tachoStil('klassisch')) {
 // Skalenzahlen auf dem Radius r - abstand, jede n-te Zahl. Ergebnis: [{ text, x, y, b }] (x, y = links oben)
 function zahlenAuf(m, r, skala, abstand, n) {
   const out = [];
+  if (!skala.zahlen) return out; // (M12b: kleine Uhr ohne Zahlen)
   let i = 0;
   for (let v = 0; v <= skala.max + 1e-9; v += skala.zahlen, i++) {
     if (i % n) continue;
@@ -277,23 +280,31 @@ const FARBE_R = '#ff4a3a'; // Rückwärtsgang immer rot (wie hud.js 'rot')
 export function baueTachos(ctx, text) {
   const t = CONFIG.hud.tacho;
   const B = CONFIG.bild.breite, H = CONFIG.bild.hoehe;
-  const rT = t.tempoRadius, rD = t.drehzahlRadius;
+  let rT = t.tempoRadius, rD = t.drehzahlRadius; // (M12b: im Cockpit je Auto, setzeKombi)
   // Mittelpunkte: Tempo ganz rechts, Drehzahl links daneben, unten bündig
   // Tempo-Zifferblatt je Einheit (seit M5a auch mph), wird erst bei Bedarf gemalt
   // M8f: Skala des gewählten Autos (Standard: hud.tacho); M8g: dazu der Stil (Einstellung TACHO)
   const skala = tachoFuer(null, 'klassisch'), neu = tachoFuer(null, 'klassisch');
-  let stil = tachoStil(skala.stil);
+  let kombi = null; // M12a.1: Kombi-Instrument im Cockpit (setzeKombi), sonst HUD wie bisher
+  // M12b: im Cockpit darf jede Uhr eigene Farben haben (uhren.stil für alle, stilDreh, stilTempo, stilLader); HUD und TACHO = KLASSISCH: alle gleich
+  let stil = tachoStil(skala.stil), stilT = stil, stilL = stil;
+  function stileSetzen() {
+    const b = tachoStil(skala.stil), mit = (n) => { const x = kombi && b.id !== 'klassisch' && (kombi.stil || kombi[n]) ? { ...kombi.stil, ...kombi[n] } : null; return x ? { ...b, ...x, gang: { ...b.gang, ...(x.gang || {}) }, id: `${b.id}|${kombi.id}|${n}` } : b; };
+    stil = mit('stilDreh'); stilT = mit('stilTempo'); stilL = mit('stilLader');
+  }
+  const blattId = () => (kombi && kombi.id ? `|${kombi.id}` : '');
+  // Angaben fürs Tempo-Blatt im Cockpit: Zahlen alle … (zahlen), ihr Abstand vom Rand, Beschriftung KM/H, freies Feld der Digitalanzeige
+  const tempoDaten = (zahlen, wort) => { const T = (kombi && kombi.tempoBlatt) || {}; return { zahlen: T.zahlen ?? zahlen, teiler: 1, zahlAbstand: T.zahlAbstand || 11, versatz: T.versatz, beschriftung: T.wort === false ? null : [wort, T.wortBei || 18], frei: kombi && kombi.digital ? [FREI_TEMPO[0]] : FREI_TEMPO }; };
   const tempoBlatt = (einheit) => (einheit === 'mph'
-    ? ausVorrat(`tempo|${stil.id}|mph|${skala.tempoMaxMph}`, () => maleBlatt(rT, { max: skala.tempoMaxMph, lang: t.tempoStrichLangMph, kurz: t.tempoStrichKurzMph, zahlen: t.tempoZahlenMph, teiler: 1, zahlAbstand: 11, beschriftung: [tx('einheit.mph'), 18], frei: FREI_TEMPO }, stil))
-    : ausVorrat(`tempo|${stil.id}|kmh|${skala.tempoMax}`, () => maleBlatt(rT, { max: skala.tempoMax, lang: t.tempoStrichLang, kurz: t.tempoStrichKurz, zahlen: t.tempoZahlen, teiler: 1, zahlAbstand: 11, beschriftung: [tx('einheit.kmh'), 18], frei: FREI_TEMPO }, stil)));
-  const freiDreh = () => (lichtFeld(stil) ? [...FREI_DREH, lichtFeld(stil)] : FREI_DREH);
-  const drehBlatt = () => ausVorrat(`dreh|${stil.id}|${skala.drehzahlMax}|${skala.drehzahlRotAb}`,
-    () => maleBlatt(rD, { max: skala.drehzahlMax * 1000, lang: 1000, kurz: 500, zahlen: 1000, teiler: 1000, zahlAbstand: 9, rotAb: skala.drehzahlRotAb * 1000, beschriftung: [tx('tacho.drehzahl'), 14], frei: freiDreh() }, stil));
+    ? ausVorrat(`tempo|${stilT.id}|mph|${skala.tempoMaxMph}${blattId()}`, () => maleBlatt(rT, { max: skala.tempoMaxMph, lang: t.tempoStrichLangMph, kurz: t.tempoStrichKurzMph, ...tempoDaten(t.tempoZahlenMph, tx('einheit.mph')) }, stilT))
+    : ausVorrat(`tempo|${stilT.id}|kmh|${skala.tempoMax}${blattId()}`, () => maleBlatt(rT, { max: skala.tempoMax, lang: t.tempoStrichLang, kurz: t.tempoStrichKurz, ...tempoDaten(t.tempoZahlen, tx('einheit.kmh')) }, stilT)));
+  const freiDreh = () => { const g = (kombi && kombi.gang) || null, f = g ? [FREI_DREH[0], [g[0] - 5, g[1] + 2, g[0] + 5, g[1] + 13]] : FREI_DREH; return lichtFeld(stil) ? [...f, lichtFeld(stil)] : f; };
+  const drehBlatt = () => ausVorrat(`dreh|${stil.id}|${skala.drehzahlMax}|${skala.drehzahlRotAb}${blattId()}`,
+    () => maleBlatt(rD, { max: skala.drehzahlMax * 1000, lang: 1000, kurz: 500, zahlen: 1000, teiler: 1000, zahlAbstand: 9, rotAb: skala.drehzahlRotAb * 1000, beschriftung: kombi && kombi.drehWort === false ? null : [tx('tacho.drehzahl'), (kombi && kombi.drehWort) || 14], frei: freiDreh() }, stil));
   const tempo = { cx: B - t.randRechts - rT - 2, cy: H - t.randUnten - rT - 2, r: rT, ...tempoBlatt('kmh') };
   let einheit = 'kmh', faktor = 1, skalaMax = skala.tempoMax, profilVor = null, modus = 'auto', modusVor = null;
   const dreh = { cx: B - t.randRechts - 2 * rT - 5 - t.abstand - rD - 2, cy: H - t.randUnten - rD - 2, r: rD, ...drehBlatt() };
   const anzeige = { kmh: 0, drehzahl: 0, lade: 0, uhr: 0 };
-  let kombi = null; // M12a.1: Kombi-Instrument im Cockpit (setzeKombi), sonst HUD wie bisher
   // M8g: Tafel der Ladedruck-/Lader-Anzeige über dem Drehzahlmesser (Lage relativ zur Nabe; Bild aus dem Vorrat)
   const LADE = { x: -23, y: -(rD + 11), b: 47, h: 9 };
   let ladeTafel = null;
@@ -316,7 +327,7 @@ export function baueTachos(ctx, text) {
 
   // M8g: Gang-Anzeige im Auto-Stil: Kästchen, Kästchen mit Rahmen, nur Ziffer oder 7-Segment-LED; R immer rot
   function zeichneGang(gang) {
-    const G = stil.gang, cx = dreh.cx, cy = dreh.cy, farbe = gang === 'R' ? FARBE_R : G.farbeZiffer;
+    const G = stil.gang, g0 = kombi && kombi.gang, cx = dreh.cx + (g0 ? g0[0] : 0), cy = dreh.cy + (g0 ? g0[1] : 0), farbe = gang === 'R' ? FARBE_R : G.farbeZiffer;
     if (G.form !== 'ohne') { ctx.fillStyle = stil.farbeKasten; ctx.fillRect(cx - 4, cy + 3, 9, 10); }
     if (G.form === 'rahmen') {
       ctx.fillStyle = G.farbeRahmen;
@@ -361,7 +372,8 @@ export function baueTachos(ctx, text) {
   }
   // M8g: Ladedruck (Turbo: echter Ladedruck) oder Lader (Kompressor: Drehzahl mal Gas) als Leiste auf der Tafel über
   // dem Drehzahlmesser, weich nachgeführt
-  const ladeZiel = (extra, art) => (!extra ? 0 : art === 'kompressor'
+  // (M12b: 'oel' = Öldruck, reine Anzeige im Cockpit: im Leerlauf ein Drittel, steigt mit der Drehzahl)
+  const ladeZiel = (extra, art) => (!extra ? 0 : art === 'oel' ? 0.12 + 0.68 * Math.min(1, Math.max(0, anzeige.drehzahl / 5500)) : art === 'kompressor'
     ? Math.min(1, Math.max(0, anzeige.drehzahl / (skala.drehzahlMax * 1000))) * (extra.gas || 0)
     : Math.min(1, Math.max(0, extra.ladedruck || 0)));
   function zeichneLader(dt, extra) {
@@ -397,22 +409,44 @@ export function baueTachos(ctx, text) {
   }
   // M12a.1: Kombi-Instrument im Cockpit: Ladedruck (Audan BOOST) bzw. Lader (073) als dritte, kleinere Zeiger-Uhr mit Schild
   // (gleicher Wert wie die Leiste im HUD), Motorlampe mit demselben Symbol und Blinken (ohne Strafe: dunkel, aber sichtbar)
-  const laderArt = () => { const p = CONFIG.fahrprofile && CONFIG.fahrprofile[profilVor]; return (p && p.tacho && p.tacho.lader) || 'turbo'; };
+  const laderArt = () => { if (kombi && kombi.laderArt) return kombi.laderArt; const p = CONFIG.fahrprofile && CONFIG.fahrprofile[profilVor]; return (p && p.tacho && p.tacho.lader) || 'turbo'; };
   function ladeUhrBild(r) {
-    return ausVorrat(`ladeuhr|${stil.id}|${r}`, () => {
+    const oel = laderArt() === 'oel', s = stilL;
+    return ausVorrat(`ladeuhr|${s.id}|${r}${oel ? '|oel' : ''}`, () => {
       const g = 2 * r + 3, m = r + 1, c = document.createElement('canvas'); c.width = g; c.height = g;
       const k = c.getContext('2d'), rot = 0.8;
       for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
         const dx = x - m, dy = y - m, d = Math.hypot(dx, dy);
-        let f = d <= r - 0.5 ? stil.farbeBlatt : d <= r + 0.5 ? stil.farbeRand : null, w = Math.atan2(-dy, dx) / GRAD;
+        let f = d <= r - 0.5 ? s.farbeBlatt : d <= r + 0.5 ? s.farbeRand : null, w = Math.atan2(-dy, dx) / GRAD;
         if (w <= 90 - t.bogen / 2 - 0.01) w += 360;
         const a = (90 + t.bogen / 2 - w) / t.bogen;
-        if (d > r - 2.5 && d <= r - 0.5 && a >= rot && a <= 1) f = stil.farbeRot;
+        if (d > r - 2.5 && d <= r - 0.5 && (oel ? a >= 0 && a <= 0.2 : a >= rot && a <= 1)) f = s.farbeRot; // (Öldruck: rot ist unten)
         if (f) { k.fillStyle = f; k.fillRect(x, y, 1, 1); }
       }
-      k.fillStyle = stil.farbeStriche;
+      k.fillStyle = s.farbeStriche;
       for (let i = 0; i <= 4; i++) { const w = winkel(i / 4), [x0, y0] = punkt(m, m, w, r - 1), [x1, y1] = punkt(m, m, w, r - 3); linie(k, x0, y0, x1, y1); }
       return { bild: c, m };
+    });
+  }
+  // M12b: feste Teile der Tafel (uhren.kleine: Zusatzuhren [x, y, Radius, Zeiger 0..1], uhren.lampen: Kontrolllämpchen [x, y, Farbe],
+  // uhren.striche: Zierlinien und Felder [x, y, Breite, Höhe, Farbe], uhren.pruef: Prüftafel mit Auto von oben [x, y]), einmal gemalt
+  function kombiGrund() {
+    return ausVorrat(`kombi|${stilL.id}|${kombi.id}`, () => {
+      const c = document.createElement('canvas'); c.width = kombi.breite; c.height = kombi.hoehe; const k = c.getContext('2d'), s = stilL, feld = (x, y, b, h, f) => { k.fillStyle = f; k.fillRect(x, y, b, h); };
+      for (const [x, y, b, h, f] of kombi.striche || []) feld(x, y, b, h, f);
+      for (const [cx, cy, r, z] of kombi.kleine || []) {
+        for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = Math.hypot(x, y); if (d <= r + 0.5) feld(cx + x, cy + y, 1, 1, d > r - 0.5 ? s.farbeRand : s.farbeBlatt); }
+        for (let i = 0; i <= 4; i++) { const [x, y] = punkt(cx, cy, winkel(i / 4), r - 1.6); feld(Math.round(x), Math.round(y), 1, 1, i === 4 ? s.farbeRot : s.farbeStriche); }
+        const [x1, y1] = punkt(cx, cy, winkel(z), r - 2); k.fillStyle = s.farbeNadel; linie(k, cx, cy, x1, y1);
+      }
+      for (const [x, y, f] of kombi.lampen || []) { feld(x, y, 3, 3, f); feld(x, y, 1, 1, 'rgba(255,255,255,0.45)'); }
+      if (kombi.pruef) { // Umriss eines Autos von oben (Fantasieform): Karosserie, Scheiben, Räder; daneben Lämpchen
+        const [x, y] = kombi.pruef, O = '#ff8a1e', D = '#9c4a08'; feld(x - 7, y - 1, 29, 32, '#3a3d44'); feld(x - 6, y, 27, 30, '#120a06');
+        feld(x + 2, y + 2, 11, 1, O); feld(x + 1, y + 3, 1, 24, O); feld(x + 13, y + 3, 1, 24, O); feld(x + 2, y + 27, 11, 1, O); feld(x + 3, y + 9, 9, 1, O); feld(x + 4, y + 13, 7, 1, O); feld(x + 4, y + 20, 7, 1, O); feld(x + 3, y + 23, 9, 1, O); feld(x + 4, y + 14, 1, 6, D); feld(x + 10, y + 14, 1, 6, D); feld(x + 3, y + 4, 2, 2, '#ffd23c'); feld(x + 10, y + 4, 2, 2, '#ffd23c');
+        for (const yy of [6, 20]) { feld(x - 1, y + yy, 2, 5, D); feld(x + 14, y + yy, 2, 5, D); }
+        for (const [xx, yy, f] of [[-4, 8, '#ff3a28'], [-4, 21, '#ff3a28'], [17, 8, '#ff3a28'], [17, 21, '#48d060']]) feld(x + xx, y + yy, 2, 2, f);
+      }
+      return { bild: c };
     });
   }
   function zeichneLadeUhr(dt, extra) {
@@ -420,10 +454,10 @@ export function baueTachos(ctx, text) {
     anzeige.lade += (ladeZiel(extra, art) - anzeige.lade) * (1 - Math.exp(-(stil.ladeFolgen || 10) * dt));
     const b = ladeUhrBild(r);
     ctx.drawImage(b.bild, cx - b.m, cy - b.m);
-    const wort = tx(art === 'kompressor' ? 'tacho.lader' : 'tacho.boost');
-    miniText(ctx, wort, kombi.schild[0] - miniBreite(wort), kombi.schild[1], stil.farbeBeschriftung || kombi.schildFarbe);
+    const wort = tx(art === 'oel' ? 'tacho.oel' : art === 'kompressor' ? 'tacho.lader' : 'tacho.boost');
+    if (kombi.schild) miniText(ctx, wort, kombi.schild[0] - miniBreite(wort), kombi.schild[1], stilL.farbeSchild || stilL.farbeBeschriftung || kombi.schildFarbe);
     ladeUhr.cx = cx; ladeUhr.cy = cy; ladeUhr.r = r + 2; // (Nadel wie die grossen, etwas länger)
-    nadel(ladeUhr, anzeige.lade);
+    nadel(ladeUhr, anzeige.lade, stilL);
   }
   const ladeUhr = { cx: 0, cy: 0, r: 0 };
   function zeichneLampe(extra) {
@@ -435,24 +469,24 @@ export function baueTachos(ctx, text) {
     for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 9; xx++) if (MOTOR_SYMBOL[yy][xx] === '#') ctx.fillRect(x + 2 + xx, y + 2 + yy, 1, 1);
   }
   // M8g: Nadel je Stil (Breite, Länge, Schatten, andersfarbige Spitze)
-  function nadel(d, f) {
-    const w = winkel(Math.max(0, Math.min(1.02, f))), breit = kombi ? Math.max(stil.nadelBreite, kombi.nadelBreite || 1) : stil.nadelBreite; // (M12a.2: im Cockpit breiter)
-    const [x1, y1] = punkt(d.cx, d.cy, w, d.r - stil.nadelLaenge);
-    if (stil.nadelSchatten) {
-      ctx.fillStyle = stil.farbeSchatten;
+  function nadel(d, f, s = stil) {
+    const w = winkel(Math.max(0, Math.min(1.02, f))), breit = kombi ? Math.max(s.nadelBreite, kombi.nadelBreite || 1) : s.nadelBreite; // (M12a.2: im Cockpit breiter)
+    const [x1, y1] = punkt(d.cx, d.cy, w, d.r - s.nadelLaenge);
+    if (s.nadelSchatten) {
+      ctx.fillStyle = s.farbeSchatten;
       linie(ctx, d.cx + 1, d.cy + 1, x1 + 1, y1 + 1, breit);
     }
-    ctx.fillStyle = stil.farbeNadel;
+    ctx.fillStyle = s.farbeNadel;
     linie(ctx, d.cx, d.cy, x1, y1, breit);
-    if (stil.farbeNadelSpitze) {
-      const [x0, y0] = punkt(d.cx, d.cy, w, d.r - stil.nadelLaenge - 3);
-      ctx.fillStyle = stil.farbeNadelSpitze;
+    if (s.farbeNadelSpitze) {
+      const [x0, y0] = punkt(d.cx, d.cy, w, d.r - s.nadelLaenge - 3);
+      ctx.fillStyle = s.farbeNadelSpitze;
       linie(ctx, x0, y0, x1, y1, breit);
     }
     // Nabe
-    ctx.fillStyle = stil.farbeSchatten;
+    ctx.fillStyle = s.farbeSchatten;
     ctx.fillRect(d.cx - 1, d.cy - 1, 3, 3);
-    ctx.fillStyle = stil.farbeNabe;
+    ctx.fillStyle = s.farbeNabe;
     ctx.fillRect(d.cx - 1, d.cy - 1, 2, 2);
   }
 
@@ -480,7 +514,7 @@ export function baueTachos(ctx, text) {
       if (neu.stil === skala.stil && neu.drehzahlMax === skala.drehzahlMax && neu.drehzahlRotAb === skala.drehzahlRotAb &&
         neu.tempoMax === skala.tempoMax && neu.tempoMaxMph === skala.tempoMaxMph && neu.schaltlicht === skala.schaltlicht && neu.lader === skala.lader) return;
       Object.assign(skala, neu);
-      stil = tachoStil(skala.stil);
+      stileSetzen();
       Object.assign(dreh, drehBlatt());
       Object.assign(tempo, tempoBlatt(einheit));
       ladeTafel = null; anzeige.lade = 0;
@@ -514,22 +548,29 @@ export function baueTachos(ctx, text) {
       if (kmh < 0.5 && anzeige.kmh < 0.5) anzeige.kmh = 0;
       anzeige.drehzahl += (drehzahl - anzeige.drehzahl) * (1 - Math.exp(-t.drehzahlNadelFolgen * dt));
 
+      if (kombi && kombi.id) ctx.drawImage(kombiGrund().bild, 0, 0); // M12b
       ctx.drawImage(tempo.bild, tempo.cx - tempo.m, tempo.cy - tempo.m);
       ctx.drawImage(dreh.bild, dreh.cx - dreh.m, dreh.cy - dreh.m);
 
       // digitales Tempo unten im Zifferblatt (feste Breite: 3 Stellen; M8g: Farbe und Fenster je Stil)
       const zahl = String(Math.min(999, Math.round(kmh)));
-      if (stil.digitalFenster) { ctx.fillStyle = stil.digitalFenster; ctx.fillRect(tempo.cx - 10, tempo.cy + 9, 20, 9); }
-      text(zahl, tempo.cx + 9 - zahl.length * 6, tempo.cy + 10, 1, stil.farbeDigital);
+      const zx = kombi && kombi.digital ? kombi.digital[0] : tempo.cx + 9, zy = kombi && kombi.digital ? kombi.digital[1] : tempo.cy + 10; // (M12b: rechte Kante, oben)
+      if (stilT.digitalFenster) { ctx.fillStyle = stilT.digitalFenster; ctx.fillRect(zx - 19, zy - 1, 20, 9); }
+      text(zahl, zx - zahl.length * 6, zy, 1, stilT.farbeDigital, 'links', stilT.digitalSchatten === false ? null : undefined);
       drehTeil(dt, gang, extra);
       if (kombi) { zeichneLampe(extra); zeichneLadeUhr(dt, extra); } // M12a.1
       else if (extra && extra.motorWarnung) zeichneMotorLeuchte(extra.motorStrafeSeit || 0); // M10c.2
 
-      nadel(tempo, anzeige.kmh / skalaMax);
+      nadel(tempo, anzeige.kmh / skalaMax, stilT);
       nadel(dreh, anzeige.drehzahl / (skala.drehzahlMax * 1000));
     },
     // M12a.1: Kombi-Instrument im Cockpit: Lage der Uhren auf der eigenen Leinwand (CONFIG.innenraum.kombi)
-    setzeKombi(k) { kombi = k; dreh.cx = k.dreh[0]; dreh.cy = k.dreh[1]; tempo.cx = k.tempo[0]; tempo.cy = k.tempo[1]; },
+    // M12b: je Auto (id, Radien, Farben …); Zifferblätter dazu neu holen
+    setzeKombi(k) {
+      kombi = k; dreh.cx = k.dreh[0]; dreh.cy = k.dreh[1]; tempo.cx = k.tempo[0]; tempo.cy = k.tempo[1];
+      rD = k.drehRadius || t.drehzahlRadius; rT = k.tempoRadius || t.tempoRadius; dreh.r = rD; tempo.r = rT;
+      stileSetzen(); Object.assign(dreh, drehBlatt()); Object.assign(tempo, tempoBlatt(einheit)); anzeige.lade = 0;
+    },
     ladeZiel: (extra) => ladeZiel(extra, laderArt()),
     get licht() { return skala.schaltlicht; }, // (Schwellen des Schaltlichts, null im klassischen Stil)
     // M8g: Garage-Vorschau: nur der Drehzahlmesser (mit Gang, Schaltlicht und Lader), Mitte bei setzeLage

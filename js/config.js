@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.12a.2';
+export const VERSION = '0.12b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1667,9 +1667,27 @@ export const CONFIG = {
           nachlauf: 0.5,         // Bodenwellen: der Kopf folgt der Neigung des Autos verzögert, so viel davon sieht man (0 = nichts)
           nachlaufRate: 6,       // ... wie schnell er nachkommt (je Sekunde; kleiner = weicher)
           gelaende: 3,           // Kuppe/Senke: die Karosserie federt im Bild bis so viele Bildpunkte aus und ein
-          abheben: 3,            // Sprung: in der Luft steht das Auto so viele Bildpunkte höher im Bild
-          landung: 8,            // Landung: es taucht so viele Bildpunkte ein (harte Landung; weiche: landungMin davon) ...
-          landungMin: 0.8,
+          // M12b: Sprung: eigener Ablauf (Bildpunkte bei 320x180; volle Stärke bei langen Sprüngen): Haube hoch, das Auto sackt unter dem
+          // Fahrer weg und kippt nach vorne, harte Landung mit Nachwippen. Nur fürs Springen nachregeln: zuerst dieses "faktor"
+          sprung: {
+            faktor: 1,             // Regler nur für den Sprung (1 = wie gebaut, 0.5 = halb so stark, 0 = kein Sprung im Bild)
+            abheben: 18,           // Abheben: die Haube steigt im Bild so viele Bildpunkte ...
+            himmel: 0.7,           // ... und der Blick geht um diesen Anteil davon mit in den Himmel
+            scheitel: 0.2,         // ab diesem Anteil der Flugzeit sackt das Auto weg ...
+            fallen: 12,            // ... und kippt bis zur Landung so viele Bildpunkte nach unten (der Kopf schaut eher zum Horizont)
+            schweben: 0.016,       // schwerelos: der Kopf hebt sich so viele Meter aus dem Sitz (nahe Teile sacken mehr als ferne)
+            flugHz: 1.1,           // wie schnell das Auto diesem Ablauf folgt (Schwingungen je Sekunde bei 1 s Flugzeit)
+            landung: 13,           // Landung: es taucht so viele Bildpunkte weiter ein ...
+            landungNeigen: 1.6,    // ... und wackelt so viele Grad zur Seite
+            federHz: 2.1, federDaempfung: 0.3, // ... und wippt so nach (Schwingungen je Sekunde; kleinere Dämpfung = mehr Nachwippen)
+            schuetteln: 2.5, schuettelnNeigen: 0.8, schuettelnHz: 11, schuettelnZeit: 0.16, // kurzes Schütteln: Bildpunkte, Grad, Hz, klingt in so viel Sekunden ab
+            kurz: 0.2, lang: 1.1,  // Flugzeit (Sekunden): bis kurz nur staerkeMin, ab lang volle Stärke
+            staerkeMin: 0.65, landungMin: 0.5,
+            bodenWeg: 5, bodenZurueck: 4, // so schnell tritt die Bewegung vom Boden im Flug zurück und kommt danach wieder (je Sekunde)
+            grenzeHoch: 18, grenzeTief: 21, // höchstens so viele Bildpunkte nach oben / unten (weich) ...
+            grenzeNeigen: 4.2,     // ... und so viele Grad
+            hebel: 9,              // Schalthebel und lose Teile werden bei der Landung bis so viele Grad mitgerissen
+          },
           aufprall: 6,           // Aufprall an Wand oder Baum: Stoss in Bildpunkten (Stärke 1)
           federHz: 1.7, federDaempfung: 0.45, // ... und schwingt so aus (Schwingungen je Sekunde; Dämpfung 1 = ohne Nachschwingen)
           ruetteln: 1,           // Rütteln: so viele Bildpunkte auf und ab (volles Tempo, lauter Belag) ...
@@ -1679,7 +1697,7 @@ export const CONFIG = {
           belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1 }, // je Belag (fehlt = 0, Asphalt: ruhig)
           kopfSeite: 0.01,       // der Kopf wird dabei bis so viele Meter zur Seite ...
           kopfHoch: 0.006,       // ... und auf und ab geschoben (nahe Teile bewegen sich mehr als ferne: wirkt räumlich)
-          grenze: 7,             // alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
+          grenze: 7,             // am Boden alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
           grenzeNeigen: 3.5,     // ... und so viele Grad Neigung
         },
         lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
@@ -1698,6 +1716,9 @@ export const CONFIG = {
         autos: {
           rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 5.5 },
           l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 5.5 },  // tief, niedriges Dach
+          delto: { vor: -0.14, hoch: 1.16, seite: 0.36, blickNeigung: 5.5 }, // M12b
+          imprexa: { vor: -0.08, hoch: 1.16, seite: 0.36, blickNeigung: 5.5 },
+          escorta: { vor: -0.18, hoch: 1.12, seite: 0.34, blickNeigung: 5.5 },
         },
       },
     },
@@ -1719,13 +1740,19 @@ export const CONFIG = {
   // M12a.2: rohre (Überrollkäfig): punkte (Auto-Koordinaten), radius (Meter), farbe (sonst kaefig), beide (auch rechts); hebel: fuss und knauf
   // [x, y, abstand] (Pixel, Meter), stange (halbe Dicke), form des Knaufs [[Anteil der Länge, Radius, Farbe?], …]; innenspiegel: bild (Mitte),
   // groesse, gehaeuse (Rand), halter (Punkt am Dach); trip: bild [x, y, Breite, Höhe], anzeige (Lage der Leinwand darin); loescher: von, bis, radius
+  // M12b: uhren = Aufteilung und Farben der Uhren dieses Autos (sonst gilt kombi unten): breite, hoehe (Leinwand), dreh, tempo (Mitten),
+  // drehRadius, tempoRadius, lader [x, y, Radius], laderArt ('oel' = Öldruck), schild, lampe, gang (Versatz der Gangzahl), digital [rechte Kante,
+  // oben], kleine (Zusatzuhren [x, y, Radius, Zeiger 0..1]), lampen [x, y, Farbe], striche [x, y, Breite, Höhe, Farbe], pruef (Prüftafel), stil
+  // (Farben wie hud.tachoStile; stilDreh, stilTempo, stilLader je Uhr), felder (sichtbare Stücke der Leinwand), aufsatz (Uhr an anderer Stelle).
+  // Im Eintrag dazu: kombi.tafel [links, rechts, unten] (Gehäuse), kombi.bogen (gewölbte Hutze), armaturen.rundung, flaechen, formen, kabel
+  // (js/innenraum.js, in Bildpunkten), lenkrad: baender, loecher, pralltopf, schrauben: false
   innenraum: {
     farben: {
       dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
       armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#1b1b1f', speiche: '#26262b', schlitz: '#050506',
       nabe: '#141417', nabenRing: '#a8abb2', schraube: '#8d9098', scheibe: '#2a78c8', schrift: '#f0c020', kombi: '#17171a', hutze: '#34343a', hutzeSeite: '#2a2a2f',
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
-      kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c',
+      kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c', balg: '#17181b',
     },
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
@@ -1733,7 +1760,17 @@ export const CONFIG = {
     kombi: {
       breite: 144, hoehe: 60, dreh: [32, 34], tempo: [86, 34], lader: [128, 12, 10], schild: [140, 25], lampe: [53, 6],
       nadelBreite: 2,          // Zeiger mindestens so breit (1 Pixel würde beim Neigen in 320x180 stellenweise verschwinden)
+      id: 'kombi', tempoBlatt: { versatz: { 80: -2, 120: 1 } }, // (M12b: 80 und 120 so viele Pixel zur Seite, damit sie nicht zusammenkleben; nur im Cockpit)
       schildFarbe: '#c8c4b4', lampeTafel: '#16171a', lampeAus: '#34302c',
+    },
+    // M12b: lose Teile (js/lose.js), für alle Autos gemeinsam; welches Teil wo hängt: Eintrag "lose" je Auto { art, ort [x, y, Abstand] }
+    lose: {
+      hz: 1.3, daempfung: 0.14, max: 75, // Pendel: Schwingungen je Sekunde, Dämpfung (kleiner = pendelt länger), höchstens so viele Grad
+      ruetteln: 0.16,          // Rütteln auf Schotter und Schnee (Anteil der Erdbeschleunigung)
+      abheben: 1.6, schlag: 9, schlagHoch: 14, // Schwung beim Abheben, Zurückschlagen bei der Landung (zur Seite, nach unten)
+      schwebenHz: 1.1, fallHz: 3.2, // so schnell steigt es im Sprung auf, so schnell fällt es zurück
+      schwebenHoch: 6, schwebenSeite: 5, schwebenDrehen: 38, // schwebt so viele Bildpunkte über bzw. neben der Aufhängung und dreht sich um so viele Grad
+      buchFlattern: 46, buchVoll: 38, buchRutsch: 3, // Roadbook: Seiten heben sich bis so viele Grad (bei buchVoll m/s), rutscht in Kurven so viele Bildpunkte je rad
     },
     // Tripmaster-Anzeige (gefahrene Kilometer der Etappe): Leinwand in Pixeln (bei 320x180 = Bildpunkte)
     trip: { breite: 28, hoehe: 9, grund: '#0f1710', farbe: '#a4e87c' },
@@ -1765,6 +1802,7 @@ export const CONFIG = {
         innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.3, 0.26] },
         trip: { bild: [122, 55, 34, 17], abstand: 0.58, anzeige: [3, 5] },
         loescher: { von: [118, 3], bis: [184, 5], radius: 10, abstand: 0.55 },
+        lose: { art: 'schluessel', ort: [81, 47, 0.48] },
         details: [
           { art: 'lochblech', bild: [87, -42, 110, 57] },
           { art: 'platte', bild: [88, 14, 106, 41], farbe: '#1b1b1e', hell: '#45474e', schrauben: true },
@@ -1805,6 +1843,7 @@ export const CONFIG = {
         innenspiegel: { bild: [60.5, 161], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.14, 1.21, 0.17] },
         trip: { bild: [113, 61, 38, 20], abstand: 0.58, anzeige: [5, 7] },
         loescher: { von: [116, 8], bis: [182, 6], radius: 10, abstand: 0.55 },
+        lose: { art: 'roadbook', ort: [138, 22, 0.44], breite: 34, hoehe: 24 },
         details: [
           { art: 'riffelblech', bild: [87, -36, 110, 57] },
           { art: 'narbung', bild: [88, 20, 106, 41], schrauben: true },
@@ -1817,6 +1856,161 @@ export const CONFIG = {
         ],
         spiegel: [{ bild: [-122, 60], groesse: [24, 18], rund: 0.5, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.72, fuss: [0.73, 0.86, 0.4], arm: [4, -6], armDicke: 0.018 }],
         wischer: [{ von: [0.3, 0.84, 0.9], bis: [-0.5, 0.86, 0.9], arm: [-0.05, 0.83, 0.93], dicke: 0.012 }],
+      },
+      // Lanza Delto: edler Italiener (M12b): grau-blaues Wildleder, breites Kombi voller kleiner Uhren mit gelben Zeigern, orange Prüftafel,
+      // Lamellengitter, Kassettenradio, Taster und drei grosse Drehknöpfe; Lenkrad mit drei geschlitzten Speichen und silberner Scheibe
+      delto: {
+        scheibe: { unten: [0.91, 0.78, 0.78], oben: [1.41, 0.14, 0.64] },
+        dach: { y: 1.40, hinten: -0.9, halbBreite: 0.66 },
+        dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
+        bruestung: { y: 0.95, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.88, bis: -0.9 },
+        armaturen: { y: 0.945, hinten: 0.5, yVorne: 0.905, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08], rundung: 0.04 },
+        kombi: { abstand: 0.6, mitte: 31, unten: 18, rand: 2, hutze: 0.035, dicke: 6, ecke: 9, lippe: 5, tafel: [-64, 172, 18] },
+        uhren: {
+          id: 'delto', breite: 190, hoehe: 56, grund: '#0a0b0e', felder: [[0, 0, 128, 56], [135, 0, 55, 34]],
+          tempo: [34, 30], tempoRadius: 20, dreh: [94, 30], drehRadius: 20, lader: [64, 11, 8], schild: [74, 21], lampe: [0, 3],
+          tempoBlatt: { zahlen: 50, zahlAbstand: 9, wort: false }, drehWort: false,
+          kleine: [[58, 38, 5, 0.6], [70, 38, 5, 0.45], [174, 9, 7, 0.55], [174, 25, 7, 0.4]],
+          lampen: [[55, 28, '#ff3a28'], [60, 28, '#48d060'], [65, 28, '#ff9a20'], [70, 28, '#ff3a28'], [117, 13, '#ff9a20'], [122, 13, '#48d060'],
+            [117, 3, '#ff3a28'], [122, 3, '#ff9a20'], [117, 8, '#48d060'], [122, 8, '#ff3a28'], [184, 1, '#48d060'], [184, 6, '#ff3a28'], [184, 11, '#ff9a20']],
+          pruef: [143, 2],
+          stil: { farbeBlatt: '#08090b', farbeRand: '#565a64', farbeRandAussen: '#08090b', muster: 'glatt', farbeMuster: null, farbeStriche: '#ffc81e', farbeZahlen: '#ffc81e', farbeNadel: '#ffc81e', farbeNadelSpitze: null, farbeNabe: '#3a3d44', farbeDigital: '#ffc81e', farbeBeschriftung: '#ffc81e',
+            gang: { form: 'rahmen', farbeRahmen: '#7a5e10', farbeZiffer: '#ffc81e' } },
+        },
+        lenkrad: { mitte: [0, 16], abstand: 0.36, radius: 69, dicke: 12.5, speichen: [-9, 189, 270], speicheBreite: [15, 9], schlitz: 0.3, nabe: 14, scheibe: 9.5, schrauben: false },
+        farben: {
+          dach: '#5b6474', saeule: '#4c5462', saeuleInnen: '#3c4350', bruestung: '#75839a', bruestungInnen: '#66738a', kaefig: '#3a3d45',
+          armaturen: '#56637a', armaturenOben: '#6a7890', kombi: '#15171c', hutze: '#76859d', hutzeSeite: '#5f6d85', naht: '#a9b4c6',
+          speiche: '#54575f', scheibe: '#c2c6cd', nabe: '#1c1e23', trip: '#2c3038', knauf: '#5a4436', balg: '#4c586e', hebelStange: '#9a9ea8',
+        },
+        teile: [],
+        rohre: [
+          { punkte: [[0.705, 0.86, 0.70], [0.695, 0.955, 0.665], [0.61, 1.36, 0.09], [0.61, 1.345, -0.5]], radius: 0.019, beide: true },
+          { punkte: [[0.61, 1.36, 0.09], [-0.61, 1.36, 0.09]], radius: 0.017 },
+          { punkte: [[0.70, 0.87, 0.66], [0.72, 0.80, -0.5]], radius: 0.017, beide: true },
+          { punkte: [[0.70, 0.86, 0.63], [0.71, 0.46, -0.1]], radius: 0.017, beide: true },
+        ],
+        flaechen: [{ punkte: [[60, 6], [174, 6], [174, 75], [60, 75]], abstand: 0.601, farbe: 'kombi' }],
+        hebel: { fuss: [85, -62, 0.6], knauf: [82, 27, 0.5], stange: 1.6, form: [[0.6, 11, 'balg'], [0.7, 9, 'balg'], [0.76, 6, 'balg'], [0.8, 2.6, 'nabenRing'], [0.83, 2.6], [0.85, 4.6], [0.92, 6.2], [0.97, 5.6], [0.985, 3.4, 'nabenRing'], [1.001, 0]] },
+        innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.37, 0.12] },
+        trip: { bild: [118, 75, 34, 15], abstand: 0.58, anzeige: [3, 3] },
+        lose: { art: 'horn', ort: [60.5, 156, 0.415], hz: 1.5 },
+        details: [
+          { art: 'leder', bild: [89, -44, 110, 84], farbe: '#5f6d85', hell: '#8391aa', dunkel: '#4c586e', naht: '#c2ccdc' },
+          { art: 'luefter', bild: [123, 57, 37, 16] }, { art: 'luefter', bild: [123, 41, 37, 15] },
+          { art: 'kassette', bild: [94, 21, 64, 12] },
+          { art: 'taster', bild: [94, 11, 64, 8], anzahl: 7, licht: '#48d060' },
+          { art: 'grossknoepfe', bild: [94, -8, 64, 17], anzahl: 3, grund: '#1b1d23' },
+          { art: 'tuerStoff', flaeche: 'tuer', lage: [-0.1, 0.62, 0.945, 0.48], pixel: [84, 60] },
+        ],
+        spiegel: [{ bild: [-121, 62], groesse: [34, 20], rund: 0.35, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.95, 0.42], arm: [8, -6], armDicke: 0.022 }],
+        wischer: [{ von: [0.02, 0.935, 0.81], bis: [-0.62, 0.95, 0.81], arm: [-0.1, 0.925, 0.84], dicke: 0.012 }, { von: [0.68, 0.935, 0.81], bis: [0.1, 0.95, 0.81], arm: [0.5, 0.925, 0.84], dicke: 0.012 }],
+      },
+      // Subora Imprexa: 90er-Rallycockpit (M12b): rundliches dunkelgraues Armaturenbrett mit gewölbter Hutze, weisse Zifferblätter, grosser
+      // Drehzahlmesser in der Mitte, Ladedruck als Aufsatz-Uhr oben, blauer Käfig, goldene Akzente; Lenkrad mit vier Speichen und Pralltopf
+      imprexa: {
+        scheibe: { unten: [0.91, 0.98, 0.78], oben: [1.42, 0.24, 0.64] },
+        dach: { y: 1.41, hinten: -0.9, halbBreite: 0.66 },
+        dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
+        bruestung: { y: 0.95, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 1.08, bis: -0.9 },
+        armaturen: { y: 0.945, hinten: 0.58, yVorne: 0.905, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08], rundung: 0.06 },
+        kombi: { abstand: 0.6, mitte: 0, unten: -6, rand: 2, hutze: 0.05, dicke: 5, ecke: 3, lippe: 4, bogen: 5, tafel: [-68, 68, 20] },
+        uhren: {
+          id: 'imprexa', breite: 132, hoehe: 78, grund: '#23262d', felder: [[14, 0, 104, 52]], aufsatz: { von: [2, 55, 21, 21], bild: [85, 69], abstand: 0.543 },
+          dreh: [66, 23], drehRadius: 22, gang: [0, 1], tempo: [99, 25], tempoRadius: 11, digital: [109, 38], lader: [12, 65, 10], schild: null, lampe: [23, 33],
+          tempoBlatt: { zahlen: 0, wort: false }, drehWort: false,
+          kleine: [[28, 23, 7, 0.7], [39, 11, 5, 0.45]],
+          lampen: [[40, 44, '#48d060'], [45, 47, '#ff3a28'], [92, 8, '#ff9a20'], [92, 13, '#4a90f0']],
+          striche: [[88, 36, 23, 11, '#0a1210'], [88, 36, 23, 1, '#d8a838'], [88, 46, 23, 1, '#d8a838']],
+          stil: { farbeBlatt: '#eceae2', farbeRand: '#d8a838', farbeRandAussen: '#14161b', muster: 'glatt', farbeMuster: null, farbeStriche: '#1c1e24', farbeZahlen: '#1c1e24', zahlenSchatten: false, farbeRot: '#d8281c', farbeNadel: '#e03018', nadelSchatten: false, farbeNabe: '#2a2d34',
+            farbeDigital: '#ffb428', digitalSchatten: false, gang: { form: 'kasten', farbeZiffer: '#ffb428' }, farbeKasten: '#14161b' },
+        },
+        lenkrad: { mitte: [0, 14], abstand: 0.36, radius: 70, dicke: 13, speichen: [3, 177, 220, 320], speicheBreite: [16, 13], schlitz: 0, nabe: 9, scheibe: 6, schrauben: false, kranzSchrauben: true,
+          pralltopf: { breite: 50, hoehe: 28, unten: 34, y: -2 }, baender: [[31, 33, '#d8a838'], [147, 149, '#d8a838'], [204, 206, '#d8a838'], [334, 336, '#d8a838']] },
+        farben: {
+          dach: '#3c3f46', saeule: '#33363d', saeuleInnen: '#26282e', bruestung: '#4a4e57', bruestungInnen: '#33363d', kaefig: '#1f5ad0',
+          armaturen: '#343840', armaturenOben: '#454a54', kombi: '#23262d', hutze: '#565c68', hutzeSeite: '#454a55', naht: '#d8a838',
+          speiche: '#22252b', scheibe: '#1a3f9c', nabe: '#1c1e23', nabenRing: '#d8a838', trip: '#23262d', knauf: '#2a2d34', balg: '#1c1e24', gold: '#d8a838', sitz: '#1c52cc', sitzHell: '#3a74e8', sitzDunkel: '#143a94', griff: '#c4c8d0',
+        },
+        teile: [],
+        // Sockel der Aufsatz-Uhr, blaue Sitzwange des Beifahrers (unten rechts)
+        flaechen: [{ punkte: [[78, 80.5], [113, 80.5], [116, 56], [75, 56]], abstand: 0.57, farbe: 'hutzeSeite' }, { punkte: [[134, -50], [138, -4], [143, 9], [151, 16], [162, 18], [200, 18], [200, -50]], abstand: 0.44, farbe: 'sitz' }, { punkte: [[138, -4], [143, 9], [151, 16], [162, 18], [162, 13], [152, 11], [146, 5], [142, -6]], abstand: 0.438, farbe: 'sitzHell' }, { punkte: [[156, -50], [158, 8], [200, 8], [200, -50]], abstand: 0.438, farbe: 'sitzDunkel' }],
+        rohre: [
+          { punkte: [[0.705, 0.86, 0.90], [0.695, 0.955, 0.865], [0.61, 1.37, 0.19], [0.61, 1.355, -0.5]], radius: 0.02, beide: true },
+          { punkte: [[0.61, 1.37, 0.19], [-0.61, 1.37, 0.19]], radius: 0.018 },
+          { punkte: [[0.70, 0.87, 0.86], [0.72, 0.80, -0.5]], radius: 0.018, beide: true },
+          { punkte: [[0.70, 0.86, 0.80], [0.71, 0.46, 0]], radius: 0.018, beide: true },
+        ],
+        formen: [
+{ von: [85.63, 80.58, 0.6], bis: [95.5, 79.5, 0.538], seiten: 18, form: [[0, 11, 'kombi'], [0.3, 15, 'kombi'], [0.92, 15, 'kombi'], [0.92, 15.4, 'gold'], [1, 15.2, 'gold'], [1, 13.8, 'kombi'], [1, 10.9, 'kombi']] }, // Gehäuse der Aufsatz-Uhr (Achse in Blickrichtung) ...
+          { von: [91.75, 79.91, 0.56], bis: [94.27, 79.63, 0.545], seiten: 18, form: [[0, 13.5, 'kombi'], [1, 13.5, 'kombi'], [1, 0, 'kombi']] },                      // ... und der Boden dahinter
+          { von: [126, -34, 0.46], bis: [107, 12, 0.52], seiten: 9, form: [[0, 5, 'griff'], [0.86, 5, 'griff'], [0.86, 5.6, 'gold'], [0.92, 5.4, 'gold'], [0.92, 3, 'griff'], [1, 2.4, 'griff'], [1.001, 0, 'griff']] }, // Handbremse mit Silbergriff
+        ],
+        hebel: { fuss: [85, -62, 0.6], knauf: [82, 29, 0.5], stange: 1.6, form: [[0.6, 11, 'balg'], [0.7, 9, 'balg'], [0.76, 6, 'balg'], [0.8, 2.8, 'gold'], [0.83, 2.8], [0.85, 4], [0.92, 6], [0.97, 5.6], [1, 3], [1.001, 0]] },
+        innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.38, 0.2] },
+        trip: { bild: [124, 63, 34, 16], abstand: 0.58, anzeige: [3, 4] },
+        lose: { art: 'mikrofon', ort: [108, 62, 0.48], hz: 1.1 },
+        details: [
+          { art: 'platte', bild: [89, -44, 110, 106], farbe: '#2f333b', hell: '#5a606c', dunkel: '#17191e' },
+          { art: 'luefter', bild: [93, 44, 32, 15] }, { art: 'luefter', bild: [127, 44, 32, 15] },
+          { art: 'display', bild: [93, 33, 28, 9] }, { art: 'spruehschalter', bild: [123, 31, 36, 11] },
+          { art: 'regler90', bild: [93, 13, 66, 17] },
+          { art: 'tuer90', flaeche: 'tuer', lage: [-0.05, 0.76, 0.945, 0.48], pixel: [84, 60] },
+        ],
+        spiegel: [{ bild: [-121, 62], groesse: [34, 20], rund: 0.45, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.75, fuss: [0.75, 0.95, 0.5], arm: [8, -6], armDicke: 0.022 }],
+        wischer: [{ von: [0.02, 0.935, 1.01], bis: [-0.62, 0.95, 1.01], arm: [-0.1, 0.925, 1.04], dicke: 0.012 }, { von: [0.68, 0.935, 1.01], bis: [0.1, 0.95, 1.01], arm: [0.5, 0.925, 1.04], dicke: 0.012 }],
+      },
+      // Fard Escorta: Bastler-Rallyauto der 70er (M12b): flaches, gerades Armaturenbrett mit schwarzem Flausch, einzelne Rundinstrumente, die nicht
+      // zusammenpassen, selbstgebauter Schalterkasten, Klebeband, lose Kabel, grau gepolsterter Käfig, langer Schalthebel mit Alu-Kugel. Kein Turbo: Öldruck
+      escorta: {
+        hautSchnitt: true, // (Oberseite der Karosserie ist eine lange Fläche: im Cockpit an der Frontscheibe abgeschnitten)
+        scheibe: { unten: [0.85, 0.86, 0.74], oben: [1.34, 0.22, 0.62] },
+        dach: { y: 1.33, hinten: -0.6, halbBreite: 0.64 },
+        dachkante: 0.01, saeule: 0.05, saeuleTiefe: 0.03,
+        bruestung: { y: 0.89, halbBreite: 0.76, breite: 0.08, tief: 0.6, von: 0.98, bis: -0.8 },
+        armaturen: { y: 0.975, hinten: 0.47, yVorne: 0.855, halbBreite: 0.74, tief: 0.7, neigung: 0.01, unterHaube: [0.3, 0.1], rundung: 0.02 },
+        kombi: { abstand: 0.6, mitte: 4, unten: 16, rand: 1, hutze: 0.015, dicke: 1, ecke: 0, lippe: 1 },
+        uhren: {
+          id: 'escorta', breite: 136, hoehe: 60, grund: '#1d1d20',
+          tempo: [36, 33], tempoRadius: 24, dreh: [91, 33], drehRadius: 20, lader: [125, 11, 9], laderArt: 'oel', schild: [135, 23], lampe: [54, 4],
+          tempoBlatt: { zahlen: 40, zahlAbstand: 9, wortBei: 18 },
+          striche: [[70, 6, 10, 9, '#b4b8be'], [70, 6, 10, 1, '#dfe2e6'], [73, 6, 1, 9, '#9a9ea6'], [72, 10, 6, 1, '#4a4d54'], [8, 5, 3, 3, '#48d060'], [8, 10, 3, 3, '#e0302a'], [14, 5, 2, 2, '#8d9098'], [105, 52, 2, 2, '#8d9098'], [64, 52, 2, 2, '#8d9098']],
+          stilTempo: { farbeRand: '#dcdfe3', farbeRandAussen: '#6a6e76' },
+          stilDreh: { farbeBlatt: '#101114', farbeRand: '#c8642c', farbeRandAussen: '#5a2a10', muster: 'glatt', farbeMuster: null, farbeStriche: '#f4f4ee', farbeZahlen: '#f4f4ee', farbeRot: '#e8352a', farbeNadel: '#ff7a28', farbeNabe: '#c8ccd2', gang: { form: 'rahmen', farbeRahmen: '#c8642c', farbeZiffer: '#f4f4ee' }, farbeKasten: '#08080a',
+            schaltlicht: { form: 'lampe', groesse: 5, y: -10, farbeAn: '#ff3b2e', farbeAus: '#4a1712', hz: 7 } },
+          stilLader: { farbeBlatt: '#e8e4d4', farbeRand: '#dcdfe3', farbeStriche: '#16181c', farbeRot: '#d8281c', farbeNadel: '#16181c', nadelSchatten: false, farbeSchild: '#f4f4ee' },
+        },
+        lenkrad: { mitte: [0, 15], abstand: 0.36, radius: 69, dicke: 11.5, speichen: [1, 179, 270], speicheBreite: [15, 12], schlitz: 0, loecher: 3, nabe: 12, scheibe: 7, baender: [[112, 134, '#a41e18'], [62, 70, '#b4b8be']] },
+        farben: {
+          dach: '#b9b4a4', saeule: '#8a8d92', saeuleInnen: '#6a6d72', bruestung: '#9a9da3', bruestungInnen: '#83868c', kaefig: '#2a2b2f', polster: '#a2a5aa', polsterBand: '#1c1d20',
+          armaturen: '#1d1d20', armaturenOben: '#2a2a2e', kombi: '#1d1d20', hutze: '#333338', hutzeSeite: '#29292d', naht: '#3a3a3f',
+          speiche: '#8b8f96', scheibe: '#c9ccd1', nabe: '#25262a', schraube: '#33353a', trip: '#c8642c', knauf: '#d4d7db', hebelStange: '#7d8088', kabelRot: '#d8281c', kabelSchwarz: '#0c0c0e', kabelGelb: '#e0b020',
+        },
+        teile: [],
+        rohre: [
+          { punkte: [[0.665, 0.81, 0.78], [0.655, 0.9, 0.745], [0.59, 1.31, 0.17], [0.59, 1.295, -0.4]], radius: 0.018, beide: true },
+          { punkte: [[0.59, 1.31, 0.17], [-0.59, 1.31, 0.17]], radius: 0.016 },
+          { punkte: [[0.647, 0.945, 0.68], [0.597, 1.25, 0.236]], beide: true, profil: [[0, 0.031, 'polster'], [0.2, 0.031, 'polster'], [0.2, 0.0325, 'polsterBand'], [0.25, 0.0325, 'polsterBand'], [0.25, 0.031, 'polster'], [0.62, 0.031, 'polster'], [0.62, 0.0325, 'polsterBand'], [0.67, 0.0325, 'polsterBand'], [0.67, 0.031, 'polster'], [1, 0.031, 'polster']] },
+          { punkte: [[0.66, 0.82, 0.7], [0.68, 0.75, -0.5]], radius: 0.016, beide: true },
+          { punkte: [[0.665, 0.8, 0.52], [0.68, 0.757, -0.38]], beide: true, profil: [[0, 0.028, 'polster'], [0.3, 0.028, 'polster'], [0.3, 0.0295, 'polsterBand'], [0.35, 0.0295, 'polsterBand'], [0.35, 0.028, 'polster'], [1, 0.028, 'polster']] },
+        ],
+        kabel: [
+          { punkte: [[92, 52, 0.596], [84, 44, 0.57], [83, 30, 0.56], [90, 18, 0.57], [96, 8, 0.59]], radius: 1.1, farbe: 'kabelRot' },
+          { punkte: [[90, 58, 0.596], [79, 50, 0.57], [77, 28, 0.56], [84, 8, 0.56], [80, -20, 0.55]], radius: 1.3, farbe: 'kabelSchwarz' },
+          { punkte: [[126, 58, 0.59], [131, 64, 0.575], [138, 66, 0.575], [144, 62, 0.59]], radius: 0.9, farbe: 'kabelGelb' },
+        ],
+        hebel: { fuss: [84, -62, 0.6], knauf: [82, 30, 0.5], stange: 1.7, form: [[0.5, 13, 'polsterBand'], [0.6, 11, 'polsterBand'], [0.61, 8, 'polsterBand'], [0.66, 7, 'polsterBand'], [0.67, 4, 'polsterBand'], [0.84, 1.8], [0.845, 4.4], [0.88, 6.8], [0.93, 7.6], [0.97, 6], [0.99, 3.4], [1.001, 0]] },
+        innenspiegel: { bild: [60.5, 161], groesse: [30, 10], gehaeuse: 1.5, abstand: 0.42, halter: [0.14, 1.3, 0.19] },
+        trip: { bild: [122, 69, 34, 15], abstand: 0.57, anzeige: [3, 3] },
+        lose: { art: 'uhr', ort: [79, 62, 0.48], hz: 1.4 },
+        details: [
+          { art: 'lochblech', bild: [87, -46, 110, 58] },
+          { art: 'schalterkasten', bild: [88, 9, 72, 50] }, { art: 'duese', bild: [143, 60, 15, 15] },
+          { art: 'klebeband', bild: [115, 64, 24, 7] }, { art: 'klebeband', bild: [88, 62, 21, 7], farbe: '#d8b030', hell: '#f0d060', dunkel: '#a07a18', falte: '#c49a24' },
+          { art: 'tuerFlick', flaeche: 'tuer', lage: [-0.1, 0.72, 0.885, 0.45], pixel: [90, 58] },
+        ],
+        spiegel: [{ bild: [-122, 60], groesse: [26, 19], rund: 0.5, gehaeuse: 2, tiefe: [-3, -1], abstand: 0.72, fuss: [0.72, 0.89, 0.4], arm: [4, -6], armDicke: 0.018 }],
+        wischer: [{ von: [0.02, 0.875, 0.89], bis: [-0.6, 0.89, 0.89], arm: [-0.1, 0.865, 0.92], dicke: 0.012 }, { von: [0.64, 0.875, 0.89], bis: [0.1, 0.89, 0.89], arm: [0.46, 0.865, 0.92], dicke: 0.012 }],
       },
     },
   },
