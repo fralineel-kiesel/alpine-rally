@@ -436,18 +436,18 @@ export function baueTachos(ctx, text) {
   }
   // M8g: Nadel je Stil (Breite, Länge, Schatten, andersfarbige Spitze)
   function nadel(d, f) {
-    const w = winkel(Math.max(0, Math.min(1.02, f)));
+    const w = winkel(Math.max(0, Math.min(1.02, f))), breit = kombi ? Math.max(stil.nadelBreite, kombi.nadelBreite || 1) : stil.nadelBreite; // (M12a.2: im Cockpit breiter)
     const [x1, y1] = punkt(d.cx, d.cy, w, d.r - stil.nadelLaenge);
     if (stil.nadelSchatten) {
       ctx.fillStyle = stil.farbeSchatten;
-      linie(ctx, d.cx + 1, d.cy + 1, x1 + 1, y1 + 1, stil.nadelBreite);
+      linie(ctx, d.cx + 1, d.cy + 1, x1 + 1, y1 + 1, breit);
     }
     ctx.fillStyle = stil.farbeNadel;
-    linie(ctx, d.cx, d.cy, x1, y1, stil.nadelBreite);
+    linie(ctx, d.cx, d.cy, x1, y1, breit);
     if (stil.farbeNadelSpitze) {
       const [x0, y0] = punkt(d.cx, d.cy, w, d.r - stil.nadelLaenge - 3);
       ctx.fillStyle = stil.farbeNadelSpitze;
-      linie(ctx, x0, y0, x1, y1, stil.nadelBreite);
+      linie(ctx, x0, y0, x1, y1, breit);
     }
     // Nabe
     ctx.fillStyle = stil.farbeSchatten;

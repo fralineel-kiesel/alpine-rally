@@ -1054,7 +1054,7 @@ if (teil('u')) {
     }
     const m = (f) => Math.max(...zeilen.map((z) => z[f]));
     for (const z of zeilen) info(`${id} ${z.strecke} ${z.s0} m: Innenraum ${(z.innen * 100).toFixed(1)} % der Fläche, Haube ${(z.haube * 100).toFixed(1)} %, unten verdeckt Median ${(z.untenMedian * 100).toFixed(0)} % (Bildmitte ${(z.untenMitte * 100).toFixed(0)} %), Dach oben in der Mitte ${(z.dachMitte * 100).toFixed(0)} %`);
-    melde(m('untenMedian') <= 0.455 && m('untenMitte') <= 0.455 /* (M12a.1, Linos Entscheid: Lenkrad im Bild, unten bis ca. 45 %) */ && m('aussenOben') === 0 && m('aussenInnen') === 0, `${id}: unten verdeckt höchstens ${(m('untenMedian') * 100).toFixed(0)} % (Median der Spalten; Bildmitte ${(m('untenMitte') * 100).toFixed(0)} %), Dach oben ${(m('dachMitte') * 100).toFixed(0)} %, Aussenhaut in der oberen Bildhälfte ${m('aussenOben')} Pixel, im Innenraum (unter dem Armaturenbrett) ${m('aussenInnen')} Pixel`);
+    melde(m('untenMedian') <= 0.53 && m('untenMitte') <= 0.53 /* (M12a.2, Linos Entscheid: in Ruhe bis 50 %, m12a2-test h; auf Kuppen hebt sich das Auto im Bild) */ && m('aussenOben') === 0 && m('aussenInnen') === 0, `${id}: unten verdeckt höchstens ${(m('untenMedian') * 100).toFixed(0)} % (Median der Spalten; Bildmitte ${(m('untenMitte') * 100).toFixed(0)} %), Dach oben ${(m('dachMitte') * 100).toFixed(0)} %, Aussenhaut in der oberen Bildhälfte ${m('aussenOben')} Pixel, im Innenraum (unter dem Armaturenbrett) ${m('aussenInnen')} Pixel`);
   }
   // Strasse voraus im steilsten Anstieg / Gefälle (wie m11d-test r, über dem Innenraum und der Haube)
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: 'rt4', uhr: true });
@@ -1150,7 +1150,7 @@ if (teil('x')) {
     // (Innenraum in HECK/VOGEL/HAUBE: mit und ohne Innenraum gleich viele Aufrufe; HECK/HAUBE dazu wie 0.11d – VOGEL hat seit Teil A eine andere Kamera)
     const gleich = ['heck', 'vogel', 'haube'].every((m) => zeilen[m].calls === zeilen[m].ohneInnen[0] && zeilen[m].dreiecke === zeilen[m].ohneInnen[1]) && (!alt || ['heck', 'haube'].every((m) => zeilen[m].calls === alt[m].calls && zeilen[m].dreiecke === alt[m].dreiecke));
     const c = zeilen.cockpit;
-    melde(gleich && (!c || (c.calls <= 12 && c.dreieckeInnen <= 600)), `${id}: Auto-Zeichenaufrufe/Dreiecke HECK ${zeilen.heck.calls}/${zeilen.heck.dreiecke}, VOGEL ${zeilen.vogel.calls}/${zeilen.vogel.dreiecke}, HAUBE ${zeilen.haube.calls}/${zeilen.haube.dreiecke}${alt ? ` (0.11d ${['heck', 'vogel', 'haube'].map((m) => `${alt[m].calls}/${alt[m].dreiecke}`).join(', ')})` : ''}${c ? `; COCKPIT ${c.calls} Aufrufe, ${c.dreiecke} Dreiecke, davon Innenraum ${c.dreieckeInnen}` : ''}`);
+    melde(gleich && (!c || (c.calls <= 12 && c.dreieckeInnen <= 3000 /* (M12a.2: Käfig, Hebel, Konsole; vorher 600) */)), `${id}: Auto-Zeichenaufrufe/Dreiecke HECK ${zeilen.heck.calls}/${zeilen.heck.dreiecke}, VOGEL ${zeilen.vogel.calls}/${zeilen.vogel.dreiecke}, HAUBE ${zeilen.haube.calls}/${zeilen.haube.dreiecke}${alt ? ` (0.11d ${['heck', 'vogel', 'haube'].map((m) => `${alt[m].calls}/${alt[m].dreiecke}`).join(', ')})` : ''}${c ? `; COCKPIT ${c.calls} Aufrufe, ${c.dreiecke} Dreiecke, davon Innenraum ${c.dreieckeInnen}` : ''}`);
   }
   // Garage: die Vorschau-Modelle zeichnen den Innenraum nie
   const s = await oeffne(WURZEL, '?ton=aus&strecke=alpen&aufloesung=320x180', { auto: 'rt4' });
@@ -1176,7 +1176,7 @@ const COCKPIT_FAHRT = async ({ profil }) => {
     erster = false; relAlt.copy(rel);
     maxNick = Math.max(maxNick, Math.abs(A.federung.nicken) * GR * H.nickGrad / FE.nickenMax);
     maxRoll = Math.max(maxRoll, Math.abs(A.federung.rollen) * GR * H.rollGrad / FE.rollenMax);
-    maxKorr = Math.max(maxKorr, Math.abs(A.kams.hb.korr) * GR);
+    maxKorr = Math.max(maxKorr, Math.abs((A.kams.cp || A.kams.hb).korr) * GR); // (M12a.2: cp; wie stark sich das Auto im Cockpit bewegt, misst jetzt m12a2-test c)
     if (k.position.y < M.flaeche(A, k.position.x, k.position.z) + 0.2) imGelaende++;
   });
   return { ziel: r.ziel, n, maxNick, maxRoll, maxKorr, maxRelW, maxRelS, imGelaende, nickGrad: H.nickGrad, rollGrad: H.rollGrad };
@@ -1214,13 +1214,15 @@ if (teil('y')) {
     const r = await s.page.evaluate(SPRUNG_KAM, { modus: 'cockpit' });
     const w = await s.page.evaluate(() => {
       const A = window.__alpineRally, GR = 180 / Math.PI; A.anhalten = true; A.setzeAuf(600); A.kams.setze('cockpit', false); A.kameraSofort();
-      A.kams.sofort(); A.kams.stoss(1); let max = 0, min = 0, ruhig = null;
+      A.kams.sofort(); if (A.kams.cp) { // (M12a.2: das Cockpit hat eine eigene Feder in Bildpunkten: Stoss höchstens ca. 6, ruhig nach gut 1 s)
+        A.kams.stoss(1); let tief = 0, ruhig = null; for (let i = 0; i < 180; i++) { A.kameraFuehren(1 / 60); tief = Math.min(tief, A.kams.cp.y); if (Math.abs(A.kams.cp.y) > 0.3) ruhig = null; else ruhig ??= (i + 1) / 60; } return { tief, ruhig }; }
+      A.kams.stoss(1); let max = 0, min = 0, ruhig = null;
       for (let i = 0; i < 120; i++) { A.kameraFuehren(1 / 60); const v = A.kams.hb.ruck * GR; max = Math.max(max, v); min = Math.min(min, v); if (ruhig === null && i > 3 && Math.abs(v) < 0.05 && Math.abs(A.kams.hb.ruckV) < 0.01) ruhig = (i + 1) / 60; }
       return { max, min, ruhig };
     });
     await s.schliessen();
     const lo = Math.min(...r.luft), hi = Math.max(...r.luft);
-    melde(r.luft.length > 10 && hi - lo < 0.05 && r.ruck === 0 && r.fov === 66 && w.max >= 0.3 && w.max <= 1.5 && w.ruhig !== null && w.ruhig <= 0.6, `${id}: Sprung (Kicker): Abstand Kamera–Wagenmitte in der Luft ${lo.toFixed(2)}–${hi.toFixed(2)} m (kein Zoom, Sichtfeld ${r.fov}°), Wums: Nase ${w.max.toFixed(2)}° runter, ruhig nach ${w.ruhig} s`);
+    melde(r.luft.length > 10 && hi - lo < 0.05 && r.ruck === 0 && r.fov === 66 && (w.tief !== undefined ? w.tief <= -4 && w.tief >= -8 && w.ruhig <= 1.5 : w.max >= 0.3 && w.max <= 1.5 && w.ruhig !== null && w.ruhig <= 0.6), `${id}: Sprung (Kicker): Abstand Kamera–Wagenmitte in der Luft ${lo.toFixed(2)}–${hi.toFixed(2)} m (kein Zoom, Sichtfeld ${r.fov}°), Wums: ${w.tief !== undefined ? `${w.tief.toFixed(1)} Pixel` : `Nase ${w.max.toFixed(2)}°`} runter, ruhig nach ${w.ruhig} s`);
   }
 }
 if (teil('z')) {

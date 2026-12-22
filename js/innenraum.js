@@ -1,11 +1,11 @@
-// Innenraum fürs Cockpit (M12a): Dachkante, A-Säulen, Armaturenbrett mit Tacho-Fläche, Lenkrad und Türbrüstung, aus
-// einfachen Flächen gebaut (Pixel-Look: flache Farben, kein Licht, keine Textur ausser dem Tacho). Alles parametrisch aus
-// einem Eintrag je Auto (CONFIG.innenraum.autos): ein weiteres Auto = ein weiterer Eintrag, kein neuer Code (M12b).
-// Kein Fahrer, keine Hände, keine Sitze, kein Rückspiegel, keine Marken oder Logos.
+// Innenraum fürs Cockpit (M12a, M12a.2 neu eingerichtet): Dach, A-Säulen, Überrollkäfig, Armaturenbrett mit Uhren, Mittelkonsole, Lenkrad,
+// Schalthebel, Innen- und Aussenspiegel, Tripmaster, Feuerlöscher, Tür. Aus einfachen Flächen gebaut (Pixel-Look: flache Farben, kein
+// Licht; Rundes bekommt feste Helligkeitsstufen), Details als gemalte Pixel-Bilder (js/cockpitbild.js). Alles aus einem Eintrag je Auto
+// (CONFIG.innenraum.autos): ein weiteres Auto = ein weiterer Eintrag, kein neuer Code (M12b). Kein Fahrer, keine Hände, keine Marken.
 //
-// Koordinaten wie das Automodell (js/autos.js): +z vorne, +x links (Fahrerseite), y Höhe über dem Boden (Meter).
-// Gezeichnet wird nur, was zum Auge des Fahrers schaut (Flächen, die vom Auge weg zeigen, entfallen schon beim Bauen).
-// Drei Zeichenaufrufe: feste Teile, Lenkrad (dreht sich), Tacho-Fläche (Leinwand-Textur, js/main.js malt sie).
+// Koordinaten wie das Automodell (js/autos.js): +z vorne, +x links (Fahrerseite), y Höhe über dem Boden (Meter). Der Innenraum ist fest mit
+// der Karosserie verbunden (M12a.2); beweglich sind nur Lenkrad, Schalthebel und die Leinwände der Uhren und des Tripmasters.
+// Sechs Zeichenaufrufe: feste Teile, Details, Uhren, Tripmaster, Lenkrad, Schalthebel.
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -49,49 +49,72 @@ function kasten(S, min, max, f, auge, fOben = f) {
   S.viereck([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], f, auge, false);     // rechts (−x)
 }
 
-// Lenkrad in seiner eigenen Ebene (x nach rechts, y hoch, aus Sicht des Fahrers; er schaut von −z): Kranz rund oder eckig, Speichen, Nabe,
-// Markierung oben. Ergebnis: Sammler (Ursprung = Mitte des Lenkrads)
-function lenkradForm(L, F) {
-  const S = sammler(), n = L.segmente || 24, r = L.radius, d = L.dicke, ri = r - d;
-  // Umriss: Kreis oder Rechteck mit runden Ecken (eckig 0 … 1: wie stark), je Winkel der Abstand zur Mitte
-  const umriss = (w, rr) => {
-    if (!L.eckig) return [Math.cos(w) * rr, Math.sin(w) * rr];
-    const c = Math.cos(w), s = Math.sin(w), p = 2 + 8 * L.eckig; // Superellipse
-    const k = rr / Math.pow(Math.pow(Math.abs(c), p) + Math.pow(Math.abs(s), p), 1 / p);
-    return [c * k * (L.breiter || 1), s * k];
-  };
-  const tiefe = -d * 0.5; // Kranz etwas nach hinten (zum Fahrer) gewölbt
-  for (let i = 0; i < n; i++) {
-    const w0 = (i / n) * Math.PI * 2, w1 = ((i + 1) / n) * Math.PI * 2;
-    const [ax, ay] = umriss(w0, r), [bx, by] = umriss(w1, r), [cx, cy] = umriss(w1, ri), [ex, ey] = umriss(w0, ri);
-    // Markierung oben (12 Uhr): farbiges Stück, damit man das Drehen sieht
-    const oben = L.markierung && Math.abs(Math.atan2(Math.sin((w0 + w1) / 2 - Math.PI / 2), Math.cos((w0 + w1) / 2 - Math.PI / 2))) < Math.PI / n * 1.01;
-    const f = oben ? F.markierung : F.kranz;
-    S.viereck([ex, ey, tiefe], [cx, cy, tiefe], [bx, by, tiefe], [ax, ay, tiefe], f);
-    // heller Streifen auf dem Kranz (oben mehr Licht; bleibt beim Drehen auf dem Rad): hebt ihn vom Armaturenbrett ab
-    const [lx0, ly0] = umriss(w0, r - d * 0.35), [lx1, ly1] = umriss(w1, r - d * 0.35), [mx0, my0] = umriss(w0, r - d * 0.6), [mx1, my1] = umriss(w1, r - d * 0.6), v = tiefe - 0.001;
-    if (!oben) S.viereck([mx0, my0, v], [mx1, my1, v], [lx1, ly1, v], [lx0, ly0, v], F.kranzLicht);
-    // Aussenkante (Dicke nach vorne)
-    S.viereck([ax, ay, tiefe], [bx, by, tiefe], [bx, by, tiefe + d], [ax, ay, tiefe + d], F.kranzKante);
+// Runde Teile: Helligkeit einer Fläche nach ihrer Richtung (Licht von oben, etwas vom Fahrer her), in vier festen Stufen
+const stufe = (nx, ny, nz) => { const v = (nx * 0.25 + ny - nz * 0.45) / (1.13 * (Math.hypot(nx, ny, nz) || 1)); return v > 0.6 ? 1.12 : v > 0.1 ? 0.9 : v > -0.45 ? 0.66 : 0.45; };
+// Körper aus Ringen: ringe = [{ m: Mitte, u, v: zwei Richtungen quer zur Achse, r: Radius, f: Farbe bis zum nächsten Ring }], gezeichnet
+// werden nur Flächen, die zum Auge schauen (mit etwas Reserve, der Kopf bewegt sich)
+function ringe(S, liste, auge, seiten = 8) {
+  const p = (R, w) => [0, 1, 2].map((k) => R.m[k] + (R.u[k] * Math.cos(w) + R.v[k] * Math.sin(w)) * R.r);
+  for (let i = 0; i + 1 < liste.length; i++) for (let k = 0; k < seiten; k++) {
+    const A = liste[i], B = liste[i + 1], w0 = (k / seiten) * Math.PI * 2, w1 = ((k + 1) / seiten) * Math.PI * 2, a = p(A, w0), b = p(A, w1), c = p(B, w1), d = p(B, w0);
+    // Richtung nach aussen: von der Achse weg, bei Kegeln mit dem Anteil entlang der Achse
+    const wm = (w0 + w1) / 2, ax = [0, 1, 2].map((q) => B.m[q] - A.m[q]), l = Math.hypot(...ax), dr = A.r - B.r;
+    // (zwei Ringe an derselben Stelle = flacher Deckel: Richtung entlang der Achse u x v)
+    const q3 = [A.u[1] * A.v[2] - A.u[2] * A.v[1], A.u[2] * A.v[0] - A.u[0] * A.v[2], A.u[0] * A.v[1] - A.u[1] * A.v[0]];
+    const n = l < 1e-6 ? q3.map((v) => v * Math.sign(dr)) : [0, 1, 2].map((q) => A.u[q] * Math.cos(wm) + A.v[q] * Math.sin(wm) + (ax[q] / l) * (dr / l));
+    const mi = [0, 1, 2].map((q) => (a[q] + c[q]) / 2), zum = [0, 1, 2].map((q) => auge[q] - mi[q]), cos = (zum[0] * n[0] + zum[1] * n[1] + zum[2] * n[2]) / (Math.hypot(...zum) * Math.hypot(...n));
+    if (cos > -0.12) S.viereck(a, b, c, d, ton(A.f, stufe(...n)), auge);
   }
-  // Speichen: von der Nabe zum Kranz (Winkel in Grad, 0 = rechts, 90 = oben aus Sicht des Fahrers)
-  const nabe = L.nabe;
+}
+const quer = (t) => { const h = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], k = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], e = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, u = e(k(h, t)); return [u, k(e(t), u)]; };
+// Rohr durch mehrere Punkte (Überrollkäfig); Farbe f, an den Knicken durchgehend
+function rohr(S, punkte, r, f, auge, seiten = 8) {
+  ringe(S, punkte.map((m, i) => { const a = punkte[Math.max(0, i - 1)], b = punkte[Math.min(punkte.length - 1, i + 1)], [u, v] = quer([0, 1, 2].map((k) => b[k] - a[k])); return { m, u, v, r, f }; }), auge, seiten);
+}
+// Drehkörper von Punkt a nach b: profil = [[Anteil 0 … 1, Radius, Farbe], …] (Feuerlöscher, Schaltknauf)
+function drehkoerper(S, a, b, profil, auge, seiten = 10) { const [u, v] = quer([0, 1, 2].map((k) => b[k] - a[k])); ringe(S, profil.map(([t, r, f]) => ({ m: mische(a, b, t), u, v, r, f })), auge, seiten); }
+
+// Helligkeit einer Farbe (1 = unverändert)
+const ton = (f, k) => new THREE.Color(Math.min(1, f.r * k), Math.min(1, f.g * k), Math.min(1, f.b * k));
+
+// Lenkrad in seiner eigenen Ebene, parallel zur Bildebene (so ist es im Bild kreisrund). Masse in Bildpunkten (320x180), p = Meter je
+// Bildpunkt. x nach rechts, y hoch aus Sicht des Fahrers, z vom Fahrer weg; Ursprung = Mitte. Kranz mit rundem Querschnitt (Helligkeit je
+// Fläche: aussen vorne die helle Kante, innen dunkel), breite Speichen mit Schrauben, runde Nabe mit farbiger Scheibe.
+// L: radius (aussen), dicke (des Kranzes), speichen (Grad, 0 = rechts, 90 = oben), speicheBreite [an der Nabe, am Kranz], schlitz (Loch in der
+// Speiche, Anteil der Breite, 0 = keins), nabe und scheibe (Radien), kranzSchrauben (heller Ring mit Schrauben um die Scheibe), schrift (Zeilen aus '#')
+function lenkradForm(L, F, p) {
+  const S = sammler(), n = 40, m = 9, r = L.dicke / 2, R = L.radius - r, tief = L.tief ?? 8;
+  // (Dreieck/Viereck so herum, dass es zum Fahrer schaut; im Auto ist +x links, darum gespiegelt)
+  const flaeche = (pts, f) => { const [a, b, c] = pts, q = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), o = (q > 0 ? pts : [...pts].reverse()).map((v) => [-v[0] * p, v[1] * p, v[2] * p]); S.viereck(o[0], o[1], o[2], o[3] || o[0], f); };
+  const auf = (w, rr, z) => [Math.cos(w) * rr, Math.sin(w) * rr, z];
+  // Kranz: Querschnitt von aussen (0 Grad) über vorne (90, zum Fahrer) nach innen (180). Helligkeit je Stück
+  const HELL = [1.3, 2.8, 5.6, 6.2, 3.3, 1.7, 0.85, 0.4, 0.3];
+  for (let k = 0; k < m; k++) {
+    const u0 = (k / m) * Math.PI, u1 = ((k + 1) / m) * Math.PI, f = ton(F.kranz, HELL[k]);
+    for (let i = 0; i < n; i++) { const w0 = (i / n) * Math.PI * 2, w1 = ((i + 1) / n) * Math.PI * 2, r0 = R + Math.cos(u0) * r, r1 = R + Math.cos(u1) * r, z0 = -Math.sin(u0) * r, z1 = -Math.sin(u1) * r;
+      flaeche([auf(w0, r0, z0), auf(w1, r0, z0), auf(w1, r1, z1), auf(w0, r1, z1)], f); }
+  }
+  // Scheibe (Vieleck) in der Tiefe z, oben etwas heller als unten: verlauf (0 = einfarbig)
+  const scheibe = (cx, cy, rr, z, f, ecken = 20, verlauf = 0) => { for (let i = 0; i < ecken; i++) { const a = (i / ecken) * Math.PI * 2, b = ((i + 1) / ecken) * Math.PI * 2; flaeche([[cx, cy, z], [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, z], [cx + Math.cos(b) * rr, cy + Math.sin(b) * rr, z]], verlauf ? ton(f, 1 + verlauf * Math.sin((a + b) / 2)) : f); } };
+  const punkt = (x, y, z) => { scheibe(x, y, 1.15, z, F.schraube, 6); };
+  // Speichen: breite Platte vom Kranz zur Nabe, oben helle und unten dunkle Kante, zwei Schrauben, auf Wunsch ein Schlitz
   for (const g of L.speichen) {
-    const w = (g * Math.PI) / 180, c = Math.cos(w), s = Math.sin(w), b = L.speicheBreite / 2;
-    const [ex, ey] = umriss(w, ri + d * 0.3);
-    const ax = c * nabe * 0.8, ay = s * nabe * 0.8;
-    S.viereck([ax + s * b, ay - c * b, tiefe * 0.6], [ex + s * b, ey - c * b, tiefe], [ex - s * b, ey + c * b, tiefe], [ax - s * b, ay + c * b, tiefe * 0.6], F.speiche);
+    const w = (g * Math.PI) / 180, c = Math.cos(w), sn = Math.sin(w), [bn, bk] = L.speicheBreite, i0 = L.nabe * 0.7, i1 = R - r * 0.5;
+    const P = (l, q, dz = 0) => { const t = (l - i0) / (i1 - i0); return [c * l - sn * q * (bn + (bk - bn) * t) / 2, sn * l + c * q * (bn + (bk - bn) * t) / 2, tief * (1 - t) + dz]; };
+    const oben = c > 0.3 ? 1 : c < -0.3 ? -1 : 0; // (welche Längskante im Bild oben liegt; 6 Uhr: beide gleich)
+    flaeche([P(i0, -1), P(i1, -1), P(i1, 1), P(i0, 1)], F.speiche);
+    for (const [q0, q1, hell] of [[0.68, 1, oben > 0 ? 1.9 : oben ? 0.55 : 1.5], [-1, -0.68, oben < 0 ? 1.9 : oben ? 0.55 : 0.7]]) flaeche([P(i0, q0, -0.1), P(i1, q0, -0.1), P(i1, q1, -0.1), P(i0, q1, -0.1)], ton(F.speiche, hell));
+    if (L.schlitz) { const a = i0 + (i1 - i0) * 0.42, b = i0 + (i1 - i0) * 0.82; flaeche([P(a, -L.schlitz, -0.2), P(b, -L.schlitz, -0.2), P(b, L.schlitz, -0.2), P(a, L.schlitz, -0.2)], F.schlitz); }
+    punkt(...P(i1 - r - 1.5, 0, -0.3)); if (!L.schlitz) punkt(...P(i0 + (i1 - i0) * 0.45, 0, -0.3));
   }
-  // Nabe: Achteck (ohne Zeichen), dazu ein kleiner Punkt in der Mitte
-  const m = 8;
-  for (let i = 0; i < m; i++) {
-    const w0 = (i / m) * Math.PI * 2 + Math.PI / m, w1 = ((i + 1) / m) * Math.PI * 2 + Math.PI / m;
-    S.viereck([0, 0, tiefe * 0.4], [Math.cos(w0) * nabe, Math.sin(w0) * nabe, tiefe * 0.4], [Math.cos(w1) * nabe, Math.sin(w1) * nabe, tiefe * 0.4], [0, 0, tiefe * 0.4], F.nabe);
-  }
-  const p = nabe * 0.35;
-  S.viereck([-p, -p, tiefe * 0.45], [p, -p, tiefe * 0.45], [p, p, tiefe * 0.45], [-p, p, tiefe * 0.45], F.nabePunkt);
-  // (gerechnet mit x nach rechts aus Sicht des Fahrers; im Auto ist +x links: spiegeln, das Material ist zweiseitig)
-  for (let i = 0; i < S.pos.length; i += 3) S.pos[i] = -S.pos[i];
+  // Nabe: dunkler Ring, darauf (Lanza) ein heller Ring mit Schrauben, in der Mitte die farbige Scheibe mit Glanzpunkt
+  const z = tief - 1.5; scheibe(0, 0, L.nabe, z, ton(F.nabe, 1.5), 20, 0.35); scheibe(0, 0, L.nabe - 1.2, z - 0.1, F.nabe);
+  if (L.kranzSchrauben) { scheibe(0, 0, L.nabe - 1.2, z - 0.2, F.nabenRing, 20, 0.2); scheibe(0, 0, L.scheibe + 0.9, z - 0.3, F.nabe); }
+  for (let i = 0; i < 6; i++) { const w = ((i + 0.5) / 6) * Math.PI * 2, q = (L.nabe + L.scheibe) / 2 + 0.2; if (L.kranzSchrauben) scheibe(Math.cos(w) * q, Math.sin(w) * q, 0.9, z - 0.4, F.nabe, 6); else punkt(Math.cos(w) * q, Math.sin(w) * q, z - 0.4); }
+  scheibe(0, 0, L.scheibe, z - 0.6, F.scheibe, 20, 0.3); scheibe(0, 0, L.scheibe - 1.4, z - 0.7, F.scheibe);
+  scheibe(-L.scheibe * 0.3, L.scheibe * 0.38, L.scheibe * 0.26, z - 0.8, ton(F.scheibe, 2.2), 8);
+  // Fantasie-Schriftzug: ein paar Pixel unter der Scheibe
+  if (L.schrift) L.schrift.zeilen.forEach((t, y) => [...t].forEach((x, i) => { if (x !== '#') return; const X = i - t.length / 2, Y = L.schrift.y - y; flaeche([[X, Y - 1, z - 0.9], [X + 1, Y - 1, z - 0.9], [X + 1, Y, z - 0.9], [X, Y, z - 0.9]], F.schrift); }));
   return S;
 }
 
@@ -106,10 +129,9 @@ export function bildpunkt(auge, neigung, px, py, d) {
 const meterJePixel = (d) => (2 * Math.tan((CONFIG.kamera.modi.cockpit.sichtfeld * Math.PI) / 360) * d) / CONFIG.bild.hoehe;
 
 // Innenraum bauen. daten = CONFIG.innenraum.autos[id], auge = [x, y, z] (Kamerapunkt im Cockpit, Auto-Koordinaten), neigung = Blick
-// nach unten (Grad). Ergebnis: { gruppe (unsichtbar, an die Karosserie hängen), lenkrad (Gruppe, dreht um die Lenksäule),
-// tachoMaterial, tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel), kippen(winkel) }
-// Ein Eintrag je Auto (CONFIG.innenraum.autos): scheibe, dach, dachkante, saeule, saeuleTiefe, bruestung, armaturen, kombi, lenkrad,
-// farben, teile (weitere Kästen). Siehe die Einträge für Audan Quarto und Lanza 073 in js/config.js.
+// nach unten (Grad). Ergebnis: { gruppe (unsichtbar, an die Karosserie hängen), lenkrad (Mesh), hebel (Gruppe), tachoMaterial und
+// tripMaterial (Leinwände setzt js/main.js), tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel), schalten(vor, seite) }
+// Einträge je Auto: siehe js/config.js (innenraum).
 export function baueInnenraum(daten, auge, neigung = 0) {
   const D = daten, I = CONFIG.innenraum;
   const farbe = (n) => new THREE.Color((D.farben && D.farben[n]) || I.farben[n] || (n && n[0] === '#' ? n : '#ff00ff'));
@@ -153,14 +175,14 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   const x0 = T.mitte - KI.breite / 2, y0 = T.unten, x1 = x0 + KI.breite, y1 = y0 + KI.hoehe, r = T.rand, dT = T.abstand;
   const blende = (ax, ay, bx, by, f, d = dT) => S.viereck(im(ax, ay, d), im(bx, ay, d), im(bx, by, d), im(ax, by, d), f, auge);
   blende(x0 - r, y0 - 12, x0, y1 + r, F.kombi); blende(x1, y0 - 12, x1 + r, y1 + r, F.kombi); blende(x0, y1, x1, y1 + r, F.kombi); blende(x0, y0 - 12, x1, y0, F.kombi);
-  // Hutze: vordere Kante (nah beim Fahrer) mit abgeschrägten Ecken knapp über den Uhren, Oberseite läuft nach vorne (im Bild höher)
-  const e = T.ecke, yo = y1 + r, kante = [[x0 - r, yo - e], [x0 - r + e, yo], [x1 + r - e, yo], [x1 + r, yo - e]];
-  for (let i = 0; i < 3; i++) {
-    const p = kante[i], q = kante[i + 1], ein = i === 1 ? 0 : 1;
-    S.viereck(im(p[0], p[1], dT - T.hutze), im(q[0], q[1], dT - T.hutze), im(q[0] * T.weit, q[1] + T.dicke, dT + T.hutze), im(p[0] * T.weit, p[1] + T.dicke, dT + T.hutze), ein ? F.hutzeSeite : F.hutze, auge);
-  }
-  // 6. weitere Kästen je Auto: { min, max, farbe, oben? }
+  // Hutze: ragt zum Fahrer vor, vorne eine Lippe, die ein Stück vor der Tafel hinunterreicht (kein Spalt, wenn der Kopf sich hebt),
+  // an den Enden abgeschrägt, die Oberseite läuft nach vorne (im Bild höher)
+  const yo = y1 + r, e = T.ecke, dv = dT - T.hutze, hl = x0 - r - 1, hr = x1 + r + 1, li = T.lippe;
+  S.viereck(im(hl, yo - li, dv), im(hr, yo - li, dv), im(hr - e, yo, dv), im(hl + e, yo, dv), F.hutzeSeite, auge);
+  S.viereck(im(hl + e, yo, dv), im(hr - e, yo, dv), im(hr - e - 2, yo + T.dicke, dT + 0.06), im(hl + e + 2, yo + T.dicke, dT + 0.06), F.hutze, auge);
+  // 6. weitere Kästen je Auto: { min, max, farbe, oben? } und Rohre: { punkte (Auto-Koordinaten), radius, farbe, beide (auch rechts, gespiegelt) }
   for (const t of D.teile || []) kasten(S, t.min, t.max, fx(t.farbe), auge, fx(t.oben || t.farbe));
+  for (const t of D.rohre || []) for (const sd of t.beide ? [1, -1] : [1]) rohr(S, t.punkte.map(([x, y, z]) => [x * sd, y, z]), t.radius, fx(t.farbe || 'kaefig'), auge, t.seiten);
   // 7. Kante am Armaturenbrett (Naht/heller Streifen), Lüftungsschlitze an der Scheibe, ruhende Scheibenwischer davor
   const W = D.wischer, streifen = (p, q, dick, f, auge) => S.viereck([p[0], p[1], p[2]], [q[0], q[1], q[2]], [q[0], q[1] + dick, q[2]], [p[0], p[1] + dick, p[2]], f, auge);
   streifen([-hb, A.y - 0.012, A.hinten - 0.003], [hb, A.y - 0.012, A.hinten - 0.003], 0.006, F.naht);
@@ -180,6 +202,29 @@ export function baueInnenraum(daten, auge, neigung = 0) {
       S.viereck(im(mx + p[0], my + p[1], dd), im(mx + q[0], my + q[1], dd), im(mx + q[0] * 0.8 + M.tiefe[0], my + q[1] * 0.8 + M.tiefe[1], dd + 0.07), im(mx + p[0] * 0.8 + M.tiefe[0], my + p[1] * 0.8 + M.tiefe[1], dd + 0.07), f, auge);
     }
     details.push({ art: 'glas', rund: M.rund, bild: [mx - b / 2, my - h / 2, b, h], abstand: dd - 0.004 });
+  }
+  // Innenspiegel: Halter vom Dach, Gehäuse mit runden Ecken, Glas (gemalt). bild = Mitte, groesse, abstand, halter = Punkt am Dach (Auto-Koordinaten)
+  if (D.innenspiegel) {
+    const M = D.innenspiegel, [mx, my] = M.bild, [b, h] = M.groesse, dd = M.abstand, R = h * 0.35, g = M.gehaeuse, l = [];
+    for (const [cx, cy, w0] of [[b / 2 - R, h / 2 - R, 0], [-b / 2 + R, h / 2 - R, 90], [-b / 2 + R, -h / 2 + R, 180], [b / 2 - R, -h / 2 + R, 270]]) for (let i = 0; i <= 3; i++) { const w = ((w0 + i * 30) * Math.PI) / 180; l.push([cx + Math.cos(w) * (R + g), cy + Math.sin(w) * (R + g)]); }
+    rohr(S, [M.halter, im(mx, my + h * 0.2, dd + 0.02)], 0.008, F.spiegelArm, auge, 6);
+    for (let i = 0; i < l.length; i++) { const p = l[i], q = l[(i + 1) % l.length], m = im(mx, my, dd), a = im(mx + p[0], my + p[1], dd), c = im(mx + q[0], my + q[1], dd); S.viereck(m, a, c, m, p[1] + q[1] > h * 0.8 ? F.spiegelHell : F.spiegel, auge); }
+    details.push({ art: 'rueckspiegel', rund: 0.35, bild: [mx - b / 2, my - h / 2, b, h], abstand: dd - 0.004 });
+  }
+  // Feuerlöscher: liegende Flasche mit Etikett, zwei Spannbänder, Ventil am Ende (Lage in Pixeln)
+  if (D.loescher) {
+    const M = D.loescher, a = im(...M.von, M.abstand), b = im(...M.bis, M.abstand), r = M.radius * meterJePixel(M.abstand), f = F.loescher, e = F.etikett, k = F.spannband;
+    drehkoerper(S, a, b, [[0, r * 0.25, F.ventil], [0.09, r * 0.25, F.ventil], [0.09, r * 0.45, f], [0.13, r * 0.8, f], [0.18, r, f], [0.27, r * 1.06, k], [0.33, r, f], [0.42, r * 1.005, e], [0.62, r, f], [0.72, r * 1.06, k], [0.78, r, f], [1, r, f]], auge, 12);
+    const v = im(M.von[0] - 1, M.von[1], M.abstand); drehkoerper(S, [v[0], v[1] - r * 0.5, v[2]], [v[0], v[1] + r * 0.75, v[2]], [[0, r * 0.18, F.ventil], [1, r * 0.18, F.ventil]], auge, 6);
+  }
+  // Tripmaster auf dem Armaturenbrett: Gehäuse mit Oberseite und linker Flanke, Fuss; die Anzeige ist eine eigene kleine Leinwand
+  const tm = D.trip;
+  if (tm) {
+    const [x, y, b, h] = tm.bild, d0 = tm.abstand, d1 = d0 + 0.05, q = (l, f) => S.viereck(...l, f, auge);
+    q([im(x, y, d0), im(x + b, y, d0), im(x + b, y + h, d0), im(x, y + h, d0)], F.trip);
+    q([im(x, y + h, d0), im(x + b, y + h, d0), im((x + b) * d0 / d1, 90 + (y + h - 90) * d0 / d1, d1), im(x * d0 / d1, 90 + (y + h - 90) * d0 / d1, d1)], ton(F.trip, 1.4));
+    q([im(x, y, d0), im(x, y + h, d0), im(x * d0 / d1, 90 + (y + h - 90) * d0 / d1, d1), im(x * d0 / d1, 90 + (y - 90) * d0 / d1, d1)], ton(F.trip, 0.6));
+    q([im(x + b * 0.35, y - 6, d0 + 0.02), im(x + b * 0.65, y - 6, d0 + 0.02), im(x + b * 0.65, y, d0 + 0.02), im(x + b * 0.35, y, d0 + 0.02)], F.spiegelArm);
   }
   // 9. gemalte Details: Vierecke mit einer gemeinsamen Textur (ein Zeichenaufruf). bild = [x, y, Breite, Höhe] im 320x180-Bild
   //    (senkrecht zur Blickrichtung, ein Textur-Pixel = ein Bildpunkt); flaeche 'tuer': auf der Innenseite der linken Tür (z von/bis, y oben/unten)
@@ -214,34 +259,47 @@ export function baueInnenraum(daten, auge, neigung = 0) {
   const n = (neigung * Math.PI) / 180;
   tacho.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, Math.cos(n), Math.sin(n)), new THREE.Vector3(0, Math.sin(n), -Math.cos(n))));
   gruppe.add(tacho);
-  // Lenkrad: Gruppe an der Lenksäule (Lenksäule zeigt schräg nach oben zum Fahrer: neigung Grad), darin das drehende Rad
+  // Lenkrad: Gruppe an der Lenksäule (Ebene parallel zur Bildebene in Ruhe), darin das drehende Rad
   const L = D.lenkrad, achse = new THREE.Group();
   achse.position.set(...im(L.mitte[0], L.mitte[1], L.abstand));
-  achse.rotation.set((L.neigung * Math.PI) / 180, 0, 0); // (lokales −z zeigt zum Fahrer)
-  const lenkrad = new THREE.Mesh(lenkradForm(L, F).geometrie(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
+  achse.rotation.set(n, 0, 0); // (lokales −z zeigt zum Fahrer)
+  const lenkrad = new THREE.Mesh(lenkradForm(L, F, meterJePixel(L.abstand)).geometrie(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
   lenkrad.name = 'innenraum-lenkrad';
   achse.add(lenkrad);
   gruppe.add(achse);
-  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + dp.length / 3) / 3 + 2;
-  let fuss = 0; // Höhe der Gruppe in der Karosserie (setzt js/car.js über hoehe())
+  // Tripmaster-Anzeige (Leinwand setzt js/main.js)
+  const tripMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, map: null });
+  if (tm) {
+    const [tb, th] = [I.trip.breite, I.trip.hoehe], md = meterJePixel(tm.abstand - 0.003), trip = new THREE.Mesh(new THREE.PlaneGeometry(tb * md, th * md), tripMaterial);
+    trip.name = 'innenraum-trip'; trip.position.set(...im(tm.bild[0] + tm.anzeige[0] + tb / 2, tm.bild[1] + tm.anzeige[1] + th / 2, tm.abstand - 0.003)); trip.quaternion.copy(tacho.quaternion); gruppe.add(trip);
+  }
+  // Schalthebel: Gruppe mit dem Drehpunkt unten (am Tunnel), darin Stange und Knauf (Lage in Pixeln)
+  const hebel = new THREE.Group(), HS = sammler(), hd = D.hebel;
+  if (hd) {
+    const fuss = im(...hd.fuss), kopf = im(...hd.knauf), k = [0, 1, 2].map((i) => kopf[i] - fuss[i]), pk = meterJePixel(hd.knauf[2]), rel = [0, 1, 2].map((i) => auge[i] - fuss[i]), st = F.hebelStange, kn = F.knauf;
+    drehkoerper(HS, [0, 0, 0], k, [[0, hd.stange * pk, st], [0.8, hd.stange * pk, st]], rel, 7);
+    drehkoerper(HS, [0, 0, 0], k, hd.form.map(([t, r, f]) => [t, r * pk, f ? fx(f) : kn]), rel, 10);
+    hebel.position.set(...fuss);
+    const hm = new THREE.Mesh(HS.geometrie(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); hm.name = 'innenraum-hebel'; hebel.add(hm); gruppe.add(hebel);
+  }
+  // Zuerst zeichnen (nach dem Himmel, vor der Landschaft): was der Innenraum verdeckt, muss die Grafik dann gar nicht erst malen
+  gruppe.traverse((o) => { if (o.isMesh) o.renderOrder = -0.5; });
+  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + HS.pos.length / 3 + dp.length / 3) / 3 + (tm ? 4 : 2);
   return {
-    gruppe, lenkrad, tachoMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
+    gruppe, lenkrad, hebel, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
     dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
     tachoGroesse: [KI.breite * mp, KI.hoehe * mp],
-    hoehe(y) { fuss = y; gruppe.position.y = y; },
+    hoehe(y) { gruppe.position.y = y; }, // (Höhe der Gruppe in der Karosserie, setzt js/car.js)
     // Lenkrad drehen (Winkel in Bogenmass, + = nach links wie die Räder): direkt als Quaternion, ohne Garbage
     lenken(w) {
       const q = lenkrad.quaternion, e = lenkrad.rotation;
       const s = Math.sin(-w / 2), c = Math.cos(-w / 2);
       q._x = 0; q._y = 0; q._z = s; q._w = c; e._z = -w;
     },
-    // Innenraum um das Auge kippen (Bogenmass, + = hoch), zusammen mit dem Blick zur Strasse voraus (js/kameras.js): Uhren und
-    // Lenkrad stehen im Bild still, nur die Welt und die Haube bewegen sich (weniger Übelkeit, nichts rutscht aus dem Bild)
-    kippen(w) {
-      const s = Math.sin(-w / 2), c = Math.cos(-w / 2), sw = Math.sin(-w), cw = Math.cos(-w);
-      const q = gruppe.quaternion; q._x = s; q._y = 0; q._z = 0; q._w = c; gruppe.rotation._x = -w;
-      gruppe.position.y = fuss + auge[1] - (auge[1] * cw - auge[2] * sw);
-      gruppe.position.z = auge[2] - (auge[1] * sw + auge[2] * cw);
+    // Schalthebel kippen (Bogenmass; vor + = nach vorne, seite + = nach rechts, zum Beifahrer): direkt als Quaternion, ohne Garbage
+    schalten(vor, seite) {
+      const sx = Math.sin(vor / 2), cx = Math.cos(vor / 2), sz = Math.sin(seite / 2), cz = Math.cos(seite / 2), q = hebel.quaternion, e = hebel.rotation;
+      q._x = sx * cz; q._y = -sx * sz; q._z = cx * sz; q._w = cx * cz; e._x = vor; e._z = seite;
     },
   };
 }
