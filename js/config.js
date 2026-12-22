@@ -1667,9 +1667,27 @@ export const CONFIG = {
           nachlauf: 0.5,         // Bodenwellen: der Kopf folgt der Neigung des Autos verzögert, so viel davon sieht man (0 = nichts)
           nachlaufRate: 6,       // ... wie schnell er nachkommt (je Sekunde; kleiner = weicher)
           gelaende: 3,           // Kuppe/Senke: die Karosserie federt im Bild bis so viele Bildpunkte aus und ein
-          abheben: 3,            // Sprung: in der Luft steht das Auto so viele Bildpunkte höher im Bild
-          landung: 8,            // Landung: es taucht so viele Bildpunkte ein (harte Landung; weiche: landungMin davon) ...
-          landungMin: 0.8,
+          // M12b: Sprung: eigener Ablauf (Bildpunkte bei 320x180; volle Stärke bei langen Sprüngen): Haube hoch, das Auto sackt unter dem
+          // Fahrer weg und kippt nach vorne, harte Landung mit Nachwippen. Nur fürs Springen nachregeln: zuerst dieses "faktor"
+          sprung: {
+            faktor: 1,             // Regler nur für den Sprung (1 = wie gebaut, 0.5 = halb so stark, 0 = kein Sprung im Bild)
+            abheben: 18,           // Abheben: die Haube steigt im Bild so viele Bildpunkte ...
+            himmel: 0.7,           // ... und der Blick geht um diesen Anteil davon mit in den Himmel
+            scheitel: 0.2,         // ab diesem Anteil der Flugzeit sackt das Auto weg ...
+            fallen: 12,            // ... und kippt bis zur Landung so viele Bildpunkte nach unten (der Kopf schaut eher zum Horizont)
+            schweben: 0.016,       // schwerelos: der Kopf hebt sich so viele Meter aus dem Sitz (nahe Teile sacken mehr als ferne)
+            flugHz: 1.1,           // wie schnell das Auto diesem Ablauf folgt (Schwingungen je Sekunde bei 1 s Flugzeit)
+            landung: 13,           // Landung: es taucht so viele Bildpunkte weiter ein ...
+            landungNeigen: 1.6,    // ... und wackelt so viele Grad zur Seite
+            federHz: 2.1, federDaempfung: 0.3, // ... und wippt so nach (Schwingungen je Sekunde; kleinere Dämpfung = mehr Nachwippen)
+            schuetteln: 2.5, schuettelnNeigen: 0.8, schuettelnHz: 11, schuettelnZeit: 0.16, // kurzes Schütteln: Bildpunkte, Grad, Hz, klingt in so viel Sekunden ab
+            kurz: 0.2, lang: 1.1,  // Flugzeit (Sekunden): bis kurz nur staerkeMin, ab lang volle Stärke
+            staerkeMin: 0.65, landungMin: 0.5,
+            bodenWeg: 5, bodenZurueck: 4, // so schnell tritt die Bewegung vom Boden im Flug zurück und kommt danach wieder (je Sekunde)
+            grenzeHoch: 18, grenzeTief: 21, // höchstens so viele Bildpunkte nach oben / unten (weich) ...
+            grenzeNeigen: 4.2,     // ... und so viele Grad
+            hebel: 9,              // Schalthebel und lose Teile werden bei der Landung bis so viele Grad mitgerissen
+          },
           aufprall: 6,           // Aufprall an Wand oder Baum: Stoss in Bildpunkten (Stärke 1)
           federHz: 1.7, federDaempfung: 0.45, // ... und schwingt so aus (Schwingungen je Sekunde; Dämpfung 1 = ohne Nachschwingen)
           ruetteln: 1,           // Rütteln: so viele Bildpunkte auf und ab (volles Tempo, lauter Belag) ...
@@ -1679,7 +1697,7 @@ export const CONFIG = {
           belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1 }, // je Belag (fehlt = 0, Asphalt: ruhig)
           kopfSeite: 0.01,       // der Kopf wird dabei bis so viele Meter zur Seite ...
           kopfHoch: 0.006,       // ... und auf und ab geschoben (nahe Teile bewegen sich mehr als ferne: wirkt räumlich)
-          grenze: 7,             // alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
+          grenze: 7,             // am Boden alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
           grenzeNeigen: 3.5,     // ... und so viele Grad Neigung
         },
         lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...

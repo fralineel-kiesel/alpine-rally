@@ -386,7 +386,9 @@ function hebelBewegen(dt) {
   // Gasse: 1/2 links, 3/4 Mitte, 5/R rechts; ungerade nach vorne, gerade und R nach hinten, N in der Mitte
   const quer = g < 0 ? 1 : g === 0 ? 0 : Math.floor((g - 1) / 2) - 1, laengs = g === 0 ? 0 : g > 0 && g % 2 ? 1 : -1;
   const k = hebel.halten > 0 || g < 0 ? 1 : H.ruhe, u = dt > 0 ? 1 - Math.exp(-H.rate * dt) : 1;
-  hebel.vor += (laengs * H.vor * G * k - hebel.vor) * u; hebel.seite += (quer * H.seite * G * k - hebel.seite) * u;
+  // M12b: Landung reisst ihn mit (Tempo des Eintauchens)
+  const J = kams.cp.sprung, SP = CONFIG.kamera.modi.cockpit.bewegung.sprung, mit = kams.modus === 'cockpit' && J.tL < 4 ? begrenze(-J.sv / 200, -1, 1) * SP.hebel * SP.faktor * G : 0;
+  hebel.vor += (laengs * H.vor * G * k + mit - hebel.vor) * u; hebel.seite += (quer * H.seite * G * k - hebel.seite) * u;
   auto.innenraum.schalten(hebel.vor, hebel.seite);
 }
 // M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
@@ -398,7 +400,7 @@ function federungFuer() {
   const H = CONFIG.kamera.modi.haube, F = CONFIG.autoOptik.feder;
   if (kams.modus === 'cockpit') {
     const C = CONFIG.kamera.modi.cockpit.bewegung, G = Math.PI / 180, k = C.faktor / (1 - C.kopfMit) * G;
-    federHaube.nicken = k * (federung.nicken > 0 ? C.bremsen : C.gas) * Math.tanh(federung.nicken / (C.nickenVoll * G));
+    federHaube.nicken = k * (federung.nicken > 0 ? C.bremsen : C.gas) * Math.tanh(federung.nicken / (C.nickenVoll * G)) - kams.cp.sprung.nick; // (M12b: beim Abheben hebt sich die Nase)
     federHaube.rollen = k * C.kurve * Math.tanh(federung.rollen / (C.kurveVoll * G) * 1.2);
     federHaube.hub = federung.hub * H.hubAnteil;
     return federHaube;

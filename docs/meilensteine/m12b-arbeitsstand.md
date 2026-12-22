@@ -1,0 +1,10 @@
+# M12b – Arbeitsstand
+
+Ziel: Sprung im Cockpit richtig spüren, drei neue Cockpits (Delto, Imprexa, Escorta), bewegte Eigenheiten, Version 0.12b. Sechs Teile, je ein Commit.
+
+- **A Fliegen: fertig.** Ursache: das Auto klebte im Flug am Deckel `grenze: 7` (schon vor dem Abheben). Neu `bewegung.sprung` (eigener Regler
+  `faktor`), Ablauf nach vorausgesagter Flugzeit in `js/kameras.js` (`sprungSchritt`). Spanne im Bild lange Sprünge rund 9–17 → 32–33, kürzester (0.3 s) 7 → 22 Bildpunkte;
+  am Boden höchstens 17 in 1.5 s und bit-gleich zu 0.12a.2.
+- B Delto: offen. C Imprexa: offen. D Escorta: offen. E Eigenheiten: offen. F Tests, Bericht, Version: offen.
+
+Werkzeuge: `tools/m12b-test.mjs` (Gruppen a, b, c), `tools/m12b-bilder.mjs`. Vergleichsstand 0.12a.2 = 1b74cf9 (`--alt`).

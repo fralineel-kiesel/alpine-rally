@@ -168,19 +168,55 @@ export function baueKameras(api) {
   // (kopfMit), Bodenwellen folgt er verzögert (nachlauf). Darum sieht man im Bild das ganze Auto arbeiten, der Horizont bleibt ruhig.
   // Dazu der Blick zur Strasse voraus wie bei HAUBE. Alles in einer weichen Grenze, damit die Uhren im Bild bleiben.
   // cp.hoch: Lage des Autos im Bild (Bildpunkte bei 320x180, + = höher), cp.neigen: Neigung im Bild (rad), beide nur zum Lesen (Tests)
-  const cp = { korr: 0, y: 0, v: 0, nickLang: 0, rollLang: 0, rau: 0, phase: 0, hoch: 0, neigen: 0, probe: null };
+  // M12b: Sprung: eigene Bewegung ausserhalb von "grenze" (sonst klebt das Auto im Flug am Deckel). s/sv = Auto im Bild (Bildpunkte, Tempo),
+  // r/rv = Neigen (Grad), k/kv = Kopf über dem Sitz (Meter), w = Gewicht der Bewegung am Boden (im Flug 0), nick = so viel hebt sich die Nase
+  // zusätzlich (rad, setzt js/main.js in federungFuer), T = vorausgesagte Flugzeit, st = Stärke (0..1), tL/stL = Zeit seit der Landung, Stärke
+  const cp = { korr: 0, y: 0, v: 0, nickLang: 0, rollLang: 0, rau: 0, phase: 0, hoch: 0, neigen: 0, kopf: 0, probe: null, // (probe, nur Tests: [Bildpunkte, Grad, Kopf in Metern, Nase in Bildpunkten] festhalten)
+    sprung: { s: 0, sv: 0, r: 0, rv: 0, k: 0, kv: 0, w: 1, nick: 0, T: 1, st: 0, fliegt: false, tL: 99, stL: 0, seite: 1 } };
+  const sprungNull = () => { const J = cp.sprung; J.s = J.sv = J.r = J.rv = J.k = J.kv = J.nick = J.st = J.stL = 0; J.w = 1; J.T = 1; J.tL = 99; J.fliegt = false; };
+  // Flugzeit beim Abheben voraussagen (Wurfparabel gegen den Boden): danach richten sich Ablauf und Stärke
+  function flugzeit() {
+    const g = flug.g, h = 1 / 30; let t = h;
+    for (; t < 3; t += h) if (flug.y + flug.vy * t - 0.5 * g * t * t <= api.bodenHoehe(physik.x + physik.vx * t, physik.z + physik.vz * t)) break;
+    return t;
+  }
+  const stufe = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  // weiche Grenze des ganzen Bildes: bis "ab" unverändert, darüber höchstens "max"
+  const deckel = (x, ab, max) => { const a = Math.abs(x); return a <= ab ? x : Math.sign(x) * (ab + (max - ab) * Math.tanh((a - ab) / Math.max(1e-6, max - ab))); };
+  // Schwung, der aus der Ruhe genau so weit ausschlägt (Feder hz, Dämpfung d)
+  const schwungFuer = (weite, hz, d) => weite * 2 * Math.PI * hz * Math.exp((d / Math.sqrt(1 - d * d)) * Math.acos(d));
+  function sprungSchritt(dt, S) {
+    const J = cp.sprung;
+    if (flug.inLuft && !J.fliegt) { J.T = Math.max(0.1, flugzeit()); J.st = S.staerkeMin + (1 - S.staerkeMin) * stufe(S.kurz, S.lang, J.T); J.fliegt = true; J.seite = N0(api.neigung.neigZ); }
+    if (!flug.inLuft) J.fliegt = false;
+    J.tL += dt;
+    // Ablauf im Flug (p = Anteil der Flugzeit): zuerst hoch, dann sackt das Auto unter dem Fahrer weg und kippt nach vorne
+    const p = J.fliegt ? flug.flugZeit / J.T : 0, fall = stufe(S.scheitel, 0.95, p);
+    const zS = J.fliegt ? J.st * (S.abheben * (1 - fall) - S.fallen * fall) : 0, zK = J.fliegt ? J.st * S.schweben * stufe(0.1, 0.6, p) : 0;
+    const hz = J.fliegt ? S.flugHz / Math.max(0.55, Math.min(1.1, J.T)) : S.federHz, d = J.fliegt ? 0.75 : S.federDaempfung, w = 2 * Math.PI * hz, wr = 2 * Math.PI * S.federHz;
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      J.sv += (w * w * (zS - J.s) - 2 * d * w * J.sv) * h; J.s += J.sv * h;
+      J.kv += (wr * wr * (zK - J.k) - 1.1 * wr * J.kv) * h; J.k += J.kv * h;
+      J.rv += (wr * wr * -J.r - 2 * S.federDaempfung * wr * J.rv) * h; J.r += J.rv * h;
+    }
+    J.w += ((J.fliegt ? 0 : 1) - J.w) * glatt(J.fliegt ? S.bodenWeg : S.bodenZurueck, dt); if (!J.fliegt && J.w > 0.999) J.w = 1;
+    if (!J.fliegt && J.tL > 4) { J.s = J.sv = J.r = J.rv = J.k = J.kv = 0; } // (ausgeschwungen: am Boden wieder genau wie vor dem Sprung)
+  }
+  const N0 = (x) => (x < 0 ? -1 : 1);
   const weich = (x, g) => (g > 0 ? x / Math.pow(1 + Math.pow(Math.abs(x / g), 4), 0.25) : 0); // (klein: unverändert, gross: höchstens g)
   function cockpitZiel(dt, sofort) {
     const P = api.cockpit(), C = M.cockpit, B = C.bewegung, H = M.haube, GRAD = Math.PI / 180;
     const jePixel = Math.tan(C.sichtfeld * GRAD / 2) / (CONFIG.bild.hoehe / 2); // rad je Bildpunkt (Bildmitte)
-    const a = api.auto(), k = a.karosse, F = api.federung, N = api.neigung, f = B.faktor;
+    const a = api.auto(), k = a.karosse, F = api.federung, N = api.neigung, f = B.faktor, S = B.sprung, J = cp.sprung, fs = f * S.faktor, nickAlt = J.nick;
     const korr = api.steigungVoraus() * H.vorausAnteil;
-    if (sofort) { cp.korr = korr; cp.y = 0; cp.v = 0; cp.nickLang = N.neigX; cp.rollLang = N.neigZ; cp.rau = 0; cp.phase = 0; } else {
+    if (sofort) { cp.korr = korr; cp.y = 0; cp.v = 0; cp.nickLang = N.neigX; cp.rollLang = N.neigZ; cp.rau = 0; cp.phase = 0; sprungNull(); } else {
       cp.korr += (korr - cp.korr) * glatt(flug.inLuft ? H.vorausLuft : H.vorausGlaetten, dt);
       cp.nickLang += (N.neigX - cp.nickLang) * glatt(B.nachlaufRate, dt); cp.rollLang += (N.neigZ - cp.rollLang) * glatt(B.nachlaufRate, dt);
-      // Feder (Sprung, Landung, Aufprall): in der Luft steht das Auto höher, Stösse kommen über stoss(); in kleinen Schritten gerechnet
-      const w = 2 * Math.PI * B.federHz, ziel = flug.inLuft ? B.abheben : 0, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
-      for (let i = 0; i < n; i++) { cp.v += (w * w * (ziel - cp.y) - 2 * B.federDaempfung * w * cp.v) * h; cp.y += cp.v * h; }
+      sprungSchritt(dt, S);
+      // Feder (Aufprall): Stösse kommen über stoss(); in kleinen Schritten gerechnet
+      const w = 2 * Math.PI * B.federHz, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+      for (let i = 0; i < n; i++) { cp.v += (-w * w * cp.y - 2 * B.federDaempfung * w * cp.v) * h; cp.y += cp.v * h; }
       // Rütteln: Stärke je Belag und Tempo (weich ein und aus), in der Luft und im Stand keines
       const t = physik.tempo, voll = Math.max(0, Math.min(1, (t - B.ruettelnAb) / (B.ruettelnVoll - B.ruettelnAb)));
       cp.rau += ((flug.inLuft ? 0 : (B.belag[api.belag()] || 0) * voll) - cp.rau) * glatt(flug.inLuft ? 30 : 8, dt);
@@ -188,17 +224,26 @@ export function baueKameras(api) {
     }
     const r1 = Math.sin(cp.phase), r2 = Math.sin(cp.phase * 1.7 + 1), r3 = Math.sin(cp.phase * 0.63 + 2);
     // alles in Bildpunkten, + = das Auto rückt im Bild nach oben (der Kopf neigt sich gegenüber dem Auto nach unten)
-    const nick = k.rotation._x * (1 - B.kopfMit) / jePixel; // (die Karosserie nickt schon mit faktor, js/main.js federungFuer)
+    const nick = (k.rotation._x + nickAlt) * (1 - B.kopfMit) / jePixel; // (die Karosserie nickt schon mit faktor, js/main.js federungFuer)
     let hoch = -nick - cp.korr / jePixel + f * ((N.neigX - cp.nickLang) * B.nachlauf / jePixel + B.gelaende * F.hub / CONFIG.autoOptik.feder.hubMax + cp.y);
     let neigen = k.rotation._z * (1 - B.kopfMit) + f * (N.neigZ - cp.rollLang) * B.nachlauf;
     hoch = weich(hoch, B.grenze); neigen = weich(neigen, B.grenzeNeigen * GRAD);
     if (cp.probe) { hoch = cp.probe[0]; neigen = cp.probe[1] * GRAD; } // (nur Tests: feste Auslenkung)
-    const hs = B.grenze > 0 ? hoch / B.grenze : 0, ns = B.grenzeNeigen > 0 ? neigen / (B.grenzeNeigen * GRAD) : 0;
+    const hs = Math.max(-1, Math.min(1, B.grenze > 0 ? hoch / B.grenze : 0)), ns = B.grenzeNeigen > 0 ? neigen / (B.grenzeNeigen * GRAD) : 0;
+    // M12b: Sprung dazu: im Flug tritt die Bewegung am Boden zurück (w), nach der Landung schüttelt es kurz. Nase: beim Abheben hebt sie
+    // sich mehr als das Bild zeigt, der Blick geht mit in den Himmel (himmel)
+    let kopf = cp.probe ? cp.probe[2] || 0 : fs * J.k; J.nick = cp.probe ? (cp.probe[3] || 0) * jePixel : 0;
+    if (!cp.probe && (J.w < 1 || J.tL <= 4)) {
+      const z = Math.exp(-J.tL / S.schuettelnZeit) * J.stL, ph = 2 * Math.PI * S.schuettelnHz * J.tL;
+      hoch = J.w * hoch + fs * (J.s - S.schuetteln * z * Math.sin(ph)); hoch = deckel(hoch, B.grenze, hoch > 0 ? S.grenzeHoch : S.grenzeTief);
+      neigen = J.w * neigen + fs * GRAD * (J.r + S.schuettelnNeigen * z * Math.sin(ph * 0.83)); neigen = deckel(neigen, B.grenzeNeigen * GRAD, S.grenzeNeigen * GRAD);
+      const auf = fs * Math.max(0, J.s); J.nick = (1 + S.himmel) * auf * auf / (auf + 4) * jePixel;
+    }
     hoch += f * B.ruetteln * cp.rau * (0.6 * r1 + 0.4 * r2); neigen += f * B.ruettelnNeigen * GRAD * cp.rau * r3;
-    cp.hoch = hoch; cp.neigen = neigen;
+    cp.hoch = hoch; cp.neigen = neigen; cp.kopf = kopf;
     k.updateWorldMatrix(true, false);
     // (rückt das Auto nach unten, sitzt der Kopf etwas höher; in der Kurve wird er nach aussen gedrückt)
-    v1.set((P.seite || 0) - B.kopfSeite * f * ns, P.hoch - a.modell.schwerpunktHoehe - B.kopfHoch * f * hs, P.vor).applyMatrix4(k.matrixWorld);
+    v1.set((P.seite || 0) - B.kopfSeite * f * ns, P.hoch - a.modell.schwerpunktHoehe - B.kopfHoch * f * hs + kopf, P.vor).applyMatrix4(k.matrixWorld);
     kamera.position.copy(v1);
     k.getWorldQuaternion(kamera.quaternion);
     eu.set(-hoch * jePixel - P.blickNeigung * GRAD, Math.PI, neigen, 'YXZ');
@@ -235,7 +280,7 @@ export function baueKameras(api) {
       if (!KAMERA_MODI.includes(neu)) neu = 'heck';
       neu = moeglich(neu);
       if (neu === modus) return;
-      modus = neu;
+      modus = neu; cp.sprung.nick = 0;
       info.wechsel++;
       if (weich && M.uebergang > 0) { ueb.t = 0; ueb.pos.copy(ende.pos); ueb.quat.copy(ende.quat); ueb.fov = ende.fov; weg = 1e3; } else { ueb.t = 1; weg = 0; }
       zeige(0, true);
@@ -255,9 +300,11 @@ export function baueKameras(api) {
     stoss(staerke, landung = -1) {
       if (modus === 'cockpit') {
         const B = M.cockpit.bewegung, d = B.federDaempfung, w = 2 * Math.PI * B.federHz, s = Math.sqrt(Math.max(1e-6, 1 - d * d));
-        const px = landung >= 0 ? B.landung * (B.landungMin + (1 - B.landungMin) * Math.min(1, landung)) : B.aufprall * Math.max(0, Math.min(1, staerke));
-        cp.v = Math.min(cp.v, 0) - px * w * Math.exp((d / s) * Math.acos(Math.min(1, d))); // (Schwung, der aus der Ruhe genau px tief eintaucht)
-        if (landung >= 0) cp.y = Math.min(cp.y, 0.5 * B.abheben);
+        if (landung >= 0) { // M12b: Landung: Schlag nach unten, Neigen und Schütteln, je nach Flugzeit und Härte
+          const S = B.sprung, J = cp.sprung, u = S.landungMin + (1 - S.landungMin) * Math.max(J.st, Math.min(1, landung));
+          J.sv = Math.min(J.sv, 0) * 0.5 - schwungFuer(S.landung * u, S.federHz, S.federDaempfung); J.rv += J.seite * schwungFuer(S.landungNeigen * u, S.federHz, S.federDaempfung);
+          J.tL = 0; J.stL = u;
+        } else cp.v = Math.min(cp.v, 0) - B.aufprall * Math.max(0, Math.min(1, staerke)) * w * Math.exp((d / s) * Math.acos(Math.min(1, d))); // (Schwung, der aus der Ruhe genau so tief eintaucht)
         return;
       }
       if (modus === 'haube') hb.ruckV += M.haube.ruckStoss * Math.max(0, Math.min(1, staerke)); // (+ = Nase kurz runter)
