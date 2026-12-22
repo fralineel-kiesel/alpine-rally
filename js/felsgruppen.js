@@ -5,6 +5,8 @@
 // Eigene Zufallsfolge (seed je Gruppe): alle anderen Objekte der Strecke bleiben, wo sie waren.
 // Eintrag: { s, seite, lat, hoehe?, seed? } (Streckenmeter, Seite −1 links / +1 rechts, Abstand zur Strassenmitte,
 // Höhe des Hauptbrockens; fehlt = config.js felsgruppen.hoehe). Ohne Feld (Alpen, Finnland): nichts.
+// M12a.1: art 'schnee' = Schneehaufen (zusammengeschoben, breiter und flacher, ganz weiss) statt Fels; dient wie die Felsgruppe
+// als Versteck der wartenden Skifahrer nahe an der Strasse. breite/neben je Eintrag möglich.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
@@ -27,10 +29,10 @@ export function baueFelsgruppen(szene, strecke, welt) {
   const orte = felsgruppenOrte(strecke);
   const pos = [], col = [];
   const fels = [new THREE.Color(C.fels[0]), new THREE.Color(C.fels[1]), new THREE.Color(C.fels[2])];
-  const schnee = new THREE.Color(C.schnee), schneeSchatten = new THREE.Color(C.schneeSchatten);
+  const schnee = new THREE.Color(C.schnee), schneeSchatten = new THREE.Color(C.schneeSchatten), schneeTief = new THREE.Color(C.schneeTief);
   const hindernisse = [];
   // ein Brocken: drei unregelmässige Ringe und eine Spitze (wie die Findlinge in js/leben.js), Mitte unten m
-  const brocken = (rnd, mx, my, mz, r, h) => {
+  const brocken = (rnd, mx, my, mz, r, h, nurSchnee = false) => {
     const n = 7, w0 = rnd() * Math.PI * 2;
     const ring = (rr, y, dw) => Array.from({ length: n }, (_, k) => {
       const w = w0 + dw + (k / n) * Math.PI * 2, f = rr * (0.85 + rnd() * 0.3);
@@ -49,7 +51,7 @@ export function baueFelsgruppen(szene, strecke, welt) {
       const mx2 = (a[0] + b[0] + c[0]) / 3 - mx, my2 = (a[1] + b[1] + c[1]) / 3 - (my + h * 0.35), mz2 = (a[2] + b[2] + c[2]) / 3 - mz;
       const innen = nx * mx2 + ny * my2 + nz * mz2 < 0;
       if (innen) { nx = -nx; ny = -ny; nz = -nz; }
-      const f = ny > C.schneeAb ? (nz > 0.3 ? schneeSchatten : schnee) : fels[Math.floor(rnd() * 3)];
+      const f = nurSchnee ? (ny > C.schneeAb ? schnee : nz > 0 ? schneeSchatten : schneeTief) : ny > C.schneeAb ? (nz > 0.3 ? schneeSchatten : schnee) : fels[Math.floor(rnd() * 3)];
       for (const p of innen ? [a, c, b] : [a, b, c]) { pos.push(p[0], p[1], p[2]); col.push(f.r, f.g, f.b); }
     };
     for (let j = 0; j < 2; j++) for (let k = 0; k < n; k++) {
@@ -60,14 +62,14 @@ export function baueFelsgruppen(szene, strecke, welt) {
   };
   for (const o of orte) {
     const rnd = zufall(o.e.seed ?? Math.round(o.e.s * 7 + 13));
-    const h = o.hoehe, r = h * C.breite;
-    brocken(rnd, o.x, welt.gelaendeHoehe(o.x, o.z), o.z, r, h);
+    const weiss = o.e.art === 'schnee', B = o.e.breite ?? C.breite, h = o.hoehe, r = h * B;
+    brocken(rnd, o.x, welt.gelaendeHoehe(o.x, o.z), o.z, r, h, weiss);
     hindernisse.push({ x: o.x, z: o.z, r: r * 0.8, art: 'findling' });
     // kleinere Brocken rundherum (angelehnt)
-    for (let k = 0; k < C.neben; k++) {
-      const w = rnd() * Math.PI * 2, d = r * (0.75 + rnd() * 0.25), hk = h * (0.35 + rnd() * 0.25), rk = hk * C.breite;
+    for (let k = 0; k < (o.e.neben ?? C.neben); k++) {
+      const w = rnd() * Math.PI * 2, d = r * (0.75 + rnd() * 0.25), hk = h * (0.35 + rnd() * 0.25), rk = hk * B;
       const x = o.x + Math.cos(w) * d, z = o.z + Math.sin(w) * d;
-      brocken(rnd, x, welt.gelaendeHoehe(x, z), z, rk, hk);
+      brocken(rnd, x, welt.gelaendeHoehe(x, z), z, rk, hk, weiss);
       hindernisse.push({ x, z, r: rk * 0.8, art: 'findling' });
     }
   }

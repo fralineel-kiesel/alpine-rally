@@ -395,7 +395,7 @@ const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher:
 // M11c: Absturz über eine Kante: läuft über das Wasserbad (art 'absturz', Zeiten aus CONFIG.absturz). Für Tests: Anzahl und
 // je Absturz { s (Strecke beim Auslösen), weg (letzte Stelle auf der Strasse), zurueck (Rücksetzpunkt), zeit (Rennzeit) }
 const absturz = { anzahl: 0, liste: [], letzter: null };
-// M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (fester Takt; vor dem Start steht sie auf 0)
+// M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (Pause hält sie an; vor dem Start steht sie auf 0)
 const querZeit = () => rennen.zeit - stat.strafzeit;
 const skiPx = new THREE.Vector2(); // M11c.1: (wiederverwendet, kein Garbage)
 function setzeAuf(s, seite = 0) {
@@ -627,8 +627,9 @@ function physikSchritt(dt, e, nurFahren = false) {
   }
   // M11c: querende Skifahrer: trifft die Auto-Front einen, purzelt er (js/querung.js), das Auto verliert Tempo wie bei einem
   // mittleren Wandtreffer (ohne Motor-Strafe und MOTOR-Leuchte), im Rennen dazu querung.strafe Sekunden. Kein Aufhalten
-  if (querungen.an && !nurFahren && !fliegt) {
-    const n = querungen.pruefe(querZeit(), physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite);
+  // (M12a.1: dieselbe Stelle setzt die Gruppen, löst sie aus und lässt sie fahren, auch wenn das Auto fliegt)
+  if (querungen.an && !nurFahren) {
+    const n = querungen.schritt(querZeit(), q2.s, q2.abstand, physik.tempo, physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, fliegt);
     if (n) {
       const k = Math.pow(1 - querungen.verlust, n);
       physik.vx *= k; physik.vz *= k; physik.vVor *= k;
@@ -1738,7 +1739,7 @@ function skiTon() {
     raumWerte(kam.pos.x, kam.pos.z, kam.yaw, sp.position.x, sp.position.z, G, skiRaum);
     if (skiRaum.gain > best) { best = skiRaum.gain; pan = skiRaum.pan; }
   };
-  for (const K of querungen.kreuzungen) for (const p of K.plaetze) pruefe(p.sprites[0]);
+  for (const K of querungen.kreuzungen) for (const p of K.plaetze) if (!p.still) pruefe(p.sprites[0]); // (M12a.1: wer wartet, macht kein Geräusch)
   for (const f of skipiste.fahrer) pruefe(f.sprites[0]);
   tonZ.ski = best; tonZ.skiPan = pan;
 }

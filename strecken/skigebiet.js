@@ -8,7 +8,7 @@ export default {
   format: 1,
   id: 'skigebiet',
   etappe: 'skigebiet',        // Kennung für Bestzeiten und letzten Lauf – nie ändern (sonst sind die Bestzeiten weg)
-  revision: 5,                 // (M11b.1: 2, breite Piste, Belag und Rand neu; M11c: 3, Absturzkanten, querende Skifahrer, Start/Ziel 10 m; M11c.1: 4, glatte Kante, neuer Takt; M12a: 5, vier neue Pistenkreuzungen) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
+  revision: 6,                 // (M11b.1: 2, breite Piste, Belag und Rand neu; M11c: 3, Absturzkanten, querende Skifahrer, Start/Ziel 10 m; M11c.1: 4, glatte Kante, neuer Takt; M12a: 5, drei neue Pistenkreuzungen; M12a.1: 6, Skifahrer vom Auto ausgelöst) Verlauf-Stand: neuer Verlauf = neue Zahl, alte Bestzeiten zählen dann nicht mehr
   name: { de: 'SKIGEBIET', en: 'SKI RESORT' },
   beschreibung: { de: 'SCHNEE, STEIL, SPRÜNGE', en: 'SNOW, STEEP, JUMPS' },
   untergrundInfo: { de: 'SCHNEE', en: 'SNOW' },
@@ -403,22 +403,27 @@ export default {
     { von: 2855, bis: 2925, seite: -1 }, { von: 2955, bis: 3040, seite: -1 }, { von: 3040, bis: 3105, seite: 1, art: 'zaun' },
     { von: 3105, bis: 3185, seite: 1 }, { von: 3215, bis: 3330, seite: 1 },
   ],
-  // M11b: Pistenkreuzungen (Optik und Schild, js/skigebiet.js). M11c: querende Skifahrer im festen Takt (js/querung.js):
-  // periode (s), phase (s, gegeneinander versetzt), bergseite (+1 Hang rechts, −1 links), seed (Gruppengrösse je Takt)
-  // M11c.1: von/bis = [Streckenmeter, Abstand + rechts / − links]: Start und Ende des Wegs, beide verdeckt (Felsgruppe oder
-  // Geländekante, Sichtlinien geprüft in tools/m11c1-test.mjs); vonSeitlich/bisSeitlich: aus der Felsgruppe seitlich heraus
+  // M11b: Pistenkreuzungen (Optik und Schild, js/skigebiet.js). Querende Skifahrer (js/querung.js), seit M12a.1 vom Auto ausgelöst:
+  //   art 'luecke' (anzahl Skifahrer, die ersten "vorne" fahren vor der Lücke, luecke = Mitte der Lücke bei der Ankunft in
+  //       Metern bergwärts der Strassenmitte) oder 'schwarm' (anzahl, dicht: bremsen)
+  //   bergseite (+1 Hang rechts, −1 links), seed (kleine Unordnung, fest), versatz (Meter, Mitte des Schwarms bergwärts)
+  //   versteck: Warteplatz [Meter längs ab der Kreuzung, Abstand zur Strassenmitte bergwärts], verdeckt durch eine Felsgruppe
+  //       oder einen Schneehaufen (felsgruppen, "Versteck")
+  //   plan: vor = Auslösepunkt (Meter vor der Kreuzung); langsam/schnell = [Tempo dort km/h, Fahrzeit bis zur Kreuzung s] der
+  //       Testfahrer (dazwischen gerade, ausserhalb begrenzt); durchTempo = Tempo an der Kreuzung (m/s)
+  //   bis = [Streckenmeter, Abstand + rechts / − links]: Ende des Wegs, verdeckt (Felsgruppe oder Kante), bisSeitlich: seitlich hinein
+  // Standorte: tools/m12a-kreuzungen.mjs (Bericht M12a; eine Kreuzung bei 2430 m war nicht fair, 2140 statt 2150 m wegen der Kuppe 2152 m)
   pistenkreuzungen: [
-    { s: 2940, querung: { periode: 10, phase: 0, bergseite: 1, seed: 2940, von: [2918, 56], bis: [2960, -98], vonSeitlich: true, bisSeitlich: true } },
-    { s: 3200, querung: { periode: 9, phase: 4.5, bergseite: -1, seed: 3200, von: [2960, -98], bis: [3206, 100], vonSeitlich: true } },
-    // M12a: drei weitere Kreuzungen, Standorte per tools/m12a-kreuzungen.mjs (gerade, aus 100 m sichtbar, ≥ 80 m von Kehren, Kanten,
-    // Sprüngen, nicht an Masten/Stationen, ≥ 250 m Abstand, Note SKIFAHRER nie zusammen mit KEHRE/ABGRUND): Anstieg-Beginn, Grat,
-    // Zielhang. Start und Ende in einer Felsgruppe (Sichtlinien: tools/m12a-test.mjs k). (Eine vierte bei 2430 m lag auf einer
-    // Kuppe bei ca. 110 km/h: Warten war dort nicht fair möglich, darum wieder entfernt; Bericht M12a)
-    { s: 350, querung: { periode: 11, phase: 3, bergseite: 1, seed: 350, von: [372, 60], bis: [324, -58], vonSeitlich: true, bisSeitlich: true } },
-    { s: 2140, querung: { periode: 12, phase: 7, bergseite: -1, seed: 2150, von: [2118, -60], bis: [2162, 95], vonSeitlich: true, bisSeitlich: true } },
-    // (2140 statt 2150 m: bei 2150 m nahm die Note SKIFAHRER der Kuppe 2152 m den Platz weg, sie erschien nie; auf dem Grat steht
-    // die Note SKIFAHRER wegen der vielen Kuppen-Noten erst ca. 58 m vor der Kreuzung, Bericht M12a)
-    { s: 4090, querung: { periode: 11, phase: 8.5, bergseite: -1, seed: 4090, von: [4068, -62], bis: [4112, 72], vonSeitlich: true, bisSeitlich: true } },
+    { s: 2940, querung: { art: 'luecke', anzahl: 6, vorne: 2, luecke: 2.7, bergseite: 1, seed: 2940, versteck: [-1, 14],
+      plan: { vor: 85, langsam: [35, 5.16], schnell: [45, 4.21], durchTempo: 26 }, bis: [2960, -98], bisSeitlich: true } },
+    { s: 3200, querung: { art: 'schwarm', anzahl: 14, versatz: 1.5, bergseite: -1, seed: 3200, versteck: [-1, 14],
+      plan: { vor: 95, langsam: [33, 5.79], schnell: [42, 4.67], durchTempo: 27 }, bis: [3206, 100] } },
+    { s: 350, querung: { art: 'schwarm', anzahl: 14, versatz: 0, bergseite: 1, seed: 350, versteck: [-1, 14],
+      plan: { vor: 90, langsam: [41, 4.70], schnell: [56, 4.10], durchTempo: 27 }, bis: [324, -58], bisSeitlich: true } },
+    { s: 2140, querung: { art: 'luecke', anzahl: 7, vorne: 1, luecke: -2, bergseite: -1, seed: 2150, versteck: [-1, 12.2],
+      plan: { vor: 120, langsam: [78, 5.58], schnell: [90, 4.42], durchTempo: 23 }, bis: [2162, 95], bisSeitlich: true } },
+    { s: 4090, querung: { art: 'luecke', anzahl: 7, vorne: 1, luecke: -2.2, bergseite: -1, seed: 4090, versteck: [-1, 13],
+      plan: { vor: 140, langsam: [83, 5.72], schnell: [108, 4.55], durchTempo: 32 }, bis: [4112, 72], bisSeitlich: true } },
   ],
   // M11c.1: Felsgruppen (js/felsgruppen.js): hinter und in ihnen tauchen Skifahrer auf und verschwinden (Start 2940, Ende 2940 =
   // Start 3200 am Fuss der Geländestufe zwischen den Abfahrt-Ästen, Start der zwei Deko-Pisten oben). Ausserhalb der Korridore
@@ -431,6 +436,10 @@ export default {
     { s: 372, seite: 1, lat: 60 }, { s: 324, seite: -1, lat: 58 },
     { s: 2118, seite: -1, lat: 60 }, { s: 2162, seite: 1, lat: 95 },
     { s: 4068, seite: -1, lat: 62 }, { s: 4112, seite: 1, lat: 72 },
+    // M12a.1: Verstecke der wartenden Skifahrer nahe an der Strasse (kurz vor der Kreuzung, bergseitig; Fels oder Schneehaufen)
+    { s: 2931, seite: 1, lat: 15.5, hoehe: 3.2, neben: 2 }, { s: 3191, seite: -1, lat: 17, hoehe: 2.3, breite: 1.4, neben: 2, art: 'schnee' },
+    { s: 341, seite: 1, lat: 15.5, hoehe: 2.3, breite: 1.4, neben: 2, art: 'schnee' }, { s: 2131, seite: -1, lat: 13.5, hoehe: 3.4, neben: 2 },
+    { s: 4081, seite: -1, lat: 13.5, hoehe: 3.4, neben: 2 },
   ],
   // M11c: freie Zonen (js/freiraum.js): keine Tanne, kein Fels, keine Deko. Korridore der Pistenkreuzungen: ±13 m längs (Netze ab ±15 m),
   // quer über die Strasse (halbe Breite 5.5 + Bankett 2 = 7.5 m) plus 20 m Auslauf talwärts und 80 m Piste bergwärts
@@ -464,6 +473,7 @@ export default {
     { s: 350, laengs: 13, quer: [-27.5, 87.5] }, { s: 368, laengs: 9, quer: [8, 68] }, { s: 332, laengs: 11, quer: [-66, -8] },
     { s: 2140, laengs: 13, quer: [-87.5, 27.5] }, { s: 2124, laengs: 9, quer: [-68, -8] }, { s: 2156, laengs: 9, quer: [8, 103] },
     { s: 4090, laengs: 13, quer: [-87.5, 27.5] }, { s: 4072, laengs: 9, quer: [-70, -8] }, { s: 4108, laengs: 9, quer: [8, 80] }, // (4090: Richtungstafel der Absperrung bei 4070 m bleibt ausserhalb)
+    { s: 2937, laengs: 3, quer: [-62, -54] }, { s: 2133, laengs: 3, quer: [40, 46] }, // M12a.1: ein Baum und ein Findling, die im Auslauf der Skifahrer standen
   ],
   // M11c: Absturzkanten aussen an Kehre 3 und Kehre 5 (js/absturz.js, Werte config.js absturz): 3.5 m Tiefschnee hinter
   // dem Bankett, dann fällt der Hang 12 m tief ab. Wer drüber fährt, stürzt ab (wie Wasser: Schwarzbild, Zeit läuft,

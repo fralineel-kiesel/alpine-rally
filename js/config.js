@@ -1212,23 +1212,35 @@ export const CONFIG = {
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------
-  // M11c: querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung: periode,
-  // phase, bergseite, seed). Fester Takt nur aus der Rennzeit (ohne Strafzeit): jeder Lauf gleich, Bestzeiten fair
+  // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
+  // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {
-    // M11c.1: Weg = Anfahrt aus einer Felsgruppe (pistenkreuzungen[].querung.von, verdeckt) – Strassenstück wie M11c –
-    // Auslauf den Hang hinunter bis hinter eine Kante oder Felsgruppe (querung.bis, verdeckt)
-    bezugOben: 50,             // Bezugslinie des Strassenstücks (wie M11c start/ende): beginnt so weit (m) hinter dem Bankett
-    bezugUnten: 20,            // oben am Hang und endet so weit unten (bestimmt Schräge und Takt auf der Strasse)
+    arten: {
+      // LÜCKE: wenige Skifahrer, ruhig und versetzt, dazwischen eine fahrbare Lücke (lenken statt bremsen).
+      // tempo = quer über die Fahrbahn (m/s), abstand = zwischen zwei Skifahrern (m), breite = Lücke von Skifahrer zu Skifahrer (m,
+      // davon frei für das Auto: breite − 2 × radius − Autobreite), spuren = Versatz längs der Strasse (m), streu = kleine Unordnung (m)
+      luecke: { tempo: 3.8, abstand: 2.4, breite: 5.8, spuren: [-1.6, 1.2, -0.2], streu: 0.6 },
+      // SCHWARM: viele, dicht, keine Lücke (bremsen). versatz = Mitte des Schwarms gegen die Strassenmitte bei der Ankunft (m bergwärts),
+      // vorsprung = der Erste fährt so viele Meter voraus (man sieht früh, dass gleich alle kommen)
+      schwarm: { tempo: 8, abstand: 1.5, versatz: 1, vorsprung: 4, spuren: [-2.8, 1.6, -1.6, 2.8], streu: 0.3 }, // (abwechselnd vorne und hinten: jede Linie trifft zwei)
+    },
+    schraeg: 0.14,             // auf der Strasse so viele Meter längs je Meter quer (leicht schräg)
+    anfahrt: 8.5,              // vom Versteck bis zur Strasse höchstens so schnell (m/s) ...
+    startTempo: 1.5, beschl: 8, // ... Tempo beim Losfahren (m/s) und Anfahren/Abbremsen (m/s²)
+    reihe: 4,                  // im Versteck so viele nebeneinander ...
+    platzAbstand: [1.0, 1.1],  // ... so weit auseinander (Meter längs und quer zur Strasse)
+    setzVor: 330,              // die Gruppe steht da, sobald das Auto so nahe ist (Streckenmeter; dort noch nicht zu sehen)
+    kriechTempo: 10,           // unter so vielen km/h gibt es keinen Treffer (die Skifahrer bleiben vor dem Auto stehen)
+    halteLuft: 0.4,            // ... so viel Abstand (m) halten sie dann zum Auto
+    weiterAb: 7,               // ... und fahren weiter, wenn das Auto so weit (m) weg ist
+    nah: 40,                   // Treffer und Ausweichen nur rechnen, wenn das Auto so nah (m) an der Kreuzung ist
+    stehTakt: 0.8,             // Warten: Haltung wechselt so oft je Sekunde
     randAbstand: 3,            // so weit (m) hinter dem Bankett beginnen Anfahrt- und Auslauf-Kurve
-    endVersatz: 1.0,           // die drei Spuren beginnen/enden so weit (m) auseinander (alle in der Verdeckung)
-    endRampe: 8,               // auf den ersten/letzten so vielen Metern noch keine Schwünge (Figur bleibt in der Verdeckung)
-    tempo: 10,                 // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.1 s, mit Bankett 1.5 s (M11c: 7.5)
-    gruppeMax: 2,              // höchstens so viele Skifahrer je Gruppe (fest je Takt; M11c: 3 – die Dreiergruppe kostete bis 2.07 s Warten)
-    folge: 0.1,                // Abstand (s) zwischen den Skifahrern einer Gruppe (fast nebeneinander: kurz belegt; M11c: 0.15)
-    spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
-    diag: 10,                  // schräg: auf der ganzen Bezugslinie so viele Meter längs der Strasse
-    schwung: 2.2, welle: 9,    // Schwünge am Hang (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
-    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (dort < 3 Pixel)
+    endVersatz: 1.0,           // die Enden der Wege liegen so weit (m) auseinander (alle in der Verdeckung)
+    endRampe: 8,               // auf den letzten so vielen Metern keine Schwünge mehr (Figur bleibt in der Verdeckung)
+    tempo: 10,                 // Auslauf den Hang hinunter: so schnell (m/s)
+    schwung: 2.2, welle: 9,    // Schwünge im Auslauf (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
+    sichtweite: 400,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (die Gruppe steht erst ab setzVor da)
     wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
     // (Bilder und Farben der Skifahrer: Block skifahrer; M11c: 3.4 m und Mitwachsen ab 50 m – entfernt)
     radius: 0.6,               // Treffer: Skifahrer-Kreis (m) gegen die Auto-Front
@@ -1239,7 +1251,7 @@ export const CONFIG = {
     // M11c.1 Ton: Treffer = kurzer hoher „Hoppla“-Doppelton (Dreieck, Tonhöhe von → bis, Dauer s) zum weichen Aufprall;
     // Skifahrer in der Nähe = leises Gleiten/Schaben (Bandpass-Rauschen, im Schwungtakt lauter/leiser), bis ca. 30 m
     ton: {
-      hoppla: { form: 'triangle', toene: [[560, 840, 0.07], [820, 560, 0.1]], pause: 0.025, pegel: 0.16 },
+      hoppla: { form: 'triangle', toene: [[560, 840, 0.07], [820, 560, 0.1]], pause: 0.025, pegel: 0.16, abstand: 0.15 }, // (abstand: höchstens alle so viele s)
       gleiten: { pegel: 0.5, radius: 30, referenz: 4, rolloff: 1.2, filter: 2800, q: 0.9, schwungHz: 1.0, schwungTiefe: 0.45 },
     },
   },
@@ -1330,6 +1342,7 @@ export const CONFIG = {
     neben: 3,                  // so viele kleinere Brocken rundherum
     schneeAb: 0.55,            // Flächen, die flacher sind als das (Normale nach oben), tragen Schnee
     fels: ['#5d636e', '#4b505a', '#6c727d'], schnee: '#f2f6fc', schneeSchatten: '#d4deec',
+    schneeTief: '#b9c8de',     // Schneehaufen (M12a.1): steile Seite im Schatten (hebt sich vom Hang ab)
   },
 
   // --- Skipiste (M11a.1, js/skipiste.js): reine Deko am Hang (Streckendatei skipiste), keine Kollision, kein Ton -------
