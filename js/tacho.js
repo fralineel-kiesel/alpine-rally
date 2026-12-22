@@ -293,6 +293,7 @@ export function baueTachos(ctx, text) {
   let einheit = 'kmh', faktor = 1, skalaMax = skala.tempoMax, profilVor = null, modus = 'auto', modusVor = null;
   const dreh = { cx: B - t.randRechts - 2 * rT - 5 - t.abstand - rD - 2, cy: H - t.randUnten - rD - 2, r: rD, ...drehBlatt() };
   const anzeige = { kmh: 0, drehzahl: 0, lade: 0, uhr: 0 };
+  let kombi = null; // M12a.1: Kombi-Instrument im Cockpit (setzeKombi), sonst HUD wie bisher
   // M8g: Tafel der Ladedruck-/Lader-Anzeige über dem Drehzahlmesser (Lage relativ zur Nabe; Bild aus dem Vorrat)
   const LADE = { x: -23, y: -(rD + 11), b: 47, h: 9 };
   let ladeTafel = null;
@@ -360,11 +361,12 @@ export function baueTachos(ctx, text) {
   }
   // M8g: Ladedruck (Turbo: echter Ladedruck) oder Lader (Kompressor: Drehzahl mal Gas) als Leiste auf der Tafel über
   // dem Drehzahlmesser, weich nachgeführt
+  const ladeZiel = (extra, art) => (!extra ? 0 : art === 'kompressor'
+    ? Math.min(1, Math.max(0, anzeige.drehzahl / (skala.drehzahlMax * 1000))) * (extra.gas || 0)
+    : Math.min(1, Math.max(0, extra.ladedruck || 0)));
   function zeichneLader(dt, extra) {
     const A = stil.ladeAnzeige;
-    const ziel = !extra ? 0 : skala.lader === 'kompressor'
-      ? Math.min(1, Math.max(0, anzeige.drehzahl / (skala.drehzahlMax * 1000))) * (extra.gas || 0)
-      : Math.min(1, Math.max(0, extra.ladedruck || 0));
+    const ziel = ladeZiel(extra, skala.lader);
     anzeige.lade += (ziel - anzeige.lade) * (1 - Math.exp(-stil.ladeFolgen * dt));
     if (!ladeTafel) ladeTafel = ladeTafelBild();
     const x = dreh.cx + LADE.x, y = dreh.cy + LADE.y;
@@ -392,6 +394,45 @@ export function baueTachos(ctx, text) {
     ctx.fillStyle = an ? L.farbeAn : L.farbeAus;
     for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 9; xx++) if (MOTOR_SYMBOL[yy][xx] === '#') ctx.fillRect(x + 2 + xx, y + 2 + yy, 1, 1);
     miniText(ctx, wort, x + 13, y + 3, an ? L.farbeAn : L.farbeAus);
+  }
+  // M12a.1: Kombi-Instrument im Cockpit: Ladedruck (Audan BOOST) bzw. Lader (073) als dritte, kleinere Zeiger-Uhr mit Schild
+  // (gleicher Wert wie die Leiste im HUD), Motorlampe mit demselben Symbol und Blinken (ohne Strafe: dunkel, aber sichtbar)
+  const laderArt = () => { const p = CONFIG.fahrprofile && CONFIG.fahrprofile[profilVor]; return (p && p.tacho && p.tacho.lader) || 'turbo'; };
+  function ladeUhrBild(r) {
+    return ausVorrat(`ladeuhr|${stil.id}|${r}`, () => {
+      const g = 2 * r + 3, m = r + 1, c = document.createElement('canvas'); c.width = g; c.height = g;
+      const k = c.getContext('2d'), rot = 0.8;
+      for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
+        const dx = x - m, dy = y - m, d = Math.hypot(dx, dy);
+        let f = d <= r - 0.5 ? stil.farbeBlatt : d <= r + 0.5 ? stil.farbeRand : null, w = Math.atan2(-dy, dx) / GRAD;
+        if (w <= 90 - t.bogen / 2 - 0.01) w += 360;
+        const a = (90 + t.bogen / 2 - w) / t.bogen;
+        if (d > r - 2.5 && d <= r - 0.5 && a >= rot && a <= 1) f = stil.farbeRot;
+        if (f) { k.fillStyle = f; k.fillRect(x, y, 1, 1); }
+      }
+      k.fillStyle = stil.farbeStriche;
+      for (let i = 0; i <= 4; i++) { const w = winkel(i / 4), [x0, y0] = punkt(m, m, w, r - 1), [x1, y1] = punkt(m, m, w, r - 3); linie(k, x0, y0, x1, y1); }
+      return { bild: c, m };
+    });
+  }
+  function zeichneLadeUhr(dt, extra) {
+    const [cx, cy, r] = kombi.lader, art = laderArt();
+    anzeige.lade += (ladeZiel(extra, art) - anzeige.lade) * (1 - Math.exp(-(stil.ladeFolgen || 10) * dt));
+    const b = ladeUhrBild(r);
+    ctx.drawImage(b.bild, cx - b.m, cy - b.m);
+    const wort = tx(art === 'kompressor' ? 'tacho.lader' : 'tacho.boost');
+    miniText(ctx, wort, kombi.schild[0] - miniBreite(wort), kombi.schild[1], stil.farbeBeschriftung || kombi.schildFarbe);
+    ladeUhr.cx = cx; ladeUhr.cy = cy; ladeUhr.r = r + 2; // (Nadel wie die grossen, etwas länger)
+    nadel(ladeUhr, anzeige.lade);
+  }
+  const ladeUhr = { cx: 0, cy: 0, r: 0 };
+  function zeichneLampe(extra) {
+    const L = CONFIG.hud.motorLeuchte, W = CONFIG.kollision.wandStrafe, [x, y] = kombi.lampe, warnt = !!(extra && extra.motorWarnung);
+    const an = warnt && ((extra.motorStrafeSeit || 0) % W.blinken) < W.blinken * W.blinkenAn;
+    ctx.fillStyle = L.rand; ctx.fillRect(x, y, 13, 10);
+    ctx.fillStyle = warnt ? L.tafel : kombi.lampeTafel; ctx.fillRect(x + 1, y + 1, 11, 8);
+    ctx.fillStyle = an ? L.farbeAn : warnt ? L.farbeAus : kombi.lampeAus;
+    for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 9; xx++) if (MOTOR_SYMBOL[yy][xx] === '#') ctx.fillRect(x + 2 + xx, y + 2 + yy, 1, 1);
   }
   // M8g: Nadel je Stil (Breite, Länge, Schatten, andersfarbige Spitze)
   function nadel(d, f) {
@@ -426,7 +467,7 @@ export function baueTachos(ctx, text) {
     zeichneGang(gang);
     anzeige.uhr += dt;
     if (skala.schaltlicht && stil.schaltlicht) zeichneSchaltlicht(gang, extra);
-    if (skala.lader && stil.ladeAnzeige) zeichneLader(dt, extra);
+    if (!kombi && skala.lader && stil.ladeAnzeige) zeichneLader(dt, extra);
   }
 
   return {
@@ -481,11 +522,16 @@ export function baueTachos(ctx, text) {
       if (stil.digitalFenster) { ctx.fillStyle = stil.digitalFenster; ctx.fillRect(tempo.cx - 10, tempo.cy + 9, 20, 9); }
       text(zahl, tempo.cx + 9 - zahl.length * 6, tempo.cy + 10, 1, stil.farbeDigital);
       drehTeil(dt, gang, extra);
-      if (extra && extra.motorWarnung) zeichneMotorLeuchte(extra.motorStrafeSeit || 0); // M10c.2
+      if (kombi) { zeichneLampe(extra); zeichneLadeUhr(dt, extra); } // M12a.1
+      else if (extra && extra.motorWarnung) zeichneMotorLeuchte(extra.motorStrafeSeit || 0); // M10c.2
 
       nadel(tempo, anzeige.kmh / skalaMax);
       nadel(dreh, anzeige.drehzahl / (skala.drehzahlMax * 1000));
     },
+    // M12a.1: Kombi-Instrument im Cockpit: Lage der Uhren auf der eigenen Leinwand (CONFIG.innenraum.kombi)
+    setzeKombi(k) { kombi = k; dreh.cx = k.dreh[0]; dreh.cy = k.dreh[1]; tempo.cx = k.tempo[0]; tempo.cy = k.tempo[1]; },
+    ladeZiel: (extra) => ladeZiel(extra, laderArt()),
+    get licht() { return skala.schaltlicht; }, // (Schwellen des Schaltlichts, null im klassischen Stil)
     // M8g: Garage-Vorschau: nur der Drehzahlmesser (mit Gang, Schaltlicht und Lader), Mitte bei setzeLage
     setzeLage(cx, cy) { dreh.cx = cx; dreh.cy = cy; },
     zeichneVorschau(dt, drehzahl, gang, extra = null) {

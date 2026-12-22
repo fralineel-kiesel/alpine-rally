@@ -29,7 +29,7 @@ async function oeffne(adresse, { wurzel = WURZEL, auto = 'rt4', breite = 640, ho
   const s = await starteSpiel({ wurzel, breite, hoehe, auto, ...(geraet ? { geraet } : {}) });
   if (speicher) await s.page.addInitScript((sp) => { for (const [k, v] of Object.entries(sp)) localStorage.setItem(k, v); }, speicher);
   // (Messwerkzeug und Testfahrer immer aus diesem Stand, auch für den Referenz-Stand)
-  for (const d of ['m12a1-browser.js', 'testfahrer-browser.js']) await s.page.route(`**/tools/${d}`, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(WURZEL, 'tools', d), 'utf8') }));
+  for (const d of ['m12a1-browser.js', 'testfahrer-browser.js', 'kamera-messung.js']) await s.page.route(`**/tools/${d}`, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(WURZEL, 'tools', d), 'utf8') }));
   await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&${adresse}`);
   await s.page.waitForFunction(() => window.__alpineRally || window.__fehlerseite, null, { timeout: 120000, polling: 100 });
   // (die eigene Bildschleife des Spiels anhalten, sonst zeichnet sie dauernd mit und bremst die Messung; schleife = true: laufen lassen)
@@ -219,6 +219,78 @@ if (teil('j2')) {
     return { max, nie: pn.kacheln.filter((k, i) => !erst.has(i)).map((k) => `${k.art} ${Math.round(k.s)}`), ski: pn.kacheln.map((k, i) => [k, i]).filter(([k]) => k.art === 'skifahrer').map(([k, i]) => [k.s, Math.round(k.s - erst.get(i))]) };
   }, stil); await s.schliessen(); return [stil, r]; }));
   for (const [stil, r] of erg) melde(r.nie.every((x) => x === 'kuppe 2074') && r.max <= 2 && r.ski.length === 5 && r.ski.every(([, d]) => d >= 165), `${stil}: SKIFAHRER ${r.ski.map(([s, d]) => `${s} m: ${d} m vorher`).join(', ')}; höchstens ${r.max} Kacheln; nie erschienen: ${r.nie.join(', ') || 'keine'}${r.nie.length ? ' (KUPPE weicht: Kurve und SKIFAHRER belegen beide Plätze)' : ''}`);
+}
+// ===================================================================== Teil B: Cockpit (Lenkrad, Uhren, Lampe)
+const COCKPIT = ['rt4', 'l073'];
+const jeCockpit = (f) => Promise.all(COCKPIT.map(f));
+const STELLEN_C = [['alpen', 600], ['alpen', 2100], ['finnland', 1500], ['skigebiet', 1200], ['skigebiet', 2900]];
+if (teil('k')) {
+  titel('(k) Im Cockpit kein HUD-Tacho und kein Ladebalken; Zeit, Karte, Notes bleiben; HUD in HECK/VOGEL/HAUBE pixelgleich zu 0.12a');
+  const HUD = async ({ modi }) => {
+    const A = window.__alpineRally, warte = (ms) => new Promise((ok) => setTimeout(ok, ms)), c = document.getElementById('hud'), k = c.getContext('2d'), out = {};
+    A.neustart(); A.rennen.zustand = 'laeuft'; A.rennen.zeit = 33.3; A.setzeAuf(700); A.rennen.zustand = 'laeuft'; const P = A.physik; P.vx = Math.sin(P.richtung) * 25; P.vz = Math.cos(P.richtung) * 25; A.getriebe.drehzahl = 5200;
+    for (const m of modi) { A.kams.setze(m, false); await warte(2600); const teil = (x, y, b, h) => { const d = k.getImageData(x, y, b, h).data; let s = 0, n = 0; for (let i = 0; i < d.length; i++) { s = (s * 31 + d[i]) % 1000000007; if (i % 4 === 3 && d[i]) n++; } return { s, n }; }; out[m] = { tacho: teil(200, 100, 120, 80), rest: teil(0, 0, 320, 100) }; }
+    return out;
+  };
+  for (const id of COCKPIT) {
+    const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id, schleife: true }), a = ALT ? await oeffne('strecke=alpen&aufloesung=320x180', { auto: id, schleife: true, wurzel: ALT }) : null;
+    const [n, o] = await Promise.all([s.page.evaluate(HUD, { modi: ['heck', 'vogel', 'haube', 'cockpit'] }), a ? a.page.evaluate(HUD, { modi: ['heck', 'vogel', 'haube'] }) : null]);
+    await s.schliessen(); if (a) await a.schliessen();
+    melde(n.cockpit.tacho.n === 0 && n.cockpit.rest.n > 500 && n.heck.tacho.n > 2000, `${id}: HUD unten rechts im Cockpit ${n.cockpit.tacho.n} Pixel (HECK ${n.heck.tacho.n}), oben (Zeit, Karte, Notes) ${n.cockpit.rest.n}`);
+    if (o) melde(['heck', 'vogel', 'haube'].every((m) => JSON.stringify(n[m]) === JSON.stringify(o[m])), `${id}: HUD in HECK, VOGEL, HAUBE pixelgleich zu 0.12a`);
+  }
+}
+if (teil('l') || teil('n')) {
+  titel('(l/n) Alle drei Uhren und die Motorlampe ganz im Bild (320x180, 640x360, Hoch- und Querformat mit Touch); Zeiger in Mittelstellung unverdeckt');
+  await jeCockpit(async (id) => {
+    for (const [name, o] of [['320x180', { adr: '&aufloesung=320x180' }], ['640x360', { adr: '&aufloesung=640x360' }], ['Touch quer 874x402', { adr: '', breite: 874, hoehe: 402, geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } }], ['Touch hoch 402x874', { adr: '', breite: 402, hoehe: 874, geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } }]]) {
+      const s = await oeffne(`strecke=skigebiet${o.adr}`, { auto: id, ...o, schleife: true });
+      await s.page.evaluate(() => { window.__alpineRally.start({ countdown: false }); return new Promise((ok) => setTimeout(ok, 500)); });
+      const r = []; for (const s0 of name.includes('x180') ? [900, 1200, 2900, 3560] : [1200]) r.push(await s.ruf('UHREN', { s0 }));
+      const T = await s.page.evaluate(() => { const t = window.__alpineRally.touch, l = t && t.layoutJetzt; if (!l || !l.bild) return null; const e = Object.entries(l.el).filter(([, x]) => x && x.v).map(([n, x]) => [n, x.v]); return { bild: l.bild, e }; });
+      await s.schliessen();
+      const min = (g, n) => Math.min(...r.map((x) => x[g][n])), alleU = ['dreh', 'tempo', 'lader', 'lampe'].map((n) => min('ganz', n)), z = ['dreh', 'tempo', 'lader'].map((n) => min('zeiger', n));
+      let ueber = ''; if (T && name.startsWith('Touch')) { const L = r[0].lage, f = T.bild.h / r[0].h; for (const [n, e] of T.e) for (const u of ['dreh', 'tempo', 'lader']) { const [x, y, b, h] = L[u], X = T.bild.x + x * f, Y = T.bild.y + (r[0].h - y - h) * f; if (e.x < X + b * f && e.x + e.b > X && e.y < Y + h * f && e.y + e.h > Y) ueber += ` ${n} über ${u}`; } }
+      melde(Math.min(...alleU) >= 0.97 && Math.min(...z) >= 0.985 && !ueber, `${id} ${name} (Bild ${r[0].w}x${r[0].h}): sichtbar Drehzahl/Tempo/Lader/Lampe ${alleU.map((x) => (x * 100).toFixed(0)).join('/')} %, Zeigerfelder ${z.map((x) => (x * 100).toFixed(0)).join('/')} %, Durchmesser ${r[0].lage.dreh[2]}/${r[0].lage.tempo[2]}/${r[0].lage.lader[2]} Pixel${ueber ? ` – TOUCH-KNOPF${ueber}` : ''}`);
+    }
+  });
+}
+if (teil('m')) {
+  titel('(m) Zeiger folgen den Werten, Gang und Lampe erscheinen, auch mit HUD aus (Taste H); Einstellung TACHO und mph gelten');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id, schleife: true }); await s.page.evaluate(() => { const A = window.__alpineRally; A.start({ countdown: false }); A.rennen.zustand = 'laeuft'; });
+    const a = await s.ruf('KOMBI', { kmh: 40, rpm: 3000, gang: 2 }), b = await s.ruf('KOMBI', { kmh: 120, rpm: 6000, gang: 4 }), c = await s.ruf('KOMBI', { kmh: 120, rpm: 6000, gang: 4, strafe: true }), d = await s.ruf('KOMBI', { kmh: 120, rpm: 6000, gang: 4, strafe: true, hudAus: true });
+    const st = await s.page.evaluate(async () => { const A = window.__alpineRally, w = () => new Promise((ok) => setTimeout(ok, 400)), h = () => { const c = A.cockpitTacho.leinwand, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i++) s = (s * 31 + d[i]) % 1000000007; return s; }; await w(); const o = [h()]; for (const [k, v, z] of [['tacho', 'klassisch', 'auto'], ['einheit', 'mph', 'kmh']]) { A.einstellungen[k] = v; A.cockpitTacho.neu(); await w(); o.push(h()); A.einstellungen[k] = z; A.cockpitTacho.neu(); await w(); } return o; });
+    await s.schliessen();
+    melde(Math.abs(a.anzeige.kmh - 40) < 3 && Math.abs(b.anzeige.kmh - 120) < 3 && b.anzeige.drehzahl - a.anzeige.drehzahl > 2000 && b.anzeige.lade > 0.4 && a.gang === '2' && b.gang === '4', `${id}: Tempo-Zeiger ${a.anzeige.kmh.toFixed(0)} → ${b.anzeige.kmh.toFixed(0)}, Drehzahl ${a.anzeige.drehzahl.toFixed(0)} → ${b.anzeige.drehzahl.toFixed(0)}, Ladedruck ${a.anzeige.lade.toFixed(2)} → ${b.anzeige.lade.toFixed(2)}, Gang ${a.gang} → ${b.gang}`);
+    melde(b.lampe === 0 && c.lampe > 15 && d.lampe > 15 && d.sichtbar && d.hudPixel === 0, `${id}: Motorlampe ohne Strafe ${b.lampe}, mit Strafe ${c.lampe} leuchtende Pixel, mit HUD aus ${d.lampe} (HUD dort ${d.hudPixel} Pixel)`);
+    melde(new Set(st).size === 3, `${id}: TACHO = KLASSISCH und mph ändern das Kombi-Instrument`);
+  });
+}
+if (teil('o')) {
+  titel('(o) Lenkrad: obere Hälfte im Bild; unten höchstens ca. 45 % verdeckt; Strasse voraus (Skigebiet steilster Anstieg ≥ 30 m, Gefälle ≥ 50 m)');
+  await jeCockpit(async (id) => {
+    const r = [], st = [];
+    for (const e of ['alpen', 'finnland', 'skigebiet']) { const s = await oeffne(`strecke=${e}&aufloesung=320x180`, { auto: id }); for (const [x, s0] of STELLEN_C) if (x === e) r.push(await s.ruf('ANTEILE', { s0 }));
+      if (e === 'skigebiet') { const p = await s.page.evaluate(() => { const S = window.__alpineRally.strecke; let auf = { g: 0 }, ab = { g: 0 }; for (let i = 100; i < S.laenge - 120; i += 2) { const g = (S.py[i + 10] - S.py[i - 10]) / 20; if (g > auf.g) auf = { g, s: i }; if (g < ab.g) ab = { g, s: i }; } return [['Anstieg', auf], ['Gefälle', ab]]; }); for (const [art, q] of p) for (const v of [-20, 0]) st.push({ art, s: q.s + v, ...(await s.ruf('STRASSE', { s0: q.s + v })) }); }
+      await s.schliessen(); }
+    const m = (n) => Math.max(...r.map((x) => x[n]));
+    melde(Math.min(...r.map((x) => x.kranz)) >= 0.97, `${id}: obere Lenkradhälfte ${(Math.min(...r.map((x) => x.kranz)) * 100).toFixed(0)} % im Bild, Oberkante bei ${(m('radOben') * 100).toFixed(0)} % der Bildhöhe`);
+    melde(m('median') <= 0.455 && m('mitte') <= 0.455, `${id}: unten verdeckt höchstens ${(m('median') * 100).toFixed(0)} % (Median der Spalten), Bildmitte ${(m('mitte') * 100).toFixed(0)} %`);
+    const f = (a) => st.filter((x) => x.art === a);
+    melde(f('Anstieg').every((x) => x.zus >= 30) && f('Gefälle').every((x) => x.zus >= 50), `${id}: Strasse zusammenhängend ${st.map((x) => `${x.art} ${x.s} m: ab ${x.erst} m, ${x.zus} m`).join('; ')}`);
+  });
+}
+if (teil('p')) {
+  titel('(p) Speicher nach 60 s Cockpit-Fahrt, Kombi-Leinwand nur bei Änderung neu, in anderen Kameras nie');
+  const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: 'rt4', schleife: true }), cdp = await s.page.context().newCDPSession(s.page), warte = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; }; // (genau, performance.memory ist gerundet)
+  await s.page.evaluate(() => { const A = window.__alpineRally; A.start({ countdown: false }); A.kams.setze('cockpit', false); }); await warte(1500);
+  const n0 = await s.page.evaluate(() => window.__alpineRally.cockpitTacho.z.gemalt); await warte(1500); const n1 = await s.page.evaluate(() => window.__alpineRally.cockpitTacho.z.gemalt);
+  await s.page.evaluate(() => { const A = window.__alpineRally; A.anhalten = false; A.testEingabe = { gas: 1 }; }); await warte(4000); const h0 = await heap(), n2 = await s.page.evaluate(() => window.__alpineRally.cockpitTacho.z.gemalt); await warte(56000); const h1 = await heap();
+  const n3 = await s.page.evaluate(() => { window.__alpineRally.kams.setze('heck', false); return window.__alpineRally.cockpitTacho.z.gemalt; }); await warte(1000); const n4 = await s.page.evaluate(() => window.__alpineRally.cockpitTacho.z.gemalt); await s.schliessen();
+  melde(h1 - h0 < 600000, `Speicher ${((h1 - h0) / 1000).toFixed(0)} kB mehr nach 56 s`);
+  melde(n1 === n0 && n2 > n1 && n4 === n3, `gemalt: im Stand ${n1 - n0} Mal, in 4 s Vollgas ${n2 - n1} Mal, in HECK ${n4 - n3} Mal`);
 }
 // ===================================================================== unverändert gegen 0.12a
 if (teil('u1')) {

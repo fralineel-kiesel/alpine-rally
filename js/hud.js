@@ -355,7 +355,7 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
         // Tachos unten rechts (Drehzahl mit Gang, Tempo); M8f: Skala des gewählten Autos; M8g: Stil je Auto
         ctx = teil.tacho.ctx;
         tachos.setzeSkala(aktivesProfil());
-        if (zeig('tacho')) {
+        if (zeig('tacho') && !z.ohneTacho) { // (M12a.1: im Cockpit sitzen Uhren, Ladedruck und Motorlampe im Armaturenbrett)
           versatz(teil.tacho, 1, 1);
           tachos.zeichne(z.dt, z.kmh, z.drehzahl, z.gang, z); // (M8g: z.ladedruck, z.gas, z.schaltet für Schaltlicht und Lader)
           versatz(teil.tacho, 0, 0);

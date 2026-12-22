@@ -67,6 +67,9 @@ function lenkradForm(L, F) {
     const oben = L.markierung && Math.abs(Math.atan2(Math.sin((w0 + w1) / 2 - Math.PI / 2), Math.cos((w0 + w1) / 2 - Math.PI / 2))) < Math.PI / n * 1.01;
     const f = oben ? F.markierung : F.kranz;
     S.viereck([ex, ey, tiefe], [cx, cy, tiefe], [bx, by, tiefe], [ax, ay, tiefe], f);
+    // heller Streifen auf dem Kranz (oben mehr Licht; bleibt beim Drehen auf dem Rad): hebt ihn vom Armaturenbrett ab
+    const [lx0, ly0] = umriss(w0, r - d * 0.35), [lx1, ly1] = umriss(w1, r - d * 0.35), [mx0, my0] = umriss(w0, r - d * 0.6), [mx1, my1] = umriss(w1, r - d * 0.6), v = tiefe - 0.001;
+    if (!oben) S.viereck([mx0, my0, v], [mx1, my1, v], [lx1, ly1, v], [lx0, ly0, v], F.kranzLicht);
     // Aussenkante (Dicke nach vorne)
     S.viereck([ax, ay, tiefe], [bx, by, tiefe], [bx, by, tiefe + d], [ax, ay, tiefe + d], F.kranzKante);
   }
@@ -91,12 +94,22 @@ function lenkradForm(L, F) {
   return S;
 }
 
-// Innenraum bauen. daten = CONFIG.innenraum.autos[id], auge = [x, y, z] (Kamerapunkt im Cockpit, Auto-Koordinaten).
-// Ergebnis: { gruppe (unsichtbar, an die Karosserie hängen), lenkrad (Gruppe, dreht um die Lenksäule), tachoMaterial,
-// tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel) }
-// Ein Eintrag je Auto (CONFIG.innenraum.autos): scheibe, dach, dachkante, saeule, saeuleTiefe, bruestung, armaturen, tacho,
-// lenkrad, farben, teile (weitere Kästen). Siehe die Einträge für Audan Quarto und Lanza 073 in js/config.js.
-export function baueInnenraum(daten, auge) {
+// Bildpunkt → Auto-Koordinaten: px = Pixel rechts der Bildmitte, py = Pixel ab dem unteren Rand (beides im 320x180-Bild), d = Meter vor
+// dem Auge (entlang der Blickrichtung). So stehen Uhren und Lenkrad bei jedem Auto dort im Bild, wo sie sollen.
+export function bildpunkt(auge, neigung, px, py, d) {
+  const K = CONFIG.kamera.modi.cockpit, H = CONFIG.bild.hoehe, f = H / 2 / Math.tan((K.sichtfeld * Math.PI) / 360);
+  const p = (neigung * Math.PI) / 180, s = Math.sin(p), c = Math.cos(p), hoch = ((py - H / 2) / f) * d;
+  return [auge[0] - (px / f) * d, auge[1] - s * d + c * hoch, auge[2] + c * d + s * hoch];
+}
+// Meter je Pixel (320x180) im Abstand d
+const meterJePixel = (d) => (2 * Math.tan((CONFIG.kamera.modi.cockpit.sichtfeld * Math.PI) / 360) * d) / CONFIG.bild.hoehe;
+
+// Innenraum bauen. daten = CONFIG.innenraum.autos[id], auge = [x, y, z] (Kamerapunkt im Cockpit, Auto-Koordinaten), neigung = Blick
+// nach unten (Grad). Ergebnis: { gruppe (unsichtbar, an die Karosserie hängen), lenkrad (Gruppe, dreht um die Lenksäule),
+// tachoMaterial, tachoGroesse [Breite, Höhe] (Meter), dreiecke, lenken(winkel), kippen(winkel) }
+// Ein Eintrag je Auto (CONFIG.innenraum.autos): scheibe, dach, dachkante, saeule, saeuleTiefe, bruestung, armaturen, kombi, lenkrad,
+// farben, teile (weitere Kästen). Siehe die Einträge für Audan Quarto und Lanza 073 in js/config.js.
+export function baueInnenraum(daten, auge, neigung = 0) {
   const D = daten, I = CONFIG.innenraum;
   const farbe = (n) => new THREE.Color((D.farben && D.farben[n]) || I.farben[n] || (n && n[0] === '#' ? n : '#ff00ff'));
   const F = {};
@@ -105,6 +118,7 @@ export function baueInnenraum(daten, auge) {
   const S = sammler();
   const sc = D.scheibe, su = sc.unten, so = sc.oben; // je [y, z, halbe Breite]
   const ecke = (p, seite) => [seite * p[2], p[0], p[1]];
+  const im = (px, py, d) => bildpunkt(auge, neigung, px, py, d);
   // 1. Dachhimmel (vom oberen Scheibenrand nach hinten) und Dachkante entlang der Scheibe
   const dy = D.dach.y;
   S.viereck([-so[2], dy, so[1]], [so[2], dy, so[1]], [D.dach.halbBreite, dy, D.dach.hinten], [-D.dach.halbBreite, dy, D.dach.hinten], F.dach, auge);
@@ -119,28 +133,31 @@ export function baueInnenraum(daten, auge) {
     const t = D.saeuleTiefe;
     S.viereck(ui, oi, [oi[0], oi[1], oi[2] - t], [ui[0], ui[1], ui[2] - t], F.saeuleInnen, auge);
   }
-  // 3. Türbrüstung links und rechts (Oberkante und Innenseite)
+  // 3. Tür links und rechts: Oberkante (Brüstung) und Innenseite bis hinunter
   const B = D.bruestung;
   for (const sd of [1, -1]) {
     const xa = sd * B.halbBreite, xi = sd * (B.halbBreite - B.breite);
     S.viereck([xa, B.y, B.von], [xi, B.y, B.von], [xi, B.y, B.bis], [xa, B.y, B.bis], F.bruestung, auge);
     S.viereck([xi, B.y, B.von], [xi, B.y - B.tief, B.von], [xi, B.y - B.tief, B.bis], [xi, B.y, B.bis], F.bruestungInnen, auge);
   }
-  // 3b. Verkleidung knapp über der Brüstungshöhe: deckt die Oberseite der Aussenkarosserie ab, die sonst im Innenraum als heller
-  //     Boden zu sehen wäre (sie liegt auf Gurtlinienhöhe unter der Kabine)
-  const V = D.verkleidung;
-  if (V) S.viereck([V.halbBreite, V.y, D.armaturen.hinten], [-V.halbBreite, V.y, D.armaturen.hinten], [-V.halbBreite, V.y, V.bis], [V.halbBreite, V.y, V.bis], F.verkleidung, auge);
-  // 4. Armaturenbrett: Oberseite von der Hinterkante (y) bis zur Scheibe (yVorne), Vorderseite zum Fahrer nach unten
+  // 4. Armaturenbrett: Oberseite von der Hinterkante (y) bis zur Scheibe (yVorne) und noch ein Stück unter die Haube (keine Lücke, wenn
+  //    sich der Innenraum mit dem Blick senkt), Vorderseite zum Fahrer nach unten bis unter das Bild
   const A = D.armaturen, hb = A.halbBreite;
   S.viereck([-hb, A.y, A.hinten], [hb, A.y, A.hinten], [hb, A.yVorne, su[1]], [-hb, A.yVorne, su[1]], F.armaturenOben, auge);
+  S.viereck([-hb, A.yVorne, su[1]], [hb, A.yVorne, su[1]], [hb, A.yVorne - A.unterHaube[1], su[1] + A.unterHaube[0]], [-hb, A.yVorne - A.unterHaube[1], su[1] + A.unterHaube[0]], F.armaturenOben, auge);
   S.viereck([-hb, A.y - A.tief, A.hinten - A.neigung], [hb, A.y - A.tief, A.hinten - A.neigung], [hb, A.y, A.hinten], [-hb, A.y, A.hinten], F.armaturen, auge);
-  // 5. Tacho-Hutze: Blende über den Instrumenten (ragt zum Fahrer vor; die Lenksäule liegt unter dem Bild)
-  const T = D.tacho, tm = T.mitte;
-  const hx = T.breite / 2 + T.rand, oben = tm[1] + T.hoehe / 2;
-  kasten(S, [tm[0] - hx, oben, tm[2] - T.tiefe], [tm[0] + hx, oben + T.hutze, tm[2] + 0.01], F.armaturen, auge, F.armaturenOben);
-  // Gehäuse hinter der Tacho-Fläche, wo sie über das Armaturenbrett hinausragt (Seiten und Oberseite)
-  if (oben > A.y) kasten(S, [tm[0] - hx, A.y - 0.01, tm[2] + 0.004], [tm[0] + hx, oben, tm[2] + 0.06], F.armaturen, auge, F.armaturenOben);
-  const L = D.lenkrad, lm = L.mitte;
+  // 5. Kombi-Instrument (drei Uhren, Motorlampe): senkrecht zur Blickrichtung, damit ein Leinwand-Pixel bei 320x180 genau ein Bildpunkt
+  //    ist. Rundherum das Gehäuse, oben die Hutze (ragt zum Fahrer vor)
+  const T = D.kombi, KI = I.kombi, mp = meterJePixel(T.abstand);
+  const x0 = T.mitte - KI.breite / 2, y0 = T.unten, x1 = x0 + KI.breite, y1 = y0 + KI.hoehe, r = T.rand, dT = T.abstand;
+  const blende = (ax, ay, bx, by, f, d = dT) => S.viereck(im(ax, ay, d), im(bx, ay, d), im(bx, by, d), im(ax, by, d), f);
+  blende(x0 - r, y0 - 12, x0, y1 + r, F.kombi); blende(x1, y0 - 12, x1 + r, y1 + r, F.kombi); blende(x0, y1, x1, y1 + r, F.kombi); blende(x0, y0 - 12, x1, y0, F.kombi);
+  // Hutze: vordere Kante (nah beim Fahrer) mit abgeschrägten Ecken knapp über den Uhren, Oberseite läuft nach vorne (im Bild höher)
+  const e = T.ecke, yo = y1 + r, kante = [[x0 - r, yo - e], [x0 - r + e, yo], [x1 + r - e, yo], [x1 + r, yo - e]];
+  for (let i = 0; i < 3; i++) {
+    const p = kante[i], q = kante[i + 1], ein = i === 1 ? 0 : 1;
+    S.viereck(im(p[0], p[1], dT - T.hutze), im(q[0], q[1], dT - T.hutze), im(q[0] * T.weit, q[1] + T.dicke, dT + T.hutze), im(p[0] * T.weit, p[1] + T.dicke, dT + T.hutze), ein ? F.hutzeSeite : F.hutze);
+  }
   // 6. weitere Kästen je Auto (Mittelkonsole, Schalter, Handschuhfach …): { min, max, farbe, oben? }
   for (const t of D.teile || []) kasten(S, t.min, t.max, fx(t.farbe), auge, fx(t.oben || t.farbe));
   const geo = S.geometrie();
@@ -151,30 +168,41 @@ export function baueInnenraum(daten, auge) {
   const fest = new THREE.Mesh(geo, mat);
   fest.name = 'innenraum-fest';
   gruppe.add(fest);
-  // Tacho-Fläche: schaut zum Auge, Textur setzt js/main.js (eine Leinwand für das gefahrene Auto)
+  // Instrumenten-Fläche: Textur setzt js/main.js (eine Leinwand für das gefahrene Auto)
   const tachoMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, map: null });
-  const tacho = new THREE.Mesh(new THREE.PlaneGeometry(T.breite, T.hoehe), tachoMaterial);
+  const tacho = new THREE.Mesh(new THREE.PlaneGeometry(KI.breite * mp, KI.hoehe * mp), tachoMaterial);
   tacho.name = 'innenraum-tacho';
-  tacho.position.set(tm[0], tm[1], tm[2]);
-  tacho.lookAt(auge[0], auge[1], auge[2]);
+  tacho.position.set(...im((x0 + x1) / 2, (y0 + y1) / 2, dT));
+  const n = (neigung * Math.PI) / 180;
+  tacho.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, Math.cos(n), Math.sin(n)), new THREE.Vector3(0, Math.sin(n), -Math.cos(n))));
   gruppe.add(tacho);
-  // Lenkrad: Gruppe an der Lenksäule (um die Achse zum Fahrer gekippt), darin das drehende Rad
-  const achse = new THREE.Group();
-  achse.position.set(lm[0], lm[1], lm[2]);
-  achse.rotation.set(-(L.neigung * Math.PI) / 180, 0, 0); // (oben zum Fahrer gekippt; lokales −z zeigt zu ihm)
+  // Lenkrad: Gruppe an der Lenksäule (Lenksäule zeigt schräg nach oben zum Fahrer: neigung Grad), darin das drehende Rad
+  const L = D.lenkrad, achse = new THREE.Group();
+  achse.position.set(...im(L.mitte[0], L.mitte[1], L.abstand));
+  achse.rotation.set((L.neigung * Math.PI) / 180, 0, 0); // (lokales −z zeigt zum Fahrer)
   const lenkrad = new THREE.Mesh(lenkradForm(L, F).geometrie(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
   lenkrad.name = 'innenraum-lenkrad';
   achse.add(lenkrad);
   gruppe.add(achse);
   const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count) / 3 + 2;
+  let fuss = 0; // Höhe der Gruppe in der Karosserie (setzt js/car.js über hoehe())
   return {
     gruppe, lenkrad, tachoMaterial, tacho, dreiecke,
-    tachoGroesse: [T.breite, T.hoehe],
+    tachoGroesse: [KI.breite * mp, KI.hoehe * mp],
+    hoehe(y) { fuss = y; gruppe.position.y = y; },
     // Lenkrad drehen (Winkel in Bogenmass, + = nach links wie die Räder): direkt als Quaternion, ohne Garbage
     lenken(w) {
       const q = lenkrad.quaternion, e = lenkrad.rotation;
       const s = Math.sin(-w / 2), c = Math.cos(-w / 2);
       q._x = 0; q._y = 0; q._z = s; q._w = c; e._z = -w;
+    },
+    // Innenraum um das Auge kippen (Bogenmass, + = hoch), zusammen mit dem Blick zur Strasse voraus (js/kameras.js): Uhren und
+    // Lenkrad stehen im Bild still, nur die Welt und die Haube bewegen sich (weniger Übelkeit, nichts rutscht aus dem Bild)
+    kippen(w) {
+      const s = Math.sin(-w / 2), c = Math.cos(-w / 2), sw = Math.sin(-w), cw = Math.cos(-w);
+      const q = gruppe.quaternion; q._x = s; q._y = 0; q._z = 0; q._w = c; gruppe.rotation._x = -w;
+      gruppe.position.y = fuss + auge[1] - (auge[1] * cw - auge[2] * sw);
+      gruppe.position.z = auge[2] - (auge[1] * sw + auge[2] * cw);
     },
   };
 }

@@ -159,6 +159,7 @@ export function baueKameras(api) {
     eu.set(hb.korr - hb.ruck - P.blickNeigung * Math.PI / 180, Math.PI, 0, 'YXZ');
     q1.setFromEuler(eu);
     kamera.quaternion.multiply(q1);
+    if (sichtfeld && api.cockpitKippen) api.cockpitKippen(hb.korr); // (M12a.1, nur Cockpit: ohne den Ruck, der darf das Armaturenbrett kurz bewegen)
     fovSetzen(sichtfeld || P.sichtfeld || H.sichtfeld);
   }
 

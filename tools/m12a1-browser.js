@@ -101,3 +101,72 @@ export const SICHT = async ({ modus, halt, stil = 'mittel', ks = null }) => {
   }
   return out;
 };
+
+// ===================================================================== Cockpit (Teil B und C)
+// Auto hinstellen (Cockpit, Lenkrad auf lenk Grad Radeinschlag), Kamera eingeschwungen
+export function stelleHin(A, { s0, modus = 'cockpit', lenk = 0, kmh = 0 }) {
+  const P = A.physik; A.anhalten = true; A.neustart(); A.kams.setze(modus, false); A.setzeAuf(s0);
+  P.vx = Math.sin(P.richtung) * kmh / 3.6; P.vz = Math.cos(P.richtung) * kmh / 3.6; P.vVor = kmh / 3.6; P.lenkwinkel = lenk * Math.PI / 180;
+  A.kameraSofort(); for (let i = 0; i < 60; i++) { A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); }
+  A.welt.aktualisiere(A.kamera.position); A.strassenrand.aktualisiere(A.kamera.position);
+}
+const leser = (A) => { const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight; return { w, h, bild() { const px = new Uint8Array(w * h * 4); A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; } }; };
+const gleich = (a, b, i) => a[i * 4] === b[i * 4] && a[i * 4 + 1] === b[i * 4 + 1] && a[i * 4 + 2] === b[i * 4 + 2];
+// Uhren im Bild: die Instrumenten-Fläche bekommt je Uhr eine reine Farbe (Kreis mit ihrem Radius), gezählt wird, wie viel davon zu
+// sehen ist (ganz = von nichts verdeckt und nicht abgeschnitten). nadel: nur der Bereich der Zeiger
+export const UHREN = ({ s0, lenk = 0 }) => {
+  const A = window.__alpineRally, I = A.autoModell.innenraum, K = A.CONFIG.innenraum.kombi, T = A.CONFIG.hud.tacho; stelleHin(A, { s0, lenk });
+  const { w, h, bild } = leser(A), alt = I.tachoMaterial.map, out = { w, h, lenkrad: +(A.lenkrad.w * 180 / Math.PI).toFixed(0) };
+  const uhren = { dreh: [...K.dreh, T.drehzahlRadius + 1], tempo: [...K.tempo, T.tempoRadius + 1], lader: [...K.lader], lampe: null };
+  for (const [name, rad] of [['ganz', (r) => r], ['zeiger', (r) => r - 3]]) {
+    const c = document.createElement('canvas'); c.width = K.breite; c.height = K.hoehe; const k = c.getContext('2d'), F = { dreh: '#ff0000', tempo: '#00ff00', lader: '#0000ff', lampe: '#ff00ff' }, soll = {};
+    k.fillStyle = '#000'; k.fillRect(0, 0, c.width, c.height);
+    for (const [n, u] of Object.entries(uhren)) { k.fillStyle = F[n]; soll[n] = 0; if (!u) { k.fillRect(K.lampe[0], K.lampe[1], 13, 10); soll[n] = 130; continue; } const r = rad(u[2]); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) { k.fillRect(u[0] + x, u[1] + y, 1, 1); soll[n]++; } }
+    // (überlappende Kreise: Soll = tatsächlich gemalte Pixel)
+    const d = k.getImageData(0, 0, c.width, c.height).data; for (const n in soll) soll[n] = 0; for (let i = 0; i < d.length; i += 4) for (const [n, f] of Object.entries(F)) if (d[i] === parseInt(f.slice(1, 3), 16) && d[i + 1] === parseInt(f.slice(3, 5), 16) && d[i + 2] === parseInt(f.slice(5, 7), 16)) soll[n]++;
+    const t = new A.THREE.CanvasTexture(c); t.colorSpace = A.THREE.SRGBColorSpace; t.magFilter = t.minFilter = A.THREE.NearestFilter; t.generateMipmaps = false;
+    I.tachoMaterial.map = t; I.tachoMaterial.needsUpdate = true; const px = bild(), f2 = (h / 180) ** 2; out[name] = {}; out.lage = {};
+    for (const [n, f] of Object.entries(F)) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(f.slice(i, i + 2), 16)); let z = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let i = 0; i < w * h; i++) if (Math.abs(px[i * 4] - r) < 6 && Math.abs(px[i * 4 + 1] - g) < 6 && Math.abs(px[i * 4 + 2] - b) < 6) { z++; const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } out[name][n] = z / (soll[n] * f2); out.lage[n] = [x0, y0, x1 - x0 + 1, y1 - y0 + 1]; }
+    t.dispose();
+  }
+  I.tachoMaterial.map = alt; I.tachoMaterial.needsUpdate = true;
+  return out;
+};
+// Anteile: was unten verdeckt ist, Lenkrad (obere Hälfte im Bild), Aussenhaut im Innenraum, Zeichenaufrufe
+export const ANTEILE = ({ s0, lenk = 0 }) => {
+  const A = window.__alpineRally, I = A.autoModell.innenraum; stelleHin(A, { s0, lenk });
+  const { w, h, bild } = leser(A), o = A.autoModell.objekt, mit = bild(); o.visible = false; const ohne = bild(); o.visible = true;
+  const spalten = []; for (let x = 0; x < w; x++) { let u = 0; for (let y = 0; y < h; y++) { if (!gleich(mit, ohne, y * w + x)) u = y + 1; else if (y - u > 3) break; } spalten.push(u / h); }
+  const L = I.lenkrad; L.visible = false; const ohneRad = bild(); L.visible = true; let rad = 0, oben = 0; for (let i = 0; i < w * h; i++) if (!gleich(mit, ohneRad, i)) { rad++; oben = Math.max(oben, ((i / w) | 0) + 1); }
+  // obere Hälfte des Kranzes: Punkte auf dem Kranz (Winkel 10 … 170 Grad) im Bild?
+  const D = A.CONFIG.innenraum.autos[A.autoModell.modell.id].lenkrad, v = new A.THREE.Vector3(); let drin = 0, n = 0; o.updateMatrixWorld(true);
+  for (let g = 10; g <= 170; g += 5) { v.set(-Math.cos(g * Math.PI / 180) * D.radius * (D.breiter || 1) * 0.95, Math.sin(g * Math.PI / 180) * D.radius * 0.95, 0); L.parent.localToWorld(v).project(A.kamera); n++; if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1) drin++; }
+  const kinder = A.szene.children.map((c) => [c, c.visible]); for (const [c] of kinder) c.visible = c === o || c.isLight;
+  const zaehle = () => { const R = A.renderer; R.info.autoReset = false; R.info.reset(); R.render(A.szene, A.kamera); const r = [R.info.render.calls, R.info.render.triangles]; R.info.autoReset = true; return r; };
+  const a = zaehle(); o.visible = false; const b = zaehle(); o.visible = true; for (const [c, s] of kinder) c.visible = s;
+  const sp = [...spalten].sort((x, y) => x - y);
+  return { median: sp[w >> 1], mitte: Math.max(...spalten.slice((w >> 1) - 3, (w >> 1) + 4)), max: sp[w - 1], radOben: oben / h, radAnteil: rad / (w * h), kranz: drin / n, aufrufe: a[0] - b[0], dreiecke: a[1] - b[1], innen: I.dreiecke };
+};
+// Strasse voraus: ab wie vielen Metern sichtbar (Pixel nicht vom Auto verdeckt, kein Gelände davor), wie weit zusammenhängend
+export const STRASSE = async ({ s0 }) => {
+  const A = window.__alpineRally, M = await import('./kamera-messung.js'); stelleHin(A, { s0 }); const k = A.kamera; k.updateMatrixWorld();
+  const { w, h, bild } = leser(A), mit = bild(); A.autoModell.objekt.visible = false; const ohne = bild(); A.autoModell.objekt.visible = true;
+  const S = A.strecke; let zus = 0, erst = null, offen = true, luecke = 0;
+  for (let d = 2; d <= 300; d += 2) { const s = s0 + d; if (s > S.laenge - 1) break; const i = Math.round(s), y = S.py[i] + 0.3, p = M.imBild(A, S.px[i], y, S.pz[i]);
+    const sicht = p && gleich(mit, ohne, Math.min(h - 1, ((p.y + 1) / 2 * h) | 0) * w + Math.min(w - 1, ((p.x + 1) / 2 * w) | 0)) && M.sichtFrei(A, k.position.x, k.position.y, k.position.z, S.px[i], y, S.pz[i]);
+    if (sicht) { if (erst === null) erst = d; luecke = 0; if (offen) zus = d - erst + 2; } else if (erst !== null) { luecke += 2; if (luecke > 6) offen = false; } }
+  return { erst, zus };
+};
+// Kombi-Leinwand im Spiel: Zeiger, Gang, Zahl, Lampe bei gesetzten Werten (Bildschleife läuft, Physik angehalten)
+export const KOMBI = async ({ kmh, rpm, gang, strafe, hudAus }) => {
+  const A = window.__alpineRally, C = A.cockpitTacho, P = A.physik, warte = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  A.kams.setze('cockpit', false); A.hudSchalter.an = !hudAus; P.vx = Math.sin(P.richtung) * kmh / 3.6; P.vz = Math.cos(P.richtung) * kmh / 3.6; P.vVor = kmh / 3.6;
+  A.getriebe.drehzahl = rpm; A.getriebe.gang = gang; A.tonEingabe.gas = 1; if (A.getriebe.ladedruck !== undefined) A.getriebe.ladedruck = 0.8; A.wand.strafeRest = strafe ? 1.5 : 0; A.wand.strafeSeit = 0.01;
+  await warte(1100); const c = C.leinwand, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, K = A.CONFIG.innenraum.kombi;
+  let lampe = 0; const f = A.CONFIG.hud.motorLeuchte.farbeAn, rgb = [1, 3, 5].map((i) => parseInt(f.slice(i, i + 2), 16));
+  for (let y = 0; y < 10; y++) for (let x = 0; x < 13; x++) { const i = ((K.lampe[1] + y) * c.width + K.lampe[0] + x) * 4; if (d[i] === rgb[0] && d[i + 1] === rgb[1] && d[i + 2] === rgb[2]) lampe++; }
+  let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) % 1000000007;
+  const hud = document.getElementById('hud'), hd = hud.getContext('2d').getImageData(200, 90, 120, 90).data; let hp = 0; for (let i = 3; i < hd.length; i += 4) if (hd[i]) hp++;
+  A.wand.strafeRest = 0; A.hudSchalter.an = true;
+  return { anzeige: { ...C.tachos.anzeige }, gang: A.getriebe.anzeige, lampe, summe: h, hudPixel: hp, sichtbar: A.autoModell.innenraum.gruppe.visible };
+};
