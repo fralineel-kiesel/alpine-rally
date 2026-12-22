@@ -70,9 +70,10 @@ export const LOCH = ({ s0, proben, lenk = 0, gegenprobe = false, bildAus = false
       if (!front && !seite) { loch++; wo ||= [Math.round(x / f - 160), Math.round(y / f)]; }
     }
     // Spalt: von unten her Auto, dann durchsichtig, dann wieder ein dickes Stück Auto (Haube), noch unter dem Horizont
-    // (nur zwischen den Füssen der A-Säulen)
+    // (nur zwischen den Füssen der A-Säulen; mindestens zwei Spalten breit: eine einzelne ist die überhängende Kante eines Kastens vor der Scheibe)
+    let vorher = -9;
     const fuss = (sd) => { v.set(sd * bu, yu, zu).applyMatrix4(g.matrixWorld).project(A.kamera); return (v.x + 1) / 2 * w; }, vonX = Math.max(0, Math.ceil(fuss(1) + 14 * f)), bisX = Math.min(w, Math.floor(fuss(-1) - 14 * f));
-    for (let x = vonX; x < bisX; x++) { let y = 0; while (y < h && !magenta(px, y * w + x)) y++; const y0 = y; while (y < h && magenta(px, y * w + x)) y++; const y1 = y; while (y < h && !magenta(px, y * w + x)) y++; if (y1 < 85 * f && y < 95 * f && y - y1 > 4 * f) { spalt++; wo ||= [Math.round(x / f - 160), Math.round(y0 / f)]; } }
+    for (let x = vonX; x < bisX; x++) { let y = 0; while (y < h && !magenta(px, y * w + x)) y++; const y0 = y; while (y < h && magenta(px, y * w + x)) y++; const y1 = y; while (y < h && !magenta(px, y * w + x)) y++; if (y1 < 85 * f && y < 95 * f && y - y1 > 4 * f) { if (x === vorher + 1) spalt++; vorher = x; wo ||= [Math.round(x / f - 160), Math.round(y0 / f)]; } }
     out.push({ probe, w, h, loch, spalt, wo, ...(bildAus ? { url: alsBild(px, w, h) } : {}) });
   }
   fest.visible = true; for (const o of beweglich) o.visible = true; A.kams.cp.probe = null; return out;
@@ -152,4 +153,64 @@ export const STRASSE = async ({ s0 }) => {
     const sicht = p && magenta(px, Math.min(h - 1, ((p.y + 1) / 2 * h) | 0) * w + Math.min(w - 1, ((p.x + 1) / 2 * w) | 0)) && M.sichtFrei(A, k.position.x, k.position.y, k.position.z, S.px[i], y, S.pz[i]);
     if (sicht) { if (erst === null) erst = d; luecke = 0; if (offen) zus = d - erst + 2; } else if (erst !== null) { luecke += 2; if (luecke > 6) offen = false; } }
   return { erst, zus };
+};
+
+// ===================================================================== Innenraum (Teil D)
+// Zeichenaufrufe und Dreiecke des Autos (die übrige Szene herausgenommen), Zusatz in den anderen Kameras
+export const LIMITS = ({ s0 = 600 }) => {
+  const A = window.__alpineRally, R = A.renderer, a = A.autoModell, I = a.innenraum, zaehle = () => nurAuto(A, () => { R.render(A.szene, A.kamera); return [R.info.render.calls, R.info.render.triangles]; }), out = {};
+  stelleHin(A, { s0 }); const [c, d] = zaehle(); out.cockpit = c; out.dreiecke = d; out.innen = I.dreiecke; out.zusatz = {};
+  for (const m of ['heck', 'vogel', 'haube']) { A.kams.setze(m, false); A.kameraFuehren(1 / 60); const v = zaehle()[0], p = I.gruppe.parent; p.remove(I.gruppe); out.zusatz[m] = v - zaehle()[0]; p.add(I.gruppe); }
+  return out;
+};
+// Bildzeit HAUBE gegen COCKPIT: in kurzen Blöcken abwechselnd (die Maschine schwankt langsam um mehr als 10 %), je Runde der Median. Die
+// Uhren werden wie im Spiel höchstens 30 Mal je Sekunde gemalt (hier jedes zweite Bild). Runde -1 wärmt auf und zählt nicht
+export const BILDZEIT = ({ runden = 5, bloecke = 6 }) => {
+  const A = window.__alpineRally, g = A.renderer.getContext(), px = new Uint8Array(4), aus = { haube: [], cockpit: [] };
+  for (let l = -1; l < runden; l++) {
+    const t = { haube: [], cockpit: [] };
+    for (const s0 of [600, 1900]) for (let b = 0; b < (l < 0 ? 1 : bloecke); b++) for (const m of (b + l) % 2 ? ['cockpit', 'haube'] : ['haube', 'cockpit']) {
+      A.setzeAuf(s0); A.kams.setze(m, false); A.kameraSofort();
+      for (let i = 0; i < 9; i++) { const t0 = performance.now(); A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); if (m === 'cockpit') { if (i % 2) A.cockpitTacho.neu(); A.cockpitTacho.malen(1 / 60); } A.renderer.render(A.szene, A.kamera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i > 1) t[m].push(performance.now() - t0); }
+    }
+    if (l >= 0) for (const m in t) aus[m].push(t[m].sort((a, b) => a - b)[t[m].length >> 1]);
+  }
+  return aus;
+};
+// Schalthebel: jeden Gangwechsel spielen; Lage des Knaufs im Bild (Pixel ab der Ruhelage im Leerlauf), grösster Ausschlag und Ruhe danach
+export const HEBEL = ({ s0 = 600 }) => {
+  const A = window.__alpineRally, G = A.getriebe, I = A.autoModell.innenraum, D = A.CONFIG.innenraum.autos[A.autoModell.modell.id].hebel, v = new A.THREE.Vector3(), dt = 1 / 60; stelleHin(A, { s0, probe: [0, 0] });
+  const m = I.hebel.children[0], g = m.geometry; g.computeBoundingBox(); const kopf = new A.THREE.Vector3(); { const p = g.attributes.position; let b = -1; for (let i = 0; i < p.count; i++) if (p.getY(i) > b) { b = p.getY(i); kopf.set(p.getX(i), p.getY(i), p.getZ(i)); } }
+  const wo = () => { v.copy(kopf); m.updateWorldMatrix(true, false); A.kamera.updateMatrixWorld(); m.localToWorld(v).project(A.kamera); return [v.x * 160, v.y * 90]; }, bild = () => { A.autoZeichnen(dt, 0); A.kameraFuehren(dt); };
+  const setze = (gang, n) => { G.gang = gang; G.zielGang = gang; G.schaltet = false; for (let i = 0; i < n; i++) bild(); }, out = [];
+  setze(0, 60); const null0 = wo();
+  for (const [von, nach] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 4], [4, 3], [3, 2], [2, 1], [0, -1], [-1, 1]]) {
+    setze(von, 60); const a = wo(); let max = [0, 0], w = [0, 0]; const merke = () => { const p = wo(), d = [p[0] - a[0], p[1] - a[1]]; if (Math.hypot(...d) > Math.hypot(...max)) { max = d; w = [A.hebel.vor, A.hebel.seite]; } };
+    G.zielGang = nach; G.schaltet = nach > 0 && von > 0; for (let i = 0; i < 14; i++) { bild(); merke(); } G.schaltet = false; G.gang = nach; for (let i = 0; i < 60; i++) { bild(); merke(); } const r = wo();
+    out.push({ von, nach, max, w: w.map((x) => +(x * 57.2958).toFixed(1)), ruhe: [r[0] - null0[0], r[1] - null0[1]], endlage: [A.hebel.vor * 57.2958, A.hebel.seite * 57.2958] });
+  }
+  setze(0, 1); A.kams.cp.probe = null; const { w, h, bild: lies } = leser(A), voll = nurAuto(A, lies); I.hebel.visible = false; const ohne = nurAuto(A, lies); I.hebel.visible = true; let n = 0; for (let i = 0; i < w * h; i++) if (voll[i * 4] !== ohne[i * 4] || voll[i * 4 + 1] !== ohne[i * 4 + 1]) n++;
+  return { wechsel: out, pixel: n / (h / 180) ** 2, knauf: D.knauf };
+};
+// Innenspiegel: Rechteck im Bild (mit Gehäuse) bei allen Stellungen gegen das HUD (Tafeln: Pixel des HUD-Bildes dort) und die Strasse
+export const SPIEGELLAGE = async ({ proben }) => {
+  const A = window.__alpineRally, I = A.autoModell.innenraum, M = await import('./kamera-messung.js'), D = A.CONFIG.innenraum.autos[A.autoModell.modell.id].innenspiegel, v = new A.THREE.Vector3(), S = A.strecke;
+  const [mx, my] = D.bild, b = D.groesse[0] / 2 + D.gehaeuse, h = D.groesse[1] / 2 + D.gehaeuse, KP = A.CONFIG.kamera.modi.cockpit.autos[A.autoModell.modell.id], { bildpunkt } = await import('/js/innenraum.js'), auge = [KP.seite, KP.hoch, KP.vor];
+  const rechteck = () => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; I.gruppe.updateWorldMatrix(true, false); A.kamera.updateMatrixWorld(); for (const [x, y] of [[mx - b, my - h], [mx + b, my - h], [mx + b, my + h], [mx - b, my + h]]) { v.set(...bildpunkt(auge, KP.blickNeigung, x, y, D.abstand)); I.gruppe.localToWorld(v).project(A.kamera); x0 = Math.min(x0, v.x * 160); x1 = Math.max(x1, v.x * 160); y0 = Math.min(y0, v.y * 90 + 90); y1 = Math.max(y1, v.y * 90 + 90); } return [x0, x1, y0, y1]; };
+  const alle = proben.map((p) => { stelleHin(A, { s0: 600, probe: p, bilder: 2 }); return rechteck(); }), max = [Math.min(...alle.map((r) => r[0])), Math.max(...alle.map((r) => r[1])), Math.min(...alle.map((r) => r[2])), Math.max(...alle.map((r) => r[3]))];
+  // Strasse: alle 20 m hinstellen (Kamera eingeschwungen), Strassenmitte 6 … 300 m voraus: liegt ein sichtbarer Punkt hinter dem Spiegel?
+  let strasse = 0, n = 0, wo = null; for (let s = 60; s < S.zielS - 40; s += 20) { stelleHin(A, { s0: s, bilder: 2 }); const r = rechteck(), k = A.kamera.position; for (let d = 6; d <= 300 && s + d < S.laenge - 1; d += 6) { const i = Math.round(s + d), p = M.imBild(A, S.px[i], S.py[i] + 0.2, S.pz[i]); n++; if (p && p.x * 160 > r[0] && p.x * 160 < r[1] && p.y * 90 + 90 > r[2] && p.y * 90 + 90 < r[3] && M.sichtFrei(A, k.x, k.y, k.z, S.px[i], S.py[i] + 0.2, S.pz[i])) { strasse++; wo ||= [s, d]; } } }
+  return { ruhe: alle[0], max, strasse, n, wo };
+};
+// Tripmaster: Anzeige = gefahrene Kilometer, neu gemalt nur alle 10 m
+export const TRIP = ({ meter }) => {
+  const A = window.__alpineRally, T = A.tripAnzeige, c = T.leinwand, k = c.getContext('2d'), sum = () => { const d = k.getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) % 1000000007; return h; }, out = [];
+  for (const m of meter) { A.rennen.letztesS = A.strecke.startS + m; const vor = T.z.gemalt; T.malen(); T.malen(); out.push([m, T.z.wert, T.z.gemalt - vor, sum()]); } return { out, map: !!A.autoModell.innenraum.tripMaterial.map };
+};
+// Farbeindruck: mittlere Helligkeit und Farbe von Käfig/Säulen/Tür (links) und Konsole (rechts) im ruhigen Bild
+export const FARBEN = ({ s0 = 600 }) => {
+  const A = window.__alpineRally; stelleHin(A, { s0, probe: [0, 0] }); const { w, h, bild } = leser(A), px = nurAuto(A, bild), f = h / 180; A.kams.cp.probe = null;
+  const mittel = (x0, x1, y0, y1) => { let s = 0, n = 0; for (let y = Math.round(y0 * f); y < y1 * f; y++) for (let x = Math.round((x0 + 160) * f); x < (x1 + 160) * f; x++) { const i = y * w + x; if (magenta(px, i)) continue; s += (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3; n++; } return n ? s / n : 0; };
+  let rot = 0, orange = 0; for (let i = 0; i < w * h; i++) { const [r, g, b] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]; if (magenta(px, i)) continue; if (r > 170 && g < 70 && b < 70) rot++; if (r > 200 && g > 90 && g < 160 && b < 60) orange++; }
+  return { links: mittel(-160, -75, 0, 60), oben: mittel(-160, 160, 172, 180), rot: rot / f / f, orange: orange / f / f };
 };

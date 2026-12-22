@@ -101,10 +101,61 @@ export const COCKPIT_BILDER = {
       M.r(x, y, 1, 1, `rgb(${Math.round(150 - 80 * t + (hell ? 70 : 0))}, ${Math.round(170 - 78 * t + (hell ? 60 : 0))}, ${Math.round(192 - 74 * t + (hell ? 48 : 0))})`);
     }
   },
+  // ===== M12a.2: Rallye-Innenräume =====
+  // genarbte Platte (schwarzer Kunststoff mit feinem Punktmuster), Rand hell/dunkel, Schrauben in den Ecken
+  narbung(M, d) {
+    kasten(M, 0, 0, M.b, M.h, d.farbe || '#1b1b1e', d.hell || '#3b3b40', d.dunkel || '#0b0b0d');
+    for (let y = 2; y < M.h - 1; y += 2) for (let x = 2 + (y >> 1) % 2 * 2; x < M.b - 1; x += 4) M.r(x, y, 1, 1, d.korn || '#27272b');
+    if (d.schrauben) for (const x of [2, M.b - 4, M.b >> 1]) for (const y of [2, M.h - 4]) { M.r(x, y, 2, 2, '#6e7078'); M.r(x, y, 1, 1, '#b0b3ba'); }
+  },
+  // Reihe schwarzer Drehknöpfe mit weissem Strich, darunter Schildchen (Striche statt Text)
+  drehknoepfe(M, d) {
+    const n = d.anzahl || 6, s = M.b / n;
+    for (let i = 0; i < n; i++) { const cx = Math.round(s * (i + 0.5)) - 0.5, r = 2.4; kreis(M, cx, 2.5, r + 0.6, '#4a4c53'); kreis(M, cx, 2.5, r - 0.6, '#08080a'); M.r(Math.round(cx) + (i % 3 === 0 ? 1 : 0), 1, 1, 2, '#f0f0e8'); M.r(Math.round(cx) - 1, 6, 3 - (i % 2), 1, d.schild || '#8d9098'); }
+  },
+  // steckbare Relais: schwarze Würfel, einer mit heller Nummer (Striche)
+  relais(M, d) { const n = d.anzahl || 3, b = Math.floor(M.b / n); for (let i = 0; i < n; i++) { kasten(M, i * b, 0, b - 1, M.h, '#2b2c30', '#55575e', '#0c0c0e'); M.r(i * b + 2, 3, b - 5, 1, i === n - 1 ? '#e8e8e0' : '#3f4147'); } },
+  // grosse Warnlampe (orange oder rot) mit Rippen und Glanz
+  warnlampe(M, d) { kasten(M, 0, 0, M.b, M.h, d.farbe || '#ee8216', d.hell || '#ffc070', '#7a3a06'); for (let x = 2; x < M.b - 1; x += 3) M.r(x, 1, 1, M.h - 2, d.rippe || '#c4640c'); },
+  // kleine Kontrolllämpchen nebeneinander
+  laempchen(M, d) { const F = d.farben || ['#48d060', '#ff4030', '#f0a020', '#4a90f0']; F.forEach((f, i) => { const x = i * 6 + 2; kreis(M, x + 0.5, 2.5, 2.4, '#5a5c63'); M.r(x, 2, 2, 2, f); M.r(x, 2, 1, 1, '#ffffff'); }); },
+  // Alublech mit runden Löchern (zwei Reihen, versetzt) und Nieten
+  lochblech(M, d) {
+    kasten(M, 0, 0, M.b, M.h, d.farbe || '#9a9ea5', '#d6d9dd', '#5f636a');
+    for (let x = 3; x < M.b - 3; x += 9) { M.r(x, 2, 2, 2, '#62666d'); M.r(x, 2, 1, 1, '#eceef0'); }
+    for (let j = 0, y = 10; y < M.h - 3; y += 9, j++) for (let x = 7 + (j % 2) * 6; x < M.b - 4; x += 12) { kreis(M, x, y, 3.4, '#6b6f76'); kreis(M, x + 0.3, y + 0.3, 2.7, '#17181b'); }
+  },
+  // Riffelblech (Boden): kurze schräge Stege, abwechselnd
+  riffelblech(M) { M.r(0, 0, M.b, M.h, '#6d7076'); for (let y = 1; y < M.h; y += 4) for (let x = (y >> 2) % 2 * 4; x < M.b; x += 8) { const s = (y >> 2) % 2 ? 1 : -1; for (let i = 0; i < 3; i++) { M.r(x + i, y + 1 + s * (i - 1), 1, 1, '#b9bcc2'); M.r(x + i, y + 2 + s * (i - 1), 1, 1, '#45484d'); } } },
+  // Kippschalter aus Metall mit orange gerahmten Schildchen darunter
+  kippschilder(M, d) {
+    const n = d.anzahl || 4, s = Math.floor(M.b / n);
+    for (let i = 0; i < n; i++) { const m = i * s + (s >> 1); kreis(M, m - 0.5, 3.5, 2.4, '#8d9098'); M.r(m - 1, i % 2 ? 3 : 0, 1, 4, '#ffffff'); M.r(m, i % 2 ? 3 : 0, 1, 4, '#b0b3ba'); M.r(i * s + 1, 8, s - 2, 5, '#f07a18'); M.r(i * s + 2, 9, s - 4, 3, '#0c0c0e'); M.r(i * s + 3, 10, s - 6, 1, '#f07a18'); }
+  },
+  // rote Druckknöpfe in hellen Fassungen, paarweise
+  druckknoepfe(M, d) { const n = d.anzahl || 6, s = M.b / n; for (let i = 0; i < n; i++) { const cx = Math.round(s * (i + 0.5)) - 0.5, cy = M.h / 2 - 0.5; kreis(M, cx, cy, 2.9, '#c4c7cc'); kreis(M, cx, cy, 1.9, '#d8241a'); M.r(Math.round(cx) - 1, Math.round(cy) - 1, 1, 1, '#ff9a88'); } },
+  // roter Trennschalter (Batterie-Hauptschalter): Drehgriff quer auf dunkler Fassung, Schildchen darunter
+  trennschalter(M) { const c = M.b / 2 - 0.5; kreis(M, c, 4, 4, '#3a3c42'); M.r(0, 3, M.b, 3, '#d8241a'); M.r(0, 3, M.b, 1, '#ff7a68'); M.r(0, 5, M.b, 1, '#8a1410'); kreis(M, c, 4, 1.6, '#c4c7cc'); if (M.h > 11) { M.r(2, M.h - 3, M.b - 4, 3, '#f07a18'); M.r(3, M.h - 2, M.b - 6, 1, '#0c0c0e'); } },
+  // Türinnenseite: glattes Blech in Wagenfarbe mit Kante, Nieten und dunkler Schlaufe zum Zuziehen
+  tuerBlech(M, d) {
+    M.r(0, 0, M.b, M.h, d.farbe || '#ddd6c4'); M.r(0, 0, M.b, 2, d.hell || '#f2ecdd'); M.r(0, 14, M.b, 1, d.dunkel || '#a8a190'); M.r(0, 15, M.b, 1, d.hell || '#f2ecdd');
+    for (let x = 4; x < M.b; x += 9) { M.r(x, 5, 2, 2, d.dunkel || '#a8a190'); M.r(x, 5, 1, 1, '#ffffff'); }
+    // (Schlaufe als gerades Band: die Tür wird sehr schräg gesehen, feine Bögen würden dort ausfransen)
+    const x0 = M.b * 0.46 | 0, sf = d.schlaufe || '#2a2a2d'; M.r(x0, 20, 24, 5, sf); M.r(x0, 20, 24, 1, d.schlaufeHell || '#55565c'); for (const x of [x0 - 2, x0 + 22]) M.r(x, 19, 4, 7, d.dunkel || '#a8a190');
+    if (d.korn) for (let y = 17; y < M.h; y += 2) for (let x = (y >> 1) % 2 * 2; x < M.b; x += 4) M.r(x, y, 1, 1, d.korn);
+  },
+  // Innenspiegel: Blick durch die Heckscheibe (heller Streifen mit Horizont), rundherum dunkler Innenraum, schräger Glanz; Ecken frei
+  rueckspiegel(M, d) {
+    const R = (d.rund ?? 0.3) * M.h, innen = (x, y) => { const dx = Math.max(R - x - 0.5, x + 0.5 - (M.b - R), 0), dy = Math.max(R - y - 0.5, y + 0.5 - (M.h - R), 0); return Math.hypot(dx, dy) <= R; };
+    for (let y = 0; y < M.h; y++) for (let x = 0; x < M.b; x++) {
+      if (!innen(x, y)) continue; const heck = x > M.b * 0.08 + (M.h - y) * 0.25 && x < M.b * 0.92 - (M.h - y) * 0.25 && y > 1 && y < M.h * 0.8, s = x - y * 0.8 - M.b * 0.62, glanz = s > 0 && s < 3;
+      const c = heck ? (y < M.h * 0.42 ? [168, 192, 214] : [112, 122, 118]) : [52, 56, 64], g = glanz ? 40 : 0; M.r(x, y, 1, 1, `rgb(${c.map((v) => Math.min(255, v + g)).join(',')})`);
+    }
+  },
 };
 
 // Leinwand mit allen Details eines Autos: Liste → { leinwand, felder: [[u0, v0, u1, v1], …] } (v von unten, wie Three.js)
-export function maleDetails(liste, groesse = 256) {
+export function maleDetails(liste, groesse = 512) {
   const c = document.createElement('canvas'); c.width = groesse; c.height = groesse;
   const k = c.getContext('2d'), felder = []; let x = 0, y = 0, reihe = 0;
   for (const d of liste) {

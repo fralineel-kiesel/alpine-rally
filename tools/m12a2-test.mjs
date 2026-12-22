@@ -4,6 +4,7 @@
 //   Teil B – Bewegung: (b) starres Auto, (c) Auslenkung je Auslöser M12a / M12a.1 / neu, (d) Lochprobe bei voller Auslenkung, (e) Uhren im
 //       Bild, (f) ruhig im Stand und in der Pause, zwei Läufe gleich
 //   Teil C – Lenkräder: (g) kreisrund, Kranzdicke, plastisch, Nabe und Speichen im Bild, (h) unten verdeckt, Strasse voraus
+//   Teil D – Innenraum: (i) Limits und Bildzeit, (j) Schalthebel, (k) Innenspiegel frei von HUD und Strasse, (l) Tripmaster, (m) Farben
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -175,6 +176,55 @@ if (teil('h')) {
     melde(m('median') <= 0.5 && m('mitte') <= 0.5, `${NAME[id]}: unten verdeckt höchstens ${(m('median') * 100).toFixed(0)} % (Median der Spalten), Bildmitte ${(m('mitte') * 100).toFixed(0)} % (Spalten ${v[0].spalten.join(' ')})`);
     melde(f('Anstieg').every((x) => x.zus >= 30) && f('Gefälle').every((x) => x.zus >= 50) && st.every((x) => x.erst !== null && x.erst <= 14), `${NAME[id]}: Strasse ${st.map((x) => `${x.art} ${x.s} m: ab ${x.erst} m, ${x.zus} m`).join('; ')}`);
   });
+}
+// ===================================================================== Teil D: Innenraum
+if (teil('i')) {
+  titel('(i) Limits: Auto im Cockpit ≤ 12 Zeichenaufrufe, Innenraum ≤ 3000 Dreiecke, andere Kameras 0 zusätzlich; Bildzeit Cockpit ≤ +10 % gegen HAUBE (Median aus 5)');
+  for (const id of COCKPIT) { // (nacheinander: die Bildzeit soll nicht vom anderen Auto gestört werden)
+    const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id }), r = await s.ruf('LIMITS', {}), z = await s.ruf('BILDZEIT', {}); await s.schliessen();
+    melde(r.cockpit <= 12 && r.innen <= 3000 && Object.values(r.zusatz).every((x) => x === 0), `${NAME[id]}: ${r.cockpit} Zeichenaufrufe, Innenraum ${r.innen} Dreiecke, in HECK/VOGEL/HAUBE ${Object.values(r.zusatz).join('/')} zusätzlich`);
+    const p = (median(z.cockpit) / median(z.haube) - 1) * 100; melde(p <= 10, `${NAME[id]}: Bildzeit HAUBE ${median(z.haube).toFixed(1)} ms, COCKPIT ${median(z.cockpit).toFixed(1)} ms (${p >= 0 ? '+' : ''}${p.toFixed(1)} %)`);
+  }
+}
+if (teil('j')) {
+  titel('(j) Schalthebel: im Bild, zuckt bei jedem Gangwechsel in die passende Gasse und federt zurück, Rückwärtsgang eigene Stellung');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=alpen&aufloesung=640x360', { auto: id }), r = await s.ruf('HEBEL', {}); await s.schliessen(); const n = (g) => (g < 0 ? 'R' : g === 0 ? 'N' : g), vorne = (g) => (g > 0 && g % 2 ? 1 : -1), H = KONF.kamera.modi.cockpit.schalthebel;
+    melde(r.pixel > 250, `${NAME[id]}: Hebel bedeckt ${r.pixel.toFixed(0)} Bildpunkte, Knauf bei ${r.knauf[0]}, ${r.knauf[1]}`);
+    melde(r.wechsel.every((x) => Math.hypot(...x.max) >= 2.5 && Math.sign(x.w[0]) === vorne(x.nach)), `${NAME[id]}: Ausschlag je Wechsel ${r.wechsel.map((x) => `${n(x.von)}→${n(x.nach)} ${Math.hypot(...x.max).toFixed(1)}`).join(', ')} Bildpunkte, immer in Richtung der Gasse`);
+    melde(r.wechsel.filter((x) => x.nach > 0).every((x) => Math.abs(Math.abs(x.endlage[0]) - H.vor * H.ruhe) < 0.1) && r.wechsel.filter((x) => x.nach < 0).every((x) => Math.abs(x.endlage[0] + H.vor) < 0.1 && x.endlage[1] > H.seite - 0.1), `${NAME[id]}: danach zurück auf ${(H.ruhe * 100).toFixed(0)} %, R bleibt hinten rechts stehen`);
+  });
+}
+if (teil('k')) {
+  titel('(k) Innenspiegel: nie hinter Pace-Notes, Minimap oder Zeit (HUD KLEIN bis GROSS, Hoch- und Querformat, volle Auslenkung), nie vor der Strasse (drei Etappen, alle 20 m)');
+  await jeCockpit(async (id) => {
+    const erg = await Promise.all(['alpen', 'finnland', 'skigebiet'].map(async (e) => { const s = await oeffne(`strecke=${e}&aufloesung=320x180`, { auto: id }), r = await s.ruf('SPIEGELLAGE', { proben: PROBEN }); await s.schliessen(); return [e, r]; })), [x0, x1, y0, y1] = erg[0][1].max;
+    melde(erg.every(([, r]) => r.strasse === 0), `${NAME[id]}: Strasse nie verdeckt (${erg.map(([e, r]) => `${e} ${r.strasse} von ${r.n}${r.wo ? ` bei ${r.wo}` : ''}`).join(', ')})`);
+    const frei = []; for (const [name, o, gr] of [['KLEIN', {}, 'klein'], ['MITTEL', {}, 'mittel'], ['GROSS', {}, 'gross'], ['Touch hoch', FORMATE[3][1], 'gross'], ['Touch quer', FORMATE[2][1], 'gross']]) {
+      const s = await oeffne(`strecke=skigebiet${o.adr ?? '&aufloesung=320x180'}`, { auto: id, ...o, uhr: true, speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera: 'cockpit', hudGroesse: gr }) } });
+      frei.push([name, await s.page.evaluate(([x0, x1, y0, y1]) => { const A = window.__alpineRally, h = document.getElementById('hud'); A.start({ countdown: false }); A.anhalten = true; A.setzeAuf(1985); A.rennen.zustand = 'laeuft'; A.rennen.zeit = 30; A.physik.vx = Math.sin(A.physik.richtung) * 30; A.physik.vz = Math.cos(A.physik.richtung) * 30; window.__bild(90);
+        // (HUD-GRÖSSE KLEIN/GROSS malt auf eigene Leinwände: alle zusammenzählen, in Pixeln des 320x180-Rasters)
+        const alle = [h, ...document.querySelectorAll('canvas.hud-ebene')].filter((c) => c.style.display !== 'none' && c.width), n = (a, b, c, d) => { let z = 0; for (const e of alle) { const f = e.width / 320, p = e.getContext('2d').getImageData(Math.round(a * f), Math.round(b * f), Math.max(1, Math.round((c - a) * f)), Math.max(1, Math.round((d - b) * f))).data; let q = 0; for (let i = 3; i < p.length; i += 4) if (p[i]) q++; z += q / f / f; } return Math.round(z); };
+        return { spiegel: n(160 + x0, Math.max(0, 180 - y1), 160 + x1, 180 - y0), notes: n(140, 0, 160 + x0 - 1, 24), karte: n(160 + x1 + 1, 0, 320, 60), kacheln: A.paceNotes.anzeige.anzahl, modus: A.kams.modus }; }, [x0, x1, y0, y1])]); await s.schliessen();
+    }
+    melde(frei.every(([, r]) => r.spiegel === 0 && r.notes > 100 && r.karte > 1000 && r.modus === 'cockpit'), `${NAME[id]}: Spiegel bei voller Auslenkung x ${x0.toFixed(0)} … ${x1.toFixed(0)}, y ${y0.toFixed(0)} … ${y1.toFixed(0)}: ${frei.map(([n, r]) => `${n} ${r.spiegel} HUD-Pixel darüber (${r.kacheln} Kacheln, daneben ${r.notes}/${r.karte})`).join(', ')}`);
+  });
+}
+if (teil('l')) {
+  titel('(l) Tripmaster zeigt die gefahrenen Kilometer der Etappe, gemalt nur alle 10 m');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=alpen&aufloesung=320x180', { auto: id, uhr: true, speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera: 'cockpit' }) } });
+    const f = await s.page.evaluate(() => { const A = window.__alpineRally; A.start({ countdown: false }); A.testEingabe = { gas: 1 }; window.__bild(420); const r = { wert: A.tripAnzeige.z.wert, s: A.rennen.letztesS - A.strecke.startS, gemalt: A.tripAnzeige.z.gemalt }; A.kams.setze('heck', false); window.__bild(120); r.heck = A.tripAnzeige.z.gemalt - r.gemalt; return r; });
+    const r = await s.ruf('TRIP', { meter: [0, 4, 9, 11, 1230, 1239, 1241, 99999, -20] }); await s.schliessen(); const soll = [0, 0, 0, 1, 123, 123, 124];
+    melde(soll.every((x, i) => r.out[i][1] === x) && r.out[8][1] === 0 && r.out.every((x) => x[2] <= 1), `${NAME[id]}: ${r.out.slice(0, 7).map(([m, w]) => `${m} m = ${(w / 100).toFixed(2)}`).join(', ')}; nach dem Ziel bleibt ${(r.out[7][1] / 100).toFixed(2)}, vor dem Start ${(r.out[8][1] / 100).toFixed(2)}`);
+    melde(f.wert === Math.floor(f.s / 10) && f.gemalt <= f.wert + 3 && f.heck === 0, `${NAME[id]}: nach 7 s Vollgas ${(f.wert / 100).toFixed(2)} km bei ${f.s.toFixed(0)} m, ${f.gemalt} Mal gemalt, in HECK ${f.heck} Mal`);
+  });
+}
+if (teil('m')) {
+  titel('(m) Zwei Charaktere: Audan hell (Käfig, Säulen, Tür), Lanza 073 dunkel mit roten Knöpfen und orangen Schildchen');
+  const [a, l] = await jeCockpit(async (id) => { const s = await oeffne('strecke=alpen&aufloesung=640x360', { auto: id }), r = await s.ruf('FARBEN', {}); await s.schliessen(); return r; });
+  melde(a.links > 150 && l.links < 80, `Helligkeit links (Tür, Säule, Käfig): Audan ${a.links.toFixed(0)}, Lanza ${l.links.toFixed(0)}; oben am Dach ${a.oben.toFixed(0)} / ${l.oben.toFixed(0)}`);
+  melde(l.rot > a.rot * 1.1 && l.orange > 60 && a.orange > 30, `rote Pixel Audan ${a.rot.toFixed(0)}, Lanza ${l.rot.toFixed(0)}; orange ${a.orange.toFixed(0)} / ${l.orange.toFixed(0)}`);
 }
 // --- Schluss
 console.log('\nZusammenfassung');

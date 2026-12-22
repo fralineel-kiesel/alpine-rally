@@ -378,6 +378,17 @@ const kams = baueKameras({
 });
 const qHaube = {};
 const lenkrad = { w: 0 }; // M12a: Lenkrad-Winkel im Cockpit (Bogenmass, + = links)
+// M12a.2: Schalthebel im Cockpit: Lage (Bogenmass; vor + = vorne, seite + = rechts), halten = Sekunden bis zum Zurückfedern
+const hebel = { vor: 0, seite: 0, halten: 0, gang: 0 };
+function hebelBewegen(dt) {
+  const H = CONFIG.kamera.modi.cockpit.schalthebel, G = Math.PI / 180, g = getriebe.schaltet ? getriebe.zielGang : getriebe.gang;
+  if (getriebe.schaltet || g !== hebel.gang) { hebel.gang = g; hebel.halten = H.halten; } else hebel.halten = Math.max(0, hebel.halten - dt);
+  // Gasse: 1/2 links, 3/4 Mitte, 5/R rechts; ungerade nach vorne, gerade und R nach hinten, N in der Mitte
+  const quer = g < 0 ? 1 : g === 0 ? 0 : Math.floor((g - 1) / 2) - 1, laengs = g === 0 ? 0 : g > 0 && g % 2 ? 1 : -1;
+  const k = hebel.halten > 0 || g < 0 ? 1 : H.ruhe, u = dt > 0 ? 1 - Math.exp(-H.rate * dt) : 1;
+  hebel.vor += (laengs * H.vor * G * k - hebel.vor) * u; hebel.seite += (quer * H.seite * G * k - hebel.seite) * u;
+  auto.innenraum.schalten(hebel.vor, hebel.seite);
+}
 // M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
 // M12a.2: im Cockpit deutlich (CONFIG.kamera.modi.cockpit.bewegung: kurve, bremsen, gas): die Karosserie mit allem darin nickt und rollt,
 // der Kopf macht nur kopfMit davon mit. tanh = weiche Grenze
@@ -975,6 +986,7 @@ function autoZeichnen(dt, wegStrecke) {
     const ziel = begrenze(radZustand.lenkwinkel * C.lenkradUebersetzung, -wMax, wMax);
     lenkrad.w = dt > 0 ? lenkrad.w + (ziel - lenkrad.w) * (1 - Math.exp(-C.lenkradGlaetten * dt)) : ziel;
     auto.innenraum.lenken(lenkrad.w);
+    hebelBewegen(dt);
   }
   // M8a: Bremslicht (Bremse vorwärts, Gas beim Rückwärtsrollen, Handbremse) und Rückfahrlicht (Gang R)
   const rueck = getriebe.gang < 0;
@@ -1509,11 +1521,32 @@ const cockpitTacho = (() => {
     neu() { z.seit = 1; z.zahl = -1; },
   };
 })();
+// M12a.2: Tripmaster: gefahrene Kilometer der Etappe (ab der Startlinie) auf eigener kleiner Leinwand, neu gemalt nur alle 10 m
+const tripAnzeige = (() => {
+  const T = CONFIG.innenraum.trip, leinwand = document.createElement('canvas'); leinwand.width = T.breite; leinwand.height = T.hoehe;
+  const ctx = leinwand.getContext('2d'), textur = new THREE.CanvasTexture(leinwand);
+  textur.colorSpace = THREE.SRGBColorSpace; textur.magFilter = THREE.NearestFilter; textur.minFilter = THREE.NearestFilter; textur.generateMipmaps = false;
+  const z = { wert: -1, gemalt: 0 };
+  return {
+    leinwand, textur, z,
+    malen() {
+      const w = Math.max(0, Math.floor((Math.min(rennen.letztesS, strecke.zielS) - strecke.startS) / 10)); // (Hundertstel-Kilometer)
+      if (w === z.wert) return false;
+      z.wert = w; z.gemalt++;
+      ctx.fillStyle = T.grund; ctx.fillRect(0, 0, T.breite, T.hoehe);
+      pixelText(ctx, (w / 100).toFixed(2), T.breite - 2, 1, 1, T.farbe, 'rechts', null);
+      textur.needsUpdate = true;
+      return true;
+    },
+  };
+})();
 function cockpitBild(dt) {
   const I = auto.innenraum;
   if (!I || kams.modus !== 'cockpit') return;
   if (I.tachoMaterial.map !== cockpitTacho.textur) { I.tachoMaterial.map = cockpitTacho.textur; I.tachoMaterial.needsUpdate = true; cockpitTacho.neu(); }
   cockpitTacho.malen(dt);
+  if (I.tripMaterial.map !== tripAnzeige.textur) { I.tripMaterial.map = tripAnzeige.textur; I.tripMaterial.needsUpdate = true; }
+  tripAnzeige.malen();
 }
 function garageTachoZeichnen(dt, vId, lage, alpha) {
   const m = AUTO_MODELLE[vId], profil = m ? m.fahrprofil : aktivesProfil();
@@ -1858,6 +1891,6 @@ window.__alpineRally = {
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   kams, kameraWechseln, // M11d (Tests): Kameras (modus, setze, naechste, info)
-  cockpitTacho, lenkrad, // M12a (Tests): Tacho-Leinwand im Cockpit, Lenkrad-Winkel
+  cockpitTacho, lenkrad, hebel, tripAnzeige, // M12a (Tests): Tacho-Leinwand im Cockpit, Lenkrad-Winkel (M12a.2: Schalthebel, Tripmaster)
   flug, sk, sprungBild, ruckSetzen, // M10c (Tests, Testfahrer): Flugphase (inLuft, y, letzteLandung, ereignis), Sprungkamera
 };

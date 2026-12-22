@@ -9,5 +9,6 @@ Ziel: das Cockpit lebt (Audan Quarto, Lanza 073). Referenz 0.12a.1 (213e548), 0.
 - **C fertig:** `lenkradForm` neu (Masse in Pixeln, parallel zum Bild = kreisrund, Radius 69, Kranz 12.6 statt 7.7 Pixel). Uhren höher,
   Ladedruck-Uhr rechts neben dem Kranz, Zeiger 2 Pixel breit, Blick 5.5° nach unten. Unten verdeckt 42–47 %. Tests g, h grün.
   Nebenbei: Staub/Schneestaub erschien im Innenraum (`staubAb`, `js/staub.js`), behoben.
-- d (Lochprobe): noch 1 Pixel beim Lanza, wird mit D neu gebaut.
-- Offen: D Innenraum, E Tests/Bericht/Version.
+- **D fertig:** Käfig (`rohre`), Schalthebel (`hebelBewegen`, js/main.js), Konsole, Innenspiegel, Tripmaster, Feuerlöscher, nur Daten je
+  Auto. 11 Zeichenaufrufe, 1650 Dreiecke, Bildzeit −0.3 / +3.1 % gegen HAUBE (Innenraum wird zuerst gezeichnet). Tests d, i–m grün.
+- Offen: E volle Regression, alte Tests anpassen, Bericht, Bilder, Version 0.12a.2, Pull Request.

@@ -1684,6 +1684,13 @@ export const CONFIG = {
         },
         lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
         lenkradMax: 150,       // ... aber höchstens so viele Grad
+        // M12a.2: Schalthebel (js/main.js): Gassen wie im echten H-Schema (1/2 links, 3/4 Mitte, 5/R rechts; ungerade vorne, gerade und R hinten)
+        schalthebel: {
+          vor: 5, seite: 3.5,     // ganz im Gang so viele Grad nach vorne/hinten und zur Seite
+          ruhe: 0.35,            // danach federt er auf diesen Anteil zurück (R bleibt ganz drin)
+          halten: 0.12,          // nach dem Schalten noch so viele Sekunden ganz im Gang
+          rate: 22,              // wie schnell er sich bewegt (je Sekunde)
+        },
         lenkradGlaetten: 25,   // ... gedämpft (Tiefpass je Sekunde; gross = folgt fast sofort, ohne Zittern)
         tachoTakt: 1 / 30,     // Tacho-Textur höchstens so oft neu malen (Sekunden), und nur bei sichtbarer Änderung
         // Kamerapunkt je Auto: vor = Meter vor der Wagenmitte, hoch = Augenhöhe über dem Boden, seite = Meter links der Mitte
@@ -1709,12 +1716,16 @@ export const CONFIG = {
   // details (js/cockpitbild.js): art und bild [x, y, Breite, Höhe] (Pixel, x ab der Bildmitte, y ab dem unteren Rand) oder flaeche 'tuer'
   // mit lage [z von, z bis, y oben, y unten] und pixel [Breite, Höhe]; spiegel: bild (Mitte), groesse, rund (0 … 0.5), gehaeuse (Rand),
   // tiefe (Versatz der Rückseite), abstand, fuss (Punkt an der Tür, Auto-Koordinaten), arm (Ansatz am Gehäuse); wischer: Strecken an der Scheibe
+  // M12a.2: rohre (Überrollkäfig): punkte (Auto-Koordinaten), radius (Meter), farbe (sonst kaefig), beide (auch rechts); hebel: fuss und knauf
+  // [x, y, abstand] (Pixel, Meter), stange (halbe Dicke), form des Knaufs [[Anteil der Länge, Radius, Farbe?], …]; innenspiegel: bild (Mitte),
+  // groesse, gehaeuse (Rand), halter (Punkt am Dach); trip: bild [x, y, Breite, Höhe], anzeige (Lage der Leinwand darin); loescher: von, bis, radius
   innenraum: {
     farben: {
       dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
       armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#1b1b1f', speiche: '#26262b', schlitz: '#050506',
       nabe: '#141417', nabenRing: '#a8abb2', schraube: '#8d9098', scheibe: '#2a78c8', schrift: '#f0c020', kombi: '#17171a', hutze: '#34343a', hutzeSeite: '#2a2a2f',
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
+      kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c',
     },
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
@@ -1724,53 +1735,85 @@ export const CONFIG = {
       nadelBreite: 2,          // Zeiger mindestens so breit (1 Pixel würde beim Neigen in 320x180 stellenweise verschwinden)
       schildFarbe: '#c8c4b4', lampeTafel: '#16171a', lampeAus: '#34302c',
     },
+    // Tripmaster-Anzeige (gefahrene Kilometer der Etappe): Leinwand in Pixeln (bei 320x180 = Bildpunkte)
+    trip: { breite: 28, hoehe: 9, grund: '#0f1710', farbe: '#a4e87c' },
     autos: {
-      // Audan Quarto: 80er-Jahre, flaches eckiges Armaturenbrett, steile Frontscheibe, Lenkrad mit blauer Nabe
+      // Audan Quarto: helles Gruppe-B-Cockpit (Allrad-Turbo): Käfig, Säulen und Türen cremeweiss, schwarze Instrumententafel unter einem
+      // weissen Querrohr, schwarze Drehknöpfe, orange Warnlampe, Alublech mit Löchern; Lenkrad mit blauer Nabe
       rt4: {
         scheibe: { unten: [0.86, 0.70, 0.78], oben: [1.34, 0.30, 0.60] },
         dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
-        dachkante: 0.035, saeule: 0.075, saeuleTiefe: 0.06,
+        dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
         bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.8, bis: -0.9 },
         armaturen: { y: 0.93, hinten: 0.52, yVorne: 0.87, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08] },
         kombi: { abstand: 0.6, mitte: 12, unten: 15, rand: 2, hutze: 0.03, dicke: 4, ecke: 3, lippe: 3 },
         lenkrad: { mitte: [0, 16], abstand: 0.36, radius: 69, dicke: 12.5, speichen: [-10, 190, 270], speicheBreite: [13, 8.5], schlitz: 0, nabe: 13, scheibe: 8,
           schrift: { y: -9.5, zeilen: ['#.##.#.##.#.##', '#.#..#.#..#..#', '##.#.##.#.##.#'] } },
-        farben: { armaturen: '#2d2e33', armaturenOben: '#3a3b41', kombi: '#1c1c20', hutze: '#3f4047', hutzeSeite: '#33343a' },
+        farben: {
+          dach: '#c4bdab', saeule: '#cbc4b2', saeuleInnen: '#aea795', bruestung: '#d6cfbd', bruestungInnen: '#c2bba9', kaefig: '#e6e0d0',
+          armaturen: '#17171a', armaturenOben: '#2b2b2f', kombi: '#161619', hutze: '#303035', hutzeSeite: '#232327', naht: '#2a2a2e', trip: '#3a3c42', knauf: '#4b4d56',
+        },
         teile: [],
-        // 80er-Jahre-Serienwagen: Kunststoff-Konsole mit Lüftern, Wippschaltern, Radio, Heizungsreglern, Handschuhfach, Stoff-Tür
+        rohre: [
+          { punkte: [[0.705, 0.8, 0.62], [0.695, 0.9, 0.59], [0.57, 1.295, 0.245], [0.57, 1.28, -0.4]], radius: 0.019, beide: true }, // A-Säule, dann am Dach nach hinten
+          { punkte: [[0.57, 1.295, 0.245], [-0.57, 1.295, 0.245]], radius: 0.017 },                             // Querrohr oben
+          { punkte: [[0.70, 0.81, 0.6], [0.72, 0.75, -0.5]], radius: 0.017, beide: true },                      // Tür: längs ...
+          { punkte: [[0.70, 0.8, 0.57], [0.71, 0.42, -0.1]], radius: 0.017, beide: true },                      // ... und schräge Strebe
+          { punkte: [[0.74, 0.917, 0.5], [-0.74, 0.917, 0.5]], radius: 0.015 },                                 // Querrohr vor dem Armaturenbrett
+        ],
+        hebel: { fuss: [103, -62, 0.6], knauf: [97, 40, 0.5], stange: 1.8, form: [[0.76, 2.4, 'nabenRing'], [0.8, 2.4], [0.82, 4.6], [0.9, 5.6], [0.97, 5.2], [1, 3], [1.001, 0]] },
+        innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.3, 0.26] },
+        trip: { bild: [113, 61, 38, 20], abstand: 0.58, anzeige: [3, 7] },
+        loescher: { von: [118, 7], bis: [184, 10], radius: 10, abstand: 0.55 },
         details: [
-          { art: 'platte', bild: [90, 0, 56, 55], schrauben: true },
-          { art: 'luefter', bild: [98, 39, 22, 13] }, { art: 'luefter', bild: [121, 39, 22, 13] },
-          { art: 'schalter', bild: [103, 30, 40, 7], anzahl: 5 },
-          { art: 'radio', bild: [103, 15, 40, 13] },
-          { art: 'regler', bild: [103, 1, 40, 13], anzahl: 3 },
-          { art: 'fach', bild: [148, 5, 34, 46] },
-          { art: 'tuer', flaeche: 'tuer', lage: [0.0, 0.56, 0.895, 0.5], pixel: [72, 56] },
+          { art: 'lochblech', bild: [87, -36, 110, 57] },
+          { art: 'platte', bild: [88, 20, 106, 41], farbe: '#1b1b1e', hell: '#45474e', schrauben: true },
+          { art: 'warnlampe', bild: [91, 50, 13, 7] },
+          { art: 'drehknoepfe', bild: [107, 51, 52, 7], anzahl: 7 },
+          { art: 'schalter', bild: [107, 42, 52, 7], anzahl: 6, farben: ['#c8ccd4', '#e05038', '#c8ccd4', '#58b060', '#d8b828'] },
+          { art: 'luefter', bild: [107, 26, 24, 14] },
+          { art: 'zusatz', bild: [133, 26, 28, 14], anzahl: 2 },
+          { art: 'tuerBlech', flaeche: 'tuer', lage: [-0.1, 0.62, 0.895, 0.45], pixel: [84, 60] },
         ],
         spiegel: [{ bild: [-120, 62], groesse: [34, 20], rund: 0.25, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.9, 0.4], arm: [8, -6], armDicke: 0.022 }],
         wischer: [{ von: [0.02, 0.885, 0.73], bis: [-0.62, 0.9, 0.73], arm: [-0.1, 0.875, 0.76], dicke: 0.012 }, { von: [0.68, 0.885, 0.73], bis: [0.1, 0.9, 0.73], arm: [0.5, 0.875, 0.76], dicke: 0.012 }],
       },
-      // Lanza 073: Mittelmotor, tiefe Sitzposition, niedriges Dach, flache Frontscheibe, Armaturenbrett fällt nach vorne ab,
-      // Lenkrad mit roter Nabe und Schraubenkranz
+      // Lanza 073: dunkles Mittelmotor-Cockpit: tiefe Sitzposition, flache Frontscheibe, fast alles schwarz genarbt, silbergrauer Käfig,
+      // rote Knöpfe und roter Trennschalter, orange Schildchen, Riffelblech am Boden; Lenkrad mit roter Nabe und Schraubenkranz
       l073: {
         scheibe: { unten: [0.81, 0.86, 0.78], oben: [1.25, 0.18, 0.62] },
         dach: { y: 1.24, hinten: -0.6, halbBreite: 0.62 },
-        dachkante: 0.03, saeule: 0.07, saeuleTiefe: 0.05,
+        dachkante: 0.05, saeule: 0.05, saeuleTiefe: 0.03,
         bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.6, von: 0.98, bis: -0.8 },
         armaturen: { y: 0.85, hinten: 0.42, yVorne: 0.81, halbBreite: 0.76, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.12] },
         kombi: { abstand: 0.6, mitte: 12, unten: 15, rand: 2, hutze: 0.04, dicke: 5, ecke: 4, lippe: 3 },
         lenkrad: { mitte: [0, 16], abstand: 0.36, radius: 69, dicke: 12.5, speichen: [-10, 190, 270], speicheBreite: [13.5, 9.5], schlitz: 0.34, nabe: 14, scheibe: 8,
           kranzSchrauben: true },
-        farben: { dach: '#2e2a28', armaturen: '#26282b', armaturenOben: '#303236', scheibe: '#d01c1c', hutze: '#3a3c41', hutzeSeite: '#2f3135' },
+        farben: {
+          dach: '#1c1c1f', saeule: '#242428', saeuleInnen: '#1a1a1d', bruestung: '#2b2b30', bruestungInnen: '#1e1e21', kaefig: '#a4a8b0',
+          armaturen: '#19191c', armaturenOben: '#28282c', kombi: '#151518', hutze: '#313136', hutzeSeite: '#242428', naht: '#34343a',
+          scheibe: '#d01c1c', trip: '#e8a81c', knauf: '#b8bcc4', hebelStange: '#7d8189',
+        },
         teile: [],
-        // Rallyauto: Alublech mit Nieten, Zusatzuhren, Kippschalter mit roten Kappen, Sicherungsreihe, Starterknopf, Alu-Tür mit Schlaufe
+        rohre: [
+          { punkte: [[0.70, 0.74, 0.76], [0.695, 0.83, 0.72], [0.585, 1.205, 0.15], [0.585, 1.19, -0.4]], radius: 0.018, beide: true },
+          { punkte: [[0.585, 1.205, 0.15], [-0.585, 1.205, 0.15]], radius: 0.016 },
+          { punkte: [[0.68, 0.77, 0.7], [0.70, 0.70, -0.5]], radius: 0.016, beide: true },
+          { punkte: [[0.68, 0.76, 0.66], [0.69, 0.38, -0.1]], radius: 0.016, beide: true },
+        ],
+        hebel: { fuss: [103, -62, 0.6], knauf: [97, 41, 0.5], stange: 1.9, form: [[0.62, 2.2], [0.66, 3.4, 'kombi'], [0.7, 3.6], [0.88, 4.6], [0.97, 4.4], [1, 2.6], [1.001, 0]] },
+        innenspiegel: { bild: [60.5, 161], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.14, 1.21, 0.17] },
+        trip: { bild: [113, 61, 38, 20], abstand: 0.58, anzeige: [5, 7] },
+        loescher: { von: [116, 8], bis: [182, 6], radius: 10, abstand: 0.55 },
         details: [
-          { art: 'blech', bild: [88, 0, 92, 54] },
-          { art: 'zusatz', bild: [100, 34, 51, 17], anzahl: 3 },
-          { art: 'kipp', bild: [104, 18, 45, 13], anzahl: 5 },
-          { art: 'sicherungen', bild: [106, 5, 43, 10] },
-          { art: 'knopf', bild: [156, 34, 13, 13] }, { art: 'knopf', bild: [156, 16, 13, 13], farbe: '#e0b020' },
-          { art: 'tuerAlu', flaeche: 'tuer', lage: [0.0, 0.6, 0.855, 0.5], pixel: [72, 50] },
+          { art: 'riffelblech', bild: [87, -36, 110, 57] },
+          { art: 'narbung', bild: [88, 20, 106, 41], schrauben: true },
+          { art: 'trennschalter', bild: [90, 46, 14, 13] },
+          { art: 'luefter', bild: [107, 46, 22, 12] },
+          { art: 'zusatz', bild: [131, 45, 28, 14], anzahl: 2 },
+          { art: 'kippschilder', bild: [106, 30, 54, 13], anzahl: 5 },
+          { art: 'druckknoepfe', bild: [107, 21, 52, 7], anzahl: 7 },
+          { art: 'tuerBlech', flaeche: 'tuer', lage: [-0.1, 0.72, 0.855, 0.42], pixel: [90, 58], farbe: '#222226', hell: '#3a3a40', dunkel: '#121214', korn: '#2b2b30', schlaufe: '#d8281c', schlaufeHell: '#ff7a68' },
         ],
         spiegel: [{ bild: [-122, 60], groesse: [24, 18], rund: 0.5, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.72, fuss: [0.73, 0.86, 0.4], arm: [4, -6], armDicke: 0.018 }],
         wischer: [{ von: [0.3, 0.84, 0.9], bis: [-0.5, 0.86, 0.9], arm: [-0.05, 0.83, 0.93], dicke: 0.012 }],
