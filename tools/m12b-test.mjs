@@ -117,6 +117,25 @@ if (teil('g')) {
   titel('(g) Innenspiegel nie vor der Strasse (drei Etappen, alle 20 m), auch bei voller Auslenkung am Boden');
   await parallel(AUTOS.flatMap((id) => ['alpen', 'finnland', 'skigebiet'].map((e) => ({ id, e }))), async ({ id, e }) => { const s = await oeffne(`strecke=${e}&aufloesung=320x180`, { auto: id }), r = await s.ruf('SPIEGELLAGE', { proben: [RUHE, ...PROBEN_BODEN] }); await s.schliessen(); melde(r.strasse === 0, `${NAME[id]} ${e}: ${r.strasse} von ${r.n}${r.wo ? ` bei ${r.wo}` : ''}`); });
 }
+// ===================================================================== Teil E: Eigenheiten
+if (teil('h')) {
+  titel('(h) Lose Teile: pendeln in Kurven, schweben im Sprung, schlagen bei der Landung zurück, ruhig im Stand, zwei Läufe gleich');
+  await parallel(AUTOS, async (id) => {
+    const l = []; for (let i = 0; i < 2; i++) { const s = await oeffne('strecke=finnland&aufloesung=320x180', { auto: id }); l.push(await s.rufB('LOSE', {})); await s.schliessen(); }
+    const z = l[0].zeilen, G = 180 / Math.PI, boden = z.filter((q) => !q[3]), luft = z.filter((q) => q[3]), max = (a, i) => Math.max(...a.map((q) => Math.abs(q[i]))), stand = l[0].stand;
+    const kurve = boden.filter((q) => Math.abs(q[4]) > 5), mit = kurve.filter((q) => q[0] * q[4] > 0).length / Math.max(1, kurve.length), ruhe = Math.max(...[0, 1, 2].map((i) => Math.max(...stand.map((q) => q[i])) - Math.min(...stand.map((q) => q[i]))));
+    melde(max(boden, 0) * G > 20 && mit > 0.7 && max(luft, 2) > 0.8 && Math.min(...boden.map((q) => q[2])) < -0.1, `${NAME[id]}: Kurven bis ${(max(boden, 0) * G).toFixed(0)}° (${(mit * 100).toFixed(0)} % der Zeit in Richtung der Fliehkraft), Bremsen/Gas bis ${(max(boden, 1) * G).toFixed(0)}°, Sprung: schwebt bis ${max(luft, 2).toFixed(2)}, Landung: bis ${Math.min(...boden.map((q) => q[2])).toFixed(2)}`);
+    melde(ruhe < 0.005 && JSON.stringify(l[0]) === JSON.stringify(l[1]), `${NAME[id]}: im Stand ruhig (nach 9 s noch ${(ruhe * G).toFixed(3)}°), zwei Läufe gleich (${z.length} Bilder)`);
+  }, 3);
+}
+if (teil('h2')) {
+  titel('(h2) Lose Teile: gut zu sehen (≥ 90 Bildpunkte, alle Formate), nie vor den grossen Uhren oder der Strasse');
+  const Z = [[0, 0, 0], [0.9, 0, 0], [-0.9, 0, 0], [0.5, 0, 1.1], [-0.5, 0, 1.1], [0, 0.7, 0]];
+  await parallel(AUTOS.flatMap((id) => FORMATE.map(([name, o]) => ({ id, name, o }))), async ({ id, name, o }) => {
+    const s = await oeffne(`strecke=${name === '320x180' ? 'finnland' : 'alpen'}${o.adr}`, { auto: id, ...o }), r = await s.rufB('LOSELAGE', { zustaende: Z, strasse: /320|640/.test(name) }); await s.schliessen();
+    melde(r.out.every((x) => x.uhr === 0) && r.out[0].pixel >= 90 && Math.min(...r.out.map((x) => x.pixel)) >= 60 && r.verdeckt === 0, `${NAME[id]} ${name}: in Ruhe ${r.out[0].pixel} Bildpunkte, bewegt ${r.out.slice(1).map((x) => x.pixel).join('/')}, Bereich ${r.kasten.map((x) => x.toFixed(0)).join(' ')}, Punkte vor den Uhren ${Math.max(...r.out.map((x) => x.uhr))}${r.m ? `, vor der Strasse ${r.verdeckt} von ${r.m}${r.wo ? ` bei ${r.wo}` : ''}` : ''}`);
+  });
+}
 //#WEITER
 // --- Schluss
 console.log('\nZusammenfassung');

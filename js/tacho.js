@@ -189,6 +189,7 @@ function maleBlatt(r, skala, t = tachoStil('klassisch')) {
   for (const [x0, y0, x1, y1] of skala.frei || []) merker.fillRect(m + x0, m + y0, x1 - x0 + 1, y1 - y0 + 1);
   // Skalenzahlen (Mini-Schrift, gelb mit Schatten). Klassisch wie bis 0.8f; im Auto-Stil ohne Überlappung (zahlenLage)
   const zahlen = klassisch ? zahlenAuf(m, r, skala, skala.zahlAbstand, 1) : zahlenLage(m, r, skala, maske, groesse, !!schatten);
+  if (skala.versatz) for (const z of zahlen) z.x += skala.versatz[z.text] || 0; // (M12b: einzelne Zahlen im Cockpit zur Seite rücken)
   for (const z of zahlen) miniText(ctx, z.text, z.x, z.y, t.farbeZahlen, schatten);
   if (bText) miniText(ctx, bText, bx, m + skala.beschriftung[1], t.farbeBeschriftung || t.farbeStriche, schatten);
   return { bild: c, m, zahlen: zahlen.map((z) => ({ ...z, x: z.x - m, y: z.y - m })), weggelassen: skala.weggelassen || [] };
@@ -293,7 +294,7 @@ export function baueTachos(ctx, text) {
   }
   const blattId = () => (kombi && kombi.id ? `|${kombi.id}` : '');
   // Angaben fürs Tempo-Blatt im Cockpit: Zahlen alle … (zahlen), ihr Abstand vom Rand, Beschriftung KM/H, freies Feld der Digitalanzeige
-  const tempoDaten = (zahlen, wort) => { const T = (kombi && kombi.tempoBlatt) || {}; return { zahlen: T.zahlen ?? zahlen, teiler: 1, zahlAbstand: T.zahlAbstand || 11, beschriftung: T.wort === false ? null : [wort, T.wortBei || 18], frei: kombi && kombi.digital ? [FREI_TEMPO[0]] : FREI_TEMPO }; };
+  const tempoDaten = (zahlen, wort) => { const T = (kombi && kombi.tempoBlatt) || {}; return { zahlen: T.zahlen ?? zahlen, teiler: 1, zahlAbstand: T.zahlAbstand || 11, versatz: T.versatz, beschriftung: T.wort === false ? null : [wort, T.wortBei || 18], frei: kombi && kombi.digital ? [FREI_TEMPO[0]] : FREI_TEMPO }; };
   const tempoBlatt = (einheit) => (einheit === 'mph'
     ? ausVorrat(`tempo|${stilT.id}|mph|${skala.tempoMaxMph}${blattId()}`, () => maleBlatt(rT, { max: skala.tempoMaxMph, lang: t.tempoStrichLangMph, kurz: t.tempoStrichKurzMph, ...tempoDaten(t.tempoZahlenMph, tx('einheit.mph')) }, stilT))
     : ausVorrat(`tempo|${stilT.id}|kmh|${skala.tempoMax}${blattId()}`, () => maleBlatt(rT, { max: skala.tempoMax, lang: t.tempoStrichLang, kurz: t.tempoStrichKurz, ...tempoDaten(t.tempoZahlen, tx('einheit.kmh')) }, stilT)));

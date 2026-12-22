@@ -391,6 +391,12 @@ function hebelBewegen(dt) {
   hebel.vor += (laengs * H.vor * G * k + mit - hebel.vor) * u; hebel.seite += (quer * H.seite * G * k - hebel.seite) * u;
   auto.innenraum.schalten(hebel.vor, hebel.seite);
 }
+// M12b: loses Teil im Cockpit (js/lose.js): nur im Cockpit gerechnet; neu hingesetzt (dt 0) = in Ruhe
+function loseBewegen(dt) {
+  const L = auto.innenraum.lose, c = kams.cp;
+  if (!L || kams.modus !== 'cockpit') return;
+  if (dt > 0) L.schritt(Math.min(dt, 0.1), physik.beschlSeit, physik.beschlVor, c.rau, c.phase, flug.inLuft, Math.max(0.4, c.sprung.st), physik.tempo); else L.ruhe();
+}
 // M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
 // M12a.2: im Cockpit deutlich (CONFIG.kamera.modi.cockpit.bewegung: kurve, bremsen, gas): die Karosserie mit allem darin nickt und rollt,
 // der Kopf macht nur kopfMit davon mit. tanh = weiche Grenze
@@ -988,7 +994,7 @@ function autoZeichnen(dt, wegStrecke) {
     const ziel = begrenze(radZustand.lenkwinkel * C.lenkradUebersetzung, -wMax, wMax);
     lenkrad.w = dt > 0 ? lenkrad.w + (ziel - lenkrad.w) * (1 - Math.exp(-C.lenkradGlaetten * dt)) : ziel;
     auto.innenraum.lenken(lenkrad.w);
-    hebelBewegen(dt);
+    hebelBewegen(dt); loseBewegen(dt);
   }
   // M8a: Bremslicht (Bremse vorwärts, Gas beim Rückwärtsrollen, Handbremse) und Rückfahrlicht (Gang R)
   const rueck = getriebe.gang < 0;

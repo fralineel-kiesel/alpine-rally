@@ -5,10 +5,11 @@
 //
 // Koordinaten wie das Automodell (js/autos.js): +z vorne, +x links (Fahrerseite), y Höhe über dem Boden (Meter). Der Innenraum ist fest mit
 // der Karosserie verbunden (M12a.2); beweglich sind nur Lenkrad, Schalthebel und die Leinwände der Uhren und des Tripmasters.
-// Sechs Zeichenaufrufe: feste Teile, Details, Uhren, Tripmaster, Lenkrad, Schalthebel.
+// Sieben Zeichenaufrufe: feste Teile, Details, Uhren, Tripmaster, Lenkrad, Schalthebel, loses Teil (M12b, js/lose.js).
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { baueLose } from './lose.js'; // M12b: Schlüsselbund, Roadbook, Glückshorn, Funkmikrofon, Zusatzuhr
 import { maleDetails } from './cockpitbild.js'; // M12a.1: Lüfter, Schalter, Radio, Spiegelglas … (einmal gemalt)
 
 // Sammler für Dreiecke mit Farbe je Fläche (wie js/car.js, aber ohne Textur)
@@ -329,11 +330,14 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
     hebel.position.set(...fuss);
     const hm = new THREE.Mesh(HS.geometrie(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); hm.name = 'innenraum-hebel'; hebel.add(hm); gruppe.add(hebel);
   }
+  // M12b: loses Teil (eigene Bewegung, ein Zeichenaufruf)
+  const lose = D.lose ? baueLose(D.lose, meterJePixel(D.lose.ort[2])) : null;
+  if (lose) { lose.mesh.position.set(...im(...D.lose.ort)); lose.mesh.quaternion.copy(tacho.quaternion); gruppe.add(lose.mesh); }
   // Zuerst zeichnen (nach dem Himmel, vor der Landschaft): was der Innenraum verdeckt, muss die Grafik dann gar nicht erst malen
   gruppe.traverse((o) => { if (o.isMesh) o.renderOrder = -0.5; });
-  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + HS.pos.length / 3 + dp.length / 3) / 3 + (tm ? 4 : 2);
+  const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + HS.pos.length / 3 + dp.length / 3) / 3 + (tm ? 4 : 2) + (lose ? lose.dreiecke : 0);
   return {
-    gruppe, lenkrad, hebel, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
+    gruppe, lenkrad, hebel, lose, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
     dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
     tachoGroesse: [KI.breite * mp, KI.hoehe * mp], kombi: KI, // (M12b: Uhren dieses Autos, js/main.js cockpitTacho)
     hoehe(y) { gruppe.position.y = y; }, // (Höhe der Gruppe in der Karosserie, setzt js/car.js)

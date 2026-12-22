@@ -1760,7 +1760,17 @@ export const CONFIG = {
     kombi: {
       breite: 144, hoehe: 60, dreh: [32, 34], tempo: [86, 34], lader: [128, 12, 10], schild: [140, 25], lampe: [53, 6],
       nadelBreite: 2,          // Zeiger mindestens so breit (1 Pixel würde beim Neigen in 320x180 stellenweise verschwinden)
+      id: 'kombi', tempoBlatt: { versatz: { 80: -2, 120: 1 } }, // (M12b: 80 und 120 so viele Pixel zur Seite, damit sie nicht zusammenkleben; nur im Cockpit)
       schildFarbe: '#c8c4b4', lampeTafel: '#16171a', lampeAus: '#34302c',
+    },
+    // M12b: lose Teile (js/lose.js), für alle Autos gemeinsam; welches Teil wo hängt: Eintrag "lose" je Auto { art, ort [x, y, Abstand] }
+    lose: {
+      hz: 1.3, daempfung: 0.14, max: 75, // Pendel: Schwingungen je Sekunde, Dämpfung (kleiner = pendelt länger), höchstens so viele Grad
+      ruetteln: 0.16,          // Rütteln auf Schotter und Schnee (Anteil der Erdbeschleunigung)
+      abheben: 1.6, schlag: 9, schlagHoch: 14, // Schwung beim Abheben, Zurückschlagen bei der Landung (zur Seite, nach unten)
+      schwebenHz: 1.1, fallHz: 3.2, // so schnell steigt es im Sprung auf, so schnell fällt es zurück
+      schwebenHoch: 6, schwebenSeite: 5, schwebenDrehen: 38, // schwebt so viele Bildpunkte über bzw. neben der Aufhängung und dreht sich um so viele Grad
+      buchFlattern: 46, buchVoll: 38, buchRutsch: 3, // Roadbook: Seiten heben sich bis so viele Grad (bei buchVoll m/s), rutscht in Kurven so viele Bildpunkte je rad
     },
     // Tripmaster-Anzeige (gefahrene Kilometer der Etappe): Leinwand in Pixeln (bei 320x180 = Bildpunkte)
     trip: { breite: 28, hoehe: 9, grund: '#0f1710', farbe: '#a4e87c' },
@@ -1792,6 +1802,7 @@ export const CONFIG = {
         innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.3, 0.26] },
         trip: { bild: [122, 55, 34, 17], abstand: 0.58, anzeige: [3, 5] },
         loescher: { von: [118, 3], bis: [184, 5], radius: 10, abstand: 0.55 },
+        lose: { art: 'schluessel', ort: [81, 47, 0.48] },
         details: [
           { art: 'lochblech', bild: [87, -42, 110, 57] },
           { art: 'platte', bild: [88, 14, 106, 41], farbe: '#1b1b1e', hell: '#45474e', schrauben: true },
@@ -1832,6 +1843,7 @@ export const CONFIG = {
         innenspiegel: { bild: [60.5, 161], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.14, 1.21, 0.17] },
         trip: { bild: [113, 61, 38, 20], abstand: 0.58, anzeige: [5, 7] },
         loescher: { von: [116, 8], bis: [182, 6], radius: 10, abstand: 0.55 },
+        lose: { art: 'roadbook', ort: [138, 22, 0.44], breite: 34, hoehe: 24 },
         details: [
           { art: 'riffelblech', bild: [87, -36, 110, 57] },
           { art: 'narbung', bild: [88, 20, 106, 41], schrauben: true },
@@ -1882,6 +1894,7 @@ export const CONFIG = {
         hebel: { fuss: [85, -62, 0.6], knauf: [82, 27, 0.5], stange: 1.6, form: [[0.6, 11, 'balg'], [0.7, 9, 'balg'], [0.76, 6, 'balg'], [0.8, 2.6, 'nabenRing'], [0.83, 2.6], [0.85, 4.6], [0.92, 6.2], [0.97, 5.6], [0.985, 3.4, 'nabenRing'], [1.001, 0]] },
         innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.37, 0.12] },
         trip: { bild: [118, 75, 34, 15], abstand: 0.58, anzeige: [3, 3] },
+        lose: { art: 'horn', ort: [60.5, 156, 0.415], hz: 1.5 },
         details: [
           { art: 'leder', bild: [89, -44, 110, 84], farbe: '#5f6d85', hell: '#8391aa', dunkel: '#4c586e', naht: '#c2ccdc' },
           { art: 'luefter', bild: [123, 57, 37, 16] }, { art: 'luefter', bild: [123, 41, 37, 15] },
@@ -1936,6 +1949,7 @@ export const CONFIG = {
         hebel: { fuss: [85, -62, 0.6], knauf: [82, 29, 0.5], stange: 1.6, form: [[0.6, 11, 'balg'], [0.7, 9, 'balg'], [0.76, 6, 'balg'], [0.8, 2.8, 'gold'], [0.83, 2.8], [0.85, 4], [0.92, 6], [0.97, 5.6], [1, 3], [1.001, 0]] },
         innenspiegel: { bild: [60.5, 163], groesse: [32, 12], gehaeuse: 2, abstand: 0.42, halter: [0.15, 1.38, 0.2] },
         trip: { bild: [124, 63, 34, 16], abstand: 0.58, anzeige: [3, 4] },
+        lose: { art: 'mikrofon', ort: [108, 62, 0.48], hz: 1.1 },
         details: [
           { art: 'platte', bild: [89, -44, 110, 106], farbe: '#2f333b', hell: '#5a606c', dunkel: '#17191e' },
           { art: 'luefter', bild: [93, 44, 32, 15] }, { art: 'luefter', bild: [127, 44, 32, 15] },
@@ -1988,6 +2002,7 @@ export const CONFIG = {
         hebel: { fuss: [84, -62, 0.6], knauf: [82, 30, 0.5], stange: 1.7, form: [[0.5, 13, 'polsterBand'], [0.6, 11, 'polsterBand'], [0.61, 8, 'polsterBand'], [0.66, 7, 'polsterBand'], [0.67, 4, 'polsterBand'], [0.84, 1.8], [0.845, 4.4], [0.88, 6.8], [0.93, 7.6], [0.97, 6], [0.99, 3.4], [1.001, 0]] },
         innenspiegel: { bild: [60.5, 161], groesse: [30, 10], gehaeuse: 1.5, abstand: 0.42, halter: [0.14, 1.3, 0.19] },
         trip: { bild: [122, 71, 34, 15], abstand: 0.57, anzeige: [3, 3] },
+        lose: { art: 'uhr', ort: [79, 62, 0.48], hz: 1.4 },
         details: [
           { art: 'lochblech', bild: [87, -46, 110, 58] },
           { art: 'schalterkasten', bild: [88, 9, 72, 50] }, { art: 'duese', bild: [143, 60, 15, 15] },

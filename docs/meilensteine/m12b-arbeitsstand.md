@@ -8,6 +8,7 @@ Ziel: Sprung im Cockpit richtig spüren, drei neue Cockpits (Delto, Imprexa, Esc
 - **B Delto: fertig.** Unterbau für alle drei: `uhren` je Auto (js/tacho.js, innenraum.js), Hutze mit Bogen, Kabel, Drehkörper. Audan und 073 im Cockpit pixelgleich.
 - **C Imprexa: fertig.**
 - **D Escorta: fertig** (Oberseite der Karosserie wird fürs Cockpit an der Scheibe abgeschnitten, `hautSchnitt`).
-- E Eigenheiten: offen. F Tests, Bericht, Version: offen.
+- **E Eigenheiten: fertig** (`js/lose.js`, `CONFIG.innenraum.lose`; je Auto Eintrag `lose`). „80“ und „120“ nur im Cockpit getrennt (`versatz`). 12 Zeichenaufrufe.
+- F Tests, Bericht, Version: offen.
 
-Werkzeuge: `tools/m12b-test.mjs` (Gruppen a bis g, `--autos delto`), `tools/m12b-bilder.mjs`. Vergleichsstand 0.12a.2 = 1b74cf9 (`--alt`).
+Werkzeuge: `tools/m12b-test.mjs` (Gruppen a bis h2, `--autos delto`), `tools/m12b-bilder.mjs`. Vergleichsstand 0.12a.2 = 1b74cf9 (`--alt`).
