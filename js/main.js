@@ -367,6 +367,7 @@ const kams = baueKameras({
   hauben: () => { const H = CONFIG.kamera.modi.haube; return H.autos[auto.modell.id] || H.autos.rt4; },
   // M12a: Kamerapunkt im Cockpit (nur Autos mit Innenraum, sonst null: COCKPIT wird übersprungen)
   cockpit: () => (auto.innenraum ? CONFIG.kamera.modi.cockpit.autos[auto.modell.id] : null),
+  cockpitKippen: (w) => auto.innenraum.kippen(w), // M12a.1: der Innenraum hebt und senkt sich mit dem Blick (steht im Bild still)
   // Steigung der Strasse voraus gegen die Neigung des Autos (Winkel, + = Strasse steigt stärker als das Auto)
   steigungVoraus: () => {
     const q = strecke.abfrage(physik.x, physik.z, qHaube), n = strecke.anzahl, i = Math.max(0, Math.min(n - 1, Math.round(q.s)));
@@ -395,7 +396,7 @@ const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher:
 // M11c: Absturz über eine Kante: läuft über das Wasserbad (art 'absturz', Zeiten aus CONFIG.absturz). Für Tests: Anzahl und
 // je Absturz { s (Strecke beim Auslösen), weg (letzte Stelle auf der Strasse), zurueck (Rücksetzpunkt), zeit (Rennzeit) }
 const absturz = { anzahl: 0, liste: [], letzter: null };
-// M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (fester Takt; vor dem Start steht sie auf 0)
+// M11c: Uhr der querenden Skifahrer = Rennzeit ohne Strafzeit (Pause hält sie an; vor dem Start steht sie auf 0)
 const querZeit = () => rennen.zeit - stat.strafzeit;
 const skiPx = new THREE.Vector2(); // M11c.1: (wiederverwendet, kein Garbage)
 function setzeAuf(s, seite = 0) {
@@ -627,8 +628,9 @@ function physikSchritt(dt, e, nurFahren = false) {
   }
   // M11c: querende Skifahrer: trifft die Auto-Front einen, purzelt er (js/querung.js), das Auto verliert Tempo wie bei einem
   // mittleren Wandtreffer (ohne Motor-Strafe und MOTOR-Leuchte), im Rennen dazu querung.strafe Sekunden. Kein Aufhalten
-  if (querungen.an && !nurFahren && !fliegt) {
-    const n = querungen.pruefe(querZeit(), physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite);
+  // (M12a.1: dieselbe Stelle setzt die Gruppen, löst sie aus und lässt sie fahren, auch wenn das Auto fliegt)
+  if (querungen.an && !nurFahren) {
+    const n = querungen.schritt(querZeit(), q2.s, q2.abstand, physik.tempo, physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, fliegt);
     if (n) {
       const k = Math.pow(1 - querungen.verlust, n);
       physik.vx *= k; physik.vz *= k; physik.vVor *= k;
@@ -1061,7 +1063,8 @@ function kameraFuehren(dt) {
   // M11d: VOGEL / HAUBE (und der Übergang) setzen die Kamera neu; ohne Sprungkamera-Ruck. HECK bleibt genau wie oben.
   if (kams.aktiv()) { if (kams.modus !== 'heck') ruckSetzen(0); kams.bild(dt); } else kams.merke();
   // M12a: Innenraum nur im Cockpit (sonst unsichtbar: keine Zeichenaufrufe)
-  if (auto.innenraum) auto.innenraum.gruppe.visible = kams.modus === 'cockpit';
+  // (M12a.1: dazu die Aussenhaut ohne Kabine, Boden und Aussenspiegel, js/car.js)
+  if (auto.innenraum) { auto.innenraum.gruppe.visible = kams.modus === 'cockpit'; auto.cockpitHaut(kams.modus === 'cockpit'); }
   // nur für automatische Screenshots: Kamera frei setzen
   const t = window.__alpineRally && window.__alpineRally.testKamera;
   if (t) {
@@ -1452,23 +1455,23 @@ function vorschauFreigeben() {
 const TEXT_FARBEN = { weiss: '#f4f4ee', gelb: '#ffd23c', rot: '#ff4a3a' };
 const garageTacho = baueTachos(hudCtx, (tx, x, y, g = 1, f = 'weiss', a = 'links', sch) => pixelText(hudCtx, tx, x, y, g, TEXT_FARBEN[f] || f, a, sch));
 const garageWerte = { ladedruck: 0, gas: 0, schaltet: false, lichtDrehzahl: 0 };
-// M12a: Tacho im Armaturenbrett (Cockpit): dieselbe Zeichnung wie der HUD-Tacho (js/tacho.js), auf eine eigene kleine Leinwand
-// (Ausschnitt um die beiden Zifferblätter), als Textur auf die Tacho-Fläche des Innenraums. Neu gemalt nur im Cockpit, nur bei
-// sichtbarer Änderung (Zahl, Gang, Nadel um etwa ein Pixel) und höchstens alle tachoTakt Sekunden; der HUD-Tacho bleibt, wie er ist.
+// Kombi-Instrument im Armaturenbrett (Cockpit; M12a, seit M12a.1 mit drei Zeiger-Uhren und Motorlampe): dieselbe Zeichnung wie der
+// HUD-Tacho (js/tacho.js), auf eine eigene kleine Leinwand (CONFIG.innenraum.kombi), als Textur auf die Instrumenten-Fläche des
+// Innenraums. Bei 320x180 ist ein Leinwand-Pixel genau ein Bildpunkt. Neu gemalt nur im Cockpit, nur bei sichtbarer Änderung (Zahl,
+// Gang, Nadel um etwa ein Pixel, Lampe) und höchstens alle tachoTakt Sekunden.
 const cockpitTacho = (() => {
-  const t = CONFIG.hud.tacho, B = CONFIG.bild.breite, H = CONFIG.bild.hoehe;
-  const x0 = B - t.randRechts - 2 * t.tempoRadius - 5 - t.abstand - 2 * t.drehzahlRadius - 6; // (linker Rand des Drehzahlmessers)
-  const y0 = H - t.randUnten - 2 * t.drehzahlRadius - 16; // (darüber die Lader-Tafel)
+  const t = CONFIG.hud.tacho, KI = CONFIG.innenraum.kombi, W = CONFIG.kollision.wandStrafe;
   const leinwand = document.createElement('canvas');
-  leinwand.width = B - x0; leinwand.height = H - y0;
+  leinwand.width = KI.breite; leinwand.height = KI.hoehe;
   const ctx = leinwand.getContext('2d');
   const textur = new THREE.CanvasTexture(leinwand);
   textur.colorSpace = THREE.SRGBColorSpace; textur.magFilter = THREE.NearestFilter; textur.minFilter = THREE.NearestFilter; textur.generateMipmaps = false;
   const tachos = baueTachos(ctx, (tx, x, y, g = 1, f = 'weiss', a = 'links', sch) => pixelText(ctx, tx, x, y, g, TEXT_FARBEN[f] || f, a, sch));
+  tachos.setzeKombi(KI);
   const werte = { ladedruck: 0, gas: 0, schaltet: false, motorWarnung: false, motorStrafeSeit: 0, turboAn: false };
   const z = { seit: 1, zahl: -1, nt: -1, nd: -1, gang: '', schaltet: null, warn: null, lade: -1, gemalt: 0, aufrufe: 0 };
   return {
-    leinwand, textur, tachos, z, x0, y0,
+    leinwand, textur, tachos, z,
     malen(dt) {
       z.aufrufe++;
       z.seit += dt;
@@ -1480,15 +1483,15 @@ const cockpitTacho = (() => {
       const zahl = Math.round(kmh), nt = Math.round((a.kmh + (kmh - a.kmh) * kt) / 1.7), nd = Math.round((a.drehzahl + (dz - a.drehzahl) * kd) / 80);
       werte.ladedruck = anzeigeLadedruck(); werte.gas = tonEingabe.gas; werte.schaltet = getriebe.schaltet; werte.turboAn = !!CONFIG.getriebe.turbo.an;
       werte.motorWarnung = wand.strafeRest > 0; werte.motorStrafeSeit = wand.strafeSeit;
-      const lade = Math.round(werte.ladedruck * 20), gang = getriebe.anzeige;
-      if (zahl === z.zahl && nt === z.nt && nd === z.nd && gang === z.gang && werte.schaltet === z.schaltet && werte.motorWarnung === z.warn && lade === z.lade && !werte.motorWarnung) return false;
-      z.zahl = zahl; z.nt = nt; z.nd = nd; z.gang = gang; z.schaltet = werte.schaltet; z.warn = werte.motorWarnung; z.lade = lade;
+      const warn = !werte.motorWarnung ? 0 : (wand.strafeSeit % W.blinken) < W.blinken * W.blinkenAn ? 2 : 1; // (Lampe: aus, dunkle oder helle Phase)
+      const lade = Math.round((a.lade + (tachos.ladeZiel(werte) - a.lade) * (1 - Math.exp(-10 * z.seit))) * 30), gang = getriebe.anzeige;
+      // (Schaltlicht blinkt: im Bereich ab dem Schaltpunkt jedes Mal malen)
+      const S = tachos.licht, licht = S && a.drehzahl >= S.blinken;
+      if (zahl === z.zahl && nt === z.nt && nd === z.nd && gang === z.gang && werte.schaltet === z.schaltet && warn === z.warn && lade === z.lade && !licht) return false;
+      z.zahl = zahl; z.nt = nt; z.nd = nd; z.gang = gang; z.schaltet = werte.schaltet; z.warn = warn; z.lade = lade;
       tachos.setzeEinheit(einstellungen.einheit); tachos.setzeModus(einstellungen.tacho); tachos.setzeSkala(aktivesProfil());
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = CONFIG.innenraum.tachoGrund; ctx.fillRect(0, 0, leinwand.width, leinwand.height);
-      ctx.setTransform(1, 0, 0, 1, -x0, -y0);
       tachos.zeichne(z.seit, kmh, dz, gang, werte);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
       z.seit = 0; z.gemalt++;
       textur.needsUpdate = true;
       return true;
@@ -1663,6 +1666,7 @@ function schleife(jetzt) {
       // M6: Minimap, Live-Vergleich, Taste H
       maxS: vergleich.spur.maxS, cpNaechster: rennen.naechsterCp, vergleich: vgl, vergleichQuelle: vergleich.ref.quelle,
       autoX: physik.x, autoZ: physik.z, richtung: physik.richtung, // M6.1: Minimap fährt mit dem Auto mit
+      ohneTacho: kams.modus === 'cockpit', // M12a.1
       hudAus: !hudSchalter.an, hudHinweis: hudSchalter.hinweis,
       naechsterCp: rennen.naechsterCp < checkpoints.length
         ? { nummer: rennen.naechsterCp + 1, abstand: checkpoints[rennen.naechsterCp].s - rennen.letztesS }
@@ -1738,7 +1742,7 @@ function skiTon() {
     raumWerte(kam.pos.x, kam.pos.z, kam.yaw, sp.position.x, sp.position.z, G, skiRaum);
     if (skiRaum.gain > best) { best = skiRaum.gain; pan = skiRaum.pan; }
   };
-  for (const K of querungen.kreuzungen) for (const p of K.plaetze) pruefe(p.sprites[0]);
+  for (const K of querungen.kreuzungen) for (const p of K.plaetze) if (!p.still) pruefe(p.sprites[0]); // (M12a.1: wer wartet, macht kein Geräusch)
   for (const f of skipiste.fahrer) pruefe(f.sprites[0]);
   tonZ.ski = best; tonZ.skiPan = pan;
 }

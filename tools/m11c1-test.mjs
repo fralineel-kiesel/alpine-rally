@@ -21,7 +21,10 @@ import { starteSpiel, WURZEL } from './spiel-browser.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const NUR = arg('--nur') ? arg('--nur').split(',') : null;
-const teil = (k) => !NUR || NUR.includes(k);
+// M12a.1, „Erwartung alt“: diese Gruppen prüften den festen Takt der querenden Skifahrer (Periode, Gruppen bis 2, Wartezeit, Start weit oben
+// am Hang). Die Skifahrer werden seit M12a.1 vom Auto ausgelöst; dafür prüft tools/m12a1-test.mjs (a) bis (g).
+const TAKT_ALT = ['c', 'd', 'f', 'k', 'ab', 'ac', 'ad'];
+const teil = (k) => { if (NUR ? !NUR.includes(k) : false) return false; if (!TAKT_ALT.includes(k)) return true; if (!teil[k]) { teil[k] = 1; console.log(`(${k}) entfällt seit M12a.1 (fester Takt der Skifahrer), ersetzt durch m12a1-test`); } return false; };
 const ALT = arg('--alt') ? path.resolve(arg('--alt')) : null; // 0.11c
 let fehler = 0;
 const ergebnisse = [];
@@ -175,9 +178,11 @@ const IN_ZONEN = async () => {
     tiere: (A.kuehe && A.kuehe.hindernisse) || [], fangnetze: (A.fangnetze && A.fangnetze.hindernisse) || [],
     jungTannen: Array.isArray(dk.jungTannen) ? dk.jungTannen : [], buesche: Array.isArray(dk.buesche) ? dk.buesche : [],
   };
+  // (M12a.1, „Erwartung alt“: die Verstecke der wartenden Skifahrer stehen absichtlich nahe an der Strasse im Korridor)
+  const versteck = new Set(((A.felsgruppen && A.felsgruppen.hindernisse) || []).filter((h) => S.abfrage(h.x, h.z, q).abstand < 25));
   const zonen = F.zonen.map((z, k) => ({ k, name: z.s != null ? `Korridor ${z.s} m` : `Streifen ${z.von}–${z.bis} m`, objekte: [] }));
   for (const [n, l] of Object.entries(quellen)) for (const o of l) {
-    if (o.x == null) continue;
+    if (o.x == null || versteck.has(o)) continue;
     F.zonen.forEach((z, k) => {
       const nur = { an: true, zonen: [z] };
       const einzeln = (() => { // drin() nur für diese Zone
@@ -680,7 +685,7 @@ if (teil('l')) await zeichenzeit('l', [[2210, 0], [2900, 46.5], [3180, 46.5], [3
 if (teil('m')) await unveraendert('m', { bilder: true });
 
 // --- Hilfen Teil C (aus m11c-test) ---
-async function skiLaeufe(stand) { if (!SKI[stand]) SKI[stand] = await parallel(AUTOS.map((id) => () => testfahrerLauf(G_DATEI, id, WURZEL, stand, STILE_S)), 3); return SKI[stand]; }
+async function skiLaeufe(stand) { if (!SKI[stand]) SKI[stand] = await parallel(AUTOS.map((id) => () => testfahrerLauf(G_DATEI, id, WURZEL, stand, STILE_S, ['--ohne-querungen'])), 3); return SKI[stand]; } // (M12a.1: ohne querende Skifahrer, der Testfahrer weicht nie aus)
 function kurvenVergleich(auto, stand) {
   const datei = path.join(LOG, `kurven-${stand}-${auto}.json`);
   if (!fs.existsSync(datei) || process.env.M11C1_NEU) {
@@ -735,7 +740,7 @@ async function skiTestfahrer(buchstabe, stand) {
   AUTOS.forEach((id, k) => {
     const z = (st) => d[k].stile.find((x) => x.stil === st);
     for (const st of STILE_S) if (z(st).zeit == null) alleIm = false;
-    const f = path.join(LOG, `fahrt-${stand}-skigebiet-${id}-${STILE_S.join('').slice(0, 24)}.txt`);
+    const f = path.join(LOG, `fahrt-${stand}-skigebiet-${id}-${STILE_S.join('').slice(0, 24)}-ohnequerungen.txt`);
     const sl = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter((x) => /Stillstand über 1 s: (?!keiner)/.test(x)).map((x) => x.trim().slice(0, 60)) : [];
     for (const x of sl) stand2.push(`${id}: ${x}`);
     tab.push(`| ${id} | ${STILE_S.map((st) => fmtZ(z(st).zeit)).join(' | ')} | ${STILE_S.map((st) => `${z(st).aufpralle}/${(z(st).motorStrafen || []).length}`).join(' · ')} | ${sl.length ? sl.join('; ') : '–'} |`);
@@ -1167,8 +1172,8 @@ if (teil('e2')) {
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet');
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
-  // (M12a, „Erwartung alt“: revision 5, Version 0.12a)
-  melde(/revision: [45],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11c.1' || v === '0.11d' || v === '0.12a'), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+  // (M12a/M12a.1, „Erwartung alt“: revision 5 und 6, Version 0.12a und 0.12a.1)
+  melde(/revision: [456],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11c.1' || v === '0.11d' || v.startsWith('0.12a')), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
 }
 if (teil('h2')) await skiTestfahrer('h2', 'neuF');
 if (teil('zz') && process.argv.includes('--lang')) {

@@ -158,7 +158,7 @@ async function unveraendert(buchstabe, { bilder = true, stile = STILE } = {}) {
 // gemeinsame Helfer (aus m11b-test übernommen)
 const STILE_S = ['mittel', 'flott', 'digital'];
 const SKI = {};
-async function skiLaeufe(stand) { if (!SKI[stand]) SKI[stand] = await parallel(AUTOS.map((id) => () => testfahrerLauf(G_DATEI, id, WURZEL, stand, STILE_S)), 3); return SKI[stand]; }
+async function skiLaeufe(stand) { if (!SKI[stand]) SKI[stand] = await parallel(AUTOS.map((id) => () => testfahrerLauf(G_DATEI, id, WURZEL, stand, STILE_S, ['--ohne-querungen'])), 3); return SKI[stand]; } // (M12a.1: ohne querende Skifahrer, der Testfahrer weicht nie aus)
 function kurvenVergleich(auto, stand) {
   const datei = path.join(LOG, `kurven-${stand}-${auto}.json`);
   if (!fs.existsSync(datei) || process.env.M11B1_NEU) {
@@ -248,7 +248,7 @@ async function skiTestfahrer(buchstabe, stand) {
   AUTOS.forEach((id, k) => {
     const z = (st) => d[k].stile.find((x) => x.stil === st);
     for (const st of STILE_S) if (z(st).zeit == null) alleIm = false;
-    const f = path.join(LOG, `fahrt-${stand}-skigebiet-${id}-${STILE_S.join('').slice(0, 24)}.txt`);
+    const f = path.join(LOG, `fahrt-${stand}-skigebiet-${id}-${STILE_S.join('').slice(0, 24)}-ohnequerungen.txt`);
     const sl = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter((x) => /Stillstand über 1 s: (?!keiner)/.test(x)).map((x) => x.trim().slice(0, 60)) : [];
     for (const x of sl) stand2.push(`${id}: ${x}`);
     tab.push(`| ${id} | ${STILE_S.map((st) => fmtZ(z(st).zeit)).join(' | ')} | ${STILE_S.map((st) => `${z(st).aufpralle}/${(z(st).motorStrafen || []).length}`).join(' · ')} | ${sl.length ? sl.join('; ') : '–'} |`);

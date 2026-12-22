@@ -520,6 +520,9 @@ export function bauePaceNotes(strecke, netz) {
     for (let i = g.von; i <= g.bis; i++) if (FEST(kacheln[i].art)) g.vorlauf = Math.max(g.vorlauf || 0, notes[kacheln[i].note].vorlauf || 0) || null;
   }
   const G = gruppen.length;
+  const gruppeVon = new Int32Array(K), vorrang = []; // M12a.1: Gruppe je Kachel, Kacheln mit Vorrang (SKIFAHRER)
+  gruppen.forEach((g, n) => { for (let i = g.von; i <= g.bis; i++) gruppeVon[i] = n; });
+  kacheln.forEach((k, i) => { if (k.art === 'skifahrer') vorrang.push(i); });
   // Ende jeder Ansage (für die F3-Liste "nächste Ansagen")
   const noteEnde = notes.map((nt) => Math.max(...nt.teile.map((t) => t.sEnde)));
   const ms = performance.now() - t0;
@@ -576,6 +579,16 @@ export function bauePaceNotes(strecke, netz) {
       for (let i = 0; i < K; i++) {
         if (status[i] === 1 && s >= kacheln[i].mitte) status[i] = 2;
         if (alpha[i] > 0 || status[i] === 1) belegt++;
+      }
+      // M12a.1: SKIFAHRER hat Vorrang (rechtzeitig, auch zwischen vielen Kuppen): im Fenster seines festen Vorlaufs nimmt die Kachel
+      // den nächsten freien Platz; ist keiner frei, weicht eine KUPPE (sie kommt wieder, sobald Platz ist)
+      if (sichtbar) for (const i of vorrang) {
+        if (status[i] || kacheln[i].mitte <= s || kacheln[i].mitte - s > (notes[kacheln[i].note].vorlauf || 0)) continue;
+        if (belegt < P.maxKacheln) { status[i] = 1; belegt++; continue; }
+        let k = -1, blendet = false;
+        for (let j = 0; j < K; j++) { if (status[j] !== 1 && alpha[j] > 0) blendet = true; if (status[j] === 1 && kacheln[j].art === 'kuppe') k = j; }
+        if (!blendet && k >= 0) { status[k] = 0; gStatus[gruppeVon[k]] = 0; } // (sobald sie ausgeblendet ist, ist der Platz frei)
+        belegt = P.maxKacheln; // Platz freihalten: vorher kommt nichts anderes
       }
       // Nächste Gruppe: erst wenn sie selbst im Zeitfenster ist (der Reihe nach). Ist nicht für alle ihre
       // Kacheln Platz, kommen sie nacheinander, sobald ein Platz frei wird (nie mehr als maxKacheln).

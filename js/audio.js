@@ -1039,9 +1039,11 @@ export function baueKlangwerk(ctx) {
     merke('absturz', P.pegel);
   }
   // M11c.1: Skifahrer getroffen: kurzer, hoher „Hoppla“-Doppelton (kein Sprechen); der weiche Aufprall kommt wie bisher dazu
+  let hopplaZuletzt = -1;
   function skifahrerTreffer() {
     const H = CONFIG.querung && CONFIG.querung.ton && CONFIG.querung.ton.hoppla;
-    if (!H) return;
+    if (!H || ctx.currentTime - hopplaZuletzt < (H.abstand || 0)) return; // (M12a.1: viele Treffer kurz hintereinander: nicht jeder)
+    hopplaZuletzt = ctx.currentTime;
     let w = 0;
     for (const [a, b, d] of H.toene) {
       const t = ctx.currentTime + w, o = ctx.createOscillator(); o.type = H.form;

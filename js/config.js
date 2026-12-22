@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.12a';
+export const VERSION = '0.12a.1';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1212,23 +1212,35 @@ export const CONFIG = {
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------
-  // M11c: querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung: periode,
-  // phase, bergseite, seed). Fester Takt nur aus der Rennzeit (ohne Strafzeit): jeder Lauf gleich, Bestzeiten fair
+  // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
+  // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {
-    // M11c.1: Weg = Anfahrt aus einer Felsgruppe (pistenkreuzungen[].querung.von, verdeckt) – Strassenstück wie M11c –
-    // Auslauf den Hang hinunter bis hinter eine Kante oder Felsgruppe (querung.bis, verdeckt)
-    bezugOben: 50,             // Bezugslinie des Strassenstücks (wie M11c start/ende): beginnt so weit (m) hinter dem Bankett
-    bezugUnten: 20,            // oben am Hang und endet so weit unten (bestimmt Schräge und Takt auf der Strasse)
+    arten: {
+      // LÜCKE: wenige Skifahrer, ruhig und versetzt, dazwischen eine fahrbare Lücke (lenken statt bremsen).
+      // tempo = quer über die Fahrbahn (m/s), abstand = zwischen zwei Skifahrern (m), breite = Lücke von Skifahrer zu Skifahrer (m,
+      // davon frei für das Auto: breite − 2 × radius − Autobreite), spuren = Versatz längs der Strasse (m), streu = kleine Unordnung (m)
+      luecke: { tempo: 3.8, abstand: 2.4, breite: 5.8, spuren: [-1.6, 1.2, -0.2], streu: 0.6 },
+      // SCHWARM: viele, dicht, keine Lücke (bremsen). versatz = Mitte des Schwarms gegen die Strassenmitte bei der Ankunft (m bergwärts),
+      // vorsprung = der Erste fährt so viele Meter voraus (man sieht früh, dass gleich alle kommen)
+      schwarm: { tempo: 8, abstand: 1.5, versatz: 1, vorsprung: 4, spuren: [-2.8, 1.6, -1.6, 2.8], streu: 0.3 }, // (abwechselnd vorne und hinten: jede Linie trifft zwei)
+    },
+    schraeg: 0.14,             // auf der Strasse so viele Meter längs je Meter quer (leicht schräg)
+    anfahrt: 8.5,              // vom Versteck bis zur Strasse höchstens so schnell (m/s) ...
+    startTempo: 1.5, beschl: 8, // ... Tempo beim Losfahren (m/s) und Anfahren/Abbremsen (m/s²)
+    reihe: 4,                  // im Versteck so viele nebeneinander ...
+    platzAbstand: [1.0, 1.1],  // ... so weit auseinander (Meter längs und quer zur Strasse)
+    setzVor: 330,              // die Gruppe steht da, sobald das Auto so nahe ist (Streckenmeter; dort noch nicht zu sehen)
+    kriechTempo: 10,           // unter so vielen km/h gibt es keinen Treffer (die Skifahrer bleiben vor dem Auto stehen)
+    halteLuft: 0.4,            // ... so viel Abstand (m) halten sie dann zum Auto
+    weiterAb: 7,               // ... und fahren weiter, wenn das Auto so weit (m) weg ist
+    nah: 40,                   // Treffer und Ausweichen nur rechnen, wenn das Auto so nah (m) an der Kreuzung ist
+    stehTakt: 0.8,             // Warten: Haltung wechselt so oft je Sekunde
     randAbstand: 3,            // so weit (m) hinter dem Bankett beginnen Anfahrt- und Auslauf-Kurve
-    endVersatz: 1.0,           // die drei Spuren beginnen/enden so weit (m) auseinander (alle in der Verdeckung)
-    endRampe: 8,               // auf den ersten/letzten so vielen Metern noch keine Schwünge (Figur bleibt in der Verdeckung)
-    tempo: 10,                 // Skifahrer: so schnell (m/s); auf der Fahrbahn (11 m) ca. 1.1 s, mit Bankett 1.5 s (M11c: 7.5)
-    gruppeMax: 2,              // höchstens so viele Skifahrer je Gruppe (fest je Takt; M11c: 3 – die Dreiergruppe kostete bis 2.07 s Warten)
-    folge: 0.1,                // Abstand (s) zwischen den Skifahrern einer Gruppe (fast nebeneinander: kurz belegt; M11c: 0.15)
-    spurAbstand: 2.2,          // drei Spuren nebeneinander, so weit (m) längs auseinander
-    diag: 10,                  // schräg: auf der ganzen Bezugslinie so viele Meter längs der Strasse
-    schwung: 2.2, welle: 9,    // Schwünge am Hang (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
-    sichtweite: 180,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (dort < 3 Pixel)
+    endVersatz: 1.0,           // die Enden der Wege liegen so weit (m) auseinander (alle in der Verdeckung)
+    endRampe: 8,               // auf den letzten so vielen Metern keine Schwünge mehr (Figur bleibt in der Verdeckung)
+    tempo: 10,                 // Auslauf den Hang hinunter: so schnell (m/s)
+    schwung: 2.2, welle: 9,    // Schwünge im Auslauf (nicht auf der Strasse): so breit (m), alle so viele Meter ein ganzer Bogen
+    sichtweite: 400,           // weiter weg als so viele Meter (von der Kamera) wird kein Skifahrer gezeichnet (die Gruppe steht erst ab setzVor da)
     wegTakt: 0.05,             // Weg vorberechnet alle so viele Sekunden
     // (Bilder und Farben der Skifahrer: Block skifahrer; M11c: 3.4 m und Mitwachsen ab 50 m – entfernt)
     radius: 0.6,               // Treffer: Skifahrer-Kreis (m) gegen die Auto-Front
@@ -1239,7 +1251,7 @@ export const CONFIG = {
     // M11c.1 Ton: Treffer = kurzer hoher „Hoppla“-Doppelton (Dreieck, Tonhöhe von → bis, Dauer s) zum weichen Aufprall;
     // Skifahrer in der Nähe = leises Gleiten/Schaben (Bandpass-Rauschen, im Schwungtakt lauter/leiser), bis ca. 30 m
     ton: {
-      hoppla: { form: 'triangle', toene: [[560, 840, 0.07], [820, 560, 0.1]], pause: 0.025, pegel: 0.16 },
+      hoppla: { form: 'triangle', toene: [[560, 840, 0.07], [820, 560, 0.1]], pause: 0.025, pegel: 0.16, abstand: 0.15 }, // (abstand: höchstens alle so viele s)
       gleiten: { pegel: 0.5, radius: 30, referenz: 4, rolloff: 1.2, filter: 2800, q: 0.9, schwungHz: 1.0, schwungTiefe: 0.45 },
     },
   },
@@ -1330,6 +1342,7 @@ export const CONFIG = {
     neben: 3,                  // so viele kleinere Brocken rundherum
     schneeAb: 0.55,            // Flächen, die flacher sind als das (Normale nach oben), tragen Schnee
     fels: ['#5d636e', '#4b505a', '#6c727d'], schnee: '#f2f6fc', schneeSchatten: '#d4deec',
+    schneeTief: '#b9c8de',     // Schneehaufen (M12a.1): steile Seite im Schatten (hebt sich vom Hang ab)
   },
 
   // --- Skipiste (M11a.1, js/skipiste.js): reine Deko am Hang (Streckendatei skipiste), keine Kollision, kein Ton -------
@@ -1647,49 +1660,64 @@ export const CONFIG = {
         // Kamerapunkt je Auto: vor = Meter vor der Wagenmitte, hoch = Augenhöhe über dem Boden, seite = Meter links der Mitte
         // (Fahrersitz links; 0 = mittig), blickNeigung = Grad nach unten
         autos: {
-          rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 1 },
-          l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 1 },  // tief, niedriges Dach
+          rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 3 },
+          l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 3 },  // tief, niedriges Dach
         },
       },
     },
   },
 
-  // --- Innenraum (M12a, js/innenraum.js): Cockpit je Auto, alles in Auto-Koordinaten (Meter): z vorne, x links, y Höhe ---
+  // --- Innenraum (M12a, neu gebaut in M12a.1, js/innenraum.js): Cockpit je Auto, Auto-Koordinaten (Meter): z vorne, x links, y Höhe ---
   // scheibe: Frontscheibe unten/oben je [y, z, halbe Breite] (die Säulen laufen an den Kanten); dach: Höhe, hinteres Ende,
-  // halbe Breite; dachkante: Anteil der Scheibe, den die Kante oben verdeckt; verkleidung: dunkle Fläche knapp über der Brüstungshöhe
-  // (deckt die Oberseite der Aussenkarosserie im Innenraum ab: y, hinteres Ende bis, halbe Breite); armaturen: Hinterkante (y, z), Vorderkante an
-  // der Scheibe (yVorne), Tiefe der Front nach unten; tacho: Mitte [x, y, z] auf der Front, Breite/Höhe (Seitenverhältnis wie
-  // die Tacho-Leinwand), Hutze darüber; lenkrad: Mitte [x, y, z], Radius, Kranz-Dicke, Neigung (Grad, oben zum Fahrer),
-  // eckig (0 rund … 1 eckig), Speichen (Grad, 0 = rechts, 90 = oben), Markierung oben (Streifen, zeigt das Drehen)
+  // halbe Breite; dachkante: Anteil der Scheibe, den die Kante oben verdeckt; bruestung: Oberkante der Tür (y), Innenseite bis tief
+  // darunter; armaturen: Hinterkante (y, hinten = z), Kante an der Scheibe (yVorne), unterHaube [Meter nach vorne, nach unten],
+  // Front bis tief nach unten.
+  // Uhren und Lenkrad stehen fest im Bild (Pixel im 320x180-Bild, x ab der Bildmitte, y ab dem unteren Rand, abstand = Meter vor dem
+  // Auge): kombi: mitte (x), unten (y), rand, hutze (Meter zum Fahrer), dicke/ecke/weit (Form der Hutze, Pixel und Faktor);
+  // lenkrad: mitte [x, y], abstand, radius und dicke (Meter), neigung der Lenksäule (Grad), eckig (0 rund … 1 eckig), breiter
+  // (Faktor), Speichen (Grad, 0 = rechts, 90 = oben), Markierung oben (Streifen, zeigt das Drehen)
+  // details (js/cockpitbild.js): art und bild [x, y, Breite, Höhe] (Pixel, x ab der Bildmitte, y ab dem unteren Rand) oder flaeche 'tuer'
+  // mit lage [z von, z bis, y oben, y unten] und pixel [Breite, Höhe]; spiegel: bild (Mitte), groesse, rund (0 … 0.5), gehaeuse (Rand),
+  // tiefe (Versatz der Rückseite), abstand, fuss (Punkt an der Tür, Auto-Koordinaten), arm (Ansatz am Gehäuse); wischer: Strecken an der Scheibe
   innenraum: {
     farben: {
       dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
-      armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#141416', kranzKante: '#0c0c0e', speiche: '#5a5a60',
-      nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020', verkleidung: '#1a1a1d',
+      armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#141416', kranzLicht: '#3a3a40', kranzKante: '#0c0c0e', speiche: '#5a5a60',
+      nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020', kombi: '#17171a', hutze: '#34343a', hutzeSeite: '#2a2a2f',
+      naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
     },
-    tachoGrund: '#0e0e10',     // Hintergrund der Tacho-Fläche im Armaturenbrett (um die Zifferblätter)
+    tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
+    // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
+    // Ladedruck-/Lader-Uhr [x, y, Radius] mit Schild (rechte Kante x, oben y), Motorlampe (links oben, 13 x 10)
+    kombi: {
+      breite: 110, hoehe: 66, dreh: [26, 29], tempo: [80, 29], lader: [51, 53, 10], schild: [38, 57], lampe: [45, 1],
+      schildFarbe: '#c8c4b4', lampeTafel: '#16171a', lampeAus: '#34302c',
+    },
     autos: {
       // Audan Quarto: 80er-Jahre, flaches eckiges Armaturenbrett, steile Frontscheibe, eckiges Lenkrad mit vier Speichen
       rt4: {
         scheibe: { unten: [0.86, 0.70, 0.78], oben: [1.34, 0.30, 0.60] },
         dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
         dachkante: 0.035, saeule: 0.075, saeuleTiefe: 0.06,
-        bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.3, von: 0.6, bis: -0.9 },
-        verkleidung: { y: 0.865, bis: -1.0, halbBreite: 0.8 },
-        armaturen: { y: 0.95, hinten: 0.4, yVorne: 0.89, halbBreite: 0.78, tief: 0.32, neigung: 0.04 },
-        tacho: { mitte: [0.36, 0.935, 0.395], breite: 0.19, hoehe: 0.108, rand: 0.02, hutze: 0.015, tiefe: 0.06 },
-        lenkrad: { mitte: [0.36, 0.8, 0.22], radius: 0.19, dicke: 0.03, neigung: 25, eckig: 0.45, breiter: 1.08, segmente: 24,
-          speichen: [20, 160, 250, 290], speicheBreite: 0.035, nabe: 0.05, markierung: true },
-        farben: { armaturen: '#1c1c1e', armaturenOben: '#26262a', speiche: '#4a4a50' },
-        // 80er-Jahre: Mittelkonsole mit Schalterreihe (rot, gelb, grün), Radio-Schacht, Handschuhfach rechts
-        teile: [
-          { min: [-0.13, 0.66, 0.37], max: [0.13, 0.94, 0.41], farbe: '#2a2a2e', oben: '#323236' },
-          { min: [-0.1, 0.87, 0.365], max: [-0.06, 0.895, 0.372], farbe: '#c83a28' },
-          { min: [-0.04, 0.87, 0.365], max: [0.0, 0.895, 0.372], farbe: '#d8b828' },
-          { min: [0.02, 0.87, 0.365], max: [0.06, 0.895, 0.372], farbe: '#3aa048' },
-          { min: [-0.1, 0.78, 0.365], max: [0.1, 0.83, 0.372], farbe: '#0e0e10' },
-          { min: [-0.72, 0.82, 0.392], max: [-0.24, 0.9, 0.402], farbe: '#242428' },
+        bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.6, bis: -0.9 },
+        armaturen: { y: 0.93, hinten: 0.52, yVorne: 0.87, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08] },
+        kombi: { abstand: 0.6, mitte: 0, unten: 1, rand: 3, hutze: 0.05, dicke: 5, ecke: 7, weit: 0.92 },
+        lenkrad: { mitte: [0, -9], abstand: 0.36, radius: 0.226, dicke: 0.02, neigung: 14, eckig: 0.3, breiter: 1.03, segmente: 32,
+          speichen: [8, 172, 250, 290], speicheBreite: 0.02, nabe: 0.027, markierung: true },
+        farben: { armaturen: '#2d2e33', armaturenOben: '#3a3b41', speiche: '#55565c', kombi: '#1c1c20', hutze: '#3f4047', hutzeSeite: '#33343a' },
+        teile: [],
+        // 80er-Jahre-Serienwagen: Kunststoff-Konsole mit Lüftern, Wippschaltern, Radio, Heizungsreglern, Handschuhfach, Stoff-Tür
+        details: [
+          { art: 'platte', bild: [76, 0, 56, 55], schrauben: true },
+          { art: 'luefter', bild: [84, 39, 22, 13] }, { art: 'luefter', bild: [107, 39, 22, 13] },
+          { art: 'schalter', bild: [89, 30, 40, 7], anzahl: 5 },
+          { art: 'radio', bild: [89, 15, 40, 13] },
+          { art: 'regler', bild: [89, 1, 40, 13], anzahl: 3 },
+          { art: 'fach', bild: [134, 5, 34, 46] },
+          { art: 'tuer', flaeche: 'tuer', lage: [0.0, 0.56, 0.895, 0.5], pixel: [72, 56] },
         ],
+        spiegel: [{ bild: [-120, 62], groesse: [34, 20], rund: 0.25, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.9, 0.4], arm: [8, -6], armDicke: 0.022 }],
+        wischer: [{ von: [0.02, 0.885, 0.73], bis: [-0.62, 0.9, 0.73], arm: [-0.1, 0.875, 0.76], dicke: 0.012 }, { von: [0.68, 0.885, 0.73], bis: [0.1, 0.9, 0.73], arm: [0.5, 0.875, 0.76], dicke: 0.012 }],
       },
       // Lanza 073: Mittelmotor, tiefe Sitzposition, niedriges Dach, flache Frontscheibe, Armaturenbrett fällt nach vorne ab,
       // kleines Sportlenkrad mit drei Speichen (Wildleder-Kranz)
@@ -1697,21 +1725,24 @@ export const CONFIG = {
         scheibe: { unten: [0.81, 0.86, 0.78], oben: [1.25, 0.18, 0.62] },
         dach: { y: 1.24, hinten: -0.6, halbBreite: 0.62 },
         dachkante: 0.03, saeule: 0.07, saeuleTiefe: 0.05,
-        bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.3, von: 0.7, bis: -0.8 },
-        verkleidung: { y: 0.845, bis: -0.8, halbBreite: 0.78 },
-        armaturen: { y: 0.88, hinten: 0.32, yVorne: 0.815, halbBreite: 0.76, tief: 0.3, neigung: 0.03 },
-        tacho: { mitte: [0.34, 0.89, 0.315], breite: 0.14, hoehe: 0.08, rand: 0.015, hutze: 0.012, tiefe: 0.05 },
-        lenkrad: { mitte: [0.34, 0.74, 0.13], radius: 0.165, dicke: 0.03, neigung: 22, eckig: 0, segmente: 24,
-          speichen: [0, 180, 270], speicheBreite: 0.03, nabe: 0.045, markierung: true },
-        farben: { dach: '#2e2a28', armaturen: '#221e1c', armaturenOben: '#2c2724', kranz: '#2a2420', kranzKante: '#1a1612', speiche: '#6a6a70' },
-        // Mitteltunnel mit drei kleinen Zusatzinstrumenten (helle Felder) und Kippschaltern
-        teile: [
-          { min: [-0.1, 0.6, 0.29], max: [0.1, 0.84, 0.33], farbe: '#262220', oben: '#2e2926' },
-          { min: [-0.085, 0.78, 0.284], max: [-0.035, 0.82, 0.292], farbe: '#d8d0b8' },
-          { min: [-0.025, 0.78, 0.284], max: [0.025, 0.82, 0.292], farbe: '#d8d0b8' },
-          { min: [0.035, 0.78, 0.284], max: [0.085, 0.82, 0.292], farbe: '#d8d0b8' },
-          { min: [-0.07, 0.72, 0.284], max: [0.07, 0.74, 0.292], farbe: '#b0b0b8' },
+        bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.6, von: 0.7, bis: -0.8 },
+        armaturen: { y: 0.85, hinten: 0.42, yVorne: 0.81, halbBreite: 0.76, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.12] },
+        kombi: { abstand: 0.6, mitte: 0, unten: 1, rand: 3, hutze: 0.05, dicke: 5, ecke: 12, weit: 0.92 },
+        lenkrad: { mitte: [0, -9], abstand: 0.36, radius: 0.226, dicke: 0.021, neigung: 14, eckig: 0, segmente: 32,
+          speichen: [6, 174, 270], speicheBreite: 0.02, nabe: 0.026, markierung: true },
+        farben: { dach: '#2e2a28', armaturen: '#26282b', armaturenOben: '#303236', kranz: '#4e3b2b', kranzLicht: '#6e543d', kranzKante: '#2a1f16', speiche: '#8a8c92', nabe: '#2a2a2e', hutze: '#3a3c41', hutzeSeite: '#2f3135' },
+        teile: [],
+        // Rallyauto: Alublech mit Nieten, Zusatzuhren, Kippschalter mit roten Kappen, Sicherungsreihe, Starterknopf, Alu-Tür mit Schlaufe
+        details: [
+          { art: 'blech', bild: [74, 0, 92, 54] },
+          { art: 'zusatz', bild: [86, 34, 51, 17], anzahl: 3 },
+          { art: 'kipp', bild: [90, 18, 45, 13], anzahl: 5 },
+          { art: 'sicherungen', bild: [92, 5, 43, 10] },
+          { art: 'knopf', bild: [142, 34, 13, 13] }, { art: 'knopf', bild: [142, 16, 13, 13], farbe: '#e0b020' },
+          { art: 'tuerAlu', flaeche: 'tuer', lage: [0.0, 0.6, 0.855, 0.5], pixel: [72, 50] },
         ],
+        spiegel: [{ bild: [-122, 60], groesse: [24, 18], rund: 0.5, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.72, fuss: [0.73, 0.86, 0.4], arm: [4, -6], armDicke: 0.018 }],
+        wischer: [{ von: [0.3, 0.84, 0.9], bis: [-0.5, 0.86, 0.9], arm: [-0.05, 0.83, 0.93], dicke: 0.012 }],
       },
     },
   },

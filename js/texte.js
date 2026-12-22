@@ -286,7 +286,7 @@ export const TEXTE = {
   'legende.sprung': { de: 'SPRUNG: HIER HEBT DAS AUTO AB', en: 'JUMP: THE CAR TAKES OFF HERE' }, // M10c
   'legende.eis': { de: 'SCHNEEFLOCKE: EIS VORAUS, SEHR RUTSCHIG', en: 'SNOWFLAKE: ICE AHEAD, VERY SLIPPERY' }, // M11a.1
   'legende.abgrund': { de: 'ABGRUND: AUSSEN FÄLLT DER HANG AB', en: 'DROP: THE SLOPE FALLS AWAY OUTSIDE' }, // M11c
-  'legende.skifahrer': { de: 'SKIFAHRER QUEREN: LUPFEN, WARTEN', en: 'SKIERS CROSSING: LIFT OFF, WAIT' }, // M11c
+  'legende.skifahrer': { de: 'SKIFAHRER QUEREN: BREMSEN, LENKEN', en: 'SKIERS CROSSING: BRAKE OR STEER' }, // M11c
   'legende.abzweig': { de: 'ABZWEIG: GERADEAUS IST GESPERRT', en: 'TURN-OFF: STRAIGHT ON IS CLOSED' },
   'legende.einmuendung': { de: 'EINMÜNDUNG: DIE ANDERE SEITE IST ZU', en: 'T-JUNCTION: THE OTHER WAY IS CLOSED' },
   'legende.ziel': { de: 'ZIEL', en: 'FINISH' },

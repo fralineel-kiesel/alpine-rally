@@ -495,6 +495,10 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
 
   // --- Teile sammeln: Karosserie (eine Geometrie), Lichter (je Art eine) ---
   const karosserie = baueSammler();
+  // M12a.1: dieselbe Aussenhaut fürs Cockpit, ohne alles hinter der Frontscheibe (Kabine, Oberseite unter der Kabine, die im
+  // Innenraum als hoher Boden zu sehen war, Aussenspiegel): dort steht der Innenraum
+  const mitCockpit = CONFIG.innenraum && CONFIG.innenraum.autos[m.id], hautAb = mitCockpit ? mitCockpit.scheibe.unten[1] + 0.005 : 0;
+  const haut = mitCockpit ? baueSammler() : null;
   const lichter = { vorne: baueSammler(), hinten: baueSammler(), rueck: baueSammler() };
   for (const t of m.teile) {
     const flaechen = flaechenVon(t);
@@ -503,7 +507,10 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
       for (const f of flaechen) flaecheAnhaengen(lichter[t.licht], f, null, farbe);
     } else {
       const uv = uvFuer(t.slot);
-      for (const f of flaechen) flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
+      for (const f of flaechen) {
+        flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
+        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
+      }
     }
   }
 
@@ -532,7 +539,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   };
   const lackMat = new THREE.MeshLambertMaterial({ map: lackTex, flatShading: true });
   karosserieShader(lackMat, U);
-  anKarosse(zuGeometrie(karosserie), lackMat, 'auto-karosserie');
+  const hautMesh = anKarosse(zuGeometrie(karosserie), lackMat, 'auto-karosserie'), hautGanz = hautMesh.geometry, hautCockpit = haut ? zuGeometrie(haut) : null;
   const F = O.farben;
   const farbe = (h) => new THREE.Color(h);
   const L = {
@@ -627,8 +634,8 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   let innenraum = null;
   const ID = CONFIG.innenraum && CONFIG.innenraum.autos[m.id], KP = CONFIG.kamera.modi.cockpit && CONFIG.kamera.modi.cockpit.autos[m.id];
   if (ID && KP) {
-    innenraum = baueInnenraum(ID, [KP.seite || 0, KP.hoch, KP.vor]);
-    innenraum.gruppe.position.y = -m.schwerpunktHoehe;
+    innenraum = baueInnenraum(ID, [KP.seite || 0, KP.hoch, KP.vor], KP.blickNeigung);
+    innenraum.hoehe(-m.schwerpunktHoehe);
     karosse.add(innenraum.gruppe);
   }
 
@@ -637,6 +644,8 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   return {
     objekt: auto,
     karosse,
+    // M12a.1: im Cockpit die Aussenhaut ohne Kabine zeigen (sonst immer die ganze)
+    cockpitHaut(an) { const g = an && hautCockpit ? hautCockpit : hautGanz; if (hautMesh.geometry !== g) hautMesh.geometry = g; },
     innenraum, // M12a: { gruppe, lenkrad, tachoMaterial, lenken(w), dreiecke } oder null (Auto ohne Cockpit)
     modell: m,
     get lackName() { return lackName; },
@@ -734,8 +743,10 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
       const geos = new Set(), mats = new Set();
       auto.traverse((o) => { if (o.geometry) geos.add(o.geometry); if (o.material) mats.add(o.material); });
       for (const g of geos) g.dispose();
+      hautGanz.dispose(); if (hautCockpit) hautCockpit.dispose();
       for (const x of mats) x.dispose();
       lackTex.dispose(); radTex.dispose();
+      if (innenraum) innenraum.dispose();
       leinwand.width = 0; radLeinwand.width = 0; // (Leinwände klein machen: gibt ihren Speicher sofort frei)
     },
   };

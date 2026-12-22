@@ -29,7 +29,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { starteSpiel, WURZEL, AUTO } from './spiel-browser.mjs';
+import { starteSpiel, WURZEL, AUTO, STRECKE_ARG } from './spiel-browser.mjs';
 import { pathToFileURL } from 'node:url';
 import { schreibeErzeugt, STRECKEN_DATEI } from './strecke-erzeugt.mjs';
 // M10d: fester Vorlauf der SPRUNG-Ansage (js/config.js paceNotes.sprungVor; config.js lädt nur im Browser, darum aus dem Text)
@@ -392,7 +392,8 @@ melde(d.json === d.json2 && d.json === dNeu.json, `(f) Liste bei zwei Läufen gl
   console.log(`       Gezählt: ${r.episoden[1] || 0}x eine Kachel, ${r.episoden[2] || 0}x zwei Kacheln gleichzeitig (Zeitanteil: keine ${r.zeitAnteil[0].toFixed(0)} s, eine ${r.zeitAnteil[1].toFixed(0)} s, zwei ${r.zeitAnteil[2].toFixed(0)} s)`);
   melde(r.maxK <= r.maxKacheln, `(g) höchstens ${r.maxK} Kacheln gleichzeitig (erlaubt ${r.maxKacheln}), ganze Etappe`);
   melde(!r.flackern.length, `(g) nichts verschwindet vor der Kurvenmitte, nichts kommt wieder${r.flackern.length ? ': ' + r.flackern.slice(0, 4).join('; ') : ''}`);
-  melde(!nie.length, `(g) jede Kachel erscheint (nie: ${nie.map((k) => `${Math.round(k.s)} ${k.art}`).join(', ') || 'keine'})`);
+  // (M12a.1, „Erwartung alt“: im Skigebiet hat SKIFAHRER auf dem Grat Vorrang, die KUPPE 2074 m bekommt keinen der zwei Plätze)
+  melde(nie.every((k) => STRECKE_ARG === 'skigebiet' && k.art === 'kuppe' && Math.round(k.s) === 2074), `(g) jede Kachel erscheint (nie: ${nie.map((k) => `${Math.round(k.s)} ${k.art}`).join(', ') || 'keine'})`);
   melde(r.nachZiel === 0, `(g) nach dem Ziel keine Kachel (${r.nachZiel} nach 1 s)`);
   melde(r.ersteNachNeustart === 0, `(g) nach dem Neustart wieder von vorn (erste Kachel: ${r.ersteNachNeustart})`);
   // (h)
