@@ -81,11 +81,11 @@ export const LOCH = ({ s0, proben, lenk = 0, gegenprobe = false, bildAus = false
 // (2) Was ist verdeckt? Jeder Bereich bekommt auf der Leinwand eine reine Farbe; Anteil, der davon im Bild zu sehen ist
 export const UHREN = ({ s0, proben, lenk = 0 }) => {
   const A = window.__alpineRally, T = A.THREE, I = A.autoModell.innenraum, K = A.CONFIG.innenraum.kombi, H = A.CONFIG.hud.tacho, out = [], v = new T.Vector3();
-  const kreis = (c, r, bogen) => { const l = []; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const w = Math.atan2(-y, x) * 180 / Math.PI; if (x * x + y * y <= r * r && (!bogen || x * x + y * y < 9 || w > -30 || w < -150)) l.push([c[0] + x, c[1] + y]); } return l; };
+  const kreis = (c, r, bogen) => { const l = []; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const w = Math.atan2(-y, x) * 180 / Math.PI; if (x * x + y * y <= r * r && (!bogen || x * x + y * y < 9 || w > -31 || w < -149)) l.push([c[0] + x, c[1] + y]); } return l; };
   const feld = (x, y, b, h) => { const l = []; for (let i = 0; i < b * h; i++) l.push([x + (i % b), y + ((i / b) | 0)]); return l; };
   const [dx, dy] = K.dreh, [tx, ty] = K.tempo, [lx, ly, lr] = K.lader, teile = {
     'Zeiger Drehzahl': kreis([dx, dy], H.drehzahlRadius - 3, true), 'Zeiger Tempo': kreis([tx, ty], H.tempoRadius - 3, true), 'Zeiger Lader': kreis([lx, ly], lr - 1, true),
-    Gang: feld(dx - 4, dy + 3, 9, 10), Digital: feld(tx - 10, ty + 9, 20, 9), Schaltlicht: feld(dx - 8, dy - 9, 17, 4), Lampe: feld(...K.lampe, 13, 10),
+    Gang: feld(dx - 4, dy + 3, 9, 10), Digital: feld(tx - 9, ty + 10, 18, 7), Schaltlicht: feld(dx - 8, dy - 9, 17, 4), Lampe: feld(...K.lampe, 13, 10),
   };
   const kreise = [[dx, dy, H.drehzahlRadius], [tx, ty, H.tempoRadius], [lx, ly, lr]];
   for (const probe of proben) {
@@ -119,4 +119,37 @@ export const STARR = async ({ bis }) => {
 export const RUHE = ({ s0 }) => {
   const A = window.__alpineRally, P = A.physik; stelleHin(A, { s0, bilder: 180 }); const l = [], c = A.kams.cp; for (let i = 0; i < 120; i++) { A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); l.push(c.hoch, c.neigen); }
   return { stand: Math.max(...l.filter((_, i) => !(i % 2))) - Math.min(...l.filter((_, i) => !(i % 2))), rau: c.rau, tempo: P.tempo };
+};
+
+// ===================================================================== Lenkrad (Teil C)
+// Nur das Lenkrad zeichnen: Umriss kreisrund? Kranzdicke, Oberkante, sichtbare Farben (Nabe, Schriftzug) im fertigen Bild
+export const LENKRAD = ({ s0 = 600, lenk = 0 }) => {
+  const A = window.__alpineRally, I = A.autoModell.innenraum, D = A.CONFIG.innenraum.autos[A.autoModell.modell.id].lenkrad, g = I.gruppe; stelleHin(A, { s0, lenk, probe: [0, 0] });
+  const { w, h, bild } = leser(A), f = h / 180, voll = bild(), alle = []; g.traverse((o) => { if (o.isMesh && o !== I.lenkrad) alle.push([o, o.visible]); });
+  const haut = A.autoModell.karosse.children.filter((c) => c !== g).map((c) => [c, c.visible]), rad = A.autoModell.objekt.children.filter((c) => c !== A.autoModell.karosse).map((c) => [c, c.visible]);
+  for (const [o] of [...alle, ...haut, ...rad]) o.visible = false; const px = nurAuto(A, bild); for (const [o, v] of [...alle, ...haut, ...rad]) o.visible = v;
+  // Mitte und Radius je Winkel (nur was im Bild liegt): vom Rand der Mitte nach aussen bis zum letzten Pixel des Kranzes
+  const mx = w / 2 + D.mitte[0] * f, my = D.mitte[1] * f, aussen = [], dick = [];
+  for (let q = 5; q <= 175; q += 2) { const c = Math.cos(q * Math.PI / 180), s = Math.sin(q * Math.PI / 180); let ra = 0, ri = 0; for (let r = 95 * f; r > 30 * f; r -= 0.25) { const x = Math.floor(mx + c * r), y = Math.floor(my + s * r); if (x < 0 || x >= w || y < 0 || y >= h) continue; const da = !magenta(px, y * w + x); if (da && !ra) ra = r; if (ra && !da) { ri = r; break; } } aussen.push(ra / f); if (ri) dick.push((ra - ri) / f); }
+  // Querschnitt oben (12 Uhr, ohne Speiche): Helligkeiten von aussen nach innen
+  const schnitt = []; for (let r = D.radius - 0.5; r > D.radius - D.dicke; r -= 1) { const i = (Math.floor(my + r * f) * w + Math.floor(mx)) * 4; schnitt.push(Math.round((px[i] + px[i + 1] + px[i + 2]) / 3)); }
+  let nabe = 0, schrift = 0; for (let i = 0; i < w * h; i++) { if (magenta(px, i)) continue; const [r, gr, b] = [voll[i * 4], voll[i * 4 + 1], voll[i * 4 + 2]], gl = px[i * 4] === r && px[i * 4 + 1] === gr && px[i * 4 + 2] === b; if (!gl) continue; if (b > 120 && b > r * 1.6 || r > 110 && r > gr * 2.5 && r > b * 2.5) nabe++; if (r > 150 && gr > 120 && b < 80) schrift++; }
+  let speiche = 0; for (const sd of [-1, 1]) { const x = Math.floor(mx + sd * 38 * f), y = Math.floor(my - 38 * f * Math.tan(5 * Math.PI / 180)); if (y >= 0 && !magenta(px, y * w + x)) speiche++; }
+  const q = [...dick].sort((a, b) => a - b); A.kams.cp.probe = null;
+  return { rund: [Math.min(...aussen), Math.max(...aussen)], dicke: q[q.length >> 1], oben: (my / f + Math.max(...aussen.slice(35, 50))) / 180, nabe: nabe / f / f, schrift: schrift / f / f, speiche, schnitt, winkel: A.lenkrad.w * 180 / Math.PI };
+};
+// Was unten verdeckt ist: je Spalte die Höhe, bis zu der von unten her das Auto steht (Anteil der Bildhöhe)
+export const VERDECKT = ({ s0 }) => {
+  const A = window.__alpineRally; stelleHin(A, { s0, probe: [0, 0] }); const { w, h, bild } = leser(A), px = nurAuto(A, bild), sp = []; A.kams.cp.probe = null;
+  for (let x = 0; x < w; x++) { let u = 0; for (let y = 0; y < h * 0.8; y++) { if (!magenta(px, y * w + x)) u = y + 1; else if (y - u > 3 * h / 180) break; } sp.push(u / h); }
+  const o = [...sp].sort((a, b) => a - b); return { median: o[w >> 1], mitte: Math.max(...sp.slice((w >> 1) - 3, (w >> 1) + 4)), spalten: sp.filter((_, i) => i % 20 === 10).map((x) => +x.toFixed(2)) };
+};
+// Strasse voraus: ab wie vielen Metern sichtbar (Pixel nicht vom Auto verdeckt, kein Gelände davor), wie weit zusammenhängend
+export const STRASSE = async ({ s0 }) => {
+  const A = window.__alpineRally, M = await import('./kamera-messung.js'); stelleHin(A, { s0 }); const k = A.kamera; k.updateMatrixWorld();
+  const { w, h, bild } = leser(A), px = nurAuto(A, bild), S = A.strecke; let zus = 0, erst = null, offen = true, luecke = 0;
+  for (let d = 2; d <= 300; d += 2) { const s = s0 + d; if (s > S.laenge - 1) break; const i = Math.round(s), y = S.py[i] + 0.3, p = M.imBild(A, S.px[i], y, S.pz[i]);
+    const sicht = p && magenta(px, Math.min(h - 1, ((p.y + 1) / 2 * h) | 0) * w + Math.min(w - 1, ((p.x + 1) / 2 * w) | 0)) && M.sichtFrei(A, k.position.x, k.position.y, k.position.z, S.px[i], y, S.pz[i]);
+    if (sicht) { if (erst === null) erst = d; luecke = 0; if (offen) zus = d - erst + 2; } else if (erst !== null) { luecke += 2; if (luecke > 6) offen = false; } }
+  return { erst, zus };
 };

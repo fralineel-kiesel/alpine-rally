@@ -3,6 +3,7 @@
 //   Teil A – Garage: (a) Garage, Titel und Demofahrt mit Kamera COCKPIT pixelgleich zu HECK, (a2) Umschalten zeigt nie ein halbes Auto
 //   Teil B – Bewegung: (b) starres Auto, (c) Auslenkung je Auslöser M12a / M12a.1 / neu, (d) Lochprobe bei voller Auslenkung, (e) Uhren im
 //       Bild, (f) ruhig im Stand und in der Pause, zwei Läufe gleich
+//   Teil C – Lenkräder: (g) kreisrund, Kranzdicke, plastisch, Nabe und Speichen im Bild, (h) unten verdeckt, Strasse voraus
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -151,6 +152,28 @@ if (teil('f')) {
     await s.schliessen();
     melde(r.stand < 0.01 && r.rau < 1e-3, `${NAME[id]}: im Stand auf Schotter bewegt sich das Bild um ${r.stand.toFixed(4)} Pixel`);
     melde(p.gl && p.danach !== p.v[0], `${NAME[id]}: in der Pause 30 Bilder lang gleiche Kamera, danach geht es weiter`);
+  });
+}
+// ===================================================================== Teil C: Lenkräder
+if (teil('g')) {
+  titel('(g) Lenkrad: kreisrund, Kranz etwa doppelt so dick wie in 0.12a.1 (7.7 Pixel bei Radius 87), plastisch, farbige Nabe und seitliche Speichen im Bild');
+  await jeCockpit(async (id) => {
+    const s = await oeffne('strecke=alpen&aufloesung=640x360', { auto: id }), r = await s.ruf('LENKRAD', {}), d = await s.ruf('LENKRAD', { lenk: 15 }); await s.schliessen(); const L = KONF.innenraum.autos[id].lenkrad;
+    for (const [n, x] of [['geradeaus', r], ['eingeschlagen', d]]) melde(x.rund[1] - x.rund[0] <= 1.5 && Math.abs(x.rund[1] - L.radius) < 1, `${NAME[id]}, ${n} (${x.winkel.toFixed(0)}°): Umriss ${x.rund.map((v) => v.toFixed(1)).join(' … ')} Pixel Radius`);
+    melde(r.dicke / L.radius >= 1.8 * 0.02 / 0.226 && r.dicke > 7.7 * 1.4, `${NAME[id]}: Kranz ${r.dicke.toFixed(1)} Pixel dick = ${(r.dicke / L.radius * 100).toFixed(0)} % des Radius (0.12a.1: 9 %)`);
+    const hoch = Math.max(...r.schnitt), k = r.schnitt.indexOf(hoch); melde(new Set(r.schnitt).size >= 5 && k > 0 && k < r.schnitt.length / 2 && r.schnitt.at(-1) < hoch / 2, `${NAME[id]}: Querschnitt von aussen nach innen ${r.schnitt.join(' ')} (helle Kante aussen, innen dunkel)`);
+    melde(r.nabe >= 120 && r.speiche === 2 && (!L.schrift || r.schrift >= 8), `${NAME[id]}: im Bild ${r.nabe.toFixed(0)} Pixel farbige Nabe, beide seitlichen Speichen${L.schrift ? `, ${r.schrift.toFixed(0)} gelbe Pixel` : ''}`);
+  });
+}
+if (teil('h')) {
+  titel('(h) Unten höchstens 50 % verdeckt; Strasse voraus im Skigebiet: steilster Anstieg ≥ 30 m, Gefälle ≥ 50 m');
+  await jeCockpit(async (id) => {
+    const v = [], st = []; await Promise.all(['alpen', 'finnland', 'skigebiet'].map(async (e) => { const s = await oeffne(`strecke=${e}&aufloesung=320x180`, { auto: id }); for (const s0 of { alpen: [600, 2100], finnland: [1500], skigebiet: [1200, 2900] }[e]) { v.push({ e, s0, ...(await s.ruf('VERDECKT', { s0 })) }); if (e !== 'skigebiet') st.push({ art: e, s: s0, ...(await s.ruf('STRASSE', { s0 })) }); }
+      if (e === 'skigebiet') { const p = await s.page.evaluate(() => { const S = window.__alpineRally.strecke; let auf = { g: 0 }, ab = { g: 0 }; for (let i = 100; i < S.laenge - 120; i += 2) { const g = (S.py[i + 10] - S.py[i - 10]) / 20; if (g > auf.g) auf = { g, s: i }; if (g < ab.g) ab = { g, s: i }; } return [['Anstieg', auf], ['Gefälle', ab]]; }); for (const [art, q] of p) for (const o of [-20, 0]) st.push({ art, s: q.s + o, ...(await s.ruf('STRASSE', { s0: q.s + o })) }); }
+      await s.schliessen(); }));
+    const m = (n) => Math.max(...v.map((x) => x[n])), f = (a) => st.filter((x) => x.art === a);
+    melde(m('median') <= 0.5 && m('mitte') <= 0.5, `${NAME[id]}: unten verdeckt höchstens ${(m('median') * 100).toFixed(0)} % (Median der Spalten), Bildmitte ${(m('mitte') * 100).toFixed(0)} % (Spalten ${v[0].spalten.join(' ')})`);
+    melde(f('Anstieg').every((x) => x.zus >= 30) && f('Gefälle').every((x) => x.zus >= 50) && st.every((x) => x.erst !== null && x.erst <= 14), `${NAME[id]}: Strasse ${st.map((x) => `${x.art} ${x.s} m: ab ${x.erst} m, ${x.zus} m`).join('; ')}`);
   });
 }
 // --- Schluss

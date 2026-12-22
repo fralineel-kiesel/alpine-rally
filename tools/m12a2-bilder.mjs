@@ -31,7 +31,7 @@ await Promise.all(BILDER.filter((b) => !NUR || NUR.includes(b.nr)).map(async (b)
       if (R.letztesS >= b.halt) throw new Error('halt');
     };
     try { f.fahreStueck(A, p, p.n - 5); } catch (e) { if (e.message !== 'halt') throw e; } finally { A.physikSchritt = alt; }
-    A.kams.cp.probe = b.probe; A.staub.mesh.visible = false; // (Auslenkung festgehalten; das Auto steht fürs Bild, sein Staub sammelte sich sonst vor der Scheibe)
+    A.kams.cp.probe = b.probe; // (Auslenkung festgehalten)
     if (b.lampe) { A.wand.strafeRest = 3; A.wand.strafeSeit = 0.05; }
   }, b);
   await s.page.waitForTimeout(b.garage ? 2500 : 900);

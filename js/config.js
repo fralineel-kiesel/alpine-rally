@@ -1654,6 +1654,7 @@ export const CONFIG = {
         sichtfeld: 66,         // Blickwinkel senkrecht (Grad)
         nah: 0.15,             // nächste gezeichnete Entfernung (Meter; sonst 0.3: Lenkrad und Säulen sind näher; kleiner = Flimmern in der Ferne)
         sichtAb: 0.6,          // Umschalten auf COCKPIT: ab so vielen Metern vor dem Auge wird aus dem ganzen Auto der Innenraum
+        staubAb: 2,            // Staub und Schneestaub im Cockpit erst ab so vielen Metern zeigen (nicht im Innenraum)
         // M12a.2: Wie stark sich das Auto im Bild bewegt. Bildpunkte gelten bei 320x180 (640x360: doppelt so viele).
         // Zu viel (Übelkeit) oder zu wenig? Zuerst nur "faktor" ändern: 1 = wie gebaut, 0.5 = halb so stark, 0 = Auto steht im Bild still
         bewegung: {
@@ -1678,7 +1679,7 @@ export const CONFIG = {
           belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1 }, // je Belag (fehlt = 0, Asphalt: ruhig)
           kopfSeite: 0.01,       // der Kopf wird dabei bis so viele Meter zur Seite ...
           kopfHoch: 0.006,       // ... und auf und ab geschoben (nahe Teile bewegen sich mehr als ferne: wirkt räumlich)
-          grenze: 7.5,           // alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
+          grenze: 7,             // alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
           grenzeNeigen: 3.5,     // ... und so viele Grad Neigung
         },
         lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
@@ -1688,8 +1689,8 @@ export const CONFIG = {
         // Kamerapunkt je Auto: vor = Meter vor der Wagenmitte, hoch = Augenhöhe über dem Boden, seite = Meter links der Mitte
         // (Fahrersitz links; 0 = mittig), blickNeigung = Grad nach unten
         autos: {
-          rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 3 },
-          l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 3 },  // tief, niedriges Dach
+          rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 5.5 },
+          l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 5.5 },  // tief, niedriges Dach
         },
       },
     },
@@ -1701,72 +1702,74 @@ export const CONFIG = {
   // darunter; armaturen: Hinterkante (y, hinten = z), Kante an der Scheibe (yVorne), unterHaube [Meter nach vorne, nach unten],
   // Front bis tief nach unten.
   // Uhren und Lenkrad stehen fest im Bild (Pixel im 320x180-Bild, x ab der Bildmitte, y ab dem unteren Rand, abstand = Meter vor dem
-  // Auge): kombi: mitte (x), unten (y), rand, hutze (Meter zum Fahrer), dicke/ecke/weit (Form der Hutze, Pixel und Faktor);
-  // lenkrad: mitte [x, y], abstand, radius und dicke (Meter), neigung der Lenksäule (Grad), eckig (0 rund … 1 eckig), breiter
-  // (Faktor), Speichen (Grad, 0 = rechts, 90 = oben), Markierung oben (Streifen, zeigt das Drehen)
+  // Auge): kombi: mitte (x), unten (y), rand, hutze (Meter zum Fahrer), dicke/ecke/lippe (Form der Hutze, Pixel);
+  // lenkrad (M12a.2, alles in Pixeln, immer kreisrund): mitte [x, y], abstand (Meter), radius aussen, dicke des Kranzes, speichen (Grad,
+  // 0 = rechts, 90 = oben), speicheBreite [an der Nabe, am Kranz], schlitz (Loch in der Speiche, 0 = keins), nabe und scheibe (Radien),
+  // kranzSchrauben (heller Ring mit Schrauben), schrift (gelbe Pixel unter der Scheibe); Farben: kranz, speiche, nabe, scheibe, schrift
   // details (js/cockpitbild.js): art und bild [x, y, Breite, Höhe] (Pixel, x ab der Bildmitte, y ab dem unteren Rand) oder flaeche 'tuer'
   // mit lage [z von, z bis, y oben, y unten] und pixel [Breite, Höhe]; spiegel: bild (Mitte), groesse, rund (0 … 0.5), gehaeuse (Rand),
   // tiefe (Versatz der Rückseite), abstand, fuss (Punkt an der Tür, Auto-Koordinaten), arm (Ansatz am Gehäuse); wischer: Strecken an der Scheibe
   innenraum: {
     farben: {
       dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
-      armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#141416', kranzLicht: '#3a3a40', kranzKante: '#0c0c0e', speiche: '#5a5a60',
-      nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020', kombi: '#17171a', hutze: '#34343a', hutzeSeite: '#2a2a2f',
+      armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#1b1b1f', speiche: '#26262b', schlitz: '#050506',
+      nabe: '#141417', nabenRing: '#a8abb2', schraube: '#8d9098', scheibe: '#2a78c8', schrift: '#f0c020', kombi: '#17171a', hutze: '#34343a', hutzeSeite: '#2a2a2f',
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
     },
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
     // Ladedruck-/Lader-Uhr [x, y, Radius] mit Schild (rechte Kante x, oben y), Motorlampe (links oben, 13 x 10)
     kombi: {
-      breite: 110, hoehe: 66, dreh: [26, 29], tempo: [80, 29], lader: [51, 53, 10], schild: [38, 57], lampe: [45, 1],
+      breite: 144, hoehe: 60, dreh: [32, 34], tempo: [86, 34], lader: [128, 12, 10], schild: [140, 25], lampe: [53, 6],
+      nadelBreite: 2,          // Zeiger mindestens so breit (1 Pixel würde beim Neigen in 320x180 stellenweise verschwinden)
       schildFarbe: '#c8c4b4', lampeTafel: '#16171a', lampeAus: '#34302c',
     },
     autos: {
-      // Audan Quarto: 80er-Jahre, flaches eckiges Armaturenbrett, steile Frontscheibe, eckiges Lenkrad mit vier Speichen
+      // Audan Quarto: 80er-Jahre, flaches eckiges Armaturenbrett, steile Frontscheibe, Lenkrad mit blauer Nabe
       rt4: {
         scheibe: { unten: [0.86, 0.70, 0.78], oben: [1.34, 0.30, 0.60] },
         dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
         dachkante: 0.035, saeule: 0.075, saeuleTiefe: 0.06,
         bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.6, von: 0.8, bis: -0.9 },
         armaturen: { y: 0.93, hinten: 0.52, yVorne: 0.87, halbBreite: 0.78, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.08] },
-        kombi: { abstand: 0.6, mitte: 0, unten: 12, rand: 3, hutze: 0.05, dicke: 5, ecke: 7, weit: 0.92 },
-        lenkrad: { mitte: [0, 0], abstand: 0.36, radius: 0.226, dicke: 0.02, neigung: 14, eckig: 0.3, breiter: 1.03, segmente: 32,
-          speichen: [8, 172, 250, 290], speicheBreite: 0.02, nabe: 0.027, markierung: true },
-        farben: { armaturen: '#2d2e33', armaturenOben: '#3a3b41', speiche: '#55565c', kombi: '#1c1c20', hutze: '#3f4047', hutzeSeite: '#33343a' },
+        kombi: { abstand: 0.6, mitte: 12, unten: 15, rand: 2, hutze: 0.03, dicke: 4, ecke: 3, lippe: 3 },
+        lenkrad: { mitte: [0, 16], abstand: 0.36, radius: 69, dicke: 12.5, speichen: [-10, 190, 270], speicheBreite: [13, 8.5], schlitz: 0, nabe: 13, scheibe: 8,
+          schrift: { y: -9.5, zeilen: ['#.##.#.##.#.##', '#.#..#.#..#..#', '##.#.##.#.##.#'] } },
+        farben: { armaturen: '#2d2e33', armaturenOben: '#3a3b41', kombi: '#1c1c20', hutze: '#3f4047', hutzeSeite: '#33343a' },
         teile: [],
         // 80er-Jahre-Serienwagen: Kunststoff-Konsole mit Lüftern, Wippschaltern, Radio, Heizungsreglern, Handschuhfach, Stoff-Tür
         details: [
-          { art: 'platte', bild: [76, 0, 56, 55], schrauben: true },
-          { art: 'luefter', bild: [84, 39, 22, 13] }, { art: 'luefter', bild: [107, 39, 22, 13] },
-          { art: 'schalter', bild: [89, 30, 40, 7], anzahl: 5 },
-          { art: 'radio', bild: [89, 15, 40, 13] },
-          { art: 'regler', bild: [89, 1, 40, 13], anzahl: 3 },
-          { art: 'fach', bild: [134, 5, 34, 46] },
+          { art: 'platte', bild: [90, 0, 56, 55], schrauben: true },
+          { art: 'luefter', bild: [98, 39, 22, 13] }, { art: 'luefter', bild: [121, 39, 22, 13] },
+          { art: 'schalter', bild: [103, 30, 40, 7], anzahl: 5 },
+          { art: 'radio', bild: [103, 15, 40, 13] },
+          { art: 'regler', bild: [103, 1, 40, 13], anzahl: 3 },
+          { art: 'fach', bild: [148, 5, 34, 46] },
           { art: 'tuer', flaeche: 'tuer', lage: [0.0, 0.56, 0.895, 0.5], pixel: [72, 56] },
         ],
         spiegel: [{ bild: [-120, 62], groesse: [34, 20], rund: 0.25, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.7, fuss: [0.75, 0.9, 0.4], arm: [8, -6], armDicke: 0.022 }],
         wischer: [{ von: [0.02, 0.885, 0.73], bis: [-0.62, 0.9, 0.73], arm: [-0.1, 0.875, 0.76], dicke: 0.012 }, { von: [0.68, 0.885, 0.73], bis: [0.1, 0.9, 0.73], arm: [0.5, 0.875, 0.76], dicke: 0.012 }],
       },
       // Lanza 073: Mittelmotor, tiefe Sitzposition, niedriges Dach, flache Frontscheibe, Armaturenbrett fällt nach vorne ab,
-      // kleines Sportlenkrad mit drei Speichen (Wildleder-Kranz)
+      // Lenkrad mit roter Nabe und Schraubenkranz
       l073: {
         scheibe: { unten: [0.81, 0.86, 0.78], oben: [1.25, 0.18, 0.62] },
         dach: { y: 1.24, hinten: -0.6, halbBreite: 0.62 },
         dachkante: 0.03, saeule: 0.07, saeuleTiefe: 0.05,
         bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.6, von: 0.98, bis: -0.8 },
         armaturen: { y: 0.85, hinten: 0.42, yVorne: 0.81, halbBreite: 0.76, tief: 0.6, neigung: 0.02, unterHaube: [0.3, 0.12] },
-        kombi: { abstand: 0.6, mitte: 0, unten: 12, rand: 3, hutze: 0.05, dicke: 5, ecke: 12, weit: 0.92 },
-        lenkrad: { mitte: [0, 0], abstand: 0.36, radius: 0.226, dicke: 0.021, neigung: 14, eckig: 0, segmente: 32,
-          speichen: [6, 174, 270], speicheBreite: 0.02, nabe: 0.026, markierung: true },
-        farben: { dach: '#2e2a28', armaturen: '#26282b', armaturenOben: '#303236', kranz: '#4e3b2b', kranzLicht: '#6e543d', kranzKante: '#2a1f16', speiche: '#8a8c92', nabe: '#2a2a2e', hutze: '#3a3c41', hutzeSeite: '#2f3135' },
+        kombi: { abstand: 0.6, mitte: 12, unten: 15, rand: 2, hutze: 0.04, dicke: 5, ecke: 4, lippe: 3 },
+        lenkrad: { mitte: [0, 16], abstand: 0.36, radius: 69, dicke: 12.5, speichen: [-10, 190, 270], speicheBreite: [13.5, 9.5], schlitz: 0.34, nabe: 14, scheibe: 8,
+          kranzSchrauben: true },
+        farben: { dach: '#2e2a28', armaturen: '#26282b', armaturenOben: '#303236', scheibe: '#d01c1c', hutze: '#3a3c41', hutzeSeite: '#2f3135' },
         teile: [],
         // Rallyauto: Alublech mit Nieten, Zusatzuhren, Kippschalter mit roten Kappen, Sicherungsreihe, Starterknopf, Alu-Tür mit Schlaufe
         details: [
-          { art: 'blech', bild: [74, 0, 92, 54] },
-          { art: 'zusatz', bild: [86, 34, 51, 17], anzahl: 3 },
-          { art: 'kipp', bild: [90, 18, 45, 13], anzahl: 5 },
-          { art: 'sicherungen', bild: [92, 5, 43, 10] },
-          { art: 'knopf', bild: [142, 34, 13, 13] }, { art: 'knopf', bild: [142, 16, 13, 13], farbe: '#e0b020' },
+          { art: 'blech', bild: [88, 0, 92, 54] },
+          { art: 'zusatz', bild: [100, 34, 51, 17], anzahl: 3 },
+          { art: 'kipp', bild: [104, 18, 45, 13], anzahl: 5 },
+          { art: 'sicherungen', bild: [106, 5, 43, 10] },
+          { art: 'knopf', bild: [156, 34, 13, 13] }, { art: 'knopf', bild: [156, 16, 13, 13], farbe: '#e0b020' },
           { art: 'tuerAlu', flaeche: 'tuer', lage: [0.0, 0.6, 0.855, 0.5], pixel: [72, 50] },
         ],
         spiegel: [{ bild: [-122, 60], groesse: [24, 18], rund: 0.5, gehaeuse: 2.5, tiefe: [-3, -1], abstand: 0.72, fuss: [0.73, 0.86, 0.4], arm: [4, -6], armDicke: 0.018 }],

@@ -1073,7 +1073,7 @@ function kameraFuehren(dt) {
   // M12a: Innenraum nur im Cockpit (sonst unsichtbar: keine Zeichenaufrufe)
   // (M12a.1: dazu die Aussenhaut ohne Kabine, Boden und Aussenspiegel, js/car.js)
   // (M12a.2: im Übergang von einer anderen Kamera erst, wenn die Kamera beim Auge des Fahrers ist: sonst sieht man ein halbes Auto)
-  auto.cockpitSicht(kams.imCockpit);
+  auto.cockpitSicht(kams.imCockpit); staub.abstand(kams.imCockpit ? CONFIG.kamera.modi.cockpit.staubAb : 0);
   // nur für automatische Screenshots: Kamera frei setzen
   const t = window.__alpineRally && window.__alpineRally.testKamera;
   if (t) {
@@ -1628,7 +1628,7 @@ function schleife(jetzt) {
   let schwarz = 0;
   if (def.welt === 'rennen') kameraFuehren(dt);
   else if (def.welt === 'demo') {
-    auto.cockpitSicht(false); kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
+    auto.cockpitSicht(false); staub.abstand(0); kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
     schwarz = demo.bild(dt, auto.objekt.position.y);
     welt.himmel.position.copy(kamera.position);
   }

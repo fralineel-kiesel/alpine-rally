@@ -6,5 +6,8 @@ Ziel: das Cockpit lebt (Audan Quarto, Lanza 073). Referenz 0.12a.1 (213e548), 0.
 - **B fertig:** `kippen()` weg, Auto starr. `cockpitZiel` (`js/kameras.js`) = Kopf, Werte `kamera.modi.cockpit.bewegung`. Messung
   `tools/m12a2-bewegung.mjs`. M12a: Kurve 0°, Luft +6…12, Landung −3 px; M12a.1: 0; neu: Kurve 2.8–3.5°, Bremsen −5, Gas +4,
   Luft +8…9, Landung −2…−9, Rütteln ±1 px, alles zusammen höchstens ±9.6 px. Tests b, c, e, f grün.
-- d (Lochprobe): nur noch 1–3 Pixel Spalt an der Ecke der alten Hutze, die in C/D neu gebaut wird.
-- Offen: C Lenkräder, D Innenraum, E Tests/Bericht/Version.
+- **C fertig:** `lenkradForm` neu (Masse in Pixeln, parallel zum Bild = kreisrund, Radius 69, Kranz 12.6 statt 7.7 Pixel). Uhren höher,
+  Ladedruck-Uhr rechts neben dem Kranz, Zeiger 2 Pixel breit, Blick 5.5° nach unten. Unten verdeckt 42–47 %. Tests g, h grün.
+  Nebenbei: Staub/Schneestaub erschien im Innenraum (`staubAb`, `js/staub.js`), behoben.
+- d (Lochprobe): noch 1 Pixel beim Lanza, wird mit D neu gebaut.
+- Offen: D Innenraum, E Tests/Bericht/Version.

@@ -45,7 +45,9 @@ const FRAGMENT = /* glsl */ `
     if (i < 8.5) return 3.0;   if (i < 9.5) return 11.0; if (i < 10.5) return 1.0; if (i < 11.5) return 9.0;
     if (i < 12.5) return 15.0; if (i < 13.5) return 7.0; if (i < 14.5) return 13.0; return 5.0;
   }
-  void main() {
+  uniform float uNah;
+void main() {
+  if (1.0 / gl_FragCoord.w < uNah) discard; // M12a.2: im Cockpit kein Staub im Innenraum (näher als uNah Meter; 0 = alles zeigen)
     vec2 d = vUv - 0.5;
     float r = length(d) * 2.0;
     // weiche, leicht wolkige Form: in der Mitte dichter
@@ -92,7 +94,7 @@ export function baueStaub(szene) {
   }
   const standard = jeBelag.schotter || { farbe: new THREE.Color(c.farbe).multiply(licht), staerke: 1 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uNah: { value: 0 } }]),
     vertexShader: VERTEX, fragmentShader: FRAGMENT, fog: true,
   });
   const mesh = new THREE.Mesh(geo, mat);
@@ -191,5 +193,5 @@ export function baueStaub(szene) {
     zustand.aktiv = aktiv;
     mesh.visible = aktiv > 0; // kein Staub: kein Zeichenaufruf
   }
-  return { mesh, aktualisiere, zustand, spritzer, stoss };
+  return { mesh, aktualisiere, zustand, spritzer, stoss, abstand(m) { if (mat.uniforms.uNah.value !== m) mat.uniforms.uNah.value = m; } };
 }
