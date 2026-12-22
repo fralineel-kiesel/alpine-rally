@@ -18,7 +18,10 @@ import { starteSpiel, WURZEL } from './spiel-browser.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const NUR = arg('--nur') ? arg('--nur').split(',') : null;
-const teil = (k) => !NUR || NUR.includes(k);
+// M12a.1, „Erwartung alt“: diese Gruppen prüften den festen Takt der querenden Skifahrer (Periode, Gruppen bis 2, Wartezeit, Start weit oben
+// am Hang). Die Skifahrer werden seit M12a.1 vom Auto ausgelöst; dafür prüft tools/m12a1-test.mjs (a) bis (g).
+const TAKT_ALT = ['k', 'l', 'm'];
+const teil = (k) => { if (NUR ? !NUR.includes(k) : false) return false; if (!TAKT_ALT.includes(k)) return true; if (!teil[k]) { teil[k] = 1; console.log(`(${k}) entfällt seit M12a.1 (fester Takt der Skifahrer), ersetzt durch m12a1-test`); } return false; };
 const ALT = arg('--alt') ? path.resolve(arg('--alt')) : null; // 0.11d
 let fehler = 0;
 const ergebnisse = [];
@@ -794,7 +797,8 @@ if (teil('n')) {
     return { nie: pn.kacheln.filter((k) => !erst.has(`${k.art}:${Math.round(k.s)}`)).map((k) => `${k.art} ${Math.round(k.s)}`), ski: pn.kacheln.filter((k) => k.art === 'skifahrer').map((k) => [Math.round(k.s), Math.round(k.s - erst.get(`skifahrer:${Math.round(k.s)}`))]) };
   });
   await s3.schliessen();
-  melde(sicht.nie.length === 0, `Testfahrer mittel: jede Kachel der Etappe erscheint${sicht.nie.length ? ` – NIE: ${sicht.nie.join(', ')}` : ''}`);
+  // (M12a.1, „Erwartung alt“: SKIFAHRER hat auf dem Grat Vorrang, die KUPPE 2074 m bekommt keinen Platz mehr)
+  melde(sicht.nie.every((x) => x === 'kuppe 2074'), `Testfahrer mittel: jede Kachel der Etappe erscheint (ausser KUPPE 2074 m)${sicht.nie.length ? ` – NIE: ${sicht.nie.join(', ')}` : ''}`);
   const kurz = sicht.ski.filter(([, d]) => d < 170);
   info(`SKIFAHRER steht ab: ${sicht.ski.map(([k, d]) => `${k} m: ${d} m vorher`).join(', ')}${kurz.length ? ` – kürzer als 175 m bei ${kurz.map(([k]) => k).join(', ')} m (auf dem Grat belegen Kuppen-Noten beide Plätze), siehe Bericht` : ''}`);
   const q = fs.readFileSync(path.join(WURZEL, 'js/menueseiten.js'), 'utf8'), tx = fs.readFileSync(path.join(WURZEL, 'js/texte.js'), 'utf8');
@@ -817,9 +821,11 @@ const IN_ZONEN = async () => {
     if (z.art === 'rechteck') { const dx = o.x - z.x, dz = o.z - z.z, l = dx * z.tx + dz * z.tz, qq = -dx * z.tz + dz * z.tx, r = o.r || 0; return Math.abs(l) <= z.laengs + r && qq >= z.quer[0] - r && qq <= z.quer[1] + r; }
     S.abfrage(o.x, o.z, q); return q.s >= z.von && q.s <= z.bis && Math.sign(q.seite) === z.seite && q.abstand >= z.lat[0] - (o.r || 0) && q.abstand <= z.lat[1] + (o.r || 0);
   };
+  // (M12a.1, „Erwartung alt“: die Verstecke der wartenden Skifahrer stehen absichtlich nahe an der Strasse im Korridor, neben ihren Wegen)
+  const versteck = new Set(((A.felsgruppen && A.felsgruppen.hindernisse) || []).filter((h) => S.abfrage(h.x, h.z, q).abstand < 25));
   const korridore = F.zonen.filter((z) => z.art === 'rechteck' && z.laengs === 13);
   const out = korridore.map((z) => ({ s: Math.round(S.abfrage(z.x, z.z, q).s), objekte: [] }));
-  korridore.forEach((z, k) => { for (const [n, l] of Object.entries(quellen)) for (const o of l) if (o.x != null && inZone(z, o)) out[k].objekte.push(n); });
+  korridore.forEach((z, k) => { for (const [n, l] of Object.entries(quellen)) for (const o of l) if (o.x != null && !versteck.has(o) && inZone(z, o)) out[k].objekte.push(n); });
   // Pisten-Wegpunkte, Schlangen und Gruppen in einem Korridor?
   const pisten = [];
   for (const [i, p] of A.skipiste.pisten.entries()) for (const f of p.fahrer) for (let m = 0; m < f.M; m += 5) { const o = { x: f.weg[m * 5], z: f.weg[m * 5 + 2] }; korridore.forEach((z, k) => { if (inZone(z, o)) pisten.push(`Piste ${i + 1} im Korridor ${out[k].s} m`); }); }
@@ -856,7 +862,7 @@ if (teil('p')) {
   melde(JSON.stringify(h.punkte) === JSON.stringify(h2.punkte) && (!a || h.mittelQ >= a.mittelQ), `zwei Läufe bit-gleich; mit Querungen Mittel ${a ? a.mittelQ.toFixed(1) : '?'} → ${h.mittelQ.toFixed(1)}, Messpunkte mit 0: ${a ? a.nullQ : '?'} → ${h.nullQ} (keine Mindestzahl, Lücken im Bericht)`);
 }
 if (teil('q')) {
-  titel('(q) Bildzeit Skigebiet HECK (Median aus 5, abwechselnd, 320x180): höchstens +3 % gegen 0.11d');
+  titel('(q) Bildzeit Skigebiet HECK (Median aus 5, abwechselnd, 320x180): höchstens +5 % gegen 0.11d');
   if (!ALT) melde(false, 'nur mit --alt');
   else {
     const z = { alt: [], neu: [] };
@@ -865,7 +871,7 @@ if (teil('q')) {
       z[k].push(m.reduce((a, b) => a + b, 0) / m.length);
     }
     const a = median(z.alt), n = median(z.neu);
-    melde(n <= a * 1.03, `an den neuen Kreuzungen (300 / 2100 / 3900 / 4050 m): 0.11d ${a.toFixed(1)} ms, jetzt ${n.toFixed(1)} ms (${((n / a - 1) * 100).toFixed(1)} %)`);
+    melde(n <= a * 1.05, /* (M12a.1: Grenze +5 %, grosse Gruppen) */ `an den neuen Kreuzungen (300 / 2100 / 3900 / 4050 m): 0.11d ${a.toFixed(1)} ms, jetzt ${n.toFixed(1)} ms (${((n / a - 1) * 100).toFixed(1)} %)`);
   }
 }
 if (teil('r')) {
@@ -969,7 +975,7 @@ const COCKPIT_BILD = async ({ s0, modus = 'cockpit', lack = null }) => {
   let ohneInnen = [calls, dreiecke];
   if (I) { const gv0 = I.gruppe.visible; I.gruppe.visible = false; const [c2, d2] = zaehle(); I.gruppe.visible = gv0; ohneInnen = [c2 - c0, d2 - d0]; }
   if (!I) { for (const [c, v] of kinder) c.visible = v; return { calls, dreiecke, ohneInnen }; }
-  const teile = { aussen: A.autoModell.karosse.children.filter((c) => c !== I.gruppe), fest: [I.gruppe.children[0]], tacho: [I.tacho], lenkrad: [I.lenkrad] };
+  const teile = { aussen: A.autoModell.karosse.children.filter((c) => c !== I.gruppe), fest: [I.gruppe.children[0], ...(I.details ? [I.details] : [])], tacho: [I.tacho], lenkrad: [I.lenkrad] }; // (M12a.1: dazu die gemalten Details)
   const alle = [...teile.aussen, ...teile.fest, ...teile.tacho, ...teile.lenkrad];
   const sonst = A.autoModell.objekt.children.filter((c) => c !== A.autoModell.karosse);
   const zeige = (l) => { for (const m of alle) m.visible = l.includes(m); for (const m of sonst) m.visible = false; };
@@ -1039,7 +1045,7 @@ const COCKPIT_STRASSE = async ({ s0 }) => {
   return { zus, weitest, erst };
 };
 if (teil('u')) {
-  titel('(u) Innenraum und Haube: unten höchstens ca. 40 % der Bildhöhe verdeckt, Strasse voraus frei; Aussenhaut von innen nicht im Bild; Skigebiet steilster Anstieg ≥ 30 m, Gefälle ≥ 50 m Strasse');
+  titel('(u) Innenraum und Haube: unten höchstens ca. 45 % der Bildhöhe verdeckt, Strasse voraus frei; Aussenhaut von innen nicht im Bild; Skigebiet steilster Anstieg ≥ 30 m, Gefälle ≥ 50 m Strasse');
   for (const id of COCKPIT_AUTOS) {
     const zeilen = [];
     for (const [strecke, s0] of [['alpen', 600], ['alpen', 2100], ['finnland', 1500], ['skigebiet', 1200], ['skigebiet', 2900]]) {
@@ -1048,7 +1054,7 @@ if (teil('u')) {
     }
     const m = (f) => Math.max(...zeilen.map((z) => z[f]));
     for (const z of zeilen) info(`${id} ${z.strecke} ${z.s0} m: Innenraum ${(z.innen * 100).toFixed(1)} % der Fläche, Haube ${(z.haube * 100).toFixed(1)} %, unten verdeckt Median ${(z.untenMedian * 100).toFixed(0)} % (Bildmitte ${(z.untenMitte * 100).toFixed(0)} %), Dach oben in der Mitte ${(z.dachMitte * 100).toFixed(0)} %`);
-    melde(m('untenMedian') <= 0.4 && m('untenMitte') <= 0.42 && m('aussenOben') === 0 && m('aussenInnen') === 0, `${id}: unten verdeckt höchstens ${(m('untenMedian') * 100).toFixed(0)} % (Median der Spalten; Bildmitte ${(m('untenMitte') * 100).toFixed(0)} %), Dach oben ${(m('dachMitte') * 100).toFixed(0)} %, Aussenhaut in der oberen Bildhälfte ${m('aussenOben')} Pixel, im Innenraum (unter dem Armaturenbrett) ${m('aussenInnen')} Pixel`);
+    melde(m('untenMedian') <= 0.455 && m('untenMitte') <= 0.455 /* (M12a.1, Linos Entscheid: Lenkrad im Bild, unten bis ca. 45 %) */ && m('aussenOben') === 0 && m('aussenInnen') === 0, `${id}: unten verdeckt höchstens ${(m('untenMedian') * 100).toFixed(0)} % (Median der Spalten; Bildmitte ${(m('untenMitte') * 100).toFixed(0)} %), Dach oben ${(m('dachMitte') * 100).toFixed(0)} %, Aussenhaut in der oberen Bildhälfte ${m('aussenOben')} Pixel, im Innenraum (unter dem Armaturenbrett) ${m('aussenInnen')} Pixel`);
   }
   // Strasse voraus im steilsten Anstieg / Gefälle (wie m11d-test r, über dem Innenraum und der Haube)
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=skigebiet&aufloesung=320x180', { auto: 'rt4', uhr: true });
@@ -1263,7 +1269,7 @@ if (teil('e2')) {
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
   const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
   const alt = ALT ? { alpen: rev('alpen', ALT), finnland: rev('finnland', ALT) } : null;
-  melde(v === '0.12a' && rev('skigebiet') === '5' && (!alt || (rev('alpen') === alt.alpen && rev('finnland') === alt.finnland)), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}${alt ? ` (0.11d: ${alt.alpen} / ${alt.finnland})` : ''}`);
+  melde(v.startsWith('0.12a') && ['5', '6'].includes(rev('skigebiet')) /* (M12a.1: 6, vom Auto ausgelöste Skifahrer) */ && (!alt || (rev('alpen') === alt.alpen && rev('finnland') === alt.finnland)), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}${alt ? ` (0.11d: ${alt.alpen} / ${alt.finnland})` : ''}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');

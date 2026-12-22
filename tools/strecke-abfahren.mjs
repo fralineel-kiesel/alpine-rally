@@ -35,6 +35,8 @@ const fs0 = await spiel.page.evaluate(() => window.__fehlerseite || null);
 if (fs0) { console.log(`FEHLER: Strecke lässt sich nicht laden (${fs0.grund}): ${fs0.mehr}`); await spiel.schliessen(); process.exit(1); }
 const fahrerCode = fs.readFileSync(path.join(WURZEL, 'tools/testfahrer-browser.js'), 'utf8');
 await spiel.page.evaluate((code) => { window.__fahrerUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); }, fahrerCode);
+// M12a.1: --ohne-querungen: querende Skifahrer aus (der Testfahrer weicht nie aus; nach Treffern fährt er anders weiter)
+if (process.argv.includes('--ohne-querungen')) await spiel.page.evaluate(() => { const Q = window.__alpineRally.querungen; if (Q) { Q.schritt = () => 0; Q.pruefe = () => 0; } });
 // M10c.2: --ohne-strafe: Motor-Strafe nach Wand-Treffern aus (Vergleich mit/ohne Strafe)
 if (process.argv.includes('--ohne-strafe')) await spiel.page.evaluate(() => { const W = window.__alpineRally.CONFIG.kollision.wandStrafe; if (W) W.an = false; });
 // (Untersuchung: --strafe-werte '{"schaltFaktor":1}' überschreibt einzelne Werte der Motor-Strafe)

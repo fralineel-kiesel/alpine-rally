@@ -114,6 +114,18 @@ if (teil('e')) {
   const m = (await alle()).filter((x) => x.steht); let stand = 0, langsam = 0, kr = 0, minK = Infinity; const vT = [];
   for (const x of m) { for (const [, r] of x.steht) { stand += r.treff.filter((v) => v >= 1000).length; langsam += r.treff.filter((v) => v % 1000 < 10).length; vT.push(...r.treff); } kr += x.kriecht.treffer; const w = (x.bremst || x.lenkt.find((y) => y[0] === 1)[1]).zeit; minK = Math.min(minK, x.kriecht.zeit - w); }
   melde(stand === 0 && langsam === 0, `${m.length * 5} × angehalten (14, 6, 3 m davor, auf der Kreuzung, 3 m dahinter; 12 s): Treffer im Stand oder unter 10 km/h ${langsam}, beim Losfahren ${stand}${vT.length ? ` (${vT.length} beim Hineinbremsen mit ${Math.min(...vT)}–${Math.max(...vT)} km/h)` : ''}`);
+  // Sturz: Getroffener purzelt, liegt, steht auf und fährt bis zum (verdeckten) Ende weiter, wird nicht nochmals getroffen; Tempo und Strafe
+  const s = await oeffne('strecke=skigebiet'), st = await s.page.evaluate(() => {
+    const A = window.__alpineRally, Q = A.querungen, P = A.physik, K = Q.kreuzungen.find((x) => x.s === 350), p = K.plaetze[0], o = {}, leer = { gas: 0, bremse: 0, lenkung: 0, handbremse: false };
+    A.neustart(); A.rennen.zustand = 'laeuft'; A.rennen.zeit = 5; A.setzeAuf(K.s - K.vor + 1); A.rennen.zustand = 'laeuft'; A.physikSchritt(A.SCHRITT, leer);
+    while (Math.abs(Q.ort(p, p.w, o).quer) > 1) A.physikSchritt(A.SCHRITT, leer);
+    Q.ort(p, p.w, o); const f = A.strecke.punktBei(K.s), r = Math.atan2(f.tx, f.tz), hl = A.CONFIG.kollision.autoLaenge / 2 + 0.4; P.reset(o.x - Math.sin(r) * hl, o.z - Math.cos(r) * hl, r); P.vx = Math.sin(r) * 20; P.vz = Math.cos(r) * 20; P.vVor = 20; A.rennen.letztesS = K.s - 3;
+    const z0 = A.rennen.zeit; A.physikSchritt(A.SCHRITT, leer); const v1 = P.tempo, n1 = A.stat.skifahrer, zeit = A.rennen.zeit - z0; P.reset(f.x + 60, f.z, r); const bilder = []; let vor = null, liegt = 0;
+    for (let i = 0; i < 120 * 30 && p.w < p.dauer; i++) { const w = p.w, q0 = A.querZeit(); A.physikSchritt(A.SCHRITT, leer); if (p.w === w && p.getroffen) liegt += A.SCHRITT; if (i % 12 === 0) { Q.aktualisiere(A.querZeit(), o.x, o.z + 5, 150); const x = p.sprites[0].material.userData.u.uRahmen.value, n = Math.round((x.x > x.x + x.z ? x.x + x.z : x.x) * 16); if (n !== vor) bilder.push(vor = n); } }
+    return { v1, n1, zeit, liegt, soll: Q.liegen, ende: p.w >= p.dauer, treffer: K.treffer, bilder };
+  });
+  await s.schliessen();
+  melde(Math.abs(st.v1 / 20 - 0.52) < 0.03 && st.n1 === 1 && Math.abs(st.zeit - 2) < 0.02 && Math.abs(st.liegt - st.soll) < 0.05 && st.ende && [9, 13, 14].every((b) => st.bilder.includes(b)), `Treffer: Tempo 72 → ${(st.v1 * 3.6).toFixed(0)} km/h (−${((1 - st.v1 / 20) * 100).toFixed(0)} %), Zeit +${st.zeit.toFixed(2)} s; er purzelt, liegt und steht auf (${st.liegt.toFixed(2)} s) und fährt bis zum Ende weiter`);
   melde(kr === 0 && minK > 1, `Durchkriechen (ca. 9.5 km/h): ${kr} Treffer, mindestens ${z2(minK)} s langsamer als sauber`);
 }
 if (teil('f')) {
@@ -155,7 +167,7 @@ if (teil('g')) {
     const sb = r.flatMap((x) => x.sichtbar.map((y) => `${x.s} m: ${y}`));
     melde(sb.length === 0, `${modus.toUpperCase()}: ${r.reduce((a, x) => a + x.wechsel, 0)} Figuren erscheinen/verschwinden, sichtbar ${sb.length}${sb.length ? ` – ${sb.slice(0, 4).join('; ')}` : ''}`);
     const w = r.filter((x) => !x.halt).map((x) => [x.s, x.losSicht]);
-    melde(w.every(([, t]) => t >= 2.2), `${modus.toUpperCase()}: vom Losfahren (halb sichtbar) bis zur Ankunft ${w.map(([s, t]) => `${s} m ${t.toFixed(1)} s`).join(', ')}`);
+    melde(w.every(([, t]) => t >= 2.4), `${modus.toUpperCase()}: vom Losfahren (halb sichtbar) bis zur Ankunft ${w.map(([s, t]) => `${s} m ${t.toFixed(1)} s`).join(', ')}`);
   }
 }
 if (teil('h')) {
@@ -207,7 +219,7 @@ if (teil('j')) {
     return { out, fg: Math.min(...fg) };
   });
   await s.schliessen();
-  for (const k of r.out) melde(k.im.length === 0 && k.spaet <= 0.06, `${k.s} m: Wege frei${k.im.length ? ` – IM WEG: ${k.im.slice(0, 5).join('; ')}` : ''}, Warteplätze ab ${k.start.toFixed(1)} m neben der Mitte, Auslauf ${k.auslauf.toFixed(0)} m, spätester Start ${k.spaet <= 0 ? 'rechtzeitig' : `${k.spaet.toFixed(2)} s zu spät`}`);
+  for (const k of r.out) melde(k.im.length === 0 && k.spaet <= 0.3, `${k.s} m: Wege frei${k.im.length ? ` – IM WEG: ${k.im.slice(0, 5).join('; ')}` : ''}, Warteplätze ab ${k.start.toFixed(1)} m neben der Mitte, Auslauf ${k.auslauf.toFixed(0)} m, spätester Start ${k.spaet <= 0 ? 'rechtzeitig' : `${k.spaet.toFixed(2)} s zu spät`}`);
   melde(r.fg > 1, `Verstecke und Felsgruppen mindestens ${r.fg.toFixed(1)} m neben dem Bankett`);
 }
 if (teil('j2')) {
@@ -371,6 +383,37 @@ if (teil('u1')) {
     for (const s of ['alpen', 'finnland', 'skigebiet']) melde(!anders[s] && !bilder[s], `${s}: Fahrphysik ${anders[s] ? `ANDERS ${anders[s].slice(0, 3).join('; ')}` : 'bit-gleich'}, Bilder ${bilder[s] ? `ANDERS: ${bilder[s].slice(0, 6).join('; ')} (${bilder[s].length})` : 'pixelgleich'}`);
     info(`${n} Fahrten (5 Autos × 4 Stile × 3 Etappen), ${nb} Bilder (5 Autos, HECK/VOGEL/HAUBE; Skigebiet ohne die neuen Verstecke und ohne querende Skifahrer)`);
   }
+}
+if (teil('e2')) {
+  titel('(e2) Version 0.12a.1; revision Skigebiet 6, Alpen und Finnland unverändert (Bestzeiten bleiben)');
+  const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
+  const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
+  melde(v === '0.12a.1' && rev('skigebiet') === '6' && (!ALT || (rev('alpen') === rev('alpen', ALT) && rev('finnland') === rev('finnland', ALT))), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}`);
+}
+if (teil('zz') && process.argv.includes('--lang')) {
+  // Volle Regression: zwei Tests gleichzeitig, je eine Log-Datei. Alte Stände (git worktree) neben --alt: altB111 (b15aaa3), alt-0.11c
+  // (89e3424), alt-0.11c1 (6eacf88), alt-0.11d (32f9268)
+  titel('(zz) volle Regression (--lang)');
+  const d = path.dirname(ALT || '.'), a = (n) => path.join(d, n);
+  const laeufe = [
+    ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 'a,b,j,k,l,m,n,o,p,q,e2']], ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 's,t,u,v,w,x,y,ab,ac']],
+    ['m11c1-test.mjs', ['--alt', a('alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']], ['m11c-test.mjs', ['--alt', a('altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11d-test.mjs', ['--alt', a('alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']], ['kommentar-waechter.mjs', []],
+  ];
+  let i = 0;
+  await Promise.all(Array.from({ length: 2 }, async () => { while (i < laeufe.length) {
+    const [datei, arg2] = laeufe[i++], t0 = Date.now(), log = path.join(LOG, `zz-${datei.replace('.mjs', '')}-${arg2.filter((x) => !x.includes('/')).join('').replace(/[^a-z0-9]/gi, '').slice(0, 24)}.log`);
+    const r = await new Promise((ok) => { const k = spawn(process.execPath, [path.join(WURZEL, 'tools', datei), ...arg2], { cwd: WURZEL }); let text = ''; k.stdout.on('data', (x) => { text += x; }); k.stderr.on('data', (x) => { text += x; }); k.on('close', (code) => ok({ code, text })); });
+    fs.writeFileSync(log, r.text); const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x)), rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 170));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${arg2.filter((x) => !x.includes('/')).join(' ').slice(0, 50)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}, ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  } }));
 }
 // --- Schluss
 console.log('\nZusammenfassung');

@@ -1102,7 +1102,7 @@ if (teil('e2')) {
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
   // (M12a, „Erwartung alt“: revision 5 durch die neuen Kreuzungen, Version 0.12a)
-  melde(/revision: [45],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11d' || v === '0.12a'), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+  melde(/revision: [456],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11d' || v.startsWith('0.12a')), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');

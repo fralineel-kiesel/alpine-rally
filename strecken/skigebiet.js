@@ -406,7 +406,8 @@ export default {
   // M11b: Pistenkreuzungen (Optik und Schild, js/skigebiet.js). Querende Skifahrer (js/querung.js), seit M12a.1 vom Auto ausgelöst:
   //   art 'luecke' (anzahl Skifahrer, die ersten "vorne" fahren vor der Lücke, luecke = Mitte der Lücke bei der Ankunft in
   //       Metern bergwärts der Strassenmitte) oder 'schwarm' (anzahl, dicht: bremsen)
-  //   bergseite (+1 Hang rechts, −1 links), seed (kleine Unordnung, fest), versatz (Meter, Mitte des Schwarms bergwärts)
+  //   bergseite (+1 Hang rechts, −1 links), seed (kleine Unordnung, fest), versatz (Meter, Mitte des Schwarms bergwärts), vorsprung (Meter, um
+  //       so viel fährt der Erste voraus)
   //   versteck: Warteplatz [Meter längs ab der Kreuzung, Abstand zur Strassenmitte bergwärts], verdeckt durch eine Felsgruppe
   //       oder einen Schneehaufen (felsgruppen, "Versteck")
   //   plan: vor = Auslösepunkt (Meter vor der Kreuzung); langsam/schnell = [Tempo dort km/h, Fahrzeit bis zur Kreuzung s] der
@@ -414,9 +415,9 @@ export default {
   //   bis = [Streckenmeter, Abstand + rechts / − links]: Ende des Wegs, verdeckt (Felsgruppe oder Kante), bisSeitlich: seitlich hinein
   // Standorte: tools/m12a-kreuzungen.mjs (Bericht M12a; eine Kreuzung bei 2430 m war nicht fair, 2140 statt 2150 m wegen der Kuppe 2152 m)
   pistenkreuzungen: [
-    { s: 2940, querung: { art: 'luecke', anzahl: 6, vorne: 2, luecke: 2.7, bergseite: 1, seed: 2940, versteck: [-1, 14],
+    { s: 2940, querung: { art: 'luecke', anzahl: 7, vorne: 3, luecke: 2.7, bergseite: 1, seed: 2940, versteck: [-1, 13],
       plan: { vor: 85, langsam: [35, 5.16], schnell: [45, 4.21], durchTempo: 26 }, bis: [2960, -98], bisSeitlich: true } },
-    { s: 3200, querung: { art: 'schwarm', anzahl: 14, versatz: 1.5, bergseite: -1, seed: 3200, versteck: [-1, 14],
+    { s: 3200, querung: { art: 'schwarm', anzahl: 14, versatz: 1.5, vorsprung: 7, bergseite: -1, seed: 3200, versteck: [-1, 14],
       plan: { vor: 95, langsam: [33, 5.79], schnell: [42, 4.67], durchTempo: 27 }, bis: [3206, 100] } },
     { s: 350, querung: { art: 'schwarm', anzahl: 14, versatz: 0, bergseite: 1, seed: 350, versteck: [-1, 14],
       plan: { vor: 90, langsam: [41, 4.70], schnell: [56, 4.10], durchTempo: 27 }, bis: [324, -58], bisSeitlich: true } },

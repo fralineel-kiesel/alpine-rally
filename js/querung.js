@@ -36,7 +36,7 @@ export function staffel(Q, A) {
   if (Q.art === 'luecke') {
     for (let j = 0; j < Q.vorne; j++) u.push(Q.luecke - A.breite / 2 - (Q.vorne - 1 - j) * A.abstand);
     for (let j = Q.vorne; j < Q.anzahl; j++) u.push(Q.luecke + A.breite / 2 + (j - Q.vorne) * A.abstand);
-  } else for (let j = 0; j < Q.anzahl; j++) u.push((Q.versatz ?? A.versatz) + (j - (Q.anzahl - 1) / 2) * (Q.abstand ?? A.abstand) - (j ? 0 : A.vorsprung));
+  } else for (let j = 0; j < Q.anzahl; j++) u.push((Q.versatz ?? A.versatz) + (j - (Q.anzahl - 1) / 2) * (Q.abstand ?? A.abstand) - (j ? 0 : Q.vorsprung ?? A.vorsprung));
   return u;
 }
 

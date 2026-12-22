@@ -15,7 +15,7 @@ const r = await s.page.evaluate(async ([s0]) => {
   const render = () => { const px = new Uint8Array(w * h * 4); R.render(A.szene, A.kamera); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); return px; };
   const kinder = A.szene.children.map((c) => [c, c.visible]);
   for (const [c] of kinder) c.visible = c === A.autoModell.objekt || c.isLight;
-  const teile = { aussen: A.autoModell.karosse.children.filter((c) => c !== I.gruppe), fest: [I.gruppe.children[0]], tacho: [I.tacho], lenkrad: [I.lenkrad] };
+  const teile = { aussen: A.autoModell.karosse.children.filter((c) => c !== I.gruppe), fest: [I.gruppe.children[0], I.details], tacho: [I.tacho], lenkrad: [I.lenkrad] };
   const alle = [...teile.aussen, ...teile.fest, ...teile.tacho, ...teile.lenkrad];
   const raeder = A.autoModell.objekt.children.filter((c) => c !== A.autoModell.karosse);
   const zeige = (l) => { for (const m of alle) m.visible = l.includes(m); for (const m of raeder) m.visible = false; };
