@@ -365,6 +365,8 @@ const kams = baueKameras({
   // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
   baeume: () => [...pflanzen.tannen, ...(pflanzen.laubbaeume || [])].map((b) => ({ x: b.x, z: b.z, r: (b.b || 4) * 0.4, h: b.h || 10, y: b.y ?? welt.gelaendeHoehe(b.x, b.z) })),
   hauben: () => { const H = CONFIG.kamera.modi.haube; return H.autos[auto.modell.id] || H.autos.rt4; },
+  // M12a: Kamerapunkt im Cockpit (nur Autos mit Innenraum, sonst null: COCKPIT wird übersprungen)
+  cockpit: () => (auto.innenraum ? CONFIG.kamera.modi.cockpit.autos[auto.modell.id] : null),
   // Steigung der Strasse voraus gegen die Neigung des Autos (Winkel, + = Strasse steigt stärker als das Auto)
   steigungVoraus: () => {
     const q = strecke.abfrage(physik.x, physik.z, qHaube), n = strecke.anzahl, i = Math.max(0, Math.min(n - 1, Math.round(q.s)));
@@ -374,10 +376,12 @@ const kams = baueKameras({
   },
 });
 const qHaube = {};
+const lenkrad = { w: 0 }; // M12a: Lenkrad-Winkel im Cockpit (Bogenmass, + = links)
 // M11d: im Haube-Modus federt die Karosserie (und damit die Kamera) nur schwach: Nicken/Rollen bis nickGrad/rollGrad
+// (M12a: im Cockpit genauso)
 const federHaube = { nicken: 0, rollen: 0, hub: 0 };
 function federungFuer() {
-  if (kams.modus !== 'haube') return federung;
+  if (kams.modus !== 'haube' && kams.modus !== 'cockpit') return federung;
   const H = CONFIG.kamera.modi.haube, F = CONFIG.autoOptik.feder;
   federHaube.nicken = federung.nicken * H.nickGrad / F.nickenMax;
   federHaube.rollen = federung.rollen * H.rollGrad / F.rollenMax;
@@ -955,6 +959,13 @@ function autoZeichnen(dt, wegStrecke) {
   radZustand.lenkwinkel = begrenze(physik.lenkwinkel, -radMax, radMax);
   radZustand.strecke = wegStrecke; radZustand.tempo = physik.vVor;
   auto.raederBewegen(radZustand);
+  // M12a: Lenkrad im Cockpit dreht mit dem sichtbaren Lenkeinschlag (mal Übersetzung, begrenzt, gedämpft)
+  if (auto.innenraum) {
+    const C = CONFIG.kamera.modi.cockpit, wMax = C.lenkradMax * Math.PI / 180;
+    const ziel = begrenze(radZustand.lenkwinkel * C.lenkradUebersetzung, -wMax, wMax);
+    lenkrad.w = dt > 0 ? lenkrad.w + (ziel - lenkrad.w) * (1 - Math.exp(-C.lenkradGlaetten * dt)) : ziel;
+    auto.innenraum.lenken(lenkrad.w);
+  }
   // M8a: Bremslicht (Bremse vorwärts, Gas beim Rückwärtsrollen, Handbremse) und Rückfahrlicht (Gang R)
   const rueck = getriebe.gang < 0;
   auto.lichter(lichtEin.handbremse || (lichtEin.bremse > 0.05 && !rueck) || (lichtEin.gas > 0.05 && physik.vVor < -0.5), rueck);
@@ -1049,6 +1060,8 @@ function kameraFuehren(dt) {
   );
   // M11d: VOGEL / HAUBE (und der Übergang) setzen die Kamera neu; ohne Sprungkamera-Ruck. HECK bleibt genau wie oben.
   if (kams.aktiv()) { if (kams.modus !== 'heck') ruckSetzen(0); kams.bild(dt); } else kams.merke();
+  // M12a: Innenraum nur im Cockpit (sonst unsichtbar: keine Zeichenaufrufe)
+  if (auto.innenraum) auto.innenraum.gruppe.visible = kams.modus === 'cockpit';
   // nur für automatische Screenshots: Kamera frei setzen
   const t = window.__alpineRally && window.__alpineRally.testKamera;
   if (t) {
@@ -1439,6 +1452,57 @@ function vorschauFreigeben() {
 const TEXT_FARBEN = { weiss: '#f4f4ee', gelb: '#ffd23c', rot: '#ff4a3a' };
 const garageTacho = baueTachos(hudCtx, (tx, x, y, g = 1, f = 'weiss', a = 'links', sch) => pixelText(hudCtx, tx, x, y, g, TEXT_FARBEN[f] || f, a, sch));
 const garageWerte = { ladedruck: 0, gas: 0, schaltet: false, lichtDrehzahl: 0 };
+// M12a: Tacho im Armaturenbrett (Cockpit): dieselbe Zeichnung wie der HUD-Tacho (js/tacho.js), auf eine eigene kleine Leinwand
+// (Ausschnitt um die beiden Zifferblätter), als Textur auf die Tacho-Fläche des Innenraums. Neu gemalt nur im Cockpit, nur bei
+// sichtbarer Änderung (Zahl, Gang, Nadel um etwa ein Pixel) und höchstens alle tachoTakt Sekunden; der HUD-Tacho bleibt, wie er ist.
+const cockpitTacho = (() => {
+  const t = CONFIG.hud.tacho, B = CONFIG.bild.breite, H = CONFIG.bild.hoehe;
+  const x0 = B - t.randRechts - 2 * t.tempoRadius - 5 - t.abstand - 2 * t.drehzahlRadius - 6; // (linker Rand des Drehzahlmessers)
+  const y0 = H - t.randUnten - 2 * t.drehzahlRadius - 16; // (darüber die Lader-Tafel)
+  const leinwand = document.createElement('canvas');
+  leinwand.width = B - x0; leinwand.height = H - y0;
+  const ctx = leinwand.getContext('2d');
+  const textur = new THREE.CanvasTexture(leinwand);
+  textur.colorSpace = THREE.SRGBColorSpace; textur.magFilter = THREE.NearestFilter; textur.minFilter = THREE.NearestFilter; textur.generateMipmaps = false;
+  const tachos = baueTachos(ctx, (tx, x, y, g = 1, f = 'weiss', a = 'links', sch) => pixelText(ctx, tx, x, y, g, TEXT_FARBEN[f] || f, a, sch));
+  const werte = { ladedruck: 0, gas: 0, schaltet: false, motorWarnung: false, motorStrafeSeit: 0, turboAn: false };
+  const z = { seit: 1, zahl: -1, nt: -1, nd: -1, gang: '', schaltet: null, warn: null, lade: -1, gemalt: 0, aufrufe: 0 };
+  return {
+    leinwand, textur, tachos, z, x0, y0,
+    malen(dt) {
+      z.aufrufe++;
+      z.seit += dt;
+      const C = CONFIG.kamera.modi.cockpit;
+      if (z.seit < C.tachoTakt) return false;
+      const a = tachos.anzeige, kmh = physik.tempo * 3.6, dz = anzeigeDrehzahl();
+      const kt = 1 - Math.exp(-t.tempoNadelFolgen * z.seit), kd = 1 - Math.exp(-t.drehzahlNadelFolgen * z.seit);
+      // (Nadelspitze: etwa 1 Pixel je 1.7 km/h bzw. 80 U/min; die Zahl unten im Tempo-Tachos je 1 km/h)
+      const zahl = Math.round(kmh), nt = Math.round((a.kmh + (kmh - a.kmh) * kt) / 1.7), nd = Math.round((a.drehzahl + (dz - a.drehzahl) * kd) / 80);
+      werte.ladedruck = anzeigeLadedruck(); werte.gas = tonEingabe.gas; werte.schaltet = getriebe.schaltet; werte.turboAn = !!CONFIG.getriebe.turbo.an;
+      werte.motorWarnung = wand.strafeRest > 0; werte.motorStrafeSeit = wand.strafeSeit;
+      const lade = Math.round(werte.ladedruck * 20), gang = getriebe.anzeige;
+      if (zahl === z.zahl && nt === z.nt && nd === z.nd && gang === z.gang && werte.schaltet === z.schaltet && werte.motorWarnung === z.warn && lade === z.lade && !werte.motorWarnung) return false;
+      z.zahl = zahl; z.nt = nt; z.nd = nd; z.gang = gang; z.schaltet = werte.schaltet; z.warn = werte.motorWarnung; z.lade = lade;
+      tachos.setzeEinheit(einstellungen.einheit); tachos.setzeModus(einstellungen.tacho); tachos.setzeSkala(aktivesProfil());
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = CONFIG.innenraum.tachoGrund; ctx.fillRect(0, 0, leinwand.width, leinwand.height);
+      ctx.setTransform(1, 0, 0, 1, -x0, -y0);
+      tachos.zeichne(z.seit, kmh, dz, gang, werte);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      z.seit = 0; z.gemalt++;
+      textur.needsUpdate = true;
+      return true;
+    },
+    // neu hinsetzen (Rennstart, anderes Auto): beim nächsten Bild sicher malen
+    neu() { z.seit = 1; z.zahl = -1; },
+  };
+})();
+function cockpitBild(dt) {
+  const I = auto.innenraum;
+  if (!I || kams.modus !== 'cockpit') return;
+  if (I.tachoMaterial.map !== cockpitTacho.textur) { I.tachoMaterial.map = cockpitTacho.textur; I.tachoMaterial.needsUpdate = true; cockpitTacho.neu(); }
+  cockpitTacho.malen(dt);
+}
 function garageTachoZeichnen(dt, vId, lage, alpha) {
   const m = AUTO_MODELLE[vId], profil = m ? m.fahrprofil : aktivesProfil();
   const T = CONFIG.garage.tacho, A = CONFIG.garage.aufheulen, leer = CONFIG.getriebe.leerlauf;
@@ -1604,6 +1668,7 @@ function schleife(jetzt) {
         ? { nummer: rennen.naechsterCp + 1, abstand: checkpoints[rennen.naechsterCp].s - rennen.letztesS }
         : { nummer: 0, abstand: strecke.zielS - rennen.letztesS },
     });
+    cockpitBild(dtWelt); // M12a: Tacho im Armaturenbrett (nur im Cockpit)
     // M5b: Countdown 3 - 2 - 1 und danach kurz GO! in der Bildmitte (in der Pause eingefroren)
     if (ablauf.zustand === 'countdown' || lauf.pauseVon === 'countdown' && ablauf.zustand === 'pause' || lauf.go > 0) {
       zeichneCountdown(hudCtx, lauf.countdown, lauf.go);
@@ -1779,5 +1844,6 @@ window.__alpineRally = {
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   kams, kameraWechseln, // M11d (Tests): Kameras (modus, setze, naechste, info)
+  cockpitTacho, lenkrad, // M12a (Tests): Tacho-Leinwand im Cockpit, Lenkrad-Winkel
   flug, sk, sprungBild, ruckSetzen, // M10c (Tests, Testfahrer): Flugphase (inLuft, y, letzteLandung, ereignis), Sprungkamera
 };

@@ -1,5 +1,5 @@
-// Kameras (M11d): HECK (Standard, die Verfolgerkamera in js/main.js, unverändert), VOGEL (Vogelperspektive schräg von oben)
-// und HAUBE (Motorhaube, Basis fürs spätere Cockpit M12). Die Heckkamera rechnet immer weiter wie bisher; die anderen
+// Kameras (M11d): HECK (Standard, die Verfolgerkamera in js/main.js, unverändert), VOGEL (Vogelperspektive schräg von oben),
+// HAUBE (Motorhaube) und seit M12a COCKPIT (Sicht des Fahrers, gleiche Bewegung wie HAUBE; nur Autos mit Innenraum). Die Heckkamera rechnet immer weiter wie bisher; die anderen
 // Modi setzen danach Lage, Blick und Sichtfeld der Kamera neu. Beim Umschalten blendet die Kamera kurz weich über
 // (Lage und Drehung, CONFIG.kamera.modi.uebergang). Werte: CONFIG.kamera.modi.
 // Kein Garbage pro Bild: alle Vektoren werden wiederverwendet.
@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
-export const KAMERA_MODI = ['heck', 'vogel', 'haube'];
+export const KAMERA_MODI = ['heck', 'vogel', 'haube', 'cockpit'];
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion();
 const eu = new THREE.Euler(0, 0, 0, 'YXZ'), OBEN = new THREE.Vector3(0, 1, 0);
@@ -16,12 +16,14 @@ const glatt = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 // api: { kamera, physik, auto() (das aktuelle Auto-Modell), flug, bodenHoehe(x, z), korrektur(pos, ueberBoden), steigung() (Steigung der Strasse
 //        am Auto in Fahrtrichtung, + = bergauf), hauben() (Kamerapunkt des gewählten Autos), baeume() (Liste
-//        { x, z, r, h, y } der Baumkronen) }
+//        { x, z, r, h, y } der Baumkronen), cockpit() (M12a: Kamerapunkt im Cockpit des gewählten Autos oder null) }
 export function baueKameras(api) {
   const { kamera, physik, flug } = api;
   const K = CONFIG.kamera;
   const M = K.modi;
   let modus = 'heck';
+  const nahNormal = kamera.near; // (M12a: im Cockpit zeichnet die Kamera näher, sonst wie bisher)
+  const hatCockpit = () => !!(api.cockpit && api.cockpit());
   // Übergang: Lage/Drehung/Sichtfeld der vorherigen Kamera, t läuft von 0 bis 1
   const ueb = { t: 1, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: K.sichtfeld };
   // zuletzt gezeigte Kamera (für den Übergang beim nächsten Wechsel)
@@ -114,6 +116,15 @@ export function baueKameras(api) {
       if (w > hoechst) hoechst = w;
     }
     const halb = V.sichtfeld * Math.PI / 360, GRAD = Math.PI / 180;
+    // (M12a) ferne Hänge: nur ein schmaler Streifen, und das Auto rutscht dafür höchstens bis fernAutoMin
+    if (V.fernProben) {
+      let fern = -1;
+      for (const d of V.fernProben) {
+        const w = Math.atan2(api.bodenHoehe(vg.pos.x + s * d, vg.pos.z + c * d) - vg.pos.y, d);
+        if (w > fern) fern = w;
+      }
+      pitch = Math.min(pitch, Math.max(halb - fern - V.fernLuft * GRAD, elev - Math.atan(-V.fernAutoMin * tanHalb)));
+    }
     pitch = Math.min(pitch, halb - hoechst - V.horizontLuft * GRAD);
     pitch = Math.max(pitch, elev - Math.atan(-V.autoMin * tanHalb), V.neigungMin * GRAD);
     if (sofort) vg.pitch = pitch; else vg.pitch += (pitch - vg.pitch) * glatt(V.blickGlaetten, dt);
@@ -129,9 +140,9 @@ export function baueKameras(api) {
   // Blick geradeaus und blickNeigung nach unten. Nicken und Rollen kommen aus der Federung, im Haube-Modus aber nur sehr
   // schwach (main.js schwächt die Federung dann ab, nickGrad/rollGrad). Dazu gedämpft ein Blick zur Strasse voraus
   // (Kuppe/Senke: die Strasse bleibt im Bild) und ein kleiner Ruck bei Aufprall und Landung.
-  // M12 (Cockpit): derselbe Punkt je Auto (autos), dort kommen Dach, Säulen, Armaturenbrett und Lenkrad dazu.
-  function haubeZiel(dt, sofort) {
-    const H = M.haube, P = api.hauben(), a = api.auto();
+  // M12a (Cockpit): dieselbe Rechnung mit dem Kamerapunkt im Cockpit (P mit seite = Meter links der Mitte).
+  function haubeZiel(dt, sofort, P = api.hauben(), sichtfeld = null) {
+    const H = M.haube, a = api.auto();
     const korr = api.steigungVoraus ? api.steigungVoraus() * H.vorausAnteil : 0;
     if (sofort) { hb.ruck = 0; hb.ruckV = 0; hb.korr = korr; } else {
       hb.korr += (korr - hb.korr) * glatt(flug.inLuft ? H.vorausLuft : H.vorausGlaetten, dt);
@@ -141,21 +152,29 @@ export function baueKameras(api) {
     }
     const k = a.karosse;
     k.updateWorldMatrix(true, false);
-    v1.set(0, P.hoch - a.modell.schwerpunktHoehe, P.vor).applyMatrix4(k.matrixWorld);
+    v1.set(P.seite || 0, P.hoch - a.modell.schwerpunktHoehe, P.vor).applyMatrix4(k.matrixWorld);
     kamera.position.copy(v1);
     k.getWorldQuaternion(kamera.quaternion);
     // (Three: die Kamera schaut entlang −z; halbe Drehung um die Hochachse = Blick nach vorne (+z); dann neigen, + = hoch)
     eu.set(hb.korr - hb.ruck - P.blickNeigung * Math.PI / 180, Math.PI, 0, 'YXZ');
     q1.setFromEuler(eu);
     kamera.quaternion.multiply(q1);
-    fovSetzen(P.sichtfeld || H.sichtfeld);
+    fovSetzen(sichtfeld || P.sichtfeld || H.sichtfeld);
   }
 
+  // Nahe Grenze der Kamera: nur im Cockpit näher (Lenkrad, Säulen), sonst genau wie vorher
+  function nahSetzen(n) {
+    if (kamera.near !== n) { kamera.near = n; kamera.updateProjectionMatrix(); }
+  }
   function zeige(dt, sofort) {
+    nahSetzen(modus === 'cockpit' ? M.cockpit.nah : nahNormal);
     if (modus === 'vogel') vogelZiel(dt, sofort);
     else if (modus === 'haube') haubeZiel(dt, sofort);
+    else if (modus === 'cockpit') haubeZiel(dt, sofort, api.cockpit(), M.cockpit.sichtfeld);
     else fovSetzen(K.sichtfeld);
   }
+  // Auto ohne Innenraum: COCKPIT gibt es nicht, dafür HAUBE (die gespeicherte Einstellung bleibt, wie sie ist)
+  const moeglich = (m) => (m === 'cockpit' && !hatCockpit() ? 'haube' : m);
 
   return {
     get modus() { return modus; },
@@ -165,6 +184,7 @@ export function baueKameras(api) {
     // Modus setzen: weich = mit Übergang von der zuletzt gezeigten Kamera
     setze(neu, weich = true) {
       if (!KAMERA_MODI.includes(neu)) neu = 'heck';
+      neu = moeglich(neu);
       if (neu === modus) return;
       modus = neu;
       info.wechsel++;
@@ -172,14 +192,21 @@ export function baueKameras(api) {
       zeige(0, true);
       if (!weich) { ende.pos.copy(kamera.position); ende.quat.copy(kamera.quaternion); ende.fov = kamera.fov; }
     },
-    naechste() { this.setze(KAMERA_MODI[(KAMERA_MODI.indexOf(modus) + 1) % KAMERA_MODI.length]); return modus; },
+    // nächste Kamera; COCKPIT wird bei Autos ohne Innenraum übersprungen
+    naechste() {
+      let n = KAMERA_MODI[(KAMERA_MODI.indexOf(modus) + 1) % KAMERA_MODI.length];
+      if (n === 'cockpit' && !hatCockpit()) n = KAMERA_MODI[(KAMERA_MODI.indexOf(n) + 1) % KAMERA_MODI.length];
+      this.setze(n); return modus;
+    },
+    hatCockpit,
     // neu hingesetzt (Start, R, Absturz zurück): ohne Dämpfung und ohne Übergang
     sofort() { ueb.t = 1; hb.ruck = 0; hb.ruckV = 0; if (modus !== 'heck') zeige(0, true); },
     // Aufprall / Landung: kleiner Ruck der Haubenkamera (staerke 0..1)
-    stoss(staerke) { if (modus === 'haube') hb.ruckV += M.haube.ruckStoss * Math.max(0, Math.min(1, staerke)); }, // (+ = Nase kurz runter)
+    stoss(staerke) { if (modus === 'haube' || modus === 'cockpit') hb.ruckV += M.haube.ruckStoss * Math.max(0, Math.min(1, staerke)); }, // (+ = Nase kurz runter)
     // je Bild nach der Heckkamera (kamera steht dann auf der Heck-Lage)
     bild(dt) {
       if (modus !== 'heck') zeige(dt, false);
+      else nahSetzen(nahNormal);
       if (ueb.t < 1) {
         ueb.t = Math.min(1, ueb.t + dt / M.uebergang);
         const u = ueb.t * ueb.t * (3 - 2 * ueb.t);

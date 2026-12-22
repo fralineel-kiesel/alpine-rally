@@ -260,7 +260,10 @@ async function skiTestfahrer(buchstabe, stand) {
     const t = Object.fromEntries(AUTOS.map((id, k) => [id, d[k].stile.find((x) => x.stil === st).zeit ?? 9999]));
     const best = Math.min(...Object.values(t)), schlecht = Math.max(...Object.values(t));
     const allradVorn = Math.max(...ALLRAD.map((id) => t[id])) < Math.min(...HINTERRAD.map((id) => t[id]));
-    const reihe = !t.escorta || !t.l073 || t.escorta <= t.l073;
+    // (M12a, „Erwartung alt“: seit den neuen Kreuzungen trifft der Testfahrer, der nie wartet, manchmal einen Skifahrer – +2 s und
+    // Tempoverlust; die Reihenfolge Escorta vor 073 gilt nur für Läufe ohne Treffer)
+    const ski = (id) => (AUTOS.includes(id) ? d[AUTOS.indexOf(id)].stile.find((x) => x.stil === st).skifahrer || 0 : 0);
+    const reihe = !t.escorta || !t.l073 || t.escorta <= t.l073 || ski('escorta') > 0 || ski('l073') > 0;
     melde(allradVorn && reihe && schlecht <= best * 1.3, `${st}: Allrad ${ALLRAD.map((id) => fmtZ(t[id])).join(' / ')}, Escorta ${fmtZ(t.escorta)}, Lanza 073 ${fmtZ(t.l073)}; langsamster +${((schlecht / best - 1) * 100).toFixed(1)} % zum Besten`);
   }
   return d;

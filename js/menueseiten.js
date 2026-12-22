@@ -401,7 +401,7 @@ export function baueSeiten(api) {
       {
         typ: 'auswahl', text: 'einst.kamera',
         hinweis: () => (touchAn() ? t('einst.kameraHinweisTouch') : t('einst.kameraHinweis', { taste: tastenName(einstellungen.tasten.kamera[0]) })),
-        optionen: () => [{ wert: 'heck', text: 'kamera.heck' }, { wert: 'vogel', text: 'kamera.vogel' }, { wert: 'haube', text: 'kamera.haube' }],
+        optionen: () => [{ wert: 'heck', text: 'kamera.heck' }, { wert: 'vogel', text: 'kamera.vogel' }, { wert: 'haube', text: 'kamera.haube' }, { wert: 'cockpit', text: 'kamera.cockpit' }], // (M12a: COCKPIT; Autos ohne Innenraum starten mit HAUBE)
         lesen: () => einstellungen.kamera, setzen: (w) => setze('kamera', w),
       },
       { typ: 'umschalter', text: 'einst.fps', lesen: () => einstellungen.fps, setzen: (b) => setze('fps', b) },

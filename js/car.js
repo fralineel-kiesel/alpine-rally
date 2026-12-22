@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { baueInnenraum } from './innenraum.js'; // M12a: Cockpit
 import { autoModell } from './autos.js';
 import { pixelText, textBreite } from './pixel.js';
 
@@ -621,11 +622,22 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     a.needsUpdate = true;
   }
 
+  // M12a: Innenraum fürs Cockpit (nur Autos mit Eintrag in CONFIG.innenraum.autos und einem Kamerapunkt im Cockpit):
+  // eigene Gruppe an der Karosserie (federt mit), unsichtbar ausser im Cockpit; nicht in teilMeshes (Aussenmodell bleibt gleich)
+  let innenraum = null;
+  const ID = CONFIG.innenraum && CONFIG.innenraum.autos[m.id], KP = CONFIG.kamera.modi.cockpit && CONFIG.kamera.modi.cockpit.autos[m.id];
+  if (ID && KP) {
+    innenraum = baueInnenraum(ID, [KP.seite || 0, KP.hoch, KP.vor]);
+    innenraum.gruppe.position.y = -m.schwerpunktHoehe;
+    karosse.add(innenraum.gruppe);
+  }
+
   let bremsAn = null, rueckAn = null;
   const radWinkel = new Float64Array(1); // Drehwinkel der Räder (Zahlenfeld: kein neues Objekt pro Bild)
   return {
     objekt: auto,
     karosse,
+    innenraum, // M12a: { gruppe, lenkrad, tachoMaterial, lenken(w), dreiecke } oder null (Auto ohne Cockpit)
     modell: m,
     get lackName() { return lackName; },
     uniforms: U,

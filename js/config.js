@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.11d';
+export const VERSION = '0.12a';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1573,12 +1573,13 @@ export const CONFIG = {
       uebergang: 0.4,          // weicher Übergang beim Umschalten (Sekunden; 0 = direkter Wechsel)
       hinweisDauer: 1.0,       // Name der Kamera so lange einblenden (Sekunden; bei HUD aus keine Einblendung)
       // Vogelperspektive: schräg von oben hinter dem Auto, Auto im unteren Drittel, Horizont oben sichtbar.
-      // Winkel von der Kamera hinunter zum Auto = atan(hoehe / abstand); die Blickachse ist flacher (Horizont im Bild).
+      // Winkel von der Kamera hinunter zum Auto = atan((hoehe − autoHoehe) / abstand); die Blickachse ist flacher (Horizont im Bild).
+      // M12a: flacher (ca. 39° statt 46°) und das Auto höher im Bild; Abstand zum Auto gleich (ca. 11.6 m, Auto gleich gross).
       vogel: {
-        hoehe: 9,              // Meter über dem Auto
-        abstand: 8,            // Meter hinter dem Auto
+        hoehe: 7.9,            // Meter über dem Auto (M11d: 9)
+        abstand: 9,            // Meter hinter dem Auto (M11d: 8)
         sichtfeld: 66,         // Blickwinkel senkrecht (Grad), etwas weiter als HECK (62)
-        autoImBild: -0.55,     // Lage des Autos im Bild senkrecht (−1 = unterer Rand, 0 = Mitte): unteres Drittel
+        autoImBild: -0.35,     // Lage des Autos im Bild senkrecht (−1 = unterer Rand, 0 = Mitte): ca. ein Drittel von unten (M11d: −0.55)
         autoHoehe: 0.6,        // auf diesen Punkt des Autos (Meter über dem Boden) wird gezielt
         nachfuehren: 2.2,      // wie schnell sie der Drehung folgt (kleiner = weicher als HECK mit 3.2)
         drehMax: 80,           // höchstens so viele Grad je Sekunde (Dreher: Kamera schwenkt nicht ruckartig mit)
@@ -1592,9 +1593,15 @@ export const CONFIG = {
         neigungMin: 10,        // Blick nie flacher als so viele Grad nach unten
         // Horizont-Sicherung: Gelände voraus in diesen Abständen (Meter) prüfen; oben bleiben so viele Grad über dem höchsten
         // Punkt frei (Himmel/Berge). Das Auto rutscht dafür im Bild höchstens bis autoMin nach unten. blickGlaetten = Tiefpass.
-        horizontProben: [40, 80, 150, 300, 600, 950],
+        // M12a: nur noch das nahe Gelände bis 300 m (ferne hohe Gipfel dürfen oben abgeschnitten werden; vorher bis 950 m)
+        horizontProben: [40, 80, 150, 300],
         horizontLuft: 5,
-        autoMin: -0.8,
+        autoMin: -0.55,        // (M11d: −0.8 – das Auto stand dann fast dauernd am unteren Rand)
+        // M12a: ferne Hänge (600/950 m) nur schwach: oben bleibt ein schmaler Streifen (fernLuft Grad) frei, das Auto rutscht
+        // dafür höchstens bis fernAutoMin nach unten (ferne hohe Gipfel dürfen sonst oben abgeschnitten werden)
+        fernProben: [600, 950],
+        fernLuft: 1,
+        fernAutoMin: -0.45,
         blickGlaetten: 2.5,
         // (Billboards von oben: gemessen, nicht verzerrt – Seitenverhältnis wie in HECK; keine Korrektur nötig, Bericht M11d)
         ueberBoden: 2.5,       // mindestens so hoch über dem Gelände unter der Kamera (Meter)
@@ -1626,6 +1633,85 @@ export const CONFIG = {
           imprexa: { vor: 1.2, hoch: 1.15, blickNeigung: 0 },   // (Haubenhutze vorne im Bild)
           l073: { vor: 0.95, hoch: 0.95, blickNeigung: 0 },     // Mittelmotor: kurze, steil abfallende Nase
         },
+      },
+      // M12a: Cockpit (Sicht des Fahrers): Bewegung wie HAUBE (Nicken/Rollen, Ruck, Blick zur Strasse voraus: dieselben Werte),
+      // Kamera fest an der Karosserie auf Augenhöhe. Nur Autos mit einem Eintrag hier (und in innenraum.autos) haben ein Cockpit;
+      // die anderen überspringen es beim Umschalten (gespeicherte Standard-Kamera COCKPIT: Start mit HAUBE).
+      cockpit: {
+        sichtfeld: 66,         // Blickwinkel senkrecht (Grad)
+        nah: 0.15,             // nächste gezeichnete Entfernung (Meter; sonst 0.3: Lenkrad und Säulen sind näher; kleiner = Flimmern in der Ferne)
+        lenkradUebersetzung: 5, // Lenkrad dreht so viel mal den sichtbaren Lenkeinschlag der Räder ...
+        lenkradMax: 150,       // ... aber höchstens so viele Grad
+        lenkradGlaetten: 25,   // ... gedämpft (Tiefpass je Sekunde; gross = folgt fast sofort, ohne Zittern)
+        tachoTakt: 1 / 30,     // Tacho-Textur höchstens so oft neu malen (Sekunden), und nur bei sichtbarer Änderung
+        // Kamerapunkt je Auto: vor = Meter vor der Wagenmitte, hoch = Augenhöhe über dem Boden, seite = Meter links der Mitte
+        // (Fahrersitz links; 0 = mittig), blickNeigung = Grad nach unten
+        autos: {
+          rt4: { vor: -0.12, hoch: 1.11, seite: 0.36, blickNeigung: 1 },
+          l073: { vor: -0.22, hoch: 1.03, seite: 0.34, blickNeigung: 1 },  // tief, niedriges Dach
+        },
+      },
+    },
+  },
+
+  // --- Innenraum (M12a, js/innenraum.js): Cockpit je Auto, alles in Auto-Koordinaten (Meter): z vorne, x links, y Höhe ---
+  // scheibe: Frontscheibe unten/oben je [y, z, halbe Breite] (die Säulen laufen an den Kanten); dach: Höhe, hinteres Ende,
+  // halbe Breite; dachkante: Anteil der Scheibe, den die Kante oben verdeckt; verkleidung: dunkle Fläche knapp über der Brüstungshöhe
+  // (deckt die Oberseite der Aussenkarosserie im Innenraum ab: y, hinteres Ende bis, halbe Breite); armaturen: Hinterkante (y, z), Vorderkante an
+  // der Scheibe (yVorne), Tiefe der Front nach unten; tacho: Mitte [x, y, z] auf der Front, Breite/Höhe (Seitenverhältnis wie
+  // die Tacho-Leinwand), Hutze darüber; lenkrad: Mitte [x, y, z], Radius, Kranz-Dicke, Neigung (Grad, oben zum Fahrer),
+  // eckig (0 rund … 1 eckig), Speichen (Grad, 0 = rechts, 90 = oben), Markierung oben (Streifen, zeigt das Drehen)
+  innenraum: {
+    farben: {
+      dach: '#3a3a3e', saeule: '#2a2a2e', saeuleInnen: '#232326', bruestung: '#34343a', bruestungInnen: '#28282c',
+      armaturen: '#1e1e22', armaturenOben: '#2b2b30', kranz: '#141416', kranzKante: '#0c0c0e', speiche: '#5a5a60',
+      nabe: '#1a1a1c', nabePunkt: '#8a8a90', markierung: '#e8c020', verkleidung: '#1a1a1d',
+    },
+    tachoGrund: '#0e0e10',     // Hintergrund der Tacho-Fläche im Armaturenbrett (um die Zifferblätter)
+    autos: {
+      // Audan Quarto: 80er-Jahre, flaches eckiges Armaturenbrett, steile Frontscheibe, eckiges Lenkrad mit vier Speichen
+      rt4: {
+        scheibe: { unten: [0.86, 0.70, 0.78], oben: [1.34, 0.30, 0.60] },
+        dach: { y: 1.33, hinten: -0.9, halbBreite: 0.62 },
+        dachkante: 0.035, saeule: 0.075, saeuleTiefe: 0.06,
+        bruestung: { y: 0.9, halbBreite: 0.8, breite: 0.09, tief: 0.3, von: 0.6, bis: -0.9 },
+        verkleidung: { y: 0.865, bis: -1.0, halbBreite: 0.8 },
+        armaturen: { y: 0.95, hinten: 0.4, yVorne: 0.89, halbBreite: 0.78, tief: 0.32, neigung: 0.04 },
+        tacho: { mitte: [0.36, 0.935, 0.395], breite: 0.19, hoehe: 0.108, rand: 0.02, hutze: 0.015, tiefe: 0.06 },
+        lenkrad: { mitte: [0.36, 0.8, 0.22], radius: 0.19, dicke: 0.03, neigung: 25, eckig: 0.45, breiter: 1.08, segmente: 24,
+          speichen: [20, 160, 250, 290], speicheBreite: 0.035, nabe: 0.05, markierung: true },
+        farben: { armaturen: '#1c1c1e', armaturenOben: '#26262a', speiche: '#4a4a50' },
+        // 80er-Jahre: Mittelkonsole mit Schalterreihe (rot, gelb, grün), Radio-Schacht, Handschuhfach rechts
+        teile: [
+          { min: [-0.13, 0.66, 0.37], max: [0.13, 0.94, 0.41], farbe: '#2a2a2e', oben: '#323236' },
+          { min: [-0.1, 0.87, 0.365], max: [-0.06, 0.895, 0.372], farbe: '#c83a28' },
+          { min: [-0.04, 0.87, 0.365], max: [0.0, 0.895, 0.372], farbe: '#d8b828' },
+          { min: [0.02, 0.87, 0.365], max: [0.06, 0.895, 0.372], farbe: '#3aa048' },
+          { min: [-0.1, 0.78, 0.365], max: [0.1, 0.83, 0.372], farbe: '#0e0e10' },
+          { min: [-0.72, 0.82, 0.392], max: [-0.24, 0.9, 0.402], farbe: '#242428' },
+        ],
+      },
+      // Lanza 073: Mittelmotor, tiefe Sitzposition, niedriges Dach, flache Frontscheibe, Armaturenbrett fällt nach vorne ab,
+      // kleines Sportlenkrad mit drei Speichen (Wildleder-Kranz)
+      l073: {
+        scheibe: { unten: [0.81, 0.86, 0.78], oben: [1.25, 0.18, 0.62] },
+        dach: { y: 1.24, hinten: -0.6, halbBreite: 0.62 },
+        dachkante: 0.03, saeule: 0.07, saeuleTiefe: 0.05,
+        bruestung: { y: 0.86, halbBreite: 0.78, breite: 0.08, tief: 0.3, von: 0.7, bis: -0.8 },
+        verkleidung: { y: 0.845, bis: -0.8, halbBreite: 0.78 },
+        armaturen: { y: 0.88, hinten: 0.32, yVorne: 0.815, halbBreite: 0.76, tief: 0.3, neigung: 0.03 },
+        tacho: { mitte: [0.34, 0.89, 0.315], breite: 0.14, hoehe: 0.08, rand: 0.015, hutze: 0.012, tiefe: 0.05 },
+        lenkrad: { mitte: [0.34, 0.74, 0.13], radius: 0.165, dicke: 0.03, neigung: 22, eckig: 0, segmente: 24,
+          speichen: [0, 180, 270], speicheBreite: 0.03, nabe: 0.045, markierung: true },
+        farben: { dach: '#2e2a28', armaturen: '#221e1c', armaturenOben: '#2c2724', kranz: '#2a2420', kranzKante: '#1a1612', speiche: '#6a6a70' },
+        // Mitteltunnel mit drei kleinen Zusatzinstrumenten (helle Felder) und Kippschaltern
+        teile: [
+          { min: [-0.1, 0.6, 0.29], max: [0.1, 0.84, 0.33], farbe: '#262220', oben: '#2e2926' },
+          { min: [-0.085, 0.78, 0.284], max: [-0.035, 0.82, 0.292], farbe: '#d8d0b8' },
+          { min: [-0.025, 0.78, 0.284], max: [0.025, 0.82, 0.292], farbe: '#d8d0b8' },
+          { min: [0.035, 0.78, 0.284], max: [0.085, 0.82, 0.292], farbe: '#d8d0b8' },
+          { min: [-0.07, 0.72, 0.284], max: [0.07, 0.74, 0.292], farbe: '#b0b0b8' },
+        ],
       },
     },
   },

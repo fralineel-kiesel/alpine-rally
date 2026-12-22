@@ -34,15 +34,19 @@ export function imBild(A, x, y, z, rand = 1) {
 // Meter Strasse bis maxD (zählt auch Stücke hinter einer Kurve oder Kuppe)
 export function sichtVoraus(A, maxD = 600) {
   const S = A.strecke, k = A.kamera.position, s0 = A.rennen.letztesS;
-  let weitest = 0, zus = 0, luecke = 0, offen = true, summe = 0;
+  let weitest = 0, zus = 0, luecke = 0, offen = true, summe = 0, folge = 0, weitest6 = 0;
   for (let d = 2; d <= maxD; d += 2) {
     const s = s0 + d;
     if (s > S.laenge - 1) break;
     const i = Math.round(s), x = S.px[i], z = S.pz[i], y = S.py[i] + 0.3;
     const sicht = imBild(A, x, y, z) && sichtFrei(A, k.x, k.y, k.z, x, y, z);
     if (sicht) { weitest = d; summe += 2; luecke = 0; if (offen) zus = d; } else if (d > 10) { luecke += 2; if (luecke > 6) offen = false; }
+    // (M12a) weitest6: weitester Punkt eines sichtbaren Stücks von mindestens 6 m (3 Punkte in Folge; ein einzelner Punkt,
+    // der über eine Kuppe lugt, zählt dort nicht)
+    folge = sicht ? folge + 1 : 0;
+    if (folge >= 3) weitest6 = d;
   }
-  return { weitest, zus, summe };
+  return { weitest, zus, summe, weitest6 };
 }
 // Anteil des Bildes ohne Gelände (Himmel und Bergkranz): Strahlen durch ein Raster von 32 x 18 Bildpunkten, bis 2500 m
 export function horizontAnteil(A, { spalten = 32, zeilen = 18, weit = 2500 } = {}) {
