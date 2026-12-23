@@ -73,6 +73,7 @@ import { baueTon, materialVon, materialNr } from './audio.js';
 import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
+import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume
 import { STRECKE } from './streckenlader.js';
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
@@ -235,6 +236,14 @@ const skigruppen = baueSkigruppen(szene, strecke, welt); // M11d: stehende Skifa
 strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
 const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...startZiel.buesche, ...leben.buesche]);
+// M13a: 3D-Bäume (js/baeume3d.js) an genau denselben Stellen; die Bildchen bleiben für BÄUME = EINFACH
+const baeume3d = baueBaeume3d(szene, [{ liste: deko.nadelbaeume, art: nadelArt(CONFIG.deko.nadelbaum) }]);
+pflanzen.baeume3d = baeume3d;
+function baeumeSetzen(an) {
+  baeume3d.setzeAn(an);
+  if (pflanzen.meshes.tannen) pflanzen.meshes.tannen.visible = !an;
+}
+baeumeSetzen(einstellungen.baeume !== 'einfach');
 // M11b: Fangnetze und Fangzäune (nur Strecken mit "fangnetze", Skigebiet): Wand mit Wand-Strafe wie der Zaun
 const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);
@@ -1690,6 +1699,7 @@ function schleife(jetzt) {
   seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
   nebenwegSperrenZeigen(kamera.position);
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
+  baeume3d.aktualisiere(kamera); // M13a
   renderer.render(szene, kamera);
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite AUTO zu sehen ist)

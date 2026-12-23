@@ -592,7 +592,8 @@ export function baueDeko(szene, strecke, welt, pflanzen, rand, kuehe, extra = []
   // Zeichnen: Tannen-Gruppe neu bauen (nahe Tannen + Jungtannen + Fernbäume), Büsche dazu
   const m = pflanzen.meshes;
   if (m.tannen) { szene.remove(m.tannen); m.tannen.geometry.dispose(); m.tannen.material.dispose(); }
-  szene.add(m.tannen = spriteGruppe([...pflanzen.tannen, ...jungTannen, ...fern], pflanzen.tanne));
+  const nadelbaeume = [...pflanzen.tannen, ...jungTannen, ...fern]; // (M13a: dieselbe Liste für die 3D-Bäume)
+  szene.add(m.tannen = spriteGruppe(nadelbaeume, pflanzen.tanne));
   if (buesche.length) szene.add(m.buesche = spriteGruppe(buesche, busch));
   if (unterholz.length) szene.add(m.unterholz = spriteGruppe(unterholz, uhTex)); // M10b.1 (nur mit deko.unterholz)
 
@@ -600,5 +601,5 @@ export function baueDeko(szene, strecke, welt, pflanzen, rand, kuehe, extra = []
     buesche: buesche.filter((b) => !b.gras).length, gras: buesche.filter((b) => b.gras).length,
     jungTannen: jungTannen.length, fernbaeume: fern.length, unterholz: unterholz.length, ms: Math.round(performance.now() - t0),
   };
-  return { buesche, jungTannen, fernbaeume: fern, unterholz, statistik };
+  return { buesche, jungTannen, fernbaeume: fern, unterholz, nadelbaeume, statistik };
 }

@@ -373,6 +373,39 @@ export const CONFIG = {
     helligkeit: 1.0,           // Helligkeit der Sprites
   },
 
+  // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
+  // Nur das Aussehen: Standorte, Höhe und Breite kommen weiter aus "sprites" (und der Streckendatei).
+  baeume3d: {
+    wechsel: [48, 135, 320],   // ab so vielen Metern: mittlere, ferne, ganz ferne Stufe (grösser = schöner und langsamer)
+    ueberblenden: 4,           // ... so viele Meter davor und danach überblenden die Stufen gerastert (kein Aufploppen)
+    max: [500, 2600, 7000, 12000], // höchstens so viele Bäume je Art und Stufe im Bild (Speicher)
+    zelle: 32,                 // Bäume in Zellen dieser Grösse (Meter): unsichtbare Zellen werden nicht gezeichnet
+    randLuft: 4,               // Zellen erst so viele Meter ausserhalb des Bilds weglassen
+    neuAb: 0.6, neuDreh: 0.99995, // Auswahl neu rechnen, wenn sich die Kamera so weit (m) bewegt oder gedreht (Kosinus) hat
+    kontrast: [1.45, 0.8],     // so stark wirken Sonne und Umgebungslicht auf Bäume (mehr Unterschied Licht-/Schattenseite)
+    kameraFrei: [0.6, 2.2],    // Kamera näher als so viele Meter an der Krone: Baum löst sich auf (ganz weg ... ganz da)
+    arten: {
+      // bau: nadel (Aststufen) oder kiefer (Büschel); formen: so viele verschiedene Modelle; breite: mal die Breite des alten
+      // Bildchens; stufen: Aststufen nah; zacken: Astspitzen je Stufe; krone: [unten, Exponent] = Umriss für die Kamera
+      tanne: {
+        bau: 'nadel', seed: 11, formen: 6, breite: 1.0, helligkeit: 1.0, stufen: 6, zacken: 7, zackenTiefe: 0.3, kroneUnten: 0.13, spitz: 0.95, ueberlappung: 1.75, schief: 0.05, stammDicke: 0.045, krone: [0.1, 0.95],
+        farben: { dunkel: '#1c4a2a', mittel: '#2f7440', hell: '#56a04c', innen: '#0f2f1c', stamm: '#7a5236', stammDunkel: '#553822' },
+      },
+      fichte: {
+        bau: 'nadel', seed: 17, formen: 6, breite: 0.92, helligkeit: 1.0, stufen: 7, zacken: 6, zackenTiefe: 0.36, kroneUnten: 0.09, spitz: 0.85, ueberlappung: 1.7, schief: 0.04, stammDicke: 0.04, krone: [0.07, 0.85],
+        farben: { dunkel: '#173a24', mittel: '#28593a', hell: '#44804a', innen: '#0c2415', stamm: '#5e5046', stammDunkel: '#423830' },
+      },
+      kiefer: {
+        bau: 'kiefer', seed: 13, formen: 5, breite: 1.0, helligkeit: 1.0, bueschel: 7, kroneUnten: 0.52, schief: 0.08, stammDicke: 0.035, krone: [0.42, 0.3],
+        farben: { dunkel: '#2a5236', mittel: '#467a49', hell: '#6fa35a', innen: '#152d1c', stamm: '#b4683c', stammDunkel: '#6d4a35' },
+      },
+      schneetanne: {
+        bau: 'nadel', seed: 23, formen: 6, breite: 1.0, helligkeit: 1.0, stufen: 6, zacken: 7, zackenTiefe: 0.26, kroneUnten: 0.12, spitz: 0.95, ueberlappung: 1.6, schief: 0.05, stammDicke: 0.045, krone: [0.1, 0.95],
+        farben: { dunkel: '#1c4a33', mittel: '#2c6a45', hell: '#47865a', innen: '#12301f', stamm: '#6a4a34', stammDunkel: '#4a3222', schnee: '#ffffff', schneeRand: '#e4edf8' },
+      },
+    },
+  },
+
   // --- Unterholz (M10b.1, nur mit deko.unterholz, js/sprites.js): Farn, Heide, Stümpfe, Totholz, Findlinge, Schilf ---
   // Ohne Kollision (wie die Büsche). Werte der Strecke: natur.unterholz (fehlt = diese hier)
   unterholz: {
@@ -2356,6 +2389,7 @@ export const CONFIG = {
       einheit: 'kmh',          // 'kmh' oder 'mph'
       fps: false,              // FPS-/Debug-Anzeige (wie Taste F3)
       schatten: true,          // M10b.2: Kunst-Schatten (nur auf Strecken mit Schatten, z. B. Finnland)
+      baeume: '3d',             // M13a: '3d' oder 'einfach' (die Bildchen bis 0.12b, Notausgang für langsame Handys)
       sprungkamera: 'normal',  // M10c: filmische Kamera bei Sprüngen; M10c.2: 'aus' / 'ruhig' / 'normal' (sprung.SPRUNGKAMERA_STUFEN)
       lenkStufe: 2,            // Lenkempfindlichkeit: Nummer in "lenkStufen" (2 = Mitte = wie bisher)
       totzoneStufe: 2,         // Gamepad-Totzone: Nummer in "totzonen" (2 = Mitte = wie bisher)
