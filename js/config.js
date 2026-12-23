@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13b';
+export const VERSION = '0.13c';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1139,10 +1139,10 @@ export const CONFIG = {
         nacht: { oben: '#080b13', dunst: '#0e131d', hell: '#141a26', dunkel: '#080b12', licht: ['#6078b0', 0.12, 0.03], sicht: [20, 520, 0.85], berge: [0.6, 0.3], cockpit: 0.02 },
       },
       schneesturm: {
-        morgen: { oben: '#8b98a8', dunst: '#b4bfca', hell: '#aab6c2', dunkel: '#808d9c', licht: ['#b4c4d8', 1.75, 0.3], sicht: [8, 330, 0.93], berge: [0.86, 0.12], cockpit: 0.76 },
-        tag: { oben: '#929eab', dunst: '#bcc6d0', hell: '#b2bdc8', dunkel: '#8894a2', licht: ['#c0ccda', 1.8, 0.35], sicht: [10, 360, 0.92], berge: [0.85, 0.12], cockpit: 0.8 },
-        abend: { oben: '#4f4f66', dunst: '#77738a', hell: '#706b82', dunkel: '#474660', licht: ['#a09cb8', 1.05, 0.18], sicht: [8, 330, 0.93], berge: [0.85, 0.12], cockpit: 0.44 },
-        nacht: { oben: '#0b0f1a', dunst: '#131927', hell: '#1a2131', dunkel: '#0c101a', licht: ['#6a84c0', 0.1, 0.03], sicht: [10, 300, 0.92], berge: [0.8, 0.15], cockpit: 0.02 },
+        morgen: { oben: '#8b98a8', dunst: '#b4bfca', hell: '#aab6c2', dunkel: '#808d9c', licht: ['#b4c4d8', 1.75, 0.3], sicht: [5, 300, 0.94], berge: [0.965, 0.03], cockpit: 0.76 },
+        tag: { oben: '#929eab', dunst: '#bcc6d0', hell: '#b2bdc8', dunkel: '#8894a2', licht: ['#c0ccda', 1.8, 0.35], sicht: [6, 320, 0.94], berge: [0.965, 0.03], cockpit: 0.8 },
+        abend: { oben: '#4f4f66', dunst: '#77738a', hell: '#706b82', dunkel: '#474660', licht: ['#a09cb8', 1.05, 0.18], sicht: [5, 300, 0.94], berge: [0.965, 0.03], cockpit: 0.44 },
+        nacht: { oben: '#0b0f1a', dunst: '#131927', hell: '#1a2131', dunkel: '#0c101a', licht: ['#6a84c0', 0.1, 0.03], sicht: [10, 300, 0.92], berge: [0.94, 0.05], cockpit: 0.02 },
       },
     },
     decke: { gross: 0.9, tempo: [0.012, 0.005], stufen: 5 }, // Wolkendecke: Grösse der Wolken (kleiner = grösser), Zug, Helligkeitsstufen
@@ -1155,6 +1155,8 @@ export const CONFIG = {
     // dauer = so lange belichtet (s, grösser = längere Striche), breit = Breite (m), hell = Sichtbarkeit am Tag, im Licht = im Scheinwerfer
     // vor = Mitte des Würfels so weit vor der Kamera (m) [HAUBE und COCKPIT, HECK und VOGEL]
     tropfen: { anzahl: 2400, box: [12, 7, 12], vor: [7, 11], fall: [1.6, -13, 0.9], dauer: 0.028, breit: 0.014, farbe: '#d4dde6', hell: 0.62, imLicht: 1.1 },
+    // Schneesturm (Skigebiet): dieselbe Technik wie die Tropfen; boe = Böen: Wind mal [schwach, stark], alle so viele Sekunden (nur Aussehen und Ton)
+    flocken: { anzahl: 5200, box: [13, 7, 13], vor: [6, 10], fall: [7, -2.6, 4], dauer: 0.0055, breit: 0.034, farbe: '#ffffff', hell: 0.95, imLicht: 1.5, boe: { wind: [0.55, 1.9], alle: [3.5, 8] } },
     // Gischt hinter den Hinterrädern (gleiche Technik und Bedeutung wie der Block "staub"): ruhig = Stärke bei 108 km/h, mehr Tempo = mehr
     gischt: {
       an: true, max: 160, seed: 911, farbe: '#eef4f8', schwallErde: '#93714b', fall: 4.5, // (fall = fällt so schnell wieder herunter, schwallErde = Pfütze auf Schotter)
@@ -1180,6 +1182,7 @@ export const CONFIG = {
       prasseln: { innen: 0.2, mitte: 1700, tempo: 1.7 },                       // Tropfen auf dem Dach (nur im Cockpit)
       rollen: { pegel: 0.2, mitte: 2300, bezug: 38, belaege: { asphalt: 1, bankett: 0.7, schotter: 0.65, wiesenweg: 0.6, gras: 0.5 } }, // nasses Zischen der Reifen
       trockenAnteil: 0.75,     // das trockene Rollgeräusch ist bei Nässe so laut
+      sturm: { aussen: 0.3, innen: 0.18, ruhig: 0.35, hz: [330, 620], q: 2.2, zischen: 0.035 }, // Wind im Schneesturm: Pegel, in ruhigen Momenten so leise, Heulen (Hz), feines Zischen
       wischer: { pegel: 0.035, hz: [520, 900], dauer: 0.42 },                    // Wischer: leises Schaben bei jedem Hin und Her
       donner: { pegel: 0.55, dauer: 3.2, hell: [260, 60] },                     // Donner
       platsch: { pegel: 0.42, dauer: 0.5, hell: [3800, 500] },                  // durch eine Pfütze

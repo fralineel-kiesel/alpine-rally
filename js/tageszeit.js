@@ -39,7 +39,7 @@ function nasserSatz(zeit) {
   const r = { ...s, nass: true,
     farben: { ...s.farben, himmelOben: W.oben, himmelMitte: null, himmelGlut: null, dunst: W.dunst },
     licht: { ...s.licht, umgebungFarbe: W.licht[0], umgebungStaerke: W.licht[1], sonneFarbe: W.licht[0], sonneStaerke: W.licht[2] },
-    nebel: { start: W.sicht[0], ende: W.sicht[1], maxDichte: W.sicht[2], bergDunst: W.berge[0], bergDunstUnten: W.berge[1] },
+    nebel: { start: W.sicht[0], ende: W.sicht[1], maxDichte: W.sicht[2], bergDunst: W.berge[0], bergDunstUnten: W.berge[1], bergSchnee: 0.92 },
     berge: { ...s.berge, glut: null, licht: [1, 1] },
     schatten: s.schatten ? { ...s.schatten, dunkelheit: CONFIG.wetter.schatten } : null,
     ton: { gelaende: [1, 1, 1], ohneLicht: [1, 1, 1], cockpit: zeit === 'nacht' ? s.ton.cockpit : [c, c, c * 1.04], uhren: zeit === 'nacht' ? s.ton.uhren : [0.95, 0.95, 0.95], trip: s.ton.trip },

@@ -13,7 +13,9 @@ export function baueWetterTon({ ctx, puffer, gain, filter, fahrzeug, umgebung, r
     const r = gain(0, umgebung), rl = filter('lowpass', T.rauschen.hell[0], 0.4, r), rh = filter('highpass', T.rauschen.tief, 0.4, rl); schleife(puffer.rauschen, rh, 0.6);
     const p = gain(0, umgebung), pb = filter('bandpass', T.prasseln.mitte, 0.8, p); schleife(puffer.kies, pb, 0.4, T.prasseln.tempo); schleife(puffer.kies, pb, 1.1, T.prasseln.tempo * 0.73);
     const n = gain(0, fahrzeug), nb = filter('bandpass', T.rollen.mitte, 0.5, n); schleife(puffer.rauschen, nb, 1.3);
-    K = { rausch: zahl(r.gain, 0), hell: zahl(rl.frequency, T.rauschen.hell[0]), prassel: zahl(p.gain, 0), roll: zahl(n.gain, 0) };
+    const w = gain(0, umgebung), wb = filter('bandpass', T.sturm.hz[0], T.sturm.q, w); schleife(puffer.rauschen, wb, 0.9, 0.8);
+    const h = gain(0, umgebung), hb = filter('highpass', 2600, 0.5, h); schleife(puffer.rauschen, hb, 0.2, 0.9);
+    K = { sturm: zahl(w.gain, 0), heul: zahl(wb.frequency, T.sturm.hz[0]), zisch: zahl(h.gain, 0), rausch: zahl(r.gain, 0), hell: zahl(rl.frequency, T.rauschen.hell[0]), prassel: zahl(p.gain, 0), roll: zahl(n.gain, 0) };
   }
   // einmaliger Rausch-Stoss: Filter fällt von..bis, Pegel klingt ab
   function stoss(ziel, art, hz, dauer, pegel, wann = 0, anstieg = 0.004, q = 0.6) {
@@ -27,9 +29,10 @@ export function baueWetterTon({ ctx, puffer, gain, filter, fahrzeug, umgebung, r
     get knoten() { return K; }, // (Tests)
     bild(z) {
       const an = z.modus === 'rennen' || z.modus === 'countdown' || z.modus === 'ziel' || z.modus === 'pause';
-      if (!K) { if (!z.regen || !an || !puffer.rauschen || !puffer.kies) return; baue(); }
+      if (!K) { if (!(z.regen || z.sturm) || !an || !puffer.rauschen || !puffer.kies) return; baue(); }
       const nass = an && z.regen, faehrt = nass && (z.modus === 'rennen' || z.modus === 'ziel') && !z.inLuft;
       setze(K.rausch, nass ? (z.innen ? T.rauschen.innen : T.rauschen.aussen) : 0); setze(K.hell, T.rauschen.hell[z.innen ? 1 : 0]);
+      const st = an && z.sturm ? 1 : 0, b = z.boe || 0, X = T.sturm; setze(K.sturm, st * (z.innen ? X.innen : X.aussen) * (X.ruhig + (1 - X.ruhig) * b), 0.4); setze(K.heul, X.hz[0] + (X.hz[1] - X.hz[0]) * b, 0.5); setze(K.zisch, st * X.zischen * (z.innen ? 0.4 : 1) * (0.5 + 0.5 * b), 0.3);
       setze(K.prassel, nass && z.innen ? T.prasseln.innen : 0);
       setze(K.roll, faehrt ? T.rollen.pegel * (T.rollen.belaege[z.untergrund] || 0) * Math.min(1.2, z.tempo / T.rollen.bezug) ** 1.5 * (z.innen ? 0.7 : 1) : 0, 0.08);
     },

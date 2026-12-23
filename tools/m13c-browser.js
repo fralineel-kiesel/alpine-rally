@@ -102,3 +102,12 @@ export const WAGEN = () => {
   S.mesh.visible = true; A.renderer.render(A.szene, A.kamera); const mit = lies(A); S.mesh.visible = false; A.renderer.render(A.szene, A.kamera); const ohne = lies(A); S.mesh.visible = true; let n = 0, sicht = 0; const w = C.width, h = C.height; for (let y = Math.floor(h * 0.5); y < h * 0.8; y++) for (let x = Math.floor(w * 0.36); x < w * 0.64; x++) { const i = (y * w + x) * 4; sicht++; if (Math.abs(mit[i] - ohne[i]) + Math.abs(mit[i + 1] - ohne[i + 1]) + Math.abs(mit[i + 2] - ohne[i + 2]) > 12) n++; } o.verdeckt = n / sicht;
   A.wetterSetzen('trocken'); o.trocken = S.mesh.visible; return o;
 };
+// Sicht: wie deutlich hebt sich die Strasse vom Rand ab (Helligkeit und Farbe, 0..255), je Entfernung, trocken und bei Regen/Schneesturm, HECK
+export const SICHT = ({ stellen, zeit = 'tag', weit = [40, 80, 120] }) => {
+  const A = window.__alpineRally, S = A.strecke, v = new A.THREE.Vector3(), o = {}; A.schatten.setzeAn(false);
+  for (const w of ['trocken', 'regen']) { A.wetter.jetzt = w; A.tageszeit.setze(zeit); A.lampen.setze(zeit === 'nacht' ? 'fern' : w === 'regen' ? 'abblend' : 'aus'); const z = weit.map(() => []); for (const s of stellen) { hin(A, s, 'heck'); A.autoModell.objekt.visible = false; zeichne(A); A.autoModell.objekt.visible = true; const p = lies(A), c = A.renderer.domElement;
+    weit.forEach((d, k) => { const M = [[], []]; for (let e = -4; e <= 4; e += 2) { const i = Math.min(S.anzahl - 1, Math.round(s + d + e)), hb = A.netz.halbBei(i); for (const [n, lat] of [[0, 0.5], [0, -0.8], [1, hb + 3], [1, -hb - 3]]) { const x = S.px[i] - S.tz[i] * lat, zz = S.pz[i] + S.tx[i] * lat; v.set(x, A.welt.bodenBei(x, zz).h, zz).project(A.kamera); if (Math.abs(v.x) > 0.98 || Math.abs(v.y) > 0.98) continue; const j = (Math.floor((v.y + 1) / 2 * c.height) * c.width + Math.floor((v.x + 1) / 2 * c.width)) * 4; M[n].push([p[j], p[j + 1], p[j + 2]]); } }
+      if (M[0].length && M[1].length) { const m = M.map((l) => [0, 1, 2].map((q) => l.reduce((a, x) => a + x[q], 0) / l.length)); z[k].push(Math.hypot(...[0, 1, 2].map((q) => m[0][q] - m[1][q]))); } }); }
+    o[w] = z.map((l) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length)); }
+  A.wetterSetzen('trocken'); A.schatten.setzeAn(true); return o;
+};

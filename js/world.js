@@ -1006,7 +1006,7 @@ export function baueWelt(szene, strecke, netz) {
         }
         for (let k = 0; k < 3; k++) col.push(farbe.r, farbe.g, farbe.b);
         // Schnee bekommt weniger Dunst, damit die Gipfel weiss bleiben
-        for (const p of [a, bb, c]) dunst.push(dunstAnteil(p.y, H) * (schnee ? 0.3 : 1));
+        for (const p of [a, bb, c]) dunst.push(dunstAnteil(p.y, H) * (schnee ? nebel.bergSchnee ?? 0.3 : 1));
       };
       for (let ri = 0; ri < ringPunkte.length; ri++) {
         const unten = ringPunkte[ri], oben = ringPunkte[ri + 1];
