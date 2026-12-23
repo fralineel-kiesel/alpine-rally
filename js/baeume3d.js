@@ -38,7 +38,7 @@ function bauePalette(arten) {
       for (let i = 0; i < 4; i++) misch(SCHNEE + i, S[0], S[1], i / 3);
       setz(FLECK, A.fleck || '#2b2723');
       for (let i = 0; i < 6; i++) misch(MISCH + i, f.toene[2], S[1], (i + 1) / 7);
-      l.push({ name, gewicht, zeile: zeilen.length, duerr: !!f.duerr, ausreisser: !!f.ausreisser });
+      l.push({ name, gewicht, zeile: zeilen.length, duerr: !!f.duerr, ausreisser: !!f.ausreisser, hell: f.hell ?? 1 });
       zeilen.push(z);
     }
     je.push(l);
@@ -217,7 +217,7 @@ export function baueBaeume3d(szene, listen) {
       const f = d < K.ausreisser && t.h > 3 && frei(t.x, t.z) ? waehle(fam.filter((x) => x.ausreisser), e) : waehle(fam.filter((x) => !x.ausreisser), e);
       const form = f.duerr ? jeArt - 1 : (t.variante + (t.spiegeln ? 3 : 0) + Math.floor(a * A.formen)) % A.formen;
       if (f.ausreisser) zahl.ausreisser++; zahl.familien[f.name] = (zahl.familien[f.name] || 0) + 1;
-      quelle.set([t.x, t.y, t.z, t.h, t.b * A.breite, b * TAU, kl * jeKlasse + art * jeArt + form + 512 * f.zeile + 0.02 + c * 0.96, t.hell * A.helligkeit], i * 8);
+      quelle.set([t.x, t.y, t.z, t.h, t.b * A.breite, b * TAU, kl * jeKlasse + art * jeArt + form + 512 * f.zeile + 0.02 + c * 0.96, t.hell * A.helligkeit * f.hell], i * 8);
       klasse[i] = kl; artNr[i] = art;
       x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); z0 = Math.min(z0, t.z); z1 = Math.max(z1, t.z); y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y + t.h);
       i++;

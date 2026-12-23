@@ -415,21 +415,24 @@ export const CONFIG = {
     kameraFrei: [0.6, 2.2],    // Kamera näher als so viele Meter an der Krone: Baum löst sich auf (ganz weg ... ganz da)
     ausreisser: 0.045,         // so ein Anteil der Bäume wäre gern gelblich oder dürr ...
     ausreisserAbstand: 26,     // ... aber nie zwei näher als so viele Meter beieinander (es bleiben etwa 1 von 30)
-    // Farbfamilien: fünf Töne von dunkel (innen, unten) nach hell (aussen, oben). ausreisser = nur vereinzelt, duerr = kahle Form
+    // Farbfamilien: fünf Töne von dunkel (innen, unten) nach hell (aussen, oben). ausreisser = nur vereinzelt, duerr = kahle Form, hell = mal Helligkeit
     farben: {
       satt:      { toene: ['#173d22', '#235a2a', '#347a32', '#4f9a3a', '#74b844'] },
       blaugruen: { toene: ['#1d3f2c', '#28573f', '#3a7551', '#569565', '#78b275'] },
       oliv:      { toene: ['#33421a', '#4b5e22', '#69802c', '#8a9f3a', '#aabd4c'] },
-      gelblich:  { toene: ['#42431d', '#5e5d28', '#7c7834', '#999145', '#b5aa5c'], ausreisser: true },
+      laubgruen: { toene: ['#2a4f1c', '#3c6b25', '#548a30', '#74aa3e', '#9ccb55'] },
+      birkengruen: { toene: ['#35592b', '#4a7538', '#669447', '#85b05a', '#aacb78'] },
+      golden:    { toene: ['#8a6a1c', '#a8842a', '#c29f38', '#d8bb4a', '#ead75e'], ausreisser: true, hell: 0.8 },
+      gelblich:  { toene: ['#42431d', '#5e5d28', '#7c7834', '#999145', '#b5aa5c'], ausreisser: true, hell: 0.9 },
       duerr:     { toene: ['#4a382a', '#5f4a36', '#776049', '#8d775c', '#a08b6e'], ausreisser: true, duerr: true },
     },
     arten: {
-      // bau: nadel (Etagen) oder kiefer (flache Büschel); formen: so viele verschiedene Modelle je Grösse (dazu ein dürres);
+      // bau: nadel (Etagen), kiefer (flache Büschel) oder laub (runde Haufen); formen: so viele verschiedene Modelle je Grösse (dazu ein dürres);
       // breite: mal die Breite des alten Bildchens; etage: Höhe einer Etage (Anteil der Baumhöhe); einzug: so viel schmaler ist
       // eine Etage oben; stufung: > 1 = dicke Kanten, < 1 = dünne Teller; rand: so ausgefranst (Würfel); spitz: wie schnell der Baum nach oben schmaler wird; krone: [unten, Exponent] = Umriss für die Kamera;
       // familien: Farbfamilien mit Gewicht; stammFarben: dunkel, hell
       tanne: {
-        bau: 'nadel', seed: 11, formen: 6, breite: 1.0, helligkeit: 1.2, etage: 0.135, einzug: 0.62, stufung: 1.4, kroneUnten: 0.13, spitz: 0.95, schief: 0.05, krone: [0.1, 0.95],
+        bau: 'nadel', seed: 11, formen: 6, breite: 1.0, helligkeit: 1.3, etage: 0.135, einzug: 0.62, stufung: 1.4, kroneUnten: 0.13, spitz: 0.95, schief: 0.05, krone: [0.1, 0.95],
         familien: { satt: 5, blaugruen: 4, oliv: 2, gelblich: 1, duerr: 1 }, stammFarben: ['#3d2618', '#6b452c'],
       },
       fichte: {
@@ -446,47 +449,15 @@ export const CONFIG = {
         bau: 'nadel', seed: 23, formen: 6, breite: 1.0, helligkeit: 0.95, etage: 0.15, einzug: 0.75, stufung: 1.5, rand: 0.6, kroneUnten: 0.12, spitz: 0.95, schief: 0.05, krone: [0.1, 0.95], schnee: 0.95,
         familien: { blaugruen: 5, satt: 4, oliv: 1, gelblich: 1, duerr: 1 }, stammFarben: ['#3a2618', '#6a4a34'], schneeFarben: ['#bcd2ec', '#ffffff'],
       },
-    },
-  },
-
-  baeume3dAlt: {
-    wechsel: [48, 130, 300, 560], // ab so vielen Metern: mittlere, ferne, weite Stufe, Horizont (grösser = schöner und langsamer)
-    dreieckeZiel: 125000,      // mehr Baum-Dreiecke im Bild: die ersten drei Grenzen rücken langsam näher ...
-    faktorMin: 0.6,            // ... aber höchstens auf diesen Anteil
-    ueberblenden: 4,           // ... so viele Meter davor und danach überblenden die Stufen gerastert (kein Aufploppen)
-    max: [500, 2600, 7000, 9000, 12000], // höchstens so viele Bäume je Art und Stufe im Bild (Speicher)
-    zelle: 32,                 // Bäume in Zellen dieser Grösse (Meter): unsichtbare Zellen werden nicht gezeichnet
-    randLuft: 4,               // Zellen erst so viele Meter ausserhalb des Bilds weglassen
-    neuAb: 0.6, neuDreh: 0.99995, // Auswahl neu rechnen, wenn sich die Kamera so weit (m) bewegt oder gedreht (Kosinus) hat
-    kontrast: [1.8, 0.85],     // so stark wirken Sonne und Umgebungslicht auf Bäume (mehr Unterschied Licht-/Schattenseite)
-    kameraFrei: [0.6, 2.2],    // Kamera näher als so viele Meter an der Krone: Baum löst sich auf (ganz weg ... ganz da)
-    arten: {
-      // bau: nadel (Aststufen) oder kiefer (Büschel); formen: so viele verschiedene Modelle; breite: mal die Breite des alten
-      // Bildchens; stufen: Aststufen nah; zacken: Astspitzen je Stufe; krone: [unten, Exponent] = Umriss für die Kamera
-      tanne: {
-        bau: 'nadel', seed: 11, formen: 6, breite: 1.0, helligkeit: 1.0, stufen: 6, zacken: 7, zackenTiefe: 0.3, kroneUnten: 0.13, spitz: 0.95, ueberlappung: 1.75, schief: 0.05, stammDicke: 0.045, krone: [0.1, 0.95],
-        farben: { dunkel: '#1f522d', mittel: '#358046', hell: '#62b052', innen: '#0f2f1c', stamm: '#7a5236', stammDunkel: '#553822' },
-      },
-      fichte: {
-        bau: 'nadel', seed: 17, formen: 6, breite: 0.92, helligkeit: 1.0, stufen: 7, zacken: 6, zackenTiefe: 0.36, kroneUnten: 0.09, spitz: 0.85, ueberlappung: 1.7, schief: 0.04, stammDicke: 0.04, krone: [0.07, 0.85],
-        farben: { dunkel: '#1a4229', mittel: '#2d6340', hell: '#4c8c50', innen: '#0c2415', stamm: '#5e5046', stammDunkel: '#423830' },
-      },
-      kiefer: {
-        bau: 'kiefer', seed: 13, formen: 5, breite: 1.0, helligkeit: 1.0, bueschel: 8, kroneUnten: 0.4, schief: 0.08, stammDicke: 0.035, krone: [0.32, 0.3],
-        farben: { dunkel: '#2f5c3a', mittel: '#4c824c', hell: '#74a85a', innen: '#152d1c', stamm: '#86614b', stammDunkel: '#55443a' },
-      },
-      schneetanne: {
-        bau: 'nadel', seed: 23, formen: 6, breite: 1.0, helligkeit: 1.0, stufen: 6, zacken: 7, zackenTiefe: 0.26, kroneUnten: 0.12, spitz: 0.95, ueberlappung: 1.6, schief: 0.05, stammDicke: 0.045, krone: [0.1, 0.95],
-        farben: { dunkel: '#1c4a33', mittel: '#2c6a45', hell: '#47865a', innen: '#12301f', stamm: '#6a4a34', stammDunkel: '#4a3222', schnee: '#ffffff', schneeRand: '#e4edf8' },
-      },
-      // bau: laub (Klumpen): stammBis = so hoch geht der Stamm, klumpen/klumpenR/klumpenHoch/streuung = Anzahl, Radius, Form und Abstand der Laubklumpen
+      // bau: laub (runde Haufen): haufen/haufenR/haufenHoch/streuung = Anzahl, Radius, Form und Abstand der Haufen, rauh = so
+      // unregelmässig ist ihr Rand, stammBis = so hoch geht der Stamm, fleck = Farbe der dunklen Flecken (nur Birke)
       laub: {
-        bau: 'laub', seed: 31, formen: 6, breite: 1.0, helligkeit: 1.15, klumpen: 9, klumpenR: 0.31, klumpenHoch: 0.62, streuung: 0.22, kroneUnten: 0.24, stammBis: 0.55, schief: 0.05, stammDicke: 0.045, krone: [0.22, 0.4],
-        farben: { dunkel: '#3f7d30', mittel: '#63a83e', hell: '#9bd35a', stamm: '#8f6a4a', stammDunkel: '#523a28' },
+        bau: 'laub', seed: 31, formen: 6, breite: 1.0, helligkeit: 1.2, haufen: 9, haufenR: 0.27, haufenHoch: 0.66, streuung: 0.25, rauh: 0.5, kroneUnten: 0.25, stammBis: 0.55, schief: 0.05, krone: [0.22, 0.4],
+        familien: { laubgruen: 5, satt: 3, oliv: 3, golden: 1.4, duerr: 0.6 }, stammFarben: ['#46301f', '#7a5a3e'],
       },
       birke: {
-        bau: 'laub', seed: 43, formen: 6, breite: 0.94, helligkeit: 1.1, klumpen: 10, klumpenR: 0.24, klumpenHoch: 0.68, streuung: 0.25, kroneUnten: 0.34, stammBis: 0.8, schief: 0.1, stammDicke: 0.034, krone: [0.3, 0.45],
-        farben: { dunkel: '#447a3c', mittel: '#669f52', hell: '#98c772', stamm: '#fffdf6', stammDunkel: '#efece2', fleck: '#2b2723' },
+        bau: 'laub', seed: 43, formen: 6, breite: 0.94, helligkeit: 1.15, haufen: 10, haufenR: 0.185, haufenHoch: 0.72, streuung: 0.29, rauh: 0.6, kroneUnten: 0.34, stammBis: 0.82, schief: 0.1, krone: [0.3, 0.45],
+        familien: { birkengruen: 5, laubgruen: 3, oliv: 2, golden: 1.4, duerr: 0.6 }, stammFarben: ['#d9d6cc', '#fffdf6'], fleck: '#2b2723',
       },
     },
   },

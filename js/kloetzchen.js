@@ -40,11 +40,11 @@ function saeubern(F) {
 }
 // Stamm: dick x dick Würfel, bis zur Höhe "bis" (0..1), leicht schief; fleck = Anteil dunkler Würfel (Birke)
 function stamm(F, A, bis, rnd, mitte) {
-  const dick = F.dick, u = Math.floor(F.mitte - dick / 2);
+  const dick = F.dick, u = Math.floor(F.mitte - dick / 2); let seit = 1; // (Birke: dunkle Ringe nie direkt übereinander)
   for (let y = -F.tief; y < Math.round(bis * F.ny); y++) {
-    const [mx, mz] = mitte(y / F.ny), ring = A.fleck && rnd() < 0.3;
+    const [mx, mz] = mitte(y / F.ny), ring = A.fleck && seit > 1 && y > 0 && rnd() < 0.55; seit = ring ? 0 : seit + 1;
     for (let k = 0; k < dick * dick; k++) {
-      const c = A.fleck && rnd() < (ring ? 0.75 : 0.1) ? FLECK : STAMM + Math.min(3, Math.floor(rnd() * 2.6 + y / F.ny * 1.4));
+      const c = ring && rnd() < (dick > 1 ? 0.6 : 1) ? FLECK : STAMM + Math.min(3, Math.floor(rnd() * 2.6 + y / F.ny * 1.4));
       F.setz(u + (k % dick) + Math.round(mx), y, u + Math.floor(k / dick) + Math.round(mz), c);
     }
   }
@@ -111,7 +111,24 @@ function kiefer(F, A, rnd, B, duerr) {
   }
   if (!duerr) { const [mx, mz] = mitte(1); F.setz(Math.floor(halb + mx), ny - 1, Math.floor(halb + mz), ton(4)); F.setz(Math.floor(halb + mx), ny - 2, Math.floor(halb + mz), ton(3)); }
 }
-const BAU = { nadel, kiefer };
+// Laubbaum und Birke: Stamm und eine lockere Krone aus mehreren runden Haufen (der erste, grösste in der Mitte), der Rand franst aus.
+// Birke: heller Stamm mit dunklen Flecken bis in die Krone, kleinere, höhere Haufen mit Luft dazwischen.
+function laub(F, A, rnd, B, duerr) {
+  const { ny } = F, halb = F.mitte, lehnen = rnd() * TAU, lehn = rnd() * A.schief * B, mitte = (t) => [Math.cos(lehnen) * lehn * t, Math.sin(lehnen) * lehn * t];
+  const voll = 0.92 + rnd() * 0.16, w0 = rnd() * TAU, kU = A.kroneUnten;
+  stamm(F, A, duerr ? 0.8 : A.stammBis, rnd, mitte);
+  const ast = (cx, cy, cz, y0) => { const [mx, mz] = mitte(y0 / ny), x0 = halb + mx, z0 = halb + mz, n = Math.ceil(Math.max(Math.abs(cx - x0), Math.abs(cy - y0), Math.abs(cz - z0)) * 1.3); for (let i = 0; i <= n; i++) F.setz(Math.floor(x0 + (cx - x0) * i / n), Math.floor(y0 + (cy - y0) * i / n), Math.floor(z0 + (cz - z0) * i / n), STAMM + 1); };
+  for (let i = 0; i < A.haufen; i++) {
+    const u = rnd(), v = rnd(), t = i === 0 ? 0.5 : (i * 0.618) % 1, w = w0 + i * 2.4 + (u - 0.5) * 0.8, gross = i === 0 ? 1 : 0.62 + 0.3 * v - i * 0.015;
+    const bauch = Math.sqrt(Math.max(0, 1 - (t * 1.7 - 0.75) ** 2)), aussen = i === 0 ? 0 : A.streuung * voll * bauch * (0.8 + 0.4 * u) * B;
+    const r = A.haufenR * gross * voll, ry = r * A.haufenHoch * ny, y = Math.min(ny - ry * 0.98, kU * ny + ry * 0.85 + (ny - kU * ny - ry * 1.75) * t), [mx, mz] = mitte(y / ny);
+    const cx = halb + mx + Math.cos(w) * aussen, cz = halb + mz + Math.sin(w) * aussen;
+    if (duerr) { if (i) ast(cx, Math.min(ny - 1, y + ry * 0.7), cz, Math.min(A.stammBis * ny, y * 0.75)); if (i % 4 === 1) haufen(F, cx, y + ry * 0.5, cz, r * B * 0.4, ry * 0.35, rnd, 1, 1.5, 0.5); continue; }
+    if (A.fleck && i) ast(cx, y, cz, Math.max(kU * ny * 0.9, y - aussen));
+    haufen(F, cx, y, cz, Math.min(r * B, B * 0.53 - aussen), ry, rnd, A.rauh, 0.75 + 1.5 * t);
+  }
+}
+const BAU = { nadel, kiefer, laub };
 
 // Ein Baum als Raster. H = Höhe in Metern (Grössenklasse), verh = Breite / Höhe, kante = Würfel in Metern, form = Nummer, duerr = dürrer Baum
 export function baueFeld(A, H, verh, kante, form, duerr) {
