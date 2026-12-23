@@ -140,7 +140,9 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   // M11c.1: Steht das gebaute Objekt in einer freien Zone (Streckenfeld freiraeume, z. B. Sicht auf die Absturzkante), wird
   // es nach dem Bauen wieder entfernt (Form und Kollision; die Zufallsfolge und die Plätze aller anderen Objekte bleiben gleich)
   const FREI = baueFreiraum(S), freiEntfernt = [];
+  const haeuserListe = []; // (M13b: gebaute Häuser, für die Dorflampen)
   function versuche(name, fn) {
+    const hl0 = haeuserListe.length;
     const g0 = G, n0 = G ? [G.pos.length, G.uv.length, G.col.length, G.idx.length] : null, h0 = hindernisse.length, b0 = belegt.length;
     const pruefeFrei = (erg) => {
       if (!FREI.an) return erg;
@@ -149,6 +151,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
       for (let k = b0; k < belegt.length && !drin; k++) drin = FREI.drin(belegt[k].x, belegt[k].z, Math.max(belegt[k].l, belegt[k].b));
       if (!drin) return erg;
       if (g0 && G === g0) { g0.pos.length = n0[0]; g0.uv.length = n0[1]; g0.col.length = n0[2]; g0.idx.length = n0[3]; }
+      haeuserListe.length = hl0;
       hindernisse.length = h0; // (belegt bleibt: die anderen Objekte stehen, wo sie standen)
       freiEntfernt.push(name);
       return erg;
@@ -333,7 +336,6 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   }
 
   // Alphütte / Heustadel (und M10b: andere Haus-Typen): Steinsockel, Bretterwände, Satteldach (First entlang b)
-  const haeuserListe = [];
   function huette(cfg, typ) {
     const T = HAUS_TYPEN[typ];
     if (!T) throw new Error(`Haus-Typ "${typ}" unbekannt (bekannt: ${Object.keys(HAUS_TYPEN).join(', ')})`);

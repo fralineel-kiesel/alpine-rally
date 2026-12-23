@@ -1098,6 +1098,7 @@ export function baueWelt(szene, strecke, netz) {
     const berge = new THREE.Mesh(geo, matHeute);
     berge.frustumCulled = false;
     szene.add(berge);
+    welt.bergMaterialien = [matHeute, matZeit]; // (M13b: beide beim Laden vorbereiten)
     welt.berge.mesh = berge; // M11b (nur Tests: Bildzeit ohne Berge)
     // M13a: Farben, Dunst und Licht einer Tageszeit (satz: siehe js/tageszeit.js)
     welt.bergeFaerben = (satz) => {

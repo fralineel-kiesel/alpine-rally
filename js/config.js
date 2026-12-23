@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13a.1';
+export const VERSION = '0.13b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -454,7 +454,7 @@ export const CONFIG = {
     pfosten: { hoehe: 1.0, neben: 0.45, abGrad: 13, fenster: 40, schritt: 4, abstand: 13, abstandRot: 9, farbe: '#d8dade', band: '#17181b' },
     // Licht der festen Lampen auf Boden, Wänden und Leuten (Farbe, Helligkeit): warm = Dorflampen, Zeitnahme, Stationen; fackel; flut = Pisten
     licht: { warm: ['#ffb866', 1.7], fackel: ['#ff8a32', 1.9], flut: ['#dfeaff', 1.25] },
-    karte: { feld: 1.2, max: 1536 }, // Lichtkarte: so gross ist ein Feld (Meter), höchstens so viele Felder je Seite (dann werden sie grösser)
+    karte: { feld: 1.2, max: 1024, sichtbar: 420 }, // Lichtkarte: so gross ist ein Feld (Meter), höchstens so viele Felder je Seite (dann werden sie grösser), sichtbar bis so viele Meter
     dorf: { radius: 11, hoch: 3.3 },   // Dorflampe an der Hausecke: Lichtfleck (m), Höhe; fensterRadius = Schein vor den Fenstern
     fensterRadius: 5,
     bogen: { radius: 13 }, container: { radius: 8 }, zelt: { radius: 6 }, station: { radius: 14 },

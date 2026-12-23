@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { baueNachtwelt } from './nachtwelt.js'; // M13b
 import { baueReflektoren } from './reflektoren.js'; // M13b
-import { baueLampen } from './scheinwerfer.js'; // M13b (vor allem anderen: ergänzt die Shader-Bausteine)
+import { baueLampen, LICHTKARTE } from './scheinwerfer.js'; // M13b (vor allem anderen: ergänzt die Shader-Bausteine)
 import { t, setzeSprache, beiSprachwechsel } from './texte.js';
 import { einstellungen, ladeEinstellungen, setze, beiAenderung, belegeTaste } from './einstellungen.js';
 import { baueAblauf } from './ablauf.js';
@@ -298,6 +298,14 @@ tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatt
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
 tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE);
+// M13b: alle Shader (auch die der Nacht) und die Lichtkarte jetzt vorbereiten: später ruckelt kein Zeitwechsel und keine Licht-Taste
+{
+  const b = welt.berge.mesh, m = b && b.material;
+  if (b) b.material = welt.bergMaterialien;
+  renderer.compile(szene, kamera);
+  if (b) b.material = m;
+  if (nachtwelt.karte) renderer.initTexture(LICHTKARTE);
+}
 const federung = baueFederung(); // M8a: Nicken, Rollen, Hub der Karosserie (nur Optik)
 // M8a: Dreck am Auto (Menge 0..autoOptik.dreck.max, Farbe linear r, g, b); sauber bei jedem Start und Neustart
 const dreck = { menge: 0, r: 0, g: 0, b: 0 };

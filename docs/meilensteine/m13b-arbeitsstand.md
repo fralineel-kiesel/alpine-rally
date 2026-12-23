@@ -8,4 +8,6 @@
 - **E Lichter – fertig:** Lichtkarte (`LICHTKARTE`), Dorflampen, Bogen, Zeitnahme, Stationen, Fackeln, 80 Flutlicht-Masten, Gondeln.
 - **F Details – fertig:** Staub nachts nur im Licht, Flusen/Schnee im Kegel, Tieraugen (Alpen 80 m: 8 von 14 sichtbar, Licht aus: 0), Steine am Abend grau
   statt rosa (Alpen Lichtfarbe 1.02/0.60/0.96 → 0.62/0.56/0.61). Pixelvergleich: MORGEN, TAG, ABEND gleich, am Abend ohne Steine verglichen.
-- Nächster Schritt: G Tests (`tools/m13b-test.mjs`), einmal Regression, Bilder, Bericht, Version 0.13b, PR.
+- **G Tests und Bericht – fertig:** `tools/m13b-test.mjs` grün, Regression 38 Läufe (33 grün, 5 rot, alle geklärt und wiederholt grün), Bilder, `m13b.md`,
+  STAND.md, KONZEPT.md, Version 0.13b. Nacht +10 bis +13 % Bildzeit in Software-Grafik, Laden +0.7 bis +1.1 s.
+- Nächster Schritt: Linos Test (Helligkeit, Bildrate nachts, Handy), dann 13c Regen.

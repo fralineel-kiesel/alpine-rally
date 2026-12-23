@@ -70,7 +70,7 @@ export function baueGarage(renderer) {
     U.dreck.value = 0; U.unschaerfe.value = 0;
     auto.lichter(false, false);
     const lampen = auto.lampenStand, glut = auto.glut.mesh.visible; // M13b: Lampen neutral, ohne Leuchten
-    auto.lampen(0); auto.glut.mesh.visible = false;
+    auto.lampen(0); auto.glut.mesh.visible = false; // (steht danach genau wie vorher)
     auto.federung(RUHIG);
     scheibe.add(o);
     o.position.set(0, 0.01, 0);

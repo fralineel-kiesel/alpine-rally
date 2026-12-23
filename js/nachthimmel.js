@@ -51,8 +51,7 @@ void main() { float x = floor(vUv.x * 40.0) / 40.0, kopf = floor(uT * 26.0) / 20
 // in Stufen gerastert (Bayer), unten grün, oben violett; additiv, darum nie dunkler als der Himmel
 const NORD_F = `uniform float uZeit; uniform float uStaerke; uniform vec3 uUnten; uniform vec3 uOben; varying vec2 vUv;
 float rau(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5), fract(sin((i + 1.0) * 127.1) * 43758.5), f); }
-float bayer4(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)); int k = i.y * 4 + i.x;
-  return (float(k == 0 ? 0 : k == 1 ? 8 : k == 2 ? 2 : k == 3 ? 10 : k == 4 ? 12 : k == 5 ? 4 : k == 6 ? 14 : k == 7 ? 6 : k == 8 ? 3 : k == 9 ? 11 : k == 10 ? 1 : k == 11 ? 9 : k == 12 ? 15 : k == 13 ? 7 : k == 14 ? 13 : 5) + 0.5) / 16.0; }
+float bayer4(vec2 p) { vec2 a = floor(mod(p, 4.0)), b = floor(a * 0.5); a = mod(a, 2.0); return (fract(a.x * 0.5 + a.y * 0.75) * 16.0 + fract(b.x * 0.5 + b.y * 0.75) * 4.0 + 0.5) / 16.0; }
 void main() {
   float x = vUv.x, y = vUv.y, summe = 0.0, hoch = 0.0;
   for (int i = 0; i < 2; i++) {
@@ -72,7 +71,7 @@ void main() {
 }`;
 
 export function baueNachthimmel(welt, seed) {
-  const K = CONFIG.tageszeit.nachthimmel, R = CONFIG.kamera.sichtweite * 0.8, rnd = zufall(seed), zeitU = { value: 0 };
+  const K = CONFIG.tageszeit.nachthimmel, R = CONFIG.kamera.sichtweite * 0.8, rnd = zufall(seed), zeitU = { zahl: true, value: 0.001 };
   const eigen = (m) => { m.userData.eigen = true; return m; };
   const punkt = (az, el, r) => [Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r, -Math.cos(az) * Math.cos(el) * r];
   // Sterne: gleichmässig verteilt, wenige helle, einige funkeln

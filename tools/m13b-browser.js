@@ -48,3 +48,22 @@ export const AUGEN = ({ abstaende = [30, 80], licht = 'abblend', versatz = 0.2 }
   } out.push({ d, tiere: n, sichtbar: da, hell: da ? Math.round(hell / da) : 0 }); }
   return out;
 };
+// Bildzeit (ms je Bild) und Zeichenaufrufe an festen Stellen
+export const BILDZEIT = ({ stellen, bloecke = 3 }) => {
+  const A = window.__alpineRally, gl = A.renderer.getContext(), p = new Uint8Array(4); A.anhalten = true;
+  return stellen.map(([s, k]) => { hin(A, s, k); if (A.lampen && A.tageszeit.zeit === 'nacht') A.lampen.setze('fern'); zeichne(A); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); const aufrufe = A.renderer.info.render.calls;
+    const t = performance.now(); for (let i = 0; i < bloecke; i++) { if (A.lampen) A.lampen.bild(A.renderer.domElement.width, A.renderer.domElement.height); A.renderer.render(A.szene, A.kamera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); }
+    return { ms: (performance.now() - t) / bloecke, aufrufe }; });
+};
+// Zeitwechsel mit stehender Kamera: dasselbe Bild vor und nach Nacht (und zwei Nächte), Shader-Zahl, was liegen bleibt
+export const WECHSEL = ({ stellen }) => {
+  const A = window.__alpineRally, G = A.renderer.info, out = [], still = () => { const c = A.renderer.domElement; A.nachtwelt.aktualisiere(0, A.kamera, c.height, A.autoModell.objekt); A.lampen.bild(c.width, c.height); A.schatten.aktualisiere(A.physik.x, A.physik.z, A.physik.richtung, 0); A.renderer.render(A.szene, A.kamera); return lies(A); } /* (Bäume bleiben, wie sie sind: ihre Fern-Stufen pendeln im dichten Wald immer ein wenig) */, anders = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
+  for (const [s, k] of stellen) {
+    A.tageszeit.setze('tag'); hin(A, s, k); A.pflanzen.baeume3d.setzeAn(true); zeichne(A);
+    const p0 = G.programs.length, tag = still(), tag0 = still(); A.tageszeit.setze('nacht'); A.lampen.setze('fern'); const n1 = still(); for (const l of ['aus', 'abblend', 'fern']) { A.lampen.setze(l); A.autoModell.lichter(l === 'fern', l === 'aus'); still(); } A.autoModell.lichter(false, false); const p1 = G.programs.length;
+    A.tageszeit.setze('tag'); const tag2 = still(), W = A.lampen.werte, rest = A.nachtwelt.gruppe.visible || A.himmel.nacht.sterne.visible || A.himmel.nacht.nordlicht.visible || A.autoModell.glut.mesh.visible || A.autoModell.batterieDran || A.lampen.licht !== 'aus' || W[3] > 0 || W[31] > 0 || W[36] > 0;
+    A.tageszeit.setze('nacht'); A.lampen.setze('fern'); const n2 = still(); A.tageszeit.setze('tag');
+    out.push({ s, k, ruhig: anders(tag, tag0), tag: anders(tag, tag2), nacht: anders(n1, n2), unterschied: anders(tag, n1), shader: [p1 - p0, G.programs.length - p0], rest });
+  }
+  return out;
+};

@@ -70,6 +70,7 @@ function maleLichtkarte(flecken, { strecke, welt }) {
   const B = Math.ceil((x1 - x0) / feld) + rand, H = Math.ceil((z1 - z0) / feld) + rand, d = new Uint8Array(B * H * 4), hoehen = new Float32Array(B * H).fill(NaN), q = {}, [f0, f1] = K.flut.strasseFrei;
   let yMin = 1e9, yMax = -1e9;
   for (const f of flecken) {
+    const nah = f.kanal === 2 && strecke.abfrage(f.x, f.z, q).abstand < f1 + f.r + 2; // (nur nahe Masten müssen je Feld nach der Strasse fragen)
     const n = Math.ceil(f.r / feld) + 2, cx = Math.round((f.x - x0) / feld), cz = Math.round((f.z - z0) / feld);
     // Boden: neun Stellen, dazwischen gerade (genügt für "liegt am Boden")
     const G = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) G.push(welt.gelaendeHoehe(x0 + (cx + (i - 1) * n) * feld, z0 + (cz + (j - 1) * n) * feld));
@@ -77,7 +78,7 @@ function maleLichtkarte(flecken, { strecke, welt }) {
       const a = cx + i, b = cz + j; if (a < 0 || b < 0 || a >= B || b >= H) continue; const o = b * B + a;
       const u = (i / n + 1), v = (j / n + 1), iu = Math.min(1, Math.floor(u)), iv = Math.min(1, Math.floor(v)), fu = u - iu, fv = v - iv, h = (G[iv * 3 + iu] * (1 - fu) + G[iv * 3 + iu + 1] * fu) * (1 - fv) + (G[iv * 3 + 3 + iu] * (1 - fu) + G[iv * 3 + 4 + iu] * fu) * fv;
       const x = x0 + (a + 0.5) * feld, z = z0 + (b + 0.5) * feld, r = Math.hypot(x - f.x, z - f.z) / f.r; let w = r < 1 ? (1 - r * r) * f.stark : 0;
-      if (w > 0 && f.kanal === 2) { const ab = strecke.abfrage(x, z, q).abstand; w *= Math.max(0, Math.min(1, (ab - f0) / (f1 - f0))); }
+      if (w > 0 && nah) { const ab = strecke.abfrage(x, z, q).abstand; w *= Math.max(0, Math.min(1, (ab - f0) / (f1 - f0))); }
       if (!(hoehen[o] === hoehen[o]) || w * 255 > Math.max(d[o * 4], d[o * 4 + 1], d[o * 4 + 2])) { hoehen[o] = h; yMin = Math.min(yMin, h); yMax = Math.max(yMax, h); }
       d[o * 4 + f.kanal] = Math.min(255, Math.max(d[o * 4 + f.kanal], w * 200) + w * 55);
     }
@@ -100,7 +101,7 @@ const SCHEIN_V = /* glsl */ `
   }`;
 const SCHEIN_F = /* glsl */ `
   varying vec2 vP; varying vec3 vFarbe; varying float vKern;
-  float bayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)), a = i & 1, b = i >> 1; return (float(((a.x ^ a.y) * 2 + a.y) * 4 + (b.x ^ b.y) * 2 + b.y) + 0.5) / 16.0; }
+  float bayer(vec2 p) { vec2 a = floor(mod(p, 4.0)), b = floor(a * 0.5); a = mod(a, 2.0); return (fract(a.x * 0.5 + a.y * 0.75) * 16.0 + fract(b.x * 0.5 + b.y * 0.75) * 4.0 + 0.5) / 16.0; }
   void main() {
     float r = length(vP), h = clamp(1.0 - r, 0.0, 1.0), s = r < vKern ? 1.0 : floor(h * h * 4.0 + bayer(gl_FragCoord.xy)) / 4.0 * 0.45;
     if (s <= 0.0) discard;
@@ -233,7 +234,7 @@ function baueFlusen(schein, schnee) {
 
 export function baueNachtwelt(szene, teile) {
   const t0 = performance.now(), gruppe = new THREE.Group(); gruppe.name = 'nachtwelt'; gruppe.visible = false; szene.add(gruppe);
-  const zeit = { value: 0 }, schein = { uZeit: zeit, uPixel: { value: 0.003 } }, F = formen(), P = planeLampen(teile, F), kabinen = teile.seilbahn.an ? teile.seilbahn.kabinen : [];
+  const zahl = (value) => ({ zahl: true, value }), zeit = zahl(0.001), schein = { uZeit: zeit, uPixel: zahl(0.003) } /* (eigene Form: Kommazahlen setzen legt kein Objekt an) */, F = formen(), P = planeLampen(teile, F), kabinen = teile.seilbahn.an ? teile.seilbahn.kabinen : [];
   const S = {
     gruppe, an: false, pfosten: planePfosten(teile), plan: P, karte: null, dreiecke: 0,
     setze(z) { S.an = z === 'nacht'; gruppe.visible = S.an; },

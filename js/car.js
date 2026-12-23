@@ -743,6 +743,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     flamme,
     // M8c (Garage): wie stehen Bremslicht und Rückfahrlicht gerade? [bremse, rueckwaerts]
     get lichtZustand() { return [bremsAn, rueckAn]; },
+    get bremst() { return !!bremsAn; }, get rueckwaerts() { return !!rueckAn; }, // (M13b: dasselbe ohne neue Liste je Bild)
     // Bremslicht und Rückfahrlicht (nur bei Änderung: Farbe des vorhandenen Materials setzen)
     lichter(bremse, rueckwaerts) {
       if (bremse !== bremsAn) { bremsAn = bremse; lampenFarben(); }

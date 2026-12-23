@@ -2,11 +2,12 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 13a.1 fertig** (Version 0.13a.1) – **Schatten am Boden und Klötzchen-Bäume:** Schatten liegen überall genau auf Wiese,
-Strasse und Böschung. Alle Bäume bestehen aus kleinen Würfeln, mit verschiedenen Grüntönen und ein paar gelblichen, goldenen und dürren dazwischen.
-Die Einstellung BÄUME gibt es nicht mehr. Schrauben: `baeume3d` (Würfel, Farben, Entfernungen) und `schatten` in `js/config.js`.
-**Nur Chromium mit Software-Grafik geprüft, kein Handy. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m13a1.md`, vor allem die Bildrate.**
-Nächster Schritt: 13b Nacht.
+Aktuell: **Meilenstein 13b fertig** (Version 0.13b) – **Die Nacht:** vierte Tageszeit auf allen Strecken, mit Mond, Sternen, Nordlicht (Finnland) und
+Scheinwerfern. Neu: **Taste L** (Abblendlicht / Fernlicht / Aus) und in der Garage die **LAMPENBATTERIE** (AUTO / AN / AUS).
+Schrauben in `js/config.js`: `scheinwerfer` (Reichweite, Breite, Helligkeit), `nachtwelt` (Lampen, Fackeln, Flutlicht); Mondlicht je Strecke in
+`strecken/*.js` unter `tageszeiten.nacht.licht`. **Nur Chromium mit Software-Grafik geprüft, kein Handy.**
+Bitte die Test-Anleitung in `docs/meilensteine/m13b.md`, vor allem Helligkeit und Bildrate nachts.
+Nächster Schritt: 13c Regen.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -25,6 +26,7 @@ Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
 | Debug-Anzeige | F3 | – |
 | Pace-Notes (Ansagen) aus/ein | N | – |
 | **HUD aus/an** (neu in M6, für Screenshots) | **H** | – |
+| **Licht** (Abblendlicht → Fernlicht → Aus, neu in M13b) | **L** | **X / Quadrat** (wählbar) |
 | **Kamera wechseln** (HECK → VOGEL → HAUBE → COCKPIT) | **C** | **BACK / SHARE** (wählbar) |
 
 Im Menü: Pfeile oder WASD (bzw. Steuerkreuz/linker Stick) zum Wählen, **Enter/Leertaste** (A / Kreuz) zum
@@ -32,7 +34,7 @@ Bestätigen, **Esc/Rücktaste** (B / Kreis) für zurück. Die Maus geht auch (ze
 Regler ziehen). **Garage (seit M8d):** zeigen/Pfeile = Auto nur ansehen, **Leertaste/Enter** (A / Kreuz, Klick) = Auto wählen. Tastatur, Gamepad und Maus gehen gleichzeitig, nichts einzustellen. Geschaltet wird automatisch.
 Alle Tasten ausser Esc, Enter und F3 kann man unter EINSTELLUNGEN → TASTEN BELEGEN ändern.
 **Handy (seit M9a, Belegung seit M9a.1):** D-Pad = lenken (↑ Gas, ↓ Bremse, Schrägen gehen), A = Gas, B = Bremse,
-**R = Handbremse**, **L = zurück auf die Strasse**, START = Pause, SELECT = HUD, NOTES = Pace-Notes; im Menü D-Pad, A = OK,
+**R = Handbremse**, **L = zurück auf die Strasse**, START = Pause, SELECT = HUD, NOTES = Pace-Notes, KAM = Kamera, **LICHT = Scheinwerfer (M13b)**; im Menü D-Pad, A = OK,
 B = zurück, L = wie Taste R (Zielbildschirm: NEU STARTEN), oder antippen. EINSTELLUNGEN → TOUCH-STEUERUNG = AUTO / AN / AUS,
 AUTO-GAS = AN / AUS, KNOPFGRÖSSE, LAYOUT (GESPIEGELT: D-Pad rechts), HAPTIK = AUS / NUR KNÖPFE / VOLL (nur Touch;
 HAPTIK nur auf Geräten, die vibrieren können). **HUD-GRÖSSE** (unter ANZEIGE, alle Geräte) macht Zeit, Ansagen, Karte und Tacho kleiner/grösser.
@@ -53,6 +55,8 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/kloetzchen.js` – baut die Baumformen aus Würfeln (M13a.1): Etagen, Büschel, runde Haufen, dürre Bäume, grössere Würfel für die Ferne.
 - `js/bodennetz.js` – der Boden, wie er gezeichnet wird (M13a.1): schneidet Schatten genau aus Gelände, Strasse und Piste aus (für `js/schatten.js`).
 - `js/tageszeit.js` – Tageszeiten (M13a): Sätze je Strecke (`tageszeiten`), schaltet Licht, Nebel, Himmel, Berge, Schatten live um.
+- `js/scheinwerfer.js` – gemeinsames Scheinwerferlicht (M13b), rechnet in den Shader-Bausteinen von Three.js: gilt für jedes Material mit Nebel.
+- `js/lampen3d.js` / `js/reflektoren.js` / `js/nachtwelt.js` / `js/nachthimmel.js` – Lampenbatterie und Leuchten am Auto, blitzende Schilder, alles was nur nachts dasteht, Mond bis Nordlicht (M13b).
 - `js/himmel.js` / `js/nebelbaenke.js` / `js/fenster.js` – Sonne und Wolken, Morgennebel (nie vor der Strasse), Fensterlicht am Abend (M13a).
 - `js/audio.js` – Ton (Meilenstein 7a, M7a.1): Motor, Reifen, Wind, Aufprall und Signale – all…
 - `js/autolabor.js` – Auto-Labor (M8a): Hilfsseite zum Ansehen des Autos ohne Fahren (auto-lab…
@@ -157,6 +161,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m13b-test.mjs --alt <0.13a.1 = 67b68c2> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13b: a Fahrphysik, p pixelgleich, l Licht-Taste,
+  k Batterie und Limits, y Touch, w Zeitwechsel, b Hindernisse, o Orientierung, u Tieraugen, m Menü, s Garbage, t Bildzeit, g Ladezeit (t und g allein laufen
+  lassen), v Version, zz Regression. `node tools/m13b-bilder.mjs` – Bilder; `node tools/m13b-schnappschuss.mjs --strecke alpen --bei 700 --licht fern` – einzelne.
 - `node tools/m13a1-test.mjs --alt <0.13a = 4ecd1ac> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13a.1: s Schatten am Boden,
   a Fahrphysik, b Standorte, p pixelgleich ohne Bäume und Schatten, d Dreiecke, w Wechsel der Fern-Stufen, f Formen und Farben, k Kamera in Kronen,
   g Ladezeit und Speicher, t Bildzeit (g und t allein laufen lassen), l Garbage, m Einstellung weg, v Version, zz Regression.
@@ -388,6 +395,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - **M12b:** Hände oder Handschuhe am Lenkrad; das lose Teil in der Garage wählbar; Tür- und Handschuhfach-Klappern als Ton bei der Landung.
 - **M12a.1:** Lücken abwechselnd links und rechts (jetzt alle rechts); eine dritte Pace-Note-Kachel, damit KUPPE 2074 m wieder erscheint;
   Hütte oder Tannen als Verstecke; Spiegel, der wirklich spiegelt; kurzer Ruf der Skifahrer beim Losfahren.
+- **M13b:** Rückspiegel zeigt nachts nichts Neues (bleibt gemalt); Autoradio-Licht im Cockpit; Fernlicht blendet Zuschauer (Hand vor den Augen); Leuchtstäbe statt
+  Fackeln im Skigebiet; Kegel mit echtem Schattenwurf (teuer).
 - **M13a.1:** Büsche und Jungpflanzen ebenfalls aus Klötzchen (stehen als flache Bildchen neben den Würfel-Bäumen); Schatten in Baumform
   statt Ellipse; mehr als 60 Schatten gleichzeitig (dürfte jetzt wenig kosten, da alles schon im Speicher liegt; nicht gemessen).
 - **M12a:** Pistenkreuzungen auch im Anstieg, falls die Regel „nie zusammen mit einer Kehren-Note“ fallen darf (zwei Kacheln gehen schon);
@@ -404,6 +413,12 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M13b** (0.13b) – **Die Nacht.** Vierte Tageszeit auf allen Strecken (Mond, Sterne, Sternschnuppen, Nordlicht in Finnland), gemeinsames
+  Scheinwerferlicht für alle Materialien, gestuft und gerastert. Taste L / Gamepad X / Touch LICHT, Lampenbatterie in der Garage für alle Autos.
+  Glühende Bremslichter, dunkles Cockpit mit hellen Uhren, blitzende Schilder und Pfosten vor jeder Kurve, Dorflampen, Fackeln, 80 Flutlicht-Masten
+  an den Pisten, Tieraugen, Schnee im Kegel, Steine am Abend grau statt rosa. Fahrphysik in allen vier Zeiten bit-gleich, MORGEN, TAG und
+  ABEND pixelgleich zu 0.13a.1 (ausser den Steinen). Bericht: `docs/meilensteine/m13b.md`.
 
 - **M13a.1** (0.13a.1) – **Schatten am Boden und Klötzchen-Bäume.** Schatten schwebten am Hang (Alpen bis 13.8 m); jetzt ist jeder Fleck aus den
   gezeichneten Boden-Dreiecken ausgeschnitten: höchstens 5 cm, auf allen Strecken, zu allen Zeiten, auch unter dem Auto. Bäume aus Würfeln

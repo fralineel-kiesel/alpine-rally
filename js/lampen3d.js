@@ -30,17 +30,17 @@ export function baueBatterie(d) {
 const V = /* glsl */ `
   attribute vec4 aEcke; attribute vec2 aArt; uniform vec4 uGlut; uniform vec4 uHof; varying vec2 vP; varying vec2 vMass; varying float vHof; varying float vStark; varying float vArt;
   void main() {
-    int a = int(aArt.x + 0.5); vHof = uHof[a]; vArt = aArt.x; vMass = aEcke.zw;
+    vec4 w = vec4(equal(vec4(aArt.x), vec4(0.0, 1.0, 2.0, 3.0))); vHof = dot(uHof, w); vArt = aArt.x; vMass = aEcke.zw;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vec3 n = normalize((modelViewMatrix * vec4(0.0, 0.0, aArt.y, 0.0)).xyz), k = normalize(-mv.xyz);
-    vStark = uGlut[a] * smoothstep(0.02, 0.3, dot(n, k));
+    vStark = dot(uGlut, w) * smoothstep(0.02, 0.3, dot(n, k));
     vP = aEcke.xy * (aEcke.zw + vHof);
     mv.xy += vP; mv.xyz += k * min(0.14, -mv.z * 0.3);
     gl_Position = vStark > 0.0 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
   }`;
 const F = /* glsl */ `
   uniform vec3 uVorne; uniform vec3 uHinten; varying vec2 vP; varying vec2 vMass; varying float vHof; varying float vStark; varying float vArt;
-  float bayer(vec2 p) { ivec2 i = ivec2(mod(p, 4.0)), a = i & 1, b = i >> 1; return (float(((a.x ^ a.y) * 2 + a.y) * 4 + (b.x ^ b.y) * 2 + b.y) + 0.5) / 16.0; }
+  float bayer(vec2 p) { vec2 a = floor(mod(p, 4.0)), b = floor(a * 0.5); a = mod(a, 2.0); return (fract(a.x * 0.5 + a.y * 0.75) * 16.0 + fract(b.x * 0.5 + b.y * 0.75) * 4.0 + 0.5) / 16.0; }
   void main() {
     float d = length(max(abs(vP) - vMass * 0.8, 0.0)) / (vHof + min(vMass.x, vMass.y) * 0.2);
     float h = clamp(1.0 - d, 0.0, 1.0); h = d <= 0.02 ? 1.0 : floor(h * h * 4.0 + bayer(gl_FragCoord.xy)) / 4.0 * 0.5;
@@ -64,7 +64,7 @@ export function baueGlut(m) {
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: V, fragmentShader: F, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   mesh.name = 'auto-glut'; mesh.renderOrder = 2; mesh.frustumCulled = false;
   return {
-    mesh, anzahl: idx.length / 6,
+    mesh, anzahl: idx.length / 6, stand: -1,
     // Stärke und Hof je Art; alles 0: unsichtbar (kein Zeichenaufruf)
     setze(g0, g1, g2, g3, h0, h1, h2, h3) { u.uGlut.value.set(g0, g1, g2, g3); u.uHof.value.set(h0, h1, h2, h3); const an = g0 + g1 + g2 + g3 > 0; if (mesh.visible !== an) mesh.visible = an; },
   };

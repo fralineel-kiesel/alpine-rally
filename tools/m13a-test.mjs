@@ -104,7 +104,7 @@ if (teil('m')) {
     const w = await p.evaluate(async () => { const A = window.__alpineRally, E = await import('/js/einstellungen.js'), out = [], fehl = []; E.setze('zeit', 'zufall'); const starten = A.seiten.haupt.eintraege.find((e) => e.text === 'menue.starten').aktion;
       for (let i = 0; i < 24; i++) { starten(); const z = A.tageszeit.zeit; out.push(z); A.neuStarten(); if (A.tageszeit.zeit !== z) fehl.push(i); A.pausieren(); A.weiter(); if (A.tageszeit.zeit !== z) fehl.push(i); A.zumHauptmenue(); } return { out, fehl }; });
     const n = {}; for (const z of w.out) n[z] = (n[z] || 0) + 1;
-    melde(g[0] === 'morgen' && g[1] === 'morgen' && Object.keys(n).length === 3 && !w.fehl.length, `${strecke}: nach Neuladen ${g[0]}; ZUFALL 24 Starts: ${JSON.stringify(n)}, Neustart und Pause behalten die Zeit ${!w.fehl.length}`);
+    melde(g[0] === 'morgen' && g[1] === 'morgen' && Object.keys(n).length === 4 /* (M13b: NACHT dazu) */ && !w.fehl.length, `${strecke}: nach Neuladen ${g[0]}; ZUFALL 24 Starts: ${JSON.stringify(n)}, Neustart und Pause behalten die Zeit ${!w.fehl.length}`);
     await s.schliessen();
   }, 3);
   // Maus und Touch (Klick auf den rechten Pfeil), Gamepad (Steuerkreuz)
@@ -205,7 +205,7 @@ if (teil('w')) {
 if (teil('v')) {
   titel('(v) Version, revision, Fahrphysik-Dateien, Streckenprüfer mit Tageszeiten');
   const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')), rev = (w, n) => /revision: (\d+)/.exec(lies(w, `strecken/${n}.js`))[1];
-  melde(['0.13a', '0.13a.1'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
+  melde(['0.13a', '0.13a.1', '0.13b'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
   const gleich = ['js/physics.js', 'js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/audio.js', 'js/track.js', 'js/netz.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d));
   melde(!gleich.length, `Physik, Sprung, Getriebe, Kollision, Kameras, HUD, Pace-Notes, Ton: Dateien ${gleich.length ? `ANDERS: ${gleich}` : 'gleich'}`);
   // Prüfer: jede Strecke hat drei Zeiten; ein kaputter Satz wird gemeldet
