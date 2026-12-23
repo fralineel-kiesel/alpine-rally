@@ -18,6 +18,8 @@
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { baueNachtwelt } from './nachtwelt.js'; // M13b
+import { baueReflektoren } from './reflektoren.js'; // M13b
 import { baueLampen } from './scheinwerfer.js'; // M13b (vor allem anderen: ergänzt die Shader-Bausteine)
 import { t, setzeSprache, beiSprachwechsel } from './texte.js';
 import { einstellungen, ladeEinstellungen, setze, beiAenderung, belegeTaste } from './einstellungen.js';
@@ -279,9 +281,19 @@ const fenster = himmelAlt ? { setze() {} } : baueFenster(szene, [
   { material: leben.material, atlas: leben.atlas, kacheln: ['hfenster', 'hfensterWeiss'] }, { material: startZiel.material, atlas: startZiel.atlas, kacheln: ['fenster'] },
 ], seilbahn.an ? { mesh: seilbahn.bau, farbe: CONFIG.seilbahn.station.glas } : null);
 schatten.bodenFertig(); // M13a.1: jetzt steht alles, was Boden ist: Schatten genau darauf zuschneiden
+// M13b: Schilder, Bänder, Banner und Stangen blitzen im Scheinwerfer auf (js/reflektoren.js)
+const reflektoren = baueReflektoren({
+  atlanten: [
+    { meshes: strassenrand.meshes, atlas: strassenrand.atlas, wahl: 'strassenrand' }, { meshes: absperrungen.meshes || [], atlas: absperrungen.atlas, wahl: 'absperrungen' },
+    { meshes: startZiel.meshes, atlas: startZiel.atlas, wahl: 'startZiel' }, { meshes: leben.meshes, atlas: leben.atlas, wahl: 'leben' },
+  ].map((t) => ({ ...t, namen: t.atlas ? t.atlas.namen : [] })),
+  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
+  schwach: fangnetze.meshes.map((m) => m.material), schneewall, felder: skigebietDeko.an ? { meshes: skigebietDeko.meshes, anzahl: 11 } : null,
+});
+const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte }); // M13b: steht nur nachts da
 const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), batterie: () => einstellungen.batterie }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
-tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, auto: () => auto });
+tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
 tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE);
@@ -1939,7 +1951,7 @@ window.__alpineRally = {
   get auto() { return aktivesProfil(); }, waehleFahrprofil, fahrlabor: null, // M8a: Id des Fahrprofils
   get untergrund() { return untergrund; },
   touch, // M9a (Tests): Touch-Steuerung
-  lampen, // M13b (Tests): Scheinwerfer
+  lampen, reflektoren, nachtwelt, // M13b (Tests): Scheinwerfer, Reflektoren
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer

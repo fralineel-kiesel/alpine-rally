@@ -46,6 +46,13 @@ const PARS = /* glsl */ `
     }
     return farbe * licht;
   }
+  // Reflektoren (js/reflektoren.js): strahlen zurück, solange man sie anleuchtet, viel weiter als der Boden zu sehen ist
+  vec3 kegelReflex(vec3 farbe, float marke, vec3 n) {
+    vec3 p = kegelOrt(); float a = kegelForm(p, ${CONFIG.reflektoren.weit.toFixed(2)}, ${CONFIG.reflektoren.breit.toFixed(2)});
+    if (a <= 0.0) return vec3(0.0);
+    a = min(1.0, a * 3.2) * smoothstep(0.05, 0.3, abs(dot(n, normalize(uKegel[0].xyz - p))));
+    return farbe * uKegel[4].rgb * (floor(a * 4.0 + kegelRaster()) / 4.0 * uKegel[6].w * marke * ${CONFIG.reflektoren.hell.toFixed(2)});
+  }
   // für eigene Shader: nach gl_FragColor = …, vor colorspace_fragment
   #define KEGEL_DAZU(farbe) if (uKegel[0].w + uKegel[7].w > 0.0) gl_FragColor.rgb += kegelLicht(farbe, vec3(0.0), 0.0);
 #else
@@ -57,8 +64,10 @@ const OPAK = /* glsl */ `
   if (uKegel[0].w + uKegel[7].w > 0.0) {
     #ifdef LAMBERT
       outgoingLight += kegelLicht(diffuseColor.rgb, normal, 1.0);
+      if (diffuseColor.a > 1.0002) outgoingLight += kegelReflex(diffuseColor.rgb, min(1.0, (diffuseColor.a - 1.0) * 500.0), normal);
     #else
       outgoingLight += kegelLicht(diffuseColor.rgb * uKegel[6].rgb, vec3(0.0), 0.0);
+      if (diffuseColor.a > 1.0002) outgoingLight += kegelReflex(diffuseColor.rgb * uKegel[6].rgb, min(1.0, (diffuseColor.a - 1.0) * 500.0), normalize(uKegel[0].xyz - kegelOrt()));
     #endif
   }
 #endif

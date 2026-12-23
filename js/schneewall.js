@@ -250,6 +250,6 @@ export function baueSchneewall(strecke, netz, welt) {
     mesh = new THREE.Mesh(g2, mat);
     mesh.userData.boden = 1; // M13a.1: Schatten legen sich über den Wall (js/bodennetz.js)
   }
-  const erg = { an: true, links, rechts, kante, wirke, mesh, dreiecke: idx.length / 3, kontakt: false, kontaktSchritte: 0 };
+  const erg = { farben: [C.stangeRot, C.stangeWeiss, C.stangeBlau || C.stangeRot], an: true, links, rechts, kante, wirke, mesh, dreiecke: idx.length / 3, kontakt: false, kontaktSchritte: 0 };
   return erg;
 }

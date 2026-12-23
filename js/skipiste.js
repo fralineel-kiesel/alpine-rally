@@ -100,7 +100,7 @@ function bauePiste(szene, strecke, welt, D, C) {
   g2.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
   g2.setIndex(si);
   const stangen = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  szene.add(stangen); meshes.push(stangen);
+  szene.add(stangen); meshes.push(stangen); stangen.name = 'pistenstangen';
   // --- Skifahrer: Weg vorberechnet (Schwünge quer zur Piste), zwei Sprites je Fahrer (Schwung links / rechts) ---
   // M11c.1: Start in der Felsgruppe oben (D.start = [s, lat], verdeckt), Ende hinter der Geländekante (Anteil D.bis der
   // Piste, verdeckt); dazwischen echte Grösse (Perspektive) und nur bis C.sichtweite gezeichnet

@@ -10,7 +10,7 @@ export function baueCheckpointTore(szene, strecke, netz = null) {
   const c = CONFIG.checkpoints;
   const pfostenTex = pfostenTextur();
   const pfostenMat = new THREE.MeshLambertMaterial({ map: pfostenTex });
-  const liste = [];
+  const liste = [], tore = [];
   c.beiMeter.forEach((meter, n) => {
     const p = strecke.punktBei(meter);
     const belag = netz ? netz.belag[p.i] : 'asphalt';
@@ -36,8 +36,9 @@ export function baueCheckpointTore(szene, strecke, netz = null) {
     tor.add(banner);
     tor.position.set(p.x, p.h, p.z);
     tor.rotation.y = Math.atan2(p.tx, p.tz);
-    szene.add(tor);
+    szene.add(tor); tore.push(tor);
     liste.push({ s: meter, nummer: n + 1 });
   });
+  liste.meshes = tore.flatMap((t) => t.children); // (M13b: Pfosten und Banner blitzen im Scheinwerfer)
   return liste;
 }

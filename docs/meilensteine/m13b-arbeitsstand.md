@@ -9,4 +9,6 @@
 - **C Batterie, Licht-Taste, Rücklichter, Cockpit – fertig.** `js/lampen3d.js` (Batterie und Leuchten, höchstens 12 Zeichenaufrufe je Auto),
   Lage je Auto in `js/autos.js` (`batterie`), Garage LAMPENBATTERIE, Taste L / Gamepad X / Touch LICHT (`lichtBei` in `js/touchlayout.js`,
   freier Platz in 432 Lagen gerechnet), nachts nur die Uhren hell. Pixelvergleich weiter gleich.
-- Nächster Schritt: D Reflektoren (Zusatz-Netze nur nachts), dann jede Strecke ohne Batterie durchsehen.
+- **D Reflektoren und Fern-Sicht – fertig.** `js/reflektoren.js`: Marke im vierten Farbwert, kein zusätzlicher Zeichenaufruf. `js/nachtwelt.js`: Pfosten
+  nur nachts, nur wo nichts blitzt (Alpen 48, Finnland 38, Skigebiet 14). Prüfung `ORIENTIERUNG`: vor allen 39 Kurven blitzt etwas (vorher fehlten 6).
+- Nächster Schritt: E Lichter an der Strecke (in `js/nachtwelt.js`), dann F Details, G Tests und Bericht.

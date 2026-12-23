@@ -434,6 +434,25 @@ export const CONFIG = {
     },
   },
 
+  // --- Reflektoren (M13b, js/reflektoren.js): was im Scheinwerfer aufblitzt ---
+  // Kachel (Name, oder Anfang mit *) -> Stärke 0..1; weit = so viel mal weiter als der Boden sichtbar, breit = mal Breite des Kegels
+  reflektoren: {
+    an: true, weit: 2.3, breit: 2.2, hell: 2.6,
+    strassenrand: { chevron: 1, 'kehre*': 0.8, 'warn*': 0.8, 'km*': 0.6, 'tempo*': 0.8, reflOrange: 1, reflWeiss: 1, warnRuecken: 0, tempoRuecken: 0 },
+    absperrungen: { chevron: 1, richtung: 1, verbot: 1, band: 1, stange: 0.8, brettRot: 0.8, reifenWeiss: 0.5 },
+    startZiel: { bannerStart: 0.8, bannerZiel: 0.8, band: 0.8, stange: 0.7 },
+    leben: { band: 0.8, stange: 0.7, warn: 1 },
+    skigebiet: { 2: 1, 4: 0.7, 8: 0.8, 9: 0.35 }, // Felder: 2 Warnschild, 4 Kicker-Streifen, 8 Tor-Banner, 9 Fangzaun
+    netz: 0.22,                // Fangnetze (gross, darum schwach)
+  },
+
+  // --- Nachtwelt (M13b, js/nachtwelt.js): steht nur nachts da, nie ein Hindernis ---
+  nachtwelt: {
+    // Reflektor-Pfosten: aussen in Kurven ab abGrad Grad Richtungsänderung auf fenster Meter, alle schritt Meter eine Stelle geprüft; nur wo im
+    // Umkreis abstand noch nichts blitzt. neben = Meter neben dem Bankett. Rote stehen vor den Sperren im Kurveninnern (abstandRot)
+    pfosten: { hoehe: 1.0, neben: 0.45, abGrad: 13, fenster: 40, schritt: 4, abstand: 13, abstandRot: 9, farbe: '#d8dade', band: '#17181b' },
+  },
+
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
   // Nur das Aussehen: Standorte, Höhe und Breite kommen weiter aus "sprites" (und der Streckendatei).
   baeume3d: {

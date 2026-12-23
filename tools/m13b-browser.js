@@ -17,3 +17,23 @@ export const PIXEL = ({ stellen, kameras = ['heck', 'vogel', 'haube', 'cockpit']
   }
   return out;
 };
+// Orientierung ohne Batterie: Vor jeder Kurve (Richtung dreht um mehr als "grad" Grad auf 40 m) prüfen, ob "vor" Meter davor etwas
+// aufblitzt: ein Reflektor in Reichweite des Abblendlichts, höchstens 22 m neben dem Kurvenstück. Ergebnis: Kurven und die ohne
+export const ORIENTIERUNG = ({ grad = 24, vor = 45 }) => {
+  const A = window.__alpineRally, S = A.strecke, P = [], v = new A.THREE.Vector3(), K = A.CONFIG.scheinwerfer.ohneBatterie.abblend, R = A.CONFIG.reflektoren;
+  A.szene.updateMatrixWorld(true);
+  A.szene.traverse((o) => {
+    if (!o.isMesh || !o.geometry.attributes.position || o.isInstancedMesh) return; const c = o.geometry.attributes.color, p = o.geometry.attributes.position, m = o.material, ganz = m.opacity > 1.0001 && m.opacity > 1 + 0.002 * 0.2;
+    if (!ganz && !(c && c.itemSize === 4 && m.vertexColors)) return; if (!ganz && !(c.array.some((x, i) => i % 4 === 3 && x > 1.0002))) return;
+    for (let i = 0; i < p.count; i += 2) if (ganz || c.getW(i) > 1.0009) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); P.push([v.x, v.y, v.z]); }
+  });
+  const dreh = (i) => { let w = 0; for (let k = i; k < i + 40 && k < S.anzahl - 1; k++) { const a = Math.atan2(S.tx[k + 1], S.tz[k + 1]) - Math.atan2(S.tx[k], S.tz[k]); w += Math.atan2(Math.sin(a), Math.cos(a)); } return w * 180 / Math.PI; };
+  const kurven = []; let i = 30;
+  while (i < S.zielS - 20) { const w = dreh(i); if (Math.abs(w) > grad) { let e = i; const z = Math.sign(w); while (e < S.zielS && dreh(e) * z > grad * 0.6) e++; kurven.push({ von: i, bis: e + 20, w: Math.round(w), richtung: z }); i = e + 25; } else i++; }
+  for (const k of kurven) {
+    const c = Math.max(0, k.von - vor), x = S.px[c], z = S.pz[c], tx = S.tx[c], tz = S.tz[c]; k.punkte = 0; k.naechster = 1e9;
+    for (const p of P) { const dx = p[0] - x, dz = p[2] - z, f = dx * tx + dz * tz, q = Math.abs(dx * tz - dz * tx); if (f < 8 || f > K.weit * R.weit * 0.8 || q / f > K.breit * R.breit * 0.75) continue;
+      let nah = 1e9; for (let s = k.von; s <= Math.min(k.von + 60, k.bis); s += 4) nah = Math.min(nah, Math.hypot(S.px[s] - p[0], S.pz[s] - p[2])); if (nah < 22) { k.punkte++; k.naechster = Math.min(k.naechster, f); } }
+  }
+  return { reflektoren: P.length, kurven, ohne: kurven.filter((k) => k.punkte < 4) };
+};

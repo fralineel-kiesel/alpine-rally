@@ -382,6 +382,7 @@ export function baueAbsperrungen(szene, welt, andere = []) {
   }
   const sperren = liste.filter((e) => e.art !== 'richtungstafel');
   return {
+    atlas, // (M13b, js/reflektoren.js)
     liste: sperren, tafeln: liste.filter((e) => e.art === 'richtungstafel'), hindernisse, mesh, meshes,
     statistik: { anzahl: sperren.length, dreiecke, kreise: hindernisse.length, ms: Math.round(performance.now() - t0) },
   };
