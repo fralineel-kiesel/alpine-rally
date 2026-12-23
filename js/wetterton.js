@@ -33,6 +33,11 @@ export function baueWetterTon({ ctx, puffer, gain, filter, fahrzeug, umgebung, r
       setze(K.prassel, nass && z.innen ? T.prasseln.innen : 0);
       setze(K.roll, faehrt ? T.rollen.pegel * (T.rollen.belaege[z.untergrund] || 0) * Math.min(1.2, z.tempo / T.rollen.bezug) ** 1.5 * (z.innen ? 0.7 : 1) : 0, 0.08);
     },
+    wischer() { const W = T.wischer; stoss(fahrzeug, 'bandpass', W.hz, W.dauer, W.pegel, 0, W.dauer * 0.35, 2.5); },
+    donner(st = 1) { // erst ein dumpfer Schlag, dann langes Rollen in Wellen
+      const D = T.donner; stoss(umgebung, 'lowpass', D.hell, D.dauer * 0.4, D.pegel * st, 0, 0.05, 0.5);
+      for (let i = 0; i < 4; i++) stoss(umgebung, 'lowpass', [D.hell[0] * (0.7 - i * 0.1), D.hell[1]], D.dauer * (0.5 + i * 0.12), D.pegel * st * (0.75 - i * 0.14), 0.25 + i * (0.35 + rnd() * 0.3), 0.18, 0.5);
+    },
     pfuetze(st) { const P = T.platsch; stoss(fahrzeug, 'lowpass', P.hell, P.dauer * (0.7 + 0.5 * st), P.pegel * st, 0, 0.006); stoss(fahrzeug, 'bandpass', [900, 250], 0.16, P.pegel * 0.7 * st); },
   };
 }

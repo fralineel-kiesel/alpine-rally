@@ -11,4 +11,5 @@
 - **C Regen sehen – fertig:** `js/regen.js` (Tropfen), Wolkendecke in `js/himmel.js`, nasse Sätze in `js/tageszeit.js` (`wetter.aussehen`), nasser Boden im Shader
   (`nasserBoden`, Marke `nasseArt` in der Deckkraft). Wechsel durch alle 8 Kombinationen: danach pixelgleich, keine neuen Shader.
 - **D Gischt, Pfützen, Schmutz, Ton – fertig:** `gischt` (zweite `baueStaub`), 85/88 Pfützen, `js/wetterton.js`. Regen −27 dB, Motor im Leerlauf −17 dB.
-- Nächster Schritt: E Scheibenwischer und Gewitter. Test: `node tools/m13c-test.mjs --alt <0.13b> --nur p,a,d,n,w,r,k`.
+- **E Scheibenwischer und Gewitter – fertig:** `js/scheibe.js` (Tropfen + Wischer, ein Aufruf, alle fünf Autos), Blitz im Shader (`uKegel[16].w`), Donner. Cockpit 13 Aufrufe.
+- Nächster Schritt: F Schneesturm. Test: `node tools/m13c-test.mjs --alt <0.13b> --nur p,a,d,n,w,r,k,g,i`.

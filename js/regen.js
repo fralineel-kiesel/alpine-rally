@@ -69,12 +69,22 @@ function bauePfuetzen({ strecke: S, netz, welt }) {
 }
 
 // teile: { lampen (js/scheinwerfer.js), strecke, netz, welt, sturm (true: diese Strecke bekommt Schnee statt Regen) }
-export function baueRegen(szene, { lampen, sturm, strecke, netz, welt }) {
+export function baueRegen(szene, { lampen, sturm, strecke, netz, welt, himmel }) {
   const W = CONFIG.wetter, K = W.tropfen, tropfen = baueTropfen(K, 'regen-tropfen'), u = tropfen.material.uniforms; szene.add(tropfen);
   const pfuetzen = sturm ? null : bauePfuetzen({ strecke, netz, welt }); if (pfuetzen) szene.add(pfuetzen.mesh);
+  let naechster = 30, blitzT = 99, donner = -1, nachts = false; // (Sekunden bis zum nächsten Blitz, seit dem letzten, bis zum Donner)
   const alt = new Float64Array(3), tempo = new Float64Array(3); let da = false, zeit = 0; // (Lage und Tempo der Kamera)
   const S = {
-    an: false, tropfen, pfuetzen,
+    an: false, tropfen, pfuetzen, blitze: 0,
+    // Neue Fahrt: der erste Blitz kommt frühestens nach gewitter.ruhe Sekunden
+    start() { const G = W.gewitter; naechster = G.ruhe + Math.random() * (G.alle[1] - G.ruhe); blitzT = 99; donner = -1; lampen.blitz = 0; himmel().blitz(0); },
+    // Gewitter, jedes Bild (dt = 0 in der Pause). Ein Aufleuchten, das weich ausklingt, kein Flackern. Ergebnis: true = jetzt donnert es
+    gewitter(dt) {
+      const G = W.gewitter; if (!S.an || sturm || !G.an) return false;
+      naechster -= dt; if (naechster <= 0) { naechster = G.alle[0] + Math.random() * (G.alle[1] - G.alle[0]); blitzT = 0; donner = G.donner[0] + Math.random() * (G.donner[1] - G.donner[0]); S.blitze++; }
+      if (blitzT < 9) { const [an, aus] = G.dauer, h = blitzT < an ? blitzT / an : Math.exp(-(blitzT - an) * 3 / aus), n = nachts ? 'nacht' : 'sonst'; blitzT += dt; const x = h < 0.02 ? 0 : h; if (!x && blitzT > an) blitzT = 99; lampen.blitz = x * G.land[n]; himmel().blitz(x * G.himmel[n]); }
+      if (donner < 0) return false; donner -= dt; return donner < 0;
+    },
     // Fährt ein Vorderrad gerade in eine Pfütze hinein? Ergebnis: die Pfütze oder null (jede nur einmal je Durchfahrt)
     inPfuetze(x, z, richtung, s) {
       if (!S.an || !pfuetzen) return null;
@@ -86,7 +96,7 @@ export function baueRegen(szene, { lampen, sturm, strecke, netz, welt }) {
     },
     // neue Tageszeit oder neues Wetter: satz = Look (js/tageszeit.js)
     setze(satz, z) {
-      S.an = !!satz.nass; tropfen.visible = S.an; if (pfuetzen) pfuetzen.mesh.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0;
+      S.an = !!satz.nass; tropfen.visible = S.an; if (pfuetzen) pfuetzen.mesh.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0; himmel().blitz(0); blitzT = 99; donner = -1; nachts = z === 'nacht';
       if (!S.an) return;
       const d = new THREE.Color(satz.himmel.hell), l = d.r * 0.2126 + d.g * 0.7152 + d.b * 0.0722;
       u.uFarbe.value.set(K.farbe).multiplyScalar(z === 'nacht' ? 0.25 : Math.min(1, 0.35 + l * 2.2)); u.uTag.value = z === 'nacht' ? 0.06 : K.hell;

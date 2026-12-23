@@ -96,7 +96,7 @@ const PARS = /* glsl */ `
   // glanz (M13c, 0..1) = nasse Stelle: dort spiegelt das Licht der Lampen, statt nur die Farbe des Bodens zu zeigen
   vec3 kegelAuf(vec3 grund, vec3 farbe, vec3 tag, float bezug, vec3 n, float eben, float marke, float glanz) {
     vec3 p = kegelOrt(); float ra = kegelRaster(); grund = nachtDunkel(grund, -p.z);
-    grund += tag * uKegel[16].w; // (Blitz: hellt alles kurz auf, auch hier gilt der Deckel)
+    grund += tag * uKegel[16].w * vec3(0.86, 0.95, 1.25); // (Blitz: hellt alles kurz auf, auch hier gilt der Deckel)
     grund = mix(grund, min(grund, tag), step(0.001, uKegel[16].w));
     vec3 x = mix(farbe, vec3(0.5), glanz * 0.45) * bezug * kegelLicht(p, n, eben, ra), c = max(tag * 0.96 - grund, 0.0);
     vec3 xx = x * x, cc = c * c;

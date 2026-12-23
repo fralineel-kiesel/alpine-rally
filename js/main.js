@@ -298,7 +298,7 @@ const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? t
 // M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
 const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
-const regen = baueRegen(szene, { strecke, netz, welt, lampen, sturm: NASS_ART === 'schneesturm' }); // M13c
+const regen = baueRegen(szene, { strecke, netz, welt, himmel: () => himmel, lampen, sturm: NASS_ART === 'schneesturm' }); // M13c
 tageszeit = baueTageszeit({ regen, gischt, szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
@@ -1061,6 +1061,7 @@ function pfuetze(p, mitTon) {
   if (physik.tempo < 1.5) return;
   for (let r = -1; r <= 1; r += 2) gischt.schwall(physik.x + fx * 1.2 + fz * 0.95 * r, p.y, physik.z + fz * 1.2 - fx * 0.95 * r, n >> 1, 0.35 + 0.75 * k, fz * r, -fx * r, physik.vx, physik.vz, p.erde);
   if (mitTon) ton.pfuetze(0.3 + 0.7 * k);
+  if (auto.innenraum && k > 0.3) auto.innenraum.scheibe.schwall();
 }
 
 // M8a: Dreck aufbauen (je Belag mal gefahrene Meter, höchstens dreck.max; Asphalt wäscht nichts ab).
@@ -1293,6 +1294,7 @@ function starten({ countdown = true } = {}) {
   lauf.markiert = null; // der hervorgehobene Lauf auf der Bestzeiten-Seite gilt nur bis zum nächsten Start
   neustart();
   lampen.standard(); // M13b: nachts Abblendlicht, sonst Licht aus
+  regen.start(); // M13c: Gewitter beginnt von vorn
   kollision.letzterAufprall = null;
   if (!countdown) { ablauf.wechsle('rennen'); return; }
   setzeAuf(strecke.startS - CONFIG.grenze.wandHuelle.laenge / 2 - RA.schnauzeVorLinie);
@@ -1775,6 +1777,8 @@ function schleife(jetzt) {
   himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
   nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
   nachtwelt.aktualisiere(dtWelt, kamera, renderer.domElement.height, auto.objekt); // M13b
+  if (regen.gewitter(dtWelt) && def.welt === 'rennen') ton.donner(1);
+  if (wetter.nass && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
   regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel'); // M13c
   lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
   renderer.render(szene, kamera);

@@ -1174,7 +1174,7 @@ export function baueKlangwerk(ctx) {
     stimmenListe: stimmen,
     puffernStarten, puffernSofort, neuBauen, motorNeu, motorWechsel, aktualisiere, allesAus, lautstaerke, signalLautstaerke, musikLautstaerke, spitzen,
     musik: musikWerk, umgebung: umgebungWerk, setzeQuellen: (q) => umgebungWerk.setzeQuellen(q), // M7b
-    blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, pfuetze: wetterTon.pfuetze, wetterTon, sprung,
+    blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, pfuetze: wetterTon.pfuetze, donner: wetterTon.donner, wischer: wetterTon.wischer, wetterTon, sprung,
     absturzTon, skifahrerTreffer, // M11c.1
     get gleitenPegel() { return gleiten ? gleiten.wert : 0; },
     setzeKnallHoerer: (f) => { knallHoerer = f; }, // M8e
@@ -1227,7 +1227,7 @@ export function baueTon({ an = true } = {}) {
     musikStatus() { return werk ? werk.musik.status() : { laeuft: false, art: '', pegel: 0 }; },
   };
   // Alle Ereignisse: ohne Ton leer, Fehler im Ton stören das Spiel nie
-  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'sprung', 'absturzTon', 'skifahrerTreffer']) {
+  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer']) {
     ton[name] = (a, b) => { if (!werk) return; try { werk[name](a, b); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
   }
   if (ton.an) {

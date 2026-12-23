@@ -1165,6 +1165,12 @@ export const CONFIG = {
     // Pfützen an festen Stellen auf der Strasse (nur Aussehen und Ton): im Schnitt alle "abstand" Meter eine, halbe Länge und Breite (m),
     // frei = so weit weg von Sprüngen, Start und Ziel; spritzer = Tropfenwolken bei voller Fahrt
     pfuetzen: { seed: 4242, abstand: [16, 60], laenge: [0.9, 3.0], breite: [0.35, 0.95], frei: 30, farbe: '#3c4248', farbeErde: '#5b4a36', spritzer: 22 },
+    // Frontscheibe im Cockpit (js/scheibe.js): dauer = ein Hin und Her der Wischer (s), fuell = so lange dauert es, bis wieder alles voll Tropfen ist
+    // (grösser = freiere Sicht), deckung = so gut sieht man die Tropfen, winkel = Schwenk (Grad): normal, am Rand der Scheibe, ein einzelner Wischer
+    scheibe: { dauer: 1.35, fuell: 2.6, fuellSchnee: 2.0, deckung: 0.62, nachts: 1.6, winkel: 122, winkelAussen: 92, winkelAllein: 165, laenge: 0.98, fuss: 0.02, gummi: '#141519' },
+    // Gewitter (nur Regen): alle so viele Sekunden ein Blitz (von, bis), nie in den ersten ruhe Sekunden nach dem Start; dauer = Aufleuchten [an, aus] (s),
+    // land = so stark hellt er die Landschaft auf (Anteil vom Tag, nachts / sonst), himmel = ... die Wolken, donner = so viele Sekunden später
+    gewitter: { an: true, alle: [20, 40], ruhe: 12, dauer: [0.07, 0.55], land: { nacht: 0.24, sonst: 0.2 }, himmel: { nacht: 0.7, sonst: 0.6 }, donner: [0.9, 2.8] },
     // Dreck am Auto bei Regen (autoOptik.dreck): mal so schnell, so viel höchstens, bis so hoch (m); dazu Spritzwasser auf Asphalt
     // dunkler = nasser Dreck ist so dunkel (mal die trockene Farbe)
     dreck: { mal: 2.2, max: 1.0, hoehe: 0.98, dunkler: 0.42, asphalt: { aufbau: 0.0015, farbe: '#5b574e' } },
@@ -1174,6 +1180,8 @@ export const CONFIG = {
       prasseln: { innen: 0.2, mitte: 1700, tempo: 1.7 },                       // Tropfen auf dem Dach (nur im Cockpit)
       rollen: { pegel: 0.2, mitte: 2300, bezug: 38, belaege: { asphalt: 1, bankett: 0.7, schotter: 0.65, wiesenweg: 0.6, gras: 0.5 } }, // nasses Zischen der Reifen
       trockenAnteil: 0.75,     // das trockene Rollgeräusch ist bei Nässe so laut
+      wischer: { pegel: 0.035, hz: [520, 900], dauer: 0.42 },                    // Wischer: leises Schaben bei jedem Hin und Her
+      donner: { pegel: 0.55, dauer: 3.2, hell: [260, 60] },                     // Donner
       platsch: { pegel: 0.42, dauer: 0.5, hell: [3800, 500] },                  // durch eine Pfütze
     },
     zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff' }, // Farbe von Tropfen und Flocke bei den Bestzeiten

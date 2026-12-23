@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { baueLose } from './lose.js'; // M12b: Schlüsselbund, Roadbook, Glückshorn, Funkmikrofon, Zusatzuhr
+import { baueScheibe } from './scheibe.js'; // M13c: Tropfen, Schnee und Wischer auf der Frontscheibe
 import { maleDetails } from './cockpitbild.js'; // M12a.1: Lüfter, Schalter, Radio, Spiegelglas … (einmal gemalt)
 
 // Sammler für Dreiecke mit Farbe je Fläche (wie js/car.js, aber ohne Textur)
@@ -222,7 +223,9 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
   // 7. Kante am Armaturenbrett (Naht/heller Streifen), Lüftungsschlitze an der Scheibe, ruhende Scheibenwischer davor
   const W = D.wischer, streifen = (p, q, dick, f, auge) => S.viereck([p[0], p[1], p[2]], [q[0], q[1], q[2]], [q[0], q[1] + dick, q[2]], [p[0], p[1] + dick, p[2]], f, auge);
   streifen([-hb, A.y - 0.012, A.hinten - 0.003], [hb, A.y - 0.012, A.hinten - 0.003], 0.006, F.naht);
+  const wischerAb = S.pos.length; // (M13c: bei Regen bewegen sich die Wischer, dann verschwinden die ruhenden)
   if (W) for (const w of W) { streifen(w.von, w.bis, w.dicke, F.wischer); streifen(w.arm, mische(w.von, w.bis, 0.5), w.dicke, F.wischer); }
+  const wischerBis = S.pos.length;
   // 8. Aussenspiegel (statt der Würfel am Aussenmodell, js/car.js cockpitHaut): Gehäuse mit runden Ecken, Halterung zur Tür. Er schaut zum
   //    Auge; die Halterung beginnt im Gehäuse und endet in der Türbrüstung (kein Spalt). Glas: gemaltes Detail
   const details = [...(D.details || [])];
@@ -333,10 +336,14 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
   // M12b: loses Teil (eigene Bewegung, ein Zeichenaufruf)
   const lose = D.lose ? baueLose(D.lose, meterJePixel(D.lose.ort[2])) : null;
   if (lose) { lose.mesh.position.set(...im(...D.lose.ort)); lose.mesh.quaternion.copy(tacho.quaternion); gruppe.add(lose.mesh); }
+  const wischerRuhe = geo.attributes.position.array.slice(wischerAb, wischerBis), scheibe = baueScheibe(D); // M13c
   // Zuerst zeichnen (nach dem Himmel, vor der Landschaft): was der Innenraum verdeckt, muss die Grafik dann gar nicht erst malen
   gruppe.traverse((o) => { if (o.isMesh) o.renderOrder = -0.5; });
+  gruppe.add(scheibe.mesh);
   const dreiecke = (geo.attributes.position.count + lenkrad.geometry.attributes.position.count + HS.pos.length / 3 + dp.length / 3) / 3 + (tm ? 4 : 2) + (lose ? lose.dreiecke : 0);
   return {
+    // M13c: Regen oder Schneesturm: Tropfen auf der Scheibe, Wischer laufen (nass = false: alles wie gebaut)
+    nass(an, ...rest) { const p = geo.attributes.position; if (an !== scheibe.mesh.visible) { if (an) p.array.fill(0, wischerAb, wischerBis); else p.array.set(wischerRuhe, wischerAb); p.needsUpdate = true; } scheibe.setze(an, ...rest); }, scheibe,
     gruppe, lenkrad, hebel, lose, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
     dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
     tachoGroesse: [KI.breite * mp, KI.hoehe * mp], kombi: KI, // (M12b: Uhren dieses Autos, js/main.js cockpitTacho)

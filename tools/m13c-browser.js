@@ -85,3 +85,20 @@ export const UNTERWEGS = async ({ von = 200, bis = 1100 }) => {
     out[w === 'regen' ? 'nass' : 'trocken'] = { schwall: n >> 1, gischt, staub, dreck: A.dreck.menge, dreckig, sichtbar: sicht, bilder: i, garbage: performance.memory ? Math.round((performance.memory.usedJSHeapSize - last) / 1000) : 0 }; }
   A.renderer.render = male; A.gischt.schwall = alt; A.testEingabe = null; return out;
 };
+// Gewitter: zehn Minuten Fahrt gerechnet (nicht gezeichnet): wann blitzt es, wie oft wechselt die Helligkeit die Richtung (Flackern), wann donnert es; dazu
+// ein Bild im hellsten Moment: hellster Bildpunkt, mittlere Helligkeit vorher und im Blitz
+export const GEWITTER = ({ s = 700 }) => {
+  const A = window.__alpineRally, R = A.regen, L = A.lampen, C = A.renderer.domElement, dt = 1 / 60, zeiten = [], donner = []; let vor = 0, rauf = true, wechsel = 0, spitze = 0, langs = 0; hin(A, s, 'heck'); R.start();
+  for (let t = 0; t < 600; t += dt) { const n = R.blitze, d = R.gewitter(dt); if (R.blitze > n) zeiten.push(t); if (d) donner.push(t); const b = L.blitz; if (b > vor + 1e-9 && !rauf) { rauf = true; wechsel++; } else if (b < vor - 1e-9) rauf = false; if (b > 0) langs = Math.max(langs, t - zeiten[zeiten.length - 1]); spitze = Math.max(spitze, b); vor = b; }
+  const bild = () => { zeichne(A); L.bild(C.width, C.height); A.renderer.render(A.szene, A.kamera); const p = lies(A); let m = 0, h = 0, weiss = 0; for (let i = 0; i < p.length; i += 4) { const v = hell(p, i); m += v; h = Math.max(h, v); if (p[i] > 250 && p[i + 1] > 250 && p[i + 2] > 250) weiss++; } return { mittel: m / (p.length / 4), h, weiss }; };
+  R.start(); const vorher = bild(); while (L.blitz < spitze * 0.98) R.gewitter(dt); const blitz = bild(); R.start(); const nachher = bild();
+  return { zeiten, abstand: zeiten.slice(1).map((t, i) => t - zeiten[i]), donner: donner.map((t) => t - zeiten.filter((z) => z < t).pop()), wechsel, langs, vorher, blitz, nachher };
+};
+// Zeichenaufrufe des Autos bei Regen (alle Lichter an, Flamme): Heck und Cockpit; Wischer: Dauer eines Hin und Her, frei gewischte Fläche
+export const WAGEN = () => {
+  const A = window.__alpineRally, C = A.renderer.domElement, o = {}; A.wetterSetzen('regen'); A.start({ countdown: false }); A.lampen.setze('fern'); A.einstellungen.batterie = 'an';
+  for (const k of ['heck', 'haube', 'cockpit']) { hin(A, 300, k); A.autoModell.cockpitSicht(k === 'cockpit'); A.autoModell.lichter(true, true); A.lampen.bild(C.width, C.height, k === 'cockpit'); if (A.autoModell.flamme) A.autoModell.flamme.visible = true; A.renderer.render(A.szene, A.kamera); const a = A.renderer.info.render.calls; A.autoModell.objekt.visible = false; A.renderer.render(A.szene, A.kamera); o[k] = a - A.renderer.info.render.calls; A.autoModell.objekt.visible = true; }
+  const S = A.autoModell.innenraum.scheibe; A.autoModell.objekt.visible = true; hin(A, 300, 'cockpit'); A.autoModell.cockpitSicht(true); const T = () => { let n = 0; for (let i = 0; i < 1200; i++) if (S.bild(1 / 60)) n++; return n; }; o.umkehren = T();
+  S.mesh.visible = true; A.renderer.render(A.szene, A.kamera); const mit = lies(A); S.mesh.visible = false; A.renderer.render(A.szene, A.kamera); const ohne = lies(A); S.mesh.visible = true; let n = 0, sicht = 0; const w = C.width, h = C.height; for (let y = Math.floor(h * 0.5); y < h * 0.8; y++) for (let x = Math.floor(w * 0.36); x < w * 0.64; x++) { const i = (y * w + x) * 4; sicht++; if (Math.abs(mit[i] - ohne[i]) + Math.abs(mit[i + 1] - ohne[i + 1]) + Math.abs(mit[i + 2] - ohne[i + 2]) > 12) n++; } o.verdeckt = n / sicht;
+  A.wetterSetzen('trocken'); o.trocken = S.mesh.visible; return o;
+};

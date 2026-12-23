@@ -76,6 +76,16 @@ if (teil('k')) {
   melde(Math.abs(r[0].voll.rms - r[1].voll.rms) < 1e-3 && Math.abs(r[0].leer.rms - r[1].leer.rms) < 1e-3, `trocken gleich laut wie 0.13b (Unterschied ${Math.abs(r[0].voll.rms - r[1].voll.rms).toExponential(1)} dB; Vollgas ${f1(r[0].voll.rms)} dB, Leerlauf ${f1(r[0].leer.rms)} dB)`);
   melde(r[0].regen.rms < r[0].leer.rms - 6 && r[0].dach.rms < r[0].leer.rms - 4 && r[0].regen.rms > -40 && Math.abs(r[0].vollNass.rms - r[0].voll.rms) < 1.5 && Object.values(r[0]).every((x) => x.spitze < 0.98), `Regen allein ${f1(r[0].regen.rms)} dB, Prasseln im Cockpit ${f1(r[0].dach.rms)} dB, Vollgas im Regen ${f1(r[0].vollNass.rms)} dB, Pfütze ${f1(r[0].platsch.rms)} dB; nichts übersteuert`);
 }
+if (teil('g')) {
+  titel('(g) Gewitter: alle 20 bis 40 s ein einzelnes, weich ausklingendes Aufleuchten, nie kurz nach dem Start, nie reines Weiss, Donner danach');
+  await parallel(['tag', 'nacht'], async (zeit) => { const s = await oeffne(`strecke=alpen&aufloesung=320x180&zeit=${zeit}&wetter=regen`), r = await s.ruf('GEWITTER', {}); await s.schliessen();
+    melde(r.zeiten[0] >= 12 && Math.min(...r.abstand) >= 19.9 && Math.max(...r.abstand) <= 40.1 && r.wechsel <= r.zeiten.length && r.donner.length >= r.zeiten.length - 1 && r.donner.every((d) => d > 0.8 && d < 3) && r.blitz.mittel > r.vorher.mittel * 1.1 && r.blitz.weiss <= r.vorher.weiss + 5 && Math.abs(r.nachher.mittel - r.vorher.mittel) < 0.5, `${zeit}: ${r.zeiten.length} Blitze in 10 Minuten, erster nach ${f1(r.zeiten[0])} s, Abstand ${f1(Math.min(...r.abstand))} bis ${f1(Math.max(...r.abstand))} s, jeder hellt einmal auf und klingt in ${f1(r.langs)} s aus; Donner ${f1(Math.min(...r.donner))} bis ${f1(Math.max(...r.donner))} s später; Bild im Mittel ${f1(r.vorher.mittel)} → ${f1(r.blitz.mittel)}, hellster Punkt ${Math.round(r.blitz.h)} von 255`); });
+}
+if (teil('i')) {
+  titel('(i) Cockpit und Limits bei Regen, alle fünf Autos: höchstens 12 Zeichenaufrufe (Cockpit 13), Wischer laufen, freie Sicht auf die Strasse');
+  await parallel(['rt4', 'delto', 'escorta', 'l073', 'imprexa'], async (auto) => { const s = await oeffne('strecke=alpen&aufloesung=320x180&zeit=tag', { auto, einst: { auto } }), r = await s.ruf('WAGEN'); await s.schliessen();
+    melde(r.heck <= 12 && r.haube <= 12 && r.cockpit <= 13 && Math.abs(r.umkehren - 20 / 1.35 * 2) < 2.5 && r.verdeckt < 0.3 && !r.trocken && !s.fehler.length, `${auto}: Aufrufe Heck ${r.heck}, Haube ${r.haube}, Cockpit ${r.cockpit}; Wischer kehrt ${r.umkehren}-mal in 20 s um; auf der Strasse voraus ${Math.round(r.verdeckt * 100)} % der Punkte von Tropfen berührt`); });
+}
 //@@MEHR
 // --- Schluss
 console.log('\nZusammenfassung');

@@ -88,6 +88,7 @@ export function baueTageszeit(teile) {
     if (o.material) { if (Array.isArray(o.material)) o.material.forEach(faerbeMaterial); else faerbeMaterial(o.material); }
     for (const k of o.children) gehe(k, auto);
   }
+  const scheibenFarbe = new THREE.Color();
   const S = {
     zeit: HEUTE, satz: satz(HEUTE), nass: false, wechselMs: 0,
     setze(zeit, nass = wetter.nass) {
@@ -117,9 +118,10 @@ export function baueTageszeit(teile) {
     auto() {
       const I = teile.auto().innenraum;
       if (!I) return;
+      const H = S.satz.himmel; I.nass(S.nass, scheibenFarbe.set(H.hell || '#ffffff'), NASS_ART === 'schneesturm', S.zeit === 'nacht'); // M13c
       const c = S.satz.ton.cockpit, h = S.zeit === 'nacht' ? Math.pow(CONFIG.innenraum.uhrenNacht, 2.2) : 1, u = S.satz.ton.uhren.map((x) => x * h); // (M13c: Uhren nachts dunkler)
       I.gruppe.traverse((o) => {
-        if (!o.material) return;
+        if (!o.material || !o.material.color) return; // (ohne Farbe: M13c, die Scheibe)
         const b = merke(o.material, o.material.color), t = o.material === I.tachoMaterial ? u : o.material === I.tripMaterial ? S.satz.ton.trip || u : c; // (M13b: nachts leuchtet nur der Tacho)
         mal(o.material.color, b, t[0], t[1], t[2]);
       });
