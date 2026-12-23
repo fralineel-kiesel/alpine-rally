@@ -56,6 +56,7 @@ export const AUTO_MODELLE = {
     kollision: { laenge: 4.4, breite: 1.8 }, // M8c: Rechteck mit runden Ecken gegen Bäume, Steine, Zäune (kollision.js)
     staub: { hinten: 1.3, seite: 0.75 },     // M8c: Staub tritt so weit hinter der Mitte und so weit seitlich aus (Hinterräder)
     schwerpunktHoehe: 0.5,      // um diesen Punkt (Höhe) neigt sich die Karosserie (Federung)
+    batterie: { y: 0.630, z: [2.13, 2.235], x: [0.15, 0.42], radius: 0.122 }, // M13b: Lampenbatterie: Höhe, von/bis vorne, Mitten der Lampen (auf beiden Seiten), Radius
     auspuff: [{ x: 0.52, y: 0.25, z: -2.24 }], // M8e: Enden der Auspuffrohre (dort kommt beim Poppen die Flamme heraus)
     raeder: {
       x: 0.8, z: 1.26,          // Radmitten bei (±x, Radius, ±z)
@@ -203,6 +204,7 @@ export const AUTO_MODELLE = {
     kollision: { laenge: 3.95, breite: 1.74 },
     staub: { hinten: 1.28, seite: 0.71 },
     schwerpunktHoehe: 0.5,
+    batterie: { y: 0.705, z: [1.97, 2.075], x: [0.145, 0.4], radius: 0.122 }, // M13b: Lampenbatterie: Höhe, von/bis vorne, Mitten der Lampen (auf beiden Seiten), Radius
     auspuff: [{ x: -0.5, y: 0.24, z: -2.005 }], // M8e: Enden der Auspuffrohre (dort kommt beim Poppen die Flamme heraus)
     raeder: {
       x: 0.76, z: 1.24,
@@ -337,6 +339,7 @@ export const AUTO_MODELLE = {
     kollision: { laenge: 4.02, breite: 1.7 },
     staub: { hinten: 1.24, seite: 0.69 },
     schwerpunktHoehe: 0.48,
+    batterie: { y: 0.690, z: [1.99, 2.09], x: [0.14, 0.395], radius: 0.122 }, // M13b: Lampenbatterie: Höhe, von/bis vorne, Mitten der Lampen (auf beiden Seiten), Radius
     auspuff: [{ x: 0.52, y: 0.2, z: -2.05 }], // M8e: Enden der Auspuffrohre (dort kommt beim Poppen die Flamme heraus)
     raeder: {
       x: 0.74, z: 1.2,
@@ -456,6 +459,7 @@ export const AUTO_MODELLE = {
     kollision: { laenge: 3.88, breite: 1.76 },
     staub: { hinten: 1.24, seite: 0.74 },
     schwerpunktHoehe: 0.44,
+    batterie: { y: 0.490, z: [1.93, 2.03], x: [0.14, 0.4], radius: 0.122 }, // M13b: Lampenbatterie: Höhe, von/bis vorne, Mitten der Lampen (auf beiden Seiten), Radius
     auspuff: [{ x: 0.1, y: 0.3, z: -2.05 }, { x: -0.1, y: 0.3, z: -2.05 }], // M8e: Enden der Auspuffrohre (dort kommt beim Poppen die Flamme heraus)
     raeder: {
       x: 0.74, z: 1.21,
@@ -589,6 +593,7 @@ export const AUTO_MODELLE = {
     kollision: { laenge: 4.27, breite: 1.71 },
     staub: { hinten: 1.32, seite: 0.72 },
     schwerpunktHoehe: 0.46,
+    batterie: { y: 0.670, z: [2.18, 2.28], x: [0.145, 0.405], radius: 0.122 }, // M13b: Lampenbatterie: Höhe, von/bis vorne, Mitten der Lampen (auf beiden Seiten), Radius
     auspuff: [{ x: -0.5, y: 0.25, z: -2.25 }], // M8e: Enden der Auspuffrohre (dort kommt beim Poppen die Flamme heraus)
     raeder: {
       x: 0.75, z: 1.26,

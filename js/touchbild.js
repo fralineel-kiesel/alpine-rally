@@ -123,5 +123,6 @@ export function malAlle(beschriftung) {
     start: malKlein(beschriftung('start')),
     notes: malKlein(beschriftung('notes')),
     kamera: malKlein(beschriftung('kamera')), // M11d: KAM / CAM
+    licht: malKlein(beschriftung('licht')), // M13b: LICHT / LIGHT
   };
 }

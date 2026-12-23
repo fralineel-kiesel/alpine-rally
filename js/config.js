@@ -418,11 +418,20 @@ export const CONFIG = {
       abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 3.2, reflektor: 1 },
       fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 4.0, reflektor: 1.2 },
     },
-    staerke: { nacht: 1, morgen: 0.16, abend: 0.22, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
+    staerke: { nacht: 1, morgen: 0.22, abend: 0.32, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
     farbe: '#ffe6bd',          // leicht warm (das Mondlicht ist kühl)
     stufen: 5,                 // so viele Helligkeitsstufen (weniger = gröber, mehr Retro)
     raster: 0.6,               // so breit ist der gerasterte Rand zwischen zwei Stufen (0 = harte Kante, 1 = überall gerastert)
-    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.1, bremse: 1.3, rueckfahr: 0.9, weit: 3.2, weitBremse: 6.5 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
+    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.1, bremse: 1.3, rueckfahr: 0.9, weit: 3.2, weitBremse: 5.6 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
+    flamme: 0.8,               // ... so stark beleuchtet eine Auspuffflamme den Boden
+    // Lampen am Auto (js/lampen3d.js): nachtAus = Helligkeit der Gläser nachts ohne Licht, hinten = Rücklicht bei Licht an; glut/hof =
+    // Leuchten und Grösse des Hofs (Meter) für [Scheinwerfer, Batterie, Rücklicht, Bremslicht, Rückfahrlicht], am Tag und nachts
+    lampen: {
+      nachtAus: 0.18, hinten: '#d8281a', vorne: '#fff2d0', hintenGlut: '#ff2a14',
+      glut: { tag: [0.8, 0.8, 0.12, 0.35, 0.3], nacht: [1, 1, 0.42, 1, 0.8] },
+      hof: { tag: [0.07, 0.07, 0.04, 0.08, 0.06], nacht: [0.34, 0.38, 0.13, 0.36, 0.26] },
+      farben: { gehaeuse: '#1c1e22', chrom: '#c9ced6', glas: '#aebfcb', glasHell: '#dfe9ee', buegel: '#26282d' }, // Lampenbatterie
+    },
   },
 
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
@@ -1871,6 +1880,7 @@ export const CONFIG = {
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
       kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c', balg: '#17181b',
     },
+    tachoGrundNacht: '#08080a', // M13b: ... nachts (nur die Uhren leuchten)
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
     // Ladedruck-/Lader-Uhr [x, y, Radius] mit Schild (rechte Kante x, oben y), Motorlampe (links oben, 13 x 10)
@@ -2492,6 +2502,7 @@ export const CONFIG = {
         notes: ['KeyN', null],      // Pace-Notes an/aus (N)
         hud: ['KeyH', null],        // ganzes HUD aus/an (H, M6; wird nicht gespeichert, jeder Start mit HUD)
         kamera: ['KeyC', null],     // M11d: Kamera wechseln im Rennen (HECK → VOGEL → HAUBE → HECK)
+        licht: ['KeyL', null],      // M13b: Licht (ABBLENDLICHT → FERNLICHT → AUS)
       },
       // Anzeige (M6)
       minimap: true,           // Minimap oben rechts an/aus
@@ -2508,6 +2519,8 @@ export const CONFIG = {
       touchLayout: 'normal',   // M9a.2: LAYOUT (nur Touch) 'normal' oder 'gespiegelt' (D-Pad rechts, A/B links: Linkshänder)
       hudGroesse: 'mittel',    // M9a.2: HUD-GRÖSSE (alle Geräte) 'klein', 'mittel' (wie bisher), 'gross' (Faktoren: hud.groesse)
       kamera: 'heck',          // M11d: STANDARD-KAMERA 'heck' (wie bisher), 'vogel' (Vogelperspektive) oder 'haube' (Motorhaube)
+      batterie: 'auto',        // M13b: LAMPENBATTERIE (Garage, für alle Autos) 'auto' = nur nachts montiert, 'an', 'aus'
+      lichtKnopf: 2,           // M13b: Gamepad-Knopf für LICHT (2 = X / QUADRAT; Auswahl: gamepad.kameraKnoepfe)
       kameraKnopf: 8,          // M11d: Gamepad-Knopf für KAMERA WECHSELN (8 = BACK / SHARE; Auswahl: gamepad.kameraKnoepfe)
     },
     aufloesungen: [[320, 180], [480, 270], [640, 360]], // 3D-Bild; HUD und Menü bleiben 320x180
@@ -2536,7 +2549,7 @@ export const CONFIG = {
       bestaetigen: 0,          // Menü: A / Kreuz
       abbrechen: 1,            // Menü: B / Kreis
       hoch: 12, runter: 13, links: 14, rechts: 15, // Menü: Steuerkreuz
-      // M11d: KAMERA WECHSELN – belegbar (EINSTELLUNGEN → TASTEN BELEGEN), nur mit Knöpfen, die sonst nichts tun:
+      // M11d: KAMERA WECHSELN, M13b: LICHT – belegbar (EINSTELLUNGEN → TASTEN BELEGEN), nur mit Knöpfen, die sonst nichts tun:
       // 8 = BACK / SHARE (Standard), 2 = X / QUADRAT, 4 = LB / L1, 5 = RB / R1, 10 = L3, 11 = R3
       kameraKnoepfe: [8, 2, 4, 5, 10, 11],
     },

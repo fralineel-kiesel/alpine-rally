@@ -73,8 +73,8 @@ const OPAK = /* glsl */ `
 
 export const LICHTER = ['abblend', 'fern', 'aus'];
 
-// teile: { kamera, auto() (gefahrenes Auto), zeit() (Tageszeit) }
-export function baueLampen({ kamera, auto, zeit }) {
+// teile: { kamera, auto() (gefahrenes Auto), zeit() (Tageszeit), batterie() (Einstellung 'auto', 'an', 'aus') }
+export function baueLampen({ kamera, auto, zeit, batterie }) {
   const K = CONFIG.scheinwerfer, V = new THREE.Vector3(), farbe = new THREE.Color(), rot = new THREE.Color(K.ruecklicht.farbe), weiss = new THREE.Color(K.ruecklicht.rueckfahrFarbe);
   const orte = new WeakMap(); // Auto -> Lage der Lampen am Modell
   function ortVon(a) {
@@ -88,31 +88,35 @@ export function baueLampen({ kamera, auto, zeit }) {
   const punkt = (e, p, i) => { V.set(p[0], p[1], p[2]).applyMatrix4(e).applyMatrix4(kamera.matrixWorldInverse); KEGEL[i] = V.x; KEGEL[i + 1] = V.y; KEGEL[i + 2] = V.z; };
   const richtung = (e, s, i) => { V.setFromMatrixColumn(e, s).normalize().transformDirection(kamera.matrixWorldInverse); KEGEL[i] = V.x; KEGEL[i + 1] = V.y; KEGEL[i + 2] = V.z; };
   const S = {
-    licht: 'aus', batterie: false,
+    licht: 'aus',
+    montiert() { const b = batterie(); return b === 'an' || (b === 'auto' && zeit() === 'nacht'); }, // Lampenbatterie am Auto?
     // Start einer Fahrt oder neue Tageszeit: nachts Abblendlicht, sonst Licht aus
     standard() { S.licht = zeit() === 'nacht' ? 'abblend' : 'aus'; },
     setze(l) { if (LICHTER.includes(l)) S.licht = l; },
     naechste() { S.licht = LICHTER[(LICHTER.indexOf(S.licht) + 1) % LICHTER.length]; return S.licht; },
     // Ton der Tageszeit für Dinge ohne Licht (js/tageszeit.js): der Kegel rechnet ihre Eigenfarbe zurück
     ton(r, g, b) { KEGEL[24] = 1 / Math.max(1e-3, r); KEGEL[25] = 1 / Math.max(1e-3, g); KEGEL[26] = 1 / Math.max(1e-3, b); },
-    // jedes Bild vor dem Zeichnen; breite, hoehe = Bild in Pixeln
-    bild(breite, hoehe) {
-      const z = zeit(), hell = S.licht === 'aus' ? 0 : K.staerke[z] || 0, nachts = z === 'nacht';
+    // jedes Bild vor dem Zeichnen; breite, hoehe = Bild in Pixeln, innen = Sicht aus dem Cockpit
+    bild(breite, hoehe, innen = false) {
+      const z = zeit(), an = S.licht !== 'aus', hell = an ? K.staerke[z] || 0 : 0, nachts = z === 'nacht', a = auto(), dran = S.montiert(), N = K.lampen, [bremse, rueck] = a.lichtZustand;
+      a.batterie(dran); a.lampen(nachts ? (an ? 3 : 2) : an ? 1 : 0);
+      if (innen || (!an && !nachts)) a.glut.setze(0, 0, 0, 0, 0, 0, 0, 0);
+      else { const g = nachts ? N.glut.nacht : N.glut.tag, h = nachts ? N.hof.nacht : N.hof.tag, f = S.licht === 'fern' ? 1.25 : 1; a.glut.setze(an ? g[0] : 0, an && dran ? g[1] : 0, bremse ? g[3] : an ? g[2] : 0, rueck ? g[4] : 0, h[0] * f, h[1] * f, h[bremse ? 3 : 2], h[4]); }
       KEGEL[3] = 0; KEGEL[31] = 0; KEGEL[27] = 0;
       if (!hell && !nachts) return;
-      const a = auto(), o = ortVon(a), e = o.mesh.matrixWorld; o.mesh.updateWorldMatrix(true, false); kamera.updateMatrixWorld();
+      const o = ortVon(a), e = o.mesh.matrixWorld; o.mesh.updateWorldMatrix(true, false); kamera.updateMatrixWorld();
       richtung(e, 2, 4); richtung(e, 0, 8); richtung(e, 1, 12);
       const f = Math.tan(kamera.fov * Math.PI / 360) / kamera.zoom;
       KEGEL[20] = 2 / breite; KEGEL[21] = 2 / hoehe; KEGEL[22] = f * kamera.aspect; KEGEL[23] = f;
       if (hell) {
-        const L = (S.batterie ? K.mitBatterie : K.ohneBatterie)[S.licht];
+        const L = (dran ? K.mitBatterie : K.ohneBatterie)[S.licht];
         punkt(e, o.vorne, 0); KEGEL[3] = hell * L.hell; KEGEL[7] = L.weit; KEGEL[11] = L.breit; KEGEL[15] = L.hoch;
         farbe.set(K.farbe); KEGEL[16] = farbe.r; KEGEL[17] = farbe.g; KEGEL[18] = farbe.b; KEGEL[19] = o.halb;
         KEGEL[27] = hell * L.reflektor;
       }
       if (nachts) {
-        const R = K.ruecklicht, [bremse, rueck] = a.lichtZustand, s = bremse ? R.bremse : S.licht === 'aus' ? 0 : R.schein, w = rueck ? R.rueckfahr : 0;
-        if (s + w > 0) { punkt(e, o.hinten, 28); KEGEL[31] = 1; KEGEL[32] = rot.r * s + weiss.r * w; KEGEL[33] = rot.g * s + weiss.g * w; KEGEL[34] = rot.b * s + weiss.b * w; KEGEL[35] = bremse || rueck ? R.weitBremse : R.weit; }
+        const R = K.ruecklicht, fl = a.flammeSichtbar ? K.flamme : 0, s = bremse ? R.bremse : S.licht === 'aus' ? 0 : R.schein, w = rueck ? R.rueckfahr : 0;
+        if (s + w + fl > 0) { punkt(e, o.hinten, 28); KEGEL[31] = 1; KEGEL[32] = rot.r * s + weiss.r * w + fl; KEGEL[33] = rot.g * s + weiss.g * w + fl * 0.35; KEGEL[34] = rot.b * s + weiss.b * w; KEGEL[35] = bremse || rueck ? R.weitBremse : R.weit; }
       }
     },
   };

@@ -100,7 +100,7 @@ export function baueTageszeit(teile) {
       const c = S.satz.ton.cockpit, u = S.satz.ton.uhren;
       I.gruppe.traverse((o) => {
         if (!o.material) return;
-        const b = merke(o.material, o.material.color), t = o.material === I.tachoMaterial || o.material === I.tripMaterial ? u : c;
+        const b = merke(o.material, o.material.color), t = o.material === I.tachoMaterial ? u : o.material === I.tripMaterial ? S.satz.ton.trip || u : c; // (M13b: nachts leuchtet nur der Tacho)
         mal(o.material.color, b, t[0], t[1], t[2]);
       });
     },

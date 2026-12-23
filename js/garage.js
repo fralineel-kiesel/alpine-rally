@@ -69,6 +69,8 @@ export function baueGarage(renderer) {
     if (cockpit) auto.cockpitSicht(false);
     U.dreck.value = 0; U.unschaerfe.value = 0;
     auto.lichter(false, false);
+    const lampen = auto.lampenStand, glut = auto.glut.mesh.visible; // M13b: Lampen neutral, ohne Leuchten
+    auto.lampen(0); auto.glut.mesh.visible = false;
     auto.federung(RUHIG);
     scheibe.add(o);
     o.position.set(0, 0.01, 0);
@@ -91,6 +93,7 @@ export function baueGarage(renderer) {
     auto.raeder.forEach((r, i) => { r.dreh.quaternion.copy(radQ[i][0]); r.lenk.quaternion.copy(radQ[i][1]); });
     U.dreck.value = dreck; U.unschaerfe.value = unschaerfe;
     auto.lichter(bremse, rueck);
+    auto.lampen(lampen); auto.glut.mesh.visible = glut;
     if (cockpit) auto.cockpitSicht(true);
   }
 

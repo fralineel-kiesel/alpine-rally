@@ -41,10 +41,10 @@ export const touchEingabe = {
   gas: false, bremse: false, links: false, rechts: false, handbremse: false, // gehalten
   autoGas: false, // M9a.1: AUTO-GAS wirkt gerade (Einstellung an, Touch an, Rennen läuft): Gas, solange Touch nicht bremst
   reset: false, pause: false, hud: false, notes: false,                       // einmalig (bis zum nächsten Abfragen)
-  kamera: false,                                                              // M11d: KAM-Knopf (einmalig)
+  kamera: false, licht: false,                                                // M11d: KAM-Knopf, M13b: LICHT (einmalig)
 };
 function touchEreignisseLeeren() {
-  touchEingabe.reset = false; touchEingabe.pause = false; touchEingabe.hud = false; touchEingabe.notes = false; touchEingabe.kamera = false;
+  touchEingabe.reset = false; touchEingabe.pause = false; touchEingabe.hud = false; touchEingabe.notes = false; touchEingabe.kamera = false; touchEingabe.licht = false;
 }
 
 // Beim Wechsel ins Rennen: alte Tastendrücke vergessen
@@ -127,6 +127,7 @@ export function leseEingabe(dt) {
   const notes = neu('notes') || tz.notes; // Pace-Notes an/aus (M4)
   const hud = neu('hud') || tz.hud; // ganzes HUD aus/an (M6: Tastatur, M9a: SELECT)
   let kamera = neu('kamera') || tz.kamera; // M11d: Kamera wechseln (Taste C, Touch KAM, Gamepad unten)
+  let licht = neu('licht') || tz.licht; // M13b: Scheinwerfer (Taste L, Touch LICHT, Gamepad unten)
   let pause = einmal.has('Escape') || tz.pause;
   einmal.clear();
   touchEreignisseLeeren();
@@ -144,9 +145,10 @@ export function leseEingabe(dt) {
     if (pad.neu[G.zurueck]) reset = true;
     if (pad.neu[G.pause]) pause = true;
     if (pad.neu[einstellungen.kameraKnopf]) kamera = true; // M11d: belegbar (Standard 8 = BACK / SHARE)
+    if (pad.neu[einstellungen.lichtKnopf]) licht = true; // M13b: belegbar (Standard 2 = X / QUADRAT)
   }
 
-  return { gas, bremse, lenkung, handbremse, reset, debug, notes, pause, hud, kamera };
+  return { gas, bremse, lenkung, handbremse, reset, debug, notes, pause, hud, kamera, licht };
 }
 
 // --- Namen für die Anzeige ---------------------------------------------------------------------

@@ -6,4 +6,7 @@
 - **B Scheinwerfer – fertig.** `js/scheinwerfer.js`: Kegel in den Bausteinen `fog_pars_fragment` und `opaque_fragment`, gemeinsames Zahlenfeld
   `uKegel`, gilt für jedes Material mit Nebel; eigene Shader rufen `KEGEL_DAZU(farbe)`. Schrauben: `CONFIG.scheinwerfer`. Pixelvergleich
   (`tools/m13b-test.mjs --alt <0.13a.1> --nur p`): 168 Bilder in MORGEN, TAG, ABEND gleich.
-- Nächster Schritt: C Lampenbatterie, Licht-Taste, Rücklichter, Cockpit.
+- **C Batterie, Licht-Taste, Rücklichter, Cockpit – fertig.** `js/lampen3d.js` (Batterie und Leuchten, höchstens 12 Zeichenaufrufe je Auto),
+  Lage je Auto in `js/autos.js` (`batterie`), Garage LAMPENBATTERIE, Taste L / Gamepad X / Touch LICHT (`lichtBei` in `js/touchlayout.js`,
+  freier Platz in 432 Lagen gerechnet), nachts nur die Uhren hell. Pixelvergleich weiter gleich.
+- Nächster Schritt: D Reflektoren (Zusatz-Netze nur nachts), dann jede Strecke ohne Batterie durchsehen.

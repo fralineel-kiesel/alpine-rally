@@ -627,7 +627,7 @@ export default {
       nebel: { start: 80, ende: 2500, maxDichte: 0.4, bergDunst: 0.05, bergDunstUnten: 0.25 },
       berge: { licht: [1.6, 1.0] },
       schatten: { sonne: 82, laenge: 1.6, dunkelheit: 0.3, farbe: '#02040c' },
-      ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.1, 0.12, 0.18], uhren: [1, 1, 1] },
+      ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.017, 0.02, 0.032], uhren: [1, 1, 1], trip: [0.02, 0.02, 0.02] },
     },
   },
 

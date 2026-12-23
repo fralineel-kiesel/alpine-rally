@@ -453,7 +453,7 @@ export default {
       licht: { sonneStaerke: 0.22, sonneFarbe: '#94b4ff', sonneRichtung: [0.946, 0.326, 0], umgebungStaerke: 0.21, umgebungFarbe: '#6488e8' },
       nebel: { start: 60, ende: 1900, maxDichte: 0.5, bergDunst: 0.1, bergDunstUnten: 0.25 },
       schatten: { sonne: 90, laenge: 1.6, dunkelheit: 0.3, farbe: '#02040c' },
-      ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.1, 0.12, 0.18], uhren: [1, 1, 1] },
+      ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.017, 0.02, 0.032], uhren: [1, 1, 1], trip: [0.02, 0.02, 0.02] },
       himmel: { nordlicht: 0.36 },
     },
   },
