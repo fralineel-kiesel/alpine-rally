@@ -3,7 +3,10 @@
 Vergleichsstand 0.12b = `df9b30c` (`git worktree add <ordner> df9b30c`). Bilder: `node tools/m13a-schnappschuss.mjs --strecke alpen --bei 850 --kamera heck`.
 
 - **Teil A fertig:** `js/baeume3d.js`, Werte `CONFIG.baeume3d`. Nadelbäume (Tanne, Fichte, Kiefer, Schneetanne) als 3D-Modelle, 5–6 Formen je Art,
-  vier Stufen (Wechsel 48/135/320 m, gerastert überblendet), Zellen 32 m, 1 Zeichenaufruf je Art und Stufe. Standorte kommen unverändert aus `sprites.js`.
-  Kamera in der Krone: Baum löst sich auf (`kameraFrei`). Dreiecke an den dichtesten Stellen rund 127'000 (Alpen 850 m).
+  fünf Stufen (Wechsel 48/130/300/560 m, gerastert überblendet), Zellen 32 m, 1 Zeichenaufruf je Art und Stufe. Standorte kommen unverändert aus `sprites.js`.
+  Kamera in der Krone: Baum löst sich auf (`kameraFrei`).
+- **Teil B fertig:** Laubbaum und Birke; EINSTELLUNGEN → BÄUME (3D/EINFACH, `einstellungen.baeume`). Max. Dreiecke Alpen 116k, Finnland 132k, Skigebiet 59k
+  (`dreieckeZiel` rückt im dichten Wald die Grenzen näher), höchstens 15 Aufrufe. Bildzeit gegen 0.12b: Alpen −4 %, Finnland −6 %, Skigebiet −10 %.
+- **Tests:** `node tools/m13a-test.mjs --alt <0.12b> --nur b,d,k,p` grün (t = Bildzeit allein laufen lassen). `tools/m13a-baumschau.mjs` = alle Arten alt/neu.
 - **Entscheid Tageszeit:** live umschalten, kein Neuladen (Ton bleibt an, ZUFALL ohne Wartezeit).
-- **Offen:** B bis G.
+- **Offen:** C bis G.

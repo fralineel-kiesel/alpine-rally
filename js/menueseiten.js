@@ -393,6 +393,9 @@ export function baueSeiten(api) {
       },
       // M10b.2: Kunst-Schatten an/aus (wirkt nur auf Strecken mit Schatten; schwächere Handys schalten ihn ab)
       { typ: 'umschalter', text: 'einst.schatten', hinweis: 'einst.schattenHinweis', lesen: () => einstellungen.schatten, setzen: (b) => setze('schatten', b) },
+      // M13a: BÄUME 3D oder die Bildchen bis 0.12b (Notausgang für langsame Handys)
+      { typ: 'auswahl', text: 'einst.baeume', hinweis: 'einst.baeumeHinweis', optionen: () => [{ wert: '3d', text: 'wert.3d' }, { wert: 'einfach', text: 'wert.einfach' }],
+        lesen: () => einstellungen.baeume, setzen: (w) => setze('baeume', w) },
       // M10c: filmische Kamera bei Sprüngen an/aus
       { typ: 'auswahl', text: 'einst.sprungkamera', hinweis: 'einst.sprungkameraHinweis', // M10c.2: drei Stufen
         optionen: () => [{ wert: 'aus', text: 'wert.aus' }, { wert: 'ruhig', text: 'wert.ruhig' }, { wert: 'normal', text: 'wert.normal' }],

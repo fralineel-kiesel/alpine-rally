@@ -156,6 +156,10 @@ export const TEXTE = {
   'einst.tachoHinweis': { de: 'AUTO-STIL = JEDES AUTO HAT SEINEN TACHO', en: 'CAR STYLE = EVERY CAR HAS ITS OWN GAUGES' },
   'einst.fps': { de: 'FPS-ANZEIGE (F3)', en: 'FPS DISPLAY (F3)' },
   'einst.schatten': { de: 'SCHATTEN', en: 'SHADOWS' }, // M10b.2
+  'einst.baeume': { de: 'BÄUME', en: 'TREES' }, // M13a
+  'einst.baeumeHinweis': { de: 'EINFACH = SCHNELLER AUF DEM HANDY', en: 'SIMPLE = FASTER ON PHONES' },
+  'wert.3d': { de: '3D', en: '3D' },
+  'wert.einfach': { de: 'EINFACH', en: 'SIMPLE' },
   'einst.schattenHinweis': { de: 'NUR AUF STRECKEN MIT SCHATTEN', en: 'ONLY ON STAGES WITH SHADOWS' },
   'einst.sprungkamera': { de: 'SPRUNGKAMERA', en: 'JUMP CAMERA' }, // M10c
   'einst.sprungkameraHinweis': { de: 'FILMISCHE KAMERA BEI SPRÜNGEN', en: 'CINEMATIC CAMERA ON JUMPS' },

@@ -237,11 +237,11 @@ strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
 const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...startZiel.buesche, ...leben.buesche]);
 // M13a: 3D-Bäume (js/baeume3d.js) an genau denselben Stellen; die Bildchen bleiben für BÄUME = EINFACH
-const baeume3d = baueBaeume3d(szene, [{ liste: deko.nadelbaeume, art: nadelArt(CONFIG.deko.nadelbaum) }]);
+const baeume3d = baueBaeume3d(szene, [{ liste: deko.nadelbaeume, art: nadelArt(CONFIG.deko.nadelbaum) }, { liste: pflanzen.laubbaeume, art: () => CONFIG.deko.laubbaum }]);
 pflanzen.baeume3d = baeume3d;
 function baeumeSetzen(an) {
   baeume3d.setzeAn(an);
-  if (pflanzen.meshes.tannen) pflanzen.meshes.tannen.visible = !an;
+  for (const n of ['tannen', 'laub']) if (pflanzen.meshes[n]) pflanzen.meshes[n].visible = !an;
 }
 baeumeSetzen(einstellungen.baeume !== 'einfach');
 // M11b: Fangnetze und Fangzäune (nur Strecken mit "fangnetze", Skigebiet): Wand mit Wand-Strafe wie der Zaun
@@ -1433,6 +1433,7 @@ beiAenderung((name, wert) => {
   }
   if (name === 'fps') debugAn = wert;
   if (name === 'schatten') schatten.setzeAn(wert); // M10b.2
+  if (name === 'baeume') baeumeSetzen(wert !== 'einfach'); // M13a
   if (name === 'vergleichMit') referenzLaden(); // M6: neue Referenz sofort (sonst beim nächsten Start)
   if (name === 'lautstaerke') ton.lautstaerke(wert); // M7a: sofort, weich
   if (name === 'signale') ton.signalLautstaerke(wert); // M7a.1: Regler SIGNALTÖNE, sofort

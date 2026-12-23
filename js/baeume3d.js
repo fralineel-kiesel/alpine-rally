@@ -2,7 +2,7 @@
 // WO ein Baum steht, wie hoch und wie breit er ist, entscheidet weiter js/sprites.js – hier geht es nur ums Aussehen.
 //  - Je Art mehrere Formen (Punkte in einer kleinen Zahlen-Textur, eine Zeile je Form), dazu Drehung, Grösse und Farbton
 //    aus den vorhandenen Werten des Baums (variante, hell, spiegeln): keine neue Zufallsfolge.
-//  - Vier Stufen: nah (Aststufen mit Zacken), mittel, fern, ganz fern (8 Dreiecke). Beim Wechsel werden beide kurz gerastert überblendet.
+//  - Fünf Stufen: nah (Aststufen mit Zacken), mittel, fern, weit (6-8 Dreiecke), Horizont (3 Dreiecke). Beim Wechsel werden beide kurz gerastert überblendet.
 //  - Ein Zeichenaufruf je Art und Stufe. Die Bäume liegen in Zellen; was die Kamera nicht sieht, wird gar nicht gezeichnet.
 //  - Licht: normales Lambert-Licht mit flachen Flächen wie Gelände und Berge (Scheinwerfer treffen die Bäume später auch).
 //  - Kamera in der Krone: Der Baum löst sich im Raster auf, bevor die Kamera hineinkommt.
@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zufall } from './util.js';
 
-const TAU = Math.PI * 2, STUFEN = 4;
+const TAU = Math.PI * 2, STUFEN = 5;
 
 // ---------------------------------------------------------------------
 // Formen bauen: Punkte (x, y, z; Höhe 0..1, Kronenradius 0..0.5) und Farben, dazu die Dreiecke.
@@ -57,10 +57,10 @@ function stamm(B, A, F, seiten, yOben, rnd, schief = [0, 0]) {
   B.band(oben, unten);
 }
 
-// Nadelbaum aus hängenden Aststufen. stufe: 0 nah, 1 mittel, 2 fern, 3 ganz fern (ohne Stamm)
+// Nadelbaum aus hängenden Aststufen. stufe: 0 nah, 1 mittel, 2 fern, 3 weit (ohne Stamm), 4 Horizont (eine Spitze)
 function nadelForm(A, F, stufe, rnd) {
   const B = baukasten();
-  const n = [A.stufen, A.stufen, 3, 2][stufe], m = [A.zacken * 2, A.zacken, 4, 4][stufe];
+  const n = [A.stufen, A.stufen, 3, 2, 1][stufe], m = [A.zacken * 2, A.zacken, 4, 3, 3][stufe];
   // gleiche Zahlen für alle Stufen: Lehnen, Fülle, Lücken
   const lehnen = rnd() * TAU, lehn = rnd() * A.schief, fuelle = 0.88 + rnd() * 0.2, bauch = 0.8 + rnd() * 0.4, kU = A.kroneUnten * (0.75 + rnd() * 0.55);
   const luecke = 1 + Math.floor(rnd() * (A.stufen - 2)), lueckeTiefe = 0.72 + rnd() * 0.2;
@@ -78,7 +78,8 @@ function nadelForm(A, F, stufe, rnd) {
     const mx = Math.cos(lehnen) * lehn * yU * yU + (rnd() - 0.5) * 0.03, mz = Math.sin(lehnen) * lehn * yU * yU + (rnd() - 0.5) * 0.03;
     const sx = Math.cos(lehnen) * lehn * yO * yO, sz = Math.sin(lehnen) * lehn * yO * yO;
     const dreh = rnd() * TAU, kippW = rnd() * TAU, kipp = (rnd() - 0.5) * hS * 0.7;
-    const cS = schnee ? schnee : misch(dunkel, mittel, 0.35 + 0.4 * tO), cT = schnee && stufe === 3 ? misch(mittel, schnee, 0.45) : misch(mittel, hell, 0.25 + 0.5 * tO), cI = misch(dunkel, mittel, 0.2);
+    if (stufe === 4) R *= 0.86; else if (stufe === 3) R *= 1.08; // (dreieckige Kegel: gleiche Breite im Bild)
+    const cS = schnee ? schnee : misch(dunkel, mittel, 0.35 + 0.4 * tO), cT = schnee && stufe > 2 ? misch(mittel, schnee, 0.45) : misch(mittel, hell, 0.25 + 0.5 * tO), cI = misch(dunkel, mittel, 0.2);
     const spitze = B.punkt(sx, yO, sz, cS);
     const zack = (k) => (stufe === 0 ? (k % 2 ? 1 - A.zackenTiefe : 1) : 1);
     const wurf = []; for (let k = 0; k < m; k++) wurf.push(stufe === 0 && k % 2 ? 0.96 : 0.86 + rnd() * 0.26);
@@ -98,7 +99,7 @@ function nadelForm(A, F, stufe, rnd) {
         if (stufe === 0) B.band(ringM, innen);
       }
       const u = ringU();
-      if (stufe === 0) { B.bandHalb(innen, u); B.faecher(B.punkt(mx, yU + hS * 0.45, mz, C(F.innen)), u, true); } else B.band(innen, u); // Unterseite dunkel (nur nah)
+      if (stufe === 0) { B.bandHalb(innen, u); B.faecher(B.punkt(mx, yU + hS * 0.45, mz, C(F.innen)), u.filter((_, k) => k % 2 === 0), true); } else B.band(innen, u); // Unterseite dunkel (nur nah)
     } else B.faecher(spitze, ringU());
   }
   return B;
@@ -124,16 +125,57 @@ function klumpen(B, form, x, y, z, rx, ry, rz, rnd, rauh, unten, oben) {
 function kieferForm(A, F, stufe, rnd) {
   const B = baukasten(), dunkel = C(F.dunkel), hell = C(F.hell), mittel = C(F.mittel);
   const lehnen = rnd() * TAU, lehn = rnd() * A.schief, kU = A.kroneUnten * (0.85 + rnd() * 0.3);
-  const n = [A.bueschel, A.bueschel, 3, 2][stufe], form = stufe < 1 ? IKO : OKT;
-  stamm(B, { stammDicke: A.stammDicke }, F, [5, 4, 3, 3][stufe], 0.9, rnd, [Math.cos(lehnen) * lehn, Math.sin(lehnen) * lehn]);
+  const n = [A.bueschel, A.bueschel, 2, 1][stufe], form = stufe < 1 ? IKO : OKT;
+  if (stufe === 4) { const s = B.punkt(0, 0.98, 0, mittel); B.faecher(s, B.ring(3, (k, w) => B.punkt(Math.cos(w) * 0.36, kU, Math.sin(w) * 0.36, dunkel))); return B; }
+  if (stufe < 3) stamm(B, { stammDicke: A.stammDicke }, F, [5, 4, 3][stufe], 0.9, rnd, [Math.cos(lehnen) * lehn, Math.sin(lehnen) * lehn]);
   const w0 = rnd() * TAU, breit = 0.85 + rnd() * 0.25;
   const saat = Math.floor(rnd() * 1e6);
   for (let i = 0; i < n; i++) {
     const rnd = zufall(saat + i * 17);
-    const t = i / (n - 1), y = kU + (0.93 - kU) * t, w = w0 + i * 2.4 + (rnd() - 0.5) * 0.7;
-    const aussen = (1 - t) * 0.24 * breit * (0.7 + rnd() * 0.5), r = (0.27 - 0.1 * t) * breit * (0.85 + rnd() * 0.3) * [1, 1.12, 1.25, 1.35][stufe];
+    const t = n > 1 ? i / (n - 1) : 0.45, y = kU + (0.93 - kU) * (n === 2 ? 0.2 + 0.62 * t : t), w = w0 + i * 2.4 + (rnd() - 0.5) * 0.7;
+    const aussen = n < 3 ? 0 : (1 - 0.8 * t) * 0.2 * breit * (0.6 + rnd() * 0.6), r = (0.33 - 0.12 * t) * breit * (0.85 + rnd() * 0.3) * [1, 1.12, 1.25, 1.3][stufe];
     klumpen(B, form, Math.cos(w) * aussen + Math.cos(lehnen) * lehn * y, y, Math.sin(w) * aussen + Math.sin(lehnen) * lehn * y,
-      r, (0.075 + rnd() * 0.025) * [1, 1.2, 1.5, 2.2][stufe], r, rnd, 0.4, dunkel, misch(mittel, hell, 0.3 + 0.5 * t));
+      r, (0.07 + rnd() * 0.025) * [1, 1.2, 2.3, 4][stufe], r, rnd, 0.4, dunkel, misch(mittel, hell, 0.3 + 0.5 * t));
+  }
+  return B;
+}
+
+// Laubbaum und Birke: Stamm und eine lockere Krone aus mehreren Klumpen (grosse zuerst: die mittlere Stufe lässt nur die kleinen weg).
+// Birke: heller Stamm mit dunklen Flecken bis in die Krone, kleinere, hohe Klumpen mit Luft dazwischen.
+function laubForm(A, F, stufe, rnd) {
+  const B = baukasten(), dunkel = C(F.dunkel), mittel = C(F.mittel), hell = C(F.hell);
+  const lehnen = rnd() * TAU, lehn = rnd() * A.schief, lx = Math.cos(lehnen) * lehn, lz = Math.sin(lehnen) * lehn;
+  const hoch = 0.93 + rnd() * 0.14, voll = 0.9 + rnd() * 0.2, w0 = rnd() * TAU, saat = Math.floor(rnd() * 1e6);
+  if (stufe === 4) { // Horizont
+    const s = B.punkt(0, 1, 0, misch(mittel, hell, 0.6));
+    B.faecher(s, B.ring(3, (k, w) => B.punkt(Math.cos(w) * 0.46, A.kroneUnten, Math.sin(w) * 0.46, mittel)));
+    return B;
+  }
+  if (stufe < 3) stamm(B, A, F, [6, 4, 3][stufe], A.stammBis, rnd, [lx * A.stammBis, lz * A.stammBis]);
+  if (F.fleck && stufe < 2) { // dunkle Flecken: kleine Flächen knapp vor der Rinde
+    const f = C(F.fleck);
+    for (let i = 0; i < (stufe ? 5 : 11); i++) {
+      const y = 0.03 + (i / (stufe ? 5 : 11)) * (A.stammBis - 0.08) + rnd() * 0.03, w = i * 2.3 + rnd(), h = 0.008 + rnd() * 0.012, d = 0.55 + rnd() * 0.5;
+      const r = A.stammDicke * (1.25 - 0.55 * y / A.stammBis) * 1.03, q = [];
+      for (const [dw, dy] of [[-d, -h], [d, -h * 0.4], [d, h * 0.6], [-d, h]]) q.push(B.punkt(lx * y + Math.cos(w + dw) * r, y + dy, lz * y + Math.sin(w + dw) * r, f));
+      const m = B.punkt(lx * y + Math.cos(w) * r * 1.2, y, lz * y + Math.sin(w) * r * 1.2, f); // (leicht gewölbt um den Stamm)
+      for (let k = 0; k < 4; k++) B.idx.push(m, q[(k + 1) % 4], q[k]);
+    }
+  }
+  const n = [A.klumpen, A.klumpen - 3, 1, 1][stufe], mitteY = (A.kroneUnten + 1) / 2, halbY = (1 - A.kroneUnten) / 2;
+  for (let i = 0; i < n; i++) {
+    const r1 = zufall(saat + i * 31), u = r1(), v = r1();
+    if (stufe > 1) { // fern: ein einziger, passend grosser Klumpen
+      klumpen(B, stufe === 2 ? IKO : OKT, lx, mitteY * hoch, lz, 0.4 * voll, halbY * [0, 0, 0.92, 1.12][stufe], 0.4 * voll, r1, 0.35, dunkel, misch(mittel, hell, 0.55));
+      continue;
+    }
+    // Klumpen in einer Schraube von unten nach oben um die Mitte, der erste grosse in der Mitte
+    const t = i === 0 ? 0.5 : ((i * 0.618) % 1), w = w0 + i * 2.4 + (u - 0.5) * 0.8, gross = i === 0 ? 1 : 0.62 + 0.3 * v - i * 0.015;
+    const bauch = Math.sqrt(Math.max(0, 1 - (t * 1.7 - 0.75) ** 2)), aussen = i === 0 ? 0 : A.streuung * voll * bauch * (0.8 + 0.4 * u);
+    const r = A.klumpenR * gross * voll, ry = r * A.klumpenHoch;
+    const y = Math.min(1 - ry * 0.95, A.kroneUnten + ry * 0.8 + (1 - A.kroneUnten - ry * 1.7) * t) * hoch;
+    const oben = misch(mittel, hell, 0.25 + 0.65 * t), unten = misch(dunkel, mittel, 0.1 + 0.5 * t);
+    klumpen(B, IKO, lx * y + Math.cos(w) * aussen, y, lz * y + Math.sin(w) * aussen, r, ry, r * (0.9 + 0.2 * v), r1, 0.42, unten, oben);
   }
   return B;
 }
@@ -141,7 +183,7 @@ function kieferForm(A, F, stufe, rnd) {
 // ---------------------------------------------------------------------
 // Arten: welche Form gehört zu welchem Baum (deko.nadelbaum / deko.laubbaum der Strecke)
 // ---------------------------------------------------------------------
-const BAU = { nadel: nadelForm, kiefer: kieferForm };
+const BAU = { nadel: nadelForm, kiefer: kieferForm, laub: laubForm };
 
 // Welche Art ist dieser Baum? (nordwald: die ersten 4 Varianten der Bildchen sind Fichten, die zwei letzten Kiefern)
 export const nadelArt = (typ) => (typ === 'nordwald' ? (v) => (v < 4 ? 'fichte' : 'kiefer') : () => typ);
@@ -231,9 +273,10 @@ function baumMaterial(textur, stufe, A, uniforms) {
 export function baueBaeume3d(szene, listen) {
   const K = CONFIG.baeume3d, t0 = performance.now();
   const w = K.ueberblenden, G = [-1e6, ...K.wechsel, 1e6]; // Grenzen der Stufen (m)
+  let faktor = 1; // < 1: im dichten Wald rücken die Grenzen etwas näher (dreieckeZiel)
   const uniforms = {
     kamera: { value: new THREE.Vector3() },
-    stufen: [0, 1, 2, 3].map((st) => ({ value: new THREE.Vector4(G[st] - w, G[st] + w, G[st + 1] - w, G[st + 1] + w) })),
+    stufen: [0, 1, 2, 3, 4].map((st) => ({ value: new THREE.Vector4(G[st] - w, G[st] + w, G[st + 1] - w, G[st + 1] + w) })),
   };
   // --- Bäume nach Art sortieren ---
   const jeArt = new Map();
@@ -289,10 +332,11 @@ export function baueBaeume3d(szene, listen) {
   const letzte = { x: 1e9, y: 0, z: 0, rx: 0, ry: 0, rz: 0, fov: 0 }, m4 = new THREE.Matrix4(), blick = new THREE.Vector3();
   const n = new Int32Array(STUFEN); // Zähler je Stufe
   const E = new Float32Array(16); // vier Seitenebenen (nx, ny, nz, d)
-  const info = { dreiecke: 0, aufrufe: 0, sichtbar: 0, stufen: [0, 0, 0, 0], ueberlauf: 0, gesamt: arten.reduce((s, a) => s + a.N, 0), bauMs: 0 };
+  const info = { dreiecke: 0, aufrufe: 0, sichtbar: 0, stufen: [0, 0, 0, 0, 0], faktor: 1, ueberlauf: 0, gesamt: arten.reduce((s, a) => s + a.N, 0), bauMs: 0 };
   const S = {
     an: true, gruppe, arten, info, uniforms,
     setzeAn(an) { S.an = !!an; gruppe.visible = S.an; letzte.x = 1e9; },
+    neu() { letzte.x = 1e9; }, // (Tests) Auswahl beim nächsten Bild neu rechnen
     // jedes Bild: sichtbare Zellen suchen und die Bäume auf die Stufen verteilen (nur wenn sich die Kamera bewegt hat)
     aktualisiere(kamera) {
       if (!S.an) { info.dreiecke = info.aufrufe = info.sichtbar = 0; return; }
@@ -310,11 +354,22 @@ export function baueBaeume3d(szene, listen) {
         const nx = e[3] + vz * e[sp], ny = e[7] + vz * e[4 + sp], nz = e[11] + vz * e[8 + sp], d = e[15] + vz * e[12 + sp], l = Math.sqrt(nx * nx + ny * ny + nz * nz);
         E[k * 4] = nx / l; E[k * 4 + 1] = ny / l; E[k * 4 + 2] = nz / l; E[k * 4 + 3] = d / l;
       }
+      // Dichter Wald: die ersten Grenzen rücken langsam näher, bis die Dreiecke ins Budget passen (unmerklich, wird überblendet)
+      if (info.dreiecke) {
+        const ziel = Math.max(K.faktorMin, Math.min(1, faktor * Math.sqrt(K.dreieckeZiel / info.dreiecke)));
+        faktor += Math.max(-0.02, Math.min(0.01, (ziel - faktor) * 0.2));
+      }
+      info.faktor = faktor;
+      for (let st = 1; st < STUFEN; st++) {
+        G[st] = K.wechsel[st - 1] * (st < 4 ? faktor : 1);
+        const a = uniforms.stufen[st - 1].value, b = uniforms.stufen[st].value;
+        a.z = b.x = G[st] - w; a.w = b.y = G[st] + w;
+      }
       const luft = w + K.neuAb + 0.1;
       info.dreiecke = 0; info.aufrufe = 0; info.sichtbar = 0; info.stufen.fill(0);
       for (let a = 0; a < arten.length; a++) {
         const A = arten[a], q = A.quelle, zi = A.zInfo, M = A.meshes;
-        n[0] = n[1] = n[2] = n[3] = 0;
+        n.fill(0);
         for (let z = 0; z < A.zellen; z++) {
           const o = z * 6, cx = zi[o], cy = zi[o + 1], cz = zi[o + 2], r = zi[o + 3] + K.randLuft;
           if (E[0] * cx + E[1] * cy + E[2] * cz + E[3] < -r || E[4] * cx + E[5] * cy + E[6] * cz + E[7] < -r ||
