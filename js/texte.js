@@ -101,6 +101,13 @@ export const TEXTE = {
   'etappe.zeit': { de: 'ZEIT', en: 'TIME OF DAY' }, // M13a: Tageszeit
   'etappe.zeitHinweis': { de: 'NUR DAS AUSSEHEN, BESTZEITEN GEMEINSAM', en: 'LOOKS ONLY, SHARED BEST TIMES' },
   'etappe.zufallHinweis': { de: 'WIRD BEI JEDEM STARTEN GEWÜRFELT', en: 'ROLLED AT EVERY START' },
+  // M13c: Wetter (im Skigebiet heisst Regen SCHNEESTURM)
+  'etappe.wetter': { de: 'WETTER', en: 'WEATHER' },
+  'etappe.wetterHinweis': { de: 'NASS RUTSCHT ES MEHR, BESTZEITEN GEMEINSAM', en: 'LESS GRIP WHEN WET, SHARED BEST TIMES' },
+  'wetter.trocken': { de: 'TROCKEN', en: 'DRY' },
+  'wetter.regen': { de: 'REGEN', en: 'RAIN' },
+  'wetter.schneesturm': { de: 'SCHNEESTURM', en: 'SNOWSTORM' },
+  'wetter.zufall': { de: 'ZUFALL', en: 'RANDOM' },
   'zeit.morgen': { de: 'MORGEN', en: 'MORNING' },
   'zeit.tag': { de: 'TAG', en: 'DAY' },
   'zeit.abend': { de: 'ABEND', en: 'EVENING' },

@@ -80,6 +80,7 @@ import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume, M13a
 import { baueNebelbaenke } from './nebelbaenke.js';
 import { baueHimmel } from './himmel.js';
 import { baueFenster } from './fenster.js';
+import { wetter, wuerfleWetter } from './wetter.js'; // M13c: TROCKEN, REGEN, SCHNEESTURM
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
@@ -290,14 +291,18 @@ const reflektoren = baueReflektoren({
   ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
   schwach: fangnetze.meshes.map((m) => m.material), schneewall, felder: skigebietDeko.an ? { meshes: skigebietDeko.meshes, anzahl: 11 } : null,
 });
-const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), batterie: () => einstellungen.batterie });
+const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), nass: () => wetter.nass, batterie: () => einstellungen.batterie });
 // M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
 const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
 tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
+let wetterWahl = new URLSearchParams(window.location.search).get('wetter') || einstellungen.wetter; // M13c (?wetter=regen: nur Werkzeuge/Tests)
+wetter.jetzt = (wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl) === 'regen' ? 'regen' : 'trocken';
 tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE);
+// M13c: Zeit und Wetter zusammen umschalten (w fehlt = bleibt)
+function wetterSetzen(w) { wetter.jetzt = w === 'regen' ? 'regen' : 'trocken'; tageszeit.setze(tageszeit.zeit); lampen.standard(); }
 // M13b: alle Shader (auch die der Nacht) und die Lichtkarte jetzt vorbereiten: später ruckelt kein Zeitwechsel und keine Licht-Taste
 {
   const b = welt.berge.mesh, m = b && b.material;
@@ -588,7 +593,7 @@ function physikSchritt(dt, e, nurFahren = false) {
   const fx = Math.sin(physik.richtung), fz = Math.cos(physik.richtung);
   const hv = bodenHoehe(physik.x + fx * 1.3, physik.z + fz * 1.3);
   const hh = bodenHoehe(physik.x - fx * 1.3, physik.z - fz * 1.3);
-  const u = CONFIG.untergrund[boden.art];
+  const u = nurFahren ? CONFIG.untergrund[boden.art] : wetter.boden(boden.art); // (M13c: nass rutscht es; die Demofahrt fährt immer trocken)
 
   let eingabe = e;
   // R-Countdown (M4.1): Auto gesperrt, bremst bis zum Stand (zurück auf die Strasse am Ende des Schritts)
@@ -614,7 +619,7 @@ function physikSchritt(dt, e, nurFahren = false) {
   // (M8a: der Belag geht mit, für die Allrad-Traktion und den Heck-Grip je Belag des Fahrprofils)
   // M10c.2: Motor-Strafe nach Wand-Treffer: Schalten dauert länger, Motor zieht weniger (Bremse, Lenkung, Rückwärts voll)
   getriebe.schaltFaktor = wand.strafeRest > 0 ? CONFIG.kollision.wandStrafe.schaltFaktor : 1;
-  const motor = getriebe.schritt(dt, eingabe, physik.vVor, physik.tempo, u.grip, boden.art);
+  const motor = getriebe.schritt(dt, eingabe, physik.vVor, physik.tempo, u.schub ?? u.grip, boden.art);
   if (wand.strafeRest > 0) motor.beschl *= wand.leistung();
   // M10c: in der Luft (Sprung) kein Reifenmodell: Tempo und Blickrichtung bleiben
   const fliegt = flug.inLuft;
@@ -622,7 +627,7 @@ function physikSchritt(dt, e, nurFahren = false) {
   else physik.schritt(dt, eingabe, {
     grip: u.grip, rollen: u.rollen, rollenTempo: u.rollenTempo, steigung: begrenze((hv - hh) / 2.6, -0.5, 0.5),
     rueckwaerts: u.rueckwaerts ?? 1, heck: u.heck ?? 1, stabilitaet: u.stabilitaet ?? 1, geradeaus: u.geradeaus ?? 1,
-    rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: boden.art, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1: Tiefschnee im Skigebiet)
+    rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: boden.art, bremsen: u.bremsen ?? 1, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1: Tiefschnee im Skigebiet)
   }, motor);
 
   // Zu steiler Hang (neben der Strasse): da kommt das Auto nicht hoch
@@ -1323,7 +1328,7 @@ function zielErreicht() {
   // (M8a: Läufe im Vergleichsprofil ?auto=prototyp tragen die Id "prototyp", sonst die Id des Autos wie bisher)
   const eintrag = {
     zeit: rennen.endZeit, cps, auto: laufAuto(),
-    aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, // (M13a)
+    aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, wetter: wetter.eintrag, // (M13a, M13c)
   };
   const erg = speichereBestzeit(etappe.id, eintrag);
   speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
@@ -1384,7 +1389,8 @@ function vollbild(an, ausMenue = false) {
 const seiten = baueSeiten({
   menue, zumMenue, tageszeit,
   // M13a: ZUFALL würfelt bei jedem STARTEN aus dem Menü; Neustart (Pause, Zielbildschirm) behält die Zeit
-  starten: () => { if (zeitWahl === 'zufall') tageszeit.setze(wuerfleZeit()); cockpitTacho.neu(); starten(); }, weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
+  // (M13c: das Wetter genauso)
+  starten: () => { if (zeitWahl === 'zufall') tageszeit.setze(wuerfleZeit()); if (wetterWahl === 'zufall') wetterSetzen(wuerfleWetter()); cockpitTacho.neu(); starten(); }, weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
   neuStarten, ergebnis: () => lauf.ergebnis, markiert: () => lauf.markiert,
   autoWechseln: (id, lack) => autoWechseln(id, lack), autoWahl: () => autoWahl, autoModell: () => auto, // M8c: Garage
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
@@ -1474,6 +1480,7 @@ beiAenderung((name, wert) => {
   if (name === 'fps') debugAn = wert;
   if (name === 'schatten') schatten.setzeAn(wert); // M10b.2
   if (name === 'zeit') { zeitWahl = wert; if (wert !== 'zufall') tageszeit.setze(wert || HEUTE); cockpitTacho.neu(); } // M13a: sofort sichtbar
+  if (name === 'wetter') { wetterWahl = wert; if (wert !== 'zufall') wetterSetzen(wert); } // M13c: sofort sichtbar
   if (name === 'vergleichMit') referenzLaden(); // M6: neue Referenz sofort (sonst beim nächsten Start)
   if (name === 'lautstaerke') ton.lautstaerke(wert); // M7a: sofort, weich
   if (name === 'signale') ton.signalLautstaerke(wert); // M7a.1: Regler SIGNALTÖNE, sofort
@@ -1963,6 +1970,7 @@ window.__alpineRally = {
   touch, // M9a (Tests): Touch-Steuerung
   lampen, reflektoren, nachtwelt, // M13b (Tests): Scheinwerfer, Reflektoren
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
+  wetter, wetterSetzen, // M13c (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

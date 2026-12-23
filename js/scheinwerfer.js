@@ -140,7 +140,7 @@ const OPAK = /* glsl */ `
 export const LICHTER = ['abblend', 'fern', 'aus'];
 
 // teile: { kamera, auto() (gefahrenes Auto), zeit() (Tageszeit), batterie() (Einstellung 'auto', 'an', 'aus') }
-export function baueLampen({ kamera, auto, zeit, batterie }) {
+export function baueLampen({ kamera, auto, zeit, batterie, nass = () => false }) {
   const K = CONFIG.scheinwerfer, V = new THREE.Vector3(), zurSonne = new THREE.Vector3(0, 1, 0), LUM = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722, farbe = new THREE.Color(K.farbe), rot = new THREE.Color(K.ruecklicht.farbe), weiss = new THREE.Color(K.ruecklicht.rueckfahrFarbe);
   const orte = new WeakMap(); // Auto -> Lage der Lampen am Modell
   function ortVon(a) {
@@ -159,8 +159,8 @@ export function baueLampen({ kamera, auto, zeit, batterie }) {
     werte: KEGEL, // (Tests)
     licht: 'aus', karte: false, // (karte: js/nachtwelt.js hat die Lichtkarte gemalt)
     montiert() { const b = batterie(); return b === 'an' || (b === 'auto' && zeit() === 'nacht'); }, // Lampenbatterie am Auto?
-    // Start einer Fahrt oder neue Tageszeit: nachts Abblendlicht, sonst Licht aus
-    standard() { S.licht = zeit() === 'nacht' ? 'abblend' : 'aus'; },
+    // Start einer Fahrt, neue Tageszeit oder neues Wetter: nachts und bei Regen Abblendlicht, sonst Licht aus
+    standard() { S.licht = zeit() === 'nacht' || nass() ? 'abblend' : 'aus'; },
     setze(l) { if (LICHTER.includes(l)) S.licht = l; },
     naechste() { S.licht = LICHTER[(LICHTER.indexOf(S.licht) + 1) % LICHTER.length]; return S.licht; },
     // Ton der Tageszeit für Dinge ohne Licht (js/tageszeit.js): der Kegel rechnet ihre Eigenfarbe zurück

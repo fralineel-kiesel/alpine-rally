@@ -31,3 +31,22 @@ export const DUNKEL = ({ stellen }) => {
   out.push({ s, ...z }); }
   A.schatten.setzeAn(true); return out;
 };
+// Testfahrer: ganze Etappe trocken und nass, je Stil: Zeit, Ziel, Aufpralle, Hänger, Abstürze, Wasserbäder, grösster Abstand, Dreher (Schwimmwinkel über 100 Grad)
+export const FAHRT = async ({ stile, wetter }) => {
+  const f = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, P = A.physik, Q = A.querungen, out = []; if (Q && Q.an) { Q.schritt = () => 0; Q.pruefe = () => 0; }
+  for (const w of wetter) { A.wetterSetzen(w); for (const st of stile) { let dreher = 0, quer = false; const b0 = A.wasserBad.anzahl, s0 = [];
+    const r = f.fahreEtappe(A, st, () => { const d = Math.abs(P.driftWinkel), q = d > 60 || P.vVor < -3; if (q && !quer) { dreher++; s0.push(Math.round(A.rennen.letztesS)); } quer = q; });
+    out.push({ w, st, zeit: r.zeit, ziel: r.ziel, aufpralle: r.aufpralle, haenger: r.haenger, bad: A.wasserBad.anzahl - b0, abstand: r.maxAbstand, dreher, wo: s0, cps: r.cps.filter((c) => c == null).length }); } }
+  A.wetterSetzen('trocken'); return out;
+};
+// Aus der Wiese (oder dem Tiefschnee) zurück auf die Strasse, aus dem Stand mit Vollgas: an vielen Stellen, je Wetter: wie oft klappt es in 12 s
+export const RAUS = ({ schritt = 60, quer = 9 }) => {
+  const A = window.__alpineRally, S = A.strecke, P = A.physik, q = {}, out = {}; if (A.querungen && A.querungen.an) { A.querungen.schritt = () => 0; }
+  for (const w of ['trocken', 'regen']) { A.wetterSetzen(w); const nein = []; let n = 0, summe = 0;
+    for (let s = Math.ceil(S.startS) + 30; s < S.zielS - 30; s += schritt) for (const sd of [-1, 1]) {
+      A.setzeAuf(s, sd * (A.netz.halbBei(s) + quer)); const a = A.welt.bodenBei(P.x, P.z); if (a.art !== 'gras' && a.art !== 'tiefschnee') continue; n++; A.rennen.zustand = 'bereit'; let t = 0, da = false;
+      while (t < 12 && !da) { S.abfrage(P.x, P.z, q); if (q.abstand < A.netz.halbBei(q.s) - 0.5) { da = true; break; } const i = Math.min(S.anzahl - 1, Math.round(q.s + 12)), ziel = Math.atan2(S.px[i] - P.x, S.pz[i] - P.z), f = Math.atan2(Math.sin(ziel - P.richtung), Math.cos(ziel - P.richtung)); A.physikSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: Math.max(-1, Math.min(1, -f * 2.5)), handbremse: false }); t += A.SCHRITT; }
+      if (da) summe += t; else nein.push(`${s}${sd < 0 ? 'L' : 'R'}`); }
+    out[w] = { n, nein, mittel: summe / Math.max(1, n - nein.length) }; }
+  A.wetterSetzen('trocken'); return out;
+};

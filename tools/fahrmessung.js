@@ -21,7 +21,7 @@ export function baueMessung({ CONFIG, Fahrphysik, Getriebe }) {
     return {
       grip: u.grip, rollen: u.rollen, rollenTempo: u.rollenTempo, steigung: 0,
       rueckwaerts: u.rueckwaerts ?? 1, heck: u.heck ?? 1, stabilitaet: u.stabilitaet ?? 1, geradeaus: u.geradeaus ?? 1,
-      rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: art, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1)
+      rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: art, bremsen: u.bremsen ?? 1, schub: u.schub ?? u.grip, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1)
     };
   }
   // Auto bei (0, 0), Blick +z, Tempo v (m/s), Getriebe eingeschwungen (wie belag-test)
@@ -33,7 +33,7 @@ export function baueMessung({ CONFIG, Fahrphysik, Getriebe }) {
     if (v > 0) for (let i = 0; i < 240; i++) p.g.schritt(DT, { gas: 0.5, bremse: 0, lenkung: 0, handbremse: false }, p.vVor, p.tempo, 1, 'asphalt');
     return p;
   }
-  const schritt = (p, e, b) => p.schritt(DT, e, b, p.g.schritt(DT, e, p.vVor, p.tempo, b.grip, b.belag));
+  const schritt = (p, e, b) => p.schritt(DT, e, b, p.g.schritt(DT, e, p.vVor, p.tempo, b.schub ?? b.grip, b.belag));
   const VOLLGAS = { gas: 1, bremse: 0, lenkung: 0, handbremse: false };
 
   // 0 auf ziel km/h geradeaus mit Vollgas (Sekunden, null = nicht erreicht in 40 s)

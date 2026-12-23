@@ -1105,6 +1105,32 @@ export const CONFIG = {
     tiefschnee: { grip: 0.38, rollen: 1.2, rollenTempo: 0.7, rueckwaerts: 2.6, heck: 0.85, stabilitaet: 0.6, geradeaus: 0.4, traktion: 1.0, ...(S.untergrund && S.untergrund.tiefschnee) },
   },
 
+  // --- Wetter (M13c, js/wetter.js) ------------------------------------------
+  wetter: {
+    zufallAnteil: 0.5,         // ZUFALL: so oft regnet es (0.5 = halb/halb)
+    // Boden bei Nässe, je Belag, alles mal die trockenen Werte aus "untergrund" (1 = wie trocken):
+    //   grip = Halt in Kurven (kleiner = rutschiger), schub = Halt beim Gasgeben (fehlt = wie grip; zu klein: man kommt nicht mehr aus der Wiese), heck = Halt hinten zusätzlich (kleiner = Heck kommt früher),
+    //   bremsen = so gut greift die Bremse (kleiner = längerer Bremsweg), rollen = Widerstand (grösser = Wasser und Matsch bremsen)
+    boden: {
+      regen: {
+        asphalt:    { grip: 0.87, heck: 0.86, bremsen: 0.77, rollen: 1.4 },
+        bankett:    { grip: 0.82, heck: 0.95, bremsen: 0.85, rollen: 1.15 },
+        schotter:   { grip: 0.88, heck: 0.93, bremsen: 0.88, rollen: 1.25 },
+        wiesenweg:  { grip: 0.78, schub: 0.88, heck: 0.92, bremsen: 0.95, rollen: 1.2 },   // Matsch: besonders rutschig
+        gras:       { grip: 0.76, schub: 0.95, heck: 0.92, bremsen: 0.95 },   // nasses Gras: besonders rutschig
+      },
+      schneesturm: {
+        schnee:     { grip: 0.92, heck: 0.94, bremsen: 0.93, rollen: 1.15 },
+        eis:        { grip: 0.9, heck: 0.97, bremsen: 0.95 },
+        tiefschnee: { grip: 0.95, rollen: 1.05 },
+        bankett:    { grip: 0.9, bremsen: 0.95 },
+        asphalt:    { grip: 0.85, heck: 0.95, bremsen: 0.85, rollen: 1.2 },
+        schotter:   { grip: 0.9, heck: 0.97, bremsen: 0.95 },
+      },
+    },
+    zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff' }, // Farbe von Tropfen und Flocke bei den Bestzeiten
+  },
+
   // --- Staub auf Schotter (Meilenstein 3a, js/staub.js) -------------------
   staub: {
     an: true,                  // false = kein Staub
@@ -2529,6 +2555,7 @@ export const CONFIG = {
       einheit: 'kmh',          // 'kmh' oder 'mph'
       fps: false,              // FPS-/Debug-Anzeige (wie Taste F3)
       schatten: true,          // M10b.2: Kunst-Schatten (nur auf Strecken mit Schatten, z. B. Finnland)
+      wetter: 'trocken',       // M13c: 'trocken', 'regen' (Skigebiet: Schneesturm) oder 'zufall' (Etappenwahl)
       zeit: null,              // M13a: null = heutiger Look der Strecke, sonst 'morgen', 'tag', 'abend' oder 'zufall' (Etappenwahl)
       sprungkamera: 'normal',  // M10c: filmische Kamera bei Sprüngen; M10c.2: 'aus' / 'ruhig' / 'normal' (sprung.SPRUNGKAMERA_STUFEN)
       lenkStufe: 2,            // Lenkempfindlichkeit: Nummer in "lenkStufen" (2 = Mitte = wie bisher)

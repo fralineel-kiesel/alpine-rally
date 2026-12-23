@@ -12,6 +12,7 @@ export default {
   name: { de: 'SKIGEBIET', en: 'SKI RESORT' },
   beschreibung: { de: 'SCHNEE, STEIL, SPRÜNGE', en: 'SNOW, STEEP, JUMPS' },
   untergrundInfo: { de: 'SCHNEE', en: 'SNOW' },
+  wetter: 'schneesturm', // M13c: statt Regen kommt hier ein Schneesturm (js/wetter.js)
   laenge: 4329.006,              // Meter (Kontrolle: das Spiel rechnet nach, mehr als 0.5 m daneben = Fehlerseite)
 
   // Deko-Sets: was der Spielcode malt (Pixelbilder im Code)

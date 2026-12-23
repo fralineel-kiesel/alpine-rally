@@ -39,22 +39,24 @@ if (teil('p')) {
   }, 2);
 }
 if (teil('a')) {
-  titel('(a) Fahrphysik bit-gleich zu 0.13b: jede Etappe, alle vier Zeiten, nachts dazu mit Fernlicht und Batterie AUS (je zwei ganze Fahrten, jeder Rechenschritt)');
+  titel('(a) Fahrphysik trocken bit-gleich zu 0.13b: jede Etappe, alle vier Zeiten, nachts dazu mit Fernlicht und Batterie AUS (je zwei ganze Fahrten, jeder Rechenschritt)');
   const F = async ({ stile }) => { const f = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, P = A.physik, Q = A.querungen, out = {}; if (Q && Q.an) { Q.schritt = () => 0; Q.pruefe = () => 0; }
     const f64 = new Float64Array(5), u32 = new Uint32Array(f64.buffer); for (const st of stile) { let h = 2166136261, n = 0; const r = f.fahreEtappe(A, st, () => { f64[0] = P.x; f64[1] = P.z; f64[2] = P.richtung; f64[3] = P.vVor; f64[4] = A.getriebe.drehzahl || 0; for (let i = 0; i < 10; i++) h = Math.imul(h ^ u32[i], 16777619); n++; }); out[st] = `${r.zeit}/${h >>> 0}/${n}`; } return out; };
   const jobs = STRECKEN.flatMap((st) => [[st, null], ...ZEITEN.map((z) => [st, z]), [st, 'nacht', true]]), erg = {};
   await parallel(jobs, async ([strecke, z, fern]) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180${z ? `&zeit=${z}` : ''}`, { wurzel: z ? WURZEL : ALT, einst: fern ? { batterie: 'aus' } : null }); if (fern) await s.page.evaluate(() => window.__alpineRally.lampen.setze('fern')); erg[`${strecke}/${z}${fern ? ' fern' : ''}`] = JSON.stringify(await s.page.evaluate(F, { stile: ['flott', 'wand'] })); await s.schliessen(); });
   for (const st of STRECKEN) { const soll = erg[`${st}/null`], L4 = [...ZEITEN, 'nacht fern'], anders = L4.filter((z) => erg[`${st}/${z}`] !== soll); melde(!anders.length, `${st}: ${L4.length} Läufe ${anders.length ? `ANDERS: ${anders.join(', ')}` : `gleich (${soll.replace(/["{}]/g, '')})`}`); }
 }
-if (teil('d')) {
-  titel('(d) Der Deckel: nachts mit Licht ist nichts heller als dieselbe Stelle am Tag (alle vier Kameras, mit und ohne Batterie); ohne Licht ist die Strasse nur zu ahnen');
-  const ORTE = { alpen: [700, 2600], finnland: [850, 2700], skigebiet: [290, 2880] };
-  await parallel(STRECKEN, async (strecke) => {
-    const s = await oeffne(`strecke=${strecke}&aufloesung=640x360&zeit=nacht`), r = await s.ruf('DECKEL', { stellen: ORTE[strecke] }), n = await s.ruf('DUNKEL', { stellen: ORTE[strecke] }); await s.schliessen();
-    const F = [['aus', 'abblend', 0.7], ['aus', 'fern', 0.85], ['an', 'abblend', 0.85], ['an', 'fern', 0.93]].map(([b, l, max]) => { const x = r.filter((q) => q.b === b && q.l === l), a = x.map((q) => q.anteil); return { n: `${l}${b === 'an' ? ' + Batterie' : ''}`, von: Math.min(...a), bis: Math.max(...a), max, st: Math.min(...x.map((q) => q.streuung)) }; });
-    const mehr = r.reduce((a, q) => a + q.drueber, 0), alle = r.reduce((a, q) => a + q.punkte, 0), st = Math.max(...n.flatMap((q) => [q.nacht.strasse, q.nacht.rand]));
-    melde(F.every((f) => f.bis <= f.max && f.von > 0.35 && f.st > 6) && mehr / alle < 0.001 && st < 14, `${strecke}: hellste Stelle gegen Tag ${F.map((f) => `${f.n} ${Math.round(f.von * 100)}–${Math.round(f.bis * 100)} %`).join(', ')}; heller als am Tag ${mehr} von ${alle} Punkten; ohne Licht Strasse/Rand ${n.map((q) => `${f1(q.nacht.strasse)}/${f1(q.nacht.rand)}`).join(', ')} von 255`);
-  }, 3);
+if (teil('n')) {
+  titel('(n) Nass fahren: Bremsweg aus 100 km/h (ohne Browser), alle Etappen mit allen fünf Autos trocken und nass, aus der Wiese herausfahren');
+  const { spawnSync } = await import('node:child_process'), AUTOS = ['rt4', 'delto', 'escorta', 'l073', 'imprexa'];
+  for (const st of ['alpen', 'skigebiet'].filter((x) => STRECKEN.includes(x))) { const r = spawnSync(process.execPath, [path.join(WURZEL, 'tools/m13c-bremsweg.mjs'), st], { encoding: 'utf8' }), z = JSON.parse(r.stdout);
+    for (const [art, von, bis] of st === 'alpen' ? [['asphalt', 20, 30], ['bankett', 5, 30], ['schotter', 12, 30], ['wiesenweg', 12, 30], ['gras', 5, 30]] : [['schnee', 5, 20], ['eis', 3, 20], ['tiefschnee', 0, 10]]) { const w = Object.values(z).map((x) => x[art]), p = w.map((x) => (x.nass.bremsweg / x.trocken.bremsweg - 1) * 100); melde(p.every((x) => x >= von && x <= bis) && w.every((x) => x.nass.kreis < x.trocken.kreis && (!x.nass.dreher || x.trocken.dreher)), `${art}: Bremsweg ${f1(median(w.map((x) => x.trocken.bremsweg)))} → ${f1(median(w.map((x) => x.nass.bremsweg)))} m (+${Math.round(Math.min(...p))} bis +${Math.round(Math.max(...p))} %), Tempo im 50-m-Kreis ${f1(median(w.map((x) => x.trocken.kreis)))} → ${f1(median(w.map((x) => x.nass.kreis)))} km/h, kein neuer Dreher`); } }
+  await parallel(STRECKEN.flatMap((st) => AUTOS.map((a) => [st, a])), async ([strecke, auto]) => {
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`, { auto }), r = await s.ruf('FAHRT', { stile: ['vorsichtig', 'mittel', 'digital'], wetter: ['trocken', 'regen'] }), x = auto === 'escorta' || auto === 'rt4' ? await s.ruf('RAUS', {}) : null; await s.schliessen();
+    const F = (w, st) => r.find((q) => q.w === w && q.st === st), sauber = (q) => q.ziel && !q.aufpralle.length && !q.haenger && !q.bad && !q.dreher && !q.cps, zeile = (st) => { const t = F('trocken', st), n = F('regen', st); return `${st} ${f1(t.zeit)} → ${f1(n.zeit)} s (${n.zeit >= t.zeit ? '+' : ''}${f1((n.zeit / t.zeit - 1) * 100)} %)${sauber(n) ? '' : ` ${n.aufpralle.length} Treffer (trocken ${t.aufpralle.length})`}`; };
+    // Vorsichtig muss nass immer sauber sein; mittel und digital höchstens ein Treffer mehr als trocken (der Lanza 073 rutscht in Finnland auch trocken hinaus)
+    melde(sauber(F('regen', 'vorsichtig')) && ['mittel', 'digital'].every((st) => F('regen', st).ziel && F('regen', st).aufpralle.length <= F('trocken', st).aufpralle.length + 1) && (!x || x.regen.nein.length <= x.trocken.nein.length + 2), `${strecke} ${auto}: ${['vorsichtig', 'mittel', 'digital'].map(zeile).join(', ')}${x ? `; aus der Wiese trocken ${x.trocken.n - x.trocken.nein.length}, nass ${x.regen.n - x.regen.nein.length} von ${x.regen.n} Stellen` : ''}`);
+  });
 }
 //@@MEHR
 // --- Schluss

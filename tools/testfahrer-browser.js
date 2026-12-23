@@ -56,7 +56,7 @@ function wandMeter(A) {
 }
 
 export function bauePfad(A, xs, zs, profil) {
-  const n = xs.length, vZiel = new Float64Array(n);
+  const n = xs.length, vZiel = new Float64Array(n), bremst = new Float64Array(n);
   const q = {};
   const wandAn = profil.wandQuer ? wandMeter(A) : null;
   for (let i = 0; i < n; i++) {
@@ -65,7 +65,9 @@ export function bauePfad(A, xs, zs, profil) {
     const lang = Math.hypot(xs[b] - xs[a], zs[b] - zs[a]) || 1;
     const kappa = Math.abs(winkelNorm(w2 - w1)) / (lang / 2); // Richtungswechsel zwischen den Mitten der beiden Stücke
     const art = A.welt.bodenBei(xs[i], zs[i], A.strecke.abfrage(xs[i], zs[i], q)).art;
-    let grip = A.CONFIG.untergrund[art].grip;
+    const U = A.wetter ? A.wetter.boden(art) : A.CONFIG.untergrund[art]; // (M13c: nass fährt er nach dem nassen Halt)
+    let grip = U.grip;
+    bremst[i] = U.bremsen ?? 1;
     // M10b.1: Schotter-Griff des Autos (auto.schotterGrip, nur Escorta > 1): der Fahrer nutzt den Griff in den Kurven aus.
     // Bei allen anderen Autos 1 = keine Rechnung (Zeiten bit-gleich wie vorher)
     const sg = A.CONFIG.auto.schotterGrip;
@@ -82,7 +84,7 @@ export function bauePfad(A, xs, zs, profil) {
   // rechtzeitig bremsen: vom Ende her
   for (let i = n - 2; i >= 0; i--) {
     const ds = Math.hypot(xs[i + 1] - xs[i], zs[i + 1] - zs[i]);
-    vZiel[i] = Math.min(vZiel[i], Math.sqrt(vZiel[i + 1] ** 2 + 2 * profil.bremsen * ds));
+    vZiel[i] = Math.min(vZiel[i], Math.sqrt(vZiel[i + 1] ** 2 + 2 * profil.bremsen * bremst[i] * ds));
   }
   return { xs, zs, vZiel, n, digital: !!profil.digital, taste: 0, lenk: 0 };
 }
