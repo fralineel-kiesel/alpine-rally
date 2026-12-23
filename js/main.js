@@ -74,6 +74,7 @@ import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
 import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume
+import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
@@ -156,11 +157,11 @@ szene.background = new THREE.Color(CONFIG.farben.dunst);
 szene.fog = new THREE.Fog(CONFIG.farben.dunst, CONFIG.nebel.start, CONFIG.nebel.ende);
 // Dunst nie ganz dicht (nebel.maxDichte): sonst wird alles ferne Gelände eine
 // flache hellblaue Fläche unter den Bergen. Gilt für alle Materialien mit Nebel.
-THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
-  'fogColor, fogFactor )', `fogColor, fogFactor * ${CONFIG.nebel.maxDichte.toFixed(3)} )`,
-);
+// M13a: je Tageszeit eine eigene Dichte (js/tageszeit.js)
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor )', nebelShader());
 const l = CONFIG.licht;
-szene.add(new THREE.AmbientLight(l.umgebungFarbe, l.umgebungStaerke));
+const umgebungslicht = new THREE.AmbientLight(l.umgebungFarbe, l.umgebungStaerke);
+szene.add(umgebungslicht);
 const sonne = new THREE.DirectionalLight(l.sonneFarbe, l.sonneStaerke);
 sonne.position.set(...l.sonneRichtung);
 szene.add(sonne);
@@ -270,6 +271,11 @@ function masseSetzen(m) {
   staubAuto.hinten = m.staub.hinten; staubAuto.seite = m.staub.seite;
 }
 masseSetzen(auto.modell);
+// M13a: Tageszeit (js/tageszeit.js), live umgeschaltet. ?zeit=abend (nur Werkzeuge/Tests): gilt für diese Sitzung, nicht gespeichert.
+const tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, auto: () => auto });
+let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
+const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
+tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE);
 const federung = baueFederung(); // M8a: Nicken, Rollen, Hub der Karosserie (nur Optik)
 // M8a: Dreck am Auto (Menge 0..autoOptik.dreck.max, Farbe linear r, g, b); sauber bei jedem Start und Neustart
 const dreck = { menge: 0, r: 0, g: 0, b: 0 };
@@ -1286,7 +1292,7 @@ function zielErreicht() {
   // (M8a: Läufe im Vergleichsprofil ?auto=prototyp tragen die Id "prototyp", sonst die Id des Autos wie bisher)
   const eintrag = {
     zeit: rennen.endZeit, cps, auto: laufAuto(),
-    aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur,
+    aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, // (M13a)
   };
   const erg = speichereBestzeit(etappe.id, eintrag);
   speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
@@ -1345,7 +1351,9 @@ function vollbild(an, ausMenue = false) {
   } catch { nein(); /* Browser kann kein Vollbild */ }
 }
 const seiten = baueSeiten({
-  menue, zumMenue, starten: () => starten(), weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
+  menue, zumMenue, tageszeit,
+  // M13a: ZUFALL würfelt bei jedem STARTEN aus dem Menü; Neustart (Pause, Zielbildschirm) behält die Zeit
+  starten: () => { if (zeitWahl === 'zufall') tageszeit.setze(wuerfleZeit()); starten(); }, weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
   neuStarten, ergebnis: () => lauf.ergebnis, markiert: () => lauf.markiert,
   autoWechseln: (id, lack) => autoWechseln(id, lack), autoWahl: () => autoWahl, autoModell: () => auto, // M8c: Garage
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
@@ -1386,6 +1394,7 @@ function autoWechseln(id, lack = null) {
     if (v) { v.dispose(); vorschauModelle.delete(w.modell); }
     auto.dispose();
     auto = baueAuto(w.modell, lackName, renderer.domElement.width);
+    tageszeit.auto(); // M13a: Innenraum im Ton der Tageszeit
     szene.add(auto.objekt);
     masseSetzen(auto.modell);
   } else if (lackName && lackName !== auto.lackName) auto.lackierung(lackName);
@@ -1434,6 +1443,7 @@ beiAenderung((name, wert) => {
   if (name === 'fps') debugAn = wert;
   if (name === 'schatten') schatten.setzeAn(wert); // M10b.2
   if (name === 'baeume') baeumeSetzen(wert !== 'einfach'); // M13a
+  if (name === 'zeit') { zeitWahl = wert; if (wert !== 'zufall') tageszeit.setze(wert || HEUTE); } // M13a: sofort sichtbar
   if (name === 'vergleichMit') referenzLaden(); // M6: neue Referenz sofort (sonst beim nächsten Start)
   if (name === 'lautstaerke') ton.lautstaerke(wert); // M7a: sofort, weich
   if (name === 'signale') ton.signalLautstaerke(wert); // M7a.1: Regler SIGNALTÖNE, sofort
@@ -1909,6 +1919,7 @@ window.__alpineRally = {
   get auto() { return aktivesProfil(); }, waehleFahrprofil, fahrlabor: null, // M8a: Id des Fahrprofils
   get untergrund() { return untergrund; },
   touch, // M9a (Tests): Touch-Steuerung
+  tageszeit, HEUTE, baeumeSetzen, // M13a (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

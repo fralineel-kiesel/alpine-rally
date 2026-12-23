@@ -373,6 +373,14 @@ export const CONFIG = {
     helligkeit: 1.0,           // Helligkeit der Sprites
   },
 
+  // --- Tageszeiten (M13a, js/tageszeit.js) --------------------------------
+  // Farben, Licht, Nebel, Berge und Schatten je Zeit stehen in der Streckendatei (tageszeiten).
+  tageszeit: {
+    zeiten: ['morgen', 'tag', 'abend'], // Reihenfolge im Menü (M13b: 'nacht' dazu)
+    zeichen: { morgen: '#9fd0e8', tag: '#ffd84a', abend: '#ff9a4e', nacht: '#8f9ae0' }, // Farbe des Kürzels bei den Bestzeiten
+    himmel: {},                // je Zeit: Sonne und Wolken (js/himmel.js)
+  },
+
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
   // Nur das Aussehen: Standorte, Höhe und Breite kommen weiter aus "sprites" (und der Streckendatei).
   baeume3d: {
@@ -2400,6 +2408,7 @@ export const CONFIG = {
       einheit: 'kmh',          // 'kmh' oder 'mph'
       fps: false,              // FPS-/Debug-Anzeige (wie Taste F3)
       schatten: true,          // M10b.2: Kunst-Schatten (nur auf Strecken mit Schatten, z. B. Finnland)
+      zeit: null,              // M13a: null = heutiger Look der Strecke, sonst 'morgen', 'tag', 'abend' oder 'zufall' (Etappenwahl)
       baeume: '3d',             // M13a: '3d' oder 'einfach' (die Bildchen bis 0.12b, Notausgang für langsame Handys)
       sprungkamera: 'normal',  // M10c: filmische Kamera bei Sprüngen; M10c.2: 'aus' / 'ruhig' / 'normal' (sprung.SPRUNGKAMERA_STUFEN)
       lenkStufe: 2,            // Lenkempfindlichkeit: Nummer in "lenkStufen" (2 = Mitte = wie bisher)

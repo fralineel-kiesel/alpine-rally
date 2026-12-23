@@ -8,5 +8,6 @@ Vergleichsstand 0.12b = `df9b30c` (`git worktree add <ordner> df9b30c`). Bilder:
 - **Teil B fertig:** Laubbaum und Birke; EINSTELLUNGEN → BÄUME (3D/EINFACH, `einstellungen.baeume`). Max. Dreiecke Alpen 116k, Finnland 132k, Skigebiet 59k
   (`dreieckeZiel` rückt im dichten Wald die Grenzen näher), höchstens 15 Aufrufe. Bildzeit gegen 0.12b: Alpen −4 %, Finnland −6 %, Skigebiet −10 %.
 - **Tests:** `node tools/m13a-test.mjs --alt <0.12b> --nur b,d,k,p` grün (t = Bildzeit allein laufen lassen). `tools/m13a-baumschau.mjs` = alle Arten alt/neu.
-- **Entscheid Tageszeit:** live umschalten, kein Neuladen (Ton bleibt an, ZUFALL ohne Wartezeit).
-- **Offen:** C bis G.
+- **Teil C fertig:** `js/tageszeit.js`, Feld `tageszeiten` je Strecke (Format in `docs/strecken-format.md`), live umgeschaltet (20 ms, kein Neuladen).
+  Etappenwahl Zeile ZEIT, ZUFALL, Bestzeiten mit Kürzel M/T/A. Tests m, z, o grün; p (pixelgleich) grün. Testschalter `?zeit=abend`, `?himmel=alt`.
+- **Offen:** D bis G.

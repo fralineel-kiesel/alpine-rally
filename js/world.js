@@ -452,6 +452,7 @@ export function baueWelt(szene, strecke, netz) {
   // der Dunst reicht, wird nur das grobe gezeichnet (spart viel Arbeit).
   // ---------------------------------------------------------------
   const gelaendeMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: koernung, flatShading: true });
+  welt.gelaendeMaterialien = [gelaendeMat]; // M13a: je Tageszeit leicht getönt (ton.gelaende), Farbe 1 = wie gebaut
   const STUECK = g.stueck;
   const GROB = 32;
   const gelaende = new THREE.Group();
@@ -821,6 +822,7 @@ export function baueWelt(szene, strecke, netz) {
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(idx);
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: koernung, flatShading: true, side: THREE.DoubleSide });
+      welt.gelaendeMaterialien.push(mat); // M13a
       welt.felswandMesh = new THREE.Mesh(geo, mat);
       szene.add(welt.felswandMesh);
     }
@@ -933,8 +935,10 @@ export function baueWelt(szene, strecke, netz) {
   // ---------------------------------------------------------------
   // Hintergrundberge: Kranz aus Low-Poly-Bergen mit Schneekappen
   // ---------------------------------------------------------------
-  {
-    const b = CONFIG.berge;
+  // (M13a: als Funktion, damit js/tageszeit.js die Farben je Tageszeit neu rechnen kann; die Form bleibt immer gleich:
+  // f, nebel, b = umgebung.farben, .nebel, .berge der Tageszeit; b.glut = Alpenglühen { farbe, ab, staerke } auf den Gipfeln)
+  function rechneBerge(f, nebel, b) {
+    const cGlut = b.glut ? new THREE.Color(b.glut.farbe) : null;
     const rndB = zufall(b.seed);
     const pos = [], col = [], dunst = [];
     const cFels = new THREE.Color(f.bergFels), cSchnee = new THREE.Color(f.schnee), cFuss = new THREE.Color(f.bergFuss);
@@ -947,7 +951,7 @@ export function baueWelt(szene, strecke, netz) {
     // Wie viel Dunst auf einem Punkt liegt: oben wenig, zum Fuss hin mehr.
     // Wird erst nach dem Licht beigemischt (wie der Nebel auf dem Gelände),
     // darum hat der Bergfuss genau die Farbe des fernen Geländes.
-    const dunstAnteil = (y, H) => begrenze(CONFIG.nebel.bergDunst + CONFIG.nebel.bergDunstUnten * (1 - y / H), 0, CONFIG.nebel.maxDichte);
+    const dunstAnteil = (y, H) => begrenze(nebel.bergDunst + nebel.bergDunstUnten * (1 - y / H), 0, nebel.maxDichte);
     // Ein Berg: Ringe von unten nach oben, oben eine Spitze
     function berg(cx, cz, H, fuss) {
       const seiten = 6 + Math.floor(rndB() * 3);
@@ -991,6 +995,10 @@ export function baueWelt(szene, strecke, netz) {
             farbe = rndX() < (X.felsImSchnee || 0) && maxY < H - 1 ? cFels.clone().multiplyScalar(0.75) : cSchneeStufen[stufe].clone().multiplyScalar(1.3);
           }
         }
+        if (cGlut) { // M13a: Alpenglühen, nach oben stärker (Helligkeit der Fläche bleibt)
+          const hell = Math.max(farbe.r, farbe.g, farbe.b), a = b.glut.staerke * glatt(b.glut.ab[0], b.glut.ab[1], my / H);
+          farbe.r += (cGlut.r * hell * b.glut.hell - farbe.r) * a; farbe.g += (cGlut.g * hell * b.glut.hell - farbe.g) * a; farbe.b += (cGlut.b * hell * b.glut.hell - farbe.b) * a;
+        }
         for (let k = 0; k < 3; k++) col.push(farbe.r, farbe.g, farbe.b);
         // Schnee bekommt weniger Dunst, damit die Gipfel weiss bleiben
         for (const p of [a, bb, c]) dunst.push(dunstAnteil(p.y, H) * (schnee ? 0.3 : 1));
@@ -1033,7 +1041,7 @@ export function baueWelt(szene, strecke, netz) {
       }
     });
     zunge = null;
-    welt.berge = { reihen: reihen.length, anzahl: reihen.reduce((a, x) => a + x.n, 0) }; // (für Tests)
+    welt.berge = { ...welt.berge, reihen: reihen.length, anzahl: reihen.reduce((a, x) => a + x.n, 0) }; // (für Tests)
     // M11a.1: Gipfelkreuz auf dem Gipfel der vordersten Reihe, der dem Ziel am nächsten ist (dunkles Holz, zwei gekreuzte
     // Flächen, von allen Seiten sichtbar; gross, weil der Berg weit weg ist)
     if (X && X.gipfelkreuz && gipfel.length) {
@@ -1046,13 +1054,17 @@ export function baueWelt(szene, strecke, netz) {
           const ox = quer ? dx * quer : dx * b2, oz = quer ? dz * quer : dz * b2;
           const P = [[gp.x - ox, y0, gp.z - oz], [gp.x + ox, y0, gp.z + oz], [gp.x + ox, y1, gp.z + oz], [gp.x - ox, y1, gp.z - oz]];
           for (const [i0, i1, i2] of [[0, 1, 2], [0, 2, 3]]) {
-            for (const k of [i0, i1, i2]) { pos.push(...P[k]); col.push(cK.r, cK.g, cK.b); dunst.push(CONFIG.nebel.bergDunst * 0.5); }
+            for (const k of [i0, i1, i2]) { pos.push(...P[k]); col.push(cK.r, cK.g, cK.b); dunst.push(nebel.bergDunst * 0.5); }
           }
         }
       };
       balken(gp.y - 2, gp.y + K.hoehe, K.dicke / 2, 0);                                        // Stamm
       balken(gp.y + K.hoehe * 0.62, gp.y + K.hoehe * 0.62 + K.dicke, 0, K.hoehe * 0.32);         // Querbalken
     }
+    return { pos, col, dunst };
+  }
+  {
+    const { pos, col, dunst } = rechneBerge(f, CONFIG.nebel, CONFIG.berge);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -1061,18 +1073,28 @@ export function baueWelt(szene, strecke, netz) {
     // Statt des normalen Nebels (die Berge sind zu weit weg, sie wären ganz im
     // Dunst) eigener Dunst pro Punkt, in derselben Nebelfarbe.
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: true, side: THREE.DoubleSide });
+    const uBerg = { value: new THREE.Vector2(1, 1) }; // M13a: Sonne und Umgebungslicht auf den Bergen (Alpenglühen: Gipfel hell, Tal im Schatten)
     mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uBerg = uBerg;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aDunst;\nvarying float vDunst;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDunst = aDunst;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vDunst;')
+        .replace('#include <common>', '#include <common>\nvarying float vDunst;\nuniform vec2 uBerg;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uBerg.x; reflectedLight.indirectDiffuse *= uBerg.y;')
         .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, vDunst);');
     };
     const berge = new THREE.Mesh(geo, mat);
     berge.frustumCulled = false;
     szene.add(berge);
     welt.berge.mesh = berge; // M11b (nur Tests: Bildzeit ohne Berge)
+    // M13a: Farben, Dunst und Licht einer Tageszeit (satz: siehe js/tageszeit.js)
+    welt.bergeFaerben = (satz) => {
+      const neu = rechneBerge(satz.farben, satz.nebel, satz.berge);
+      geo.attributes.color.array.set(neu.col); geo.attributes.color.needsUpdate = true;
+      geo.attributes.aDunst.array.set(neu.dunst); geo.attributes.aDunst.needsUpdate = true;
+      uBerg.value.set(...(satz.berge.licht || [1, 1]));
+    };
   }
 
   // ---------------------------------------------------------------
@@ -1082,13 +1104,21 @@ export function baueWelt(szene, strecke, netz) {
     const geo = new THREE.SphereGeometry(CONFIG.kamera.sichtweite * 0.8, 24, 16);
     const p = geo.attributes.position;
     const col = new Float32Array(p.count * 3);
-    const oben = new THREE.Color(f.himmelOben), dunst = new THREE.Color(f.dunst), c = new THREE.Color();
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i) / (CONFIG.kamera.sichtweite * 0.8);
-      c.copy(dunst).lerp(oben, Math.pow(glatt(-0.02, 0.45, y), 0.7));
-      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    }
+    // M13a: f = Farben der Tageszeit; himmelMitte (freiwillig) = Farbband dazwischen, himmelGlut (freiwillig) = Schein um die Sonne
+    const faerbeHimmel = (f, sonne) => {
+      const oben = new THREE.Color(f.himmelOben), dunst = new THREE.Color(f.dunst), c = new THREE.Color();
+      const mitte = f.himmelMitte ? new THREE.Color(f.himmelMitte) : null, glut = f.himmelGlut ? new THREE.Color(f.himmelGlut) : null;
+      const R = CONFIG.kamera.sichtweite * 0.8, sl = Math.hypot(sonne[0], sonne[2]) || 1;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i) / (CONFIG.kamera.sichtweite * 0.8), t = Math.pow(glatt(-0.02, 0.45, y), 0.7);
+        if (mitte) { if (t < 0.45) c.copy(dunst).lerp(mitte, t / 0.45); else c.copy(mitte).lerp(oben, (t - 0.45) / 0.55); } else c.copy(dunst).lerp(oben, t);
+        if (glut) { const zu = Math.max(0, (p.getX(i) * sonne[0] + p.getZ(i) * sonne[2]) / (R * sl)); c.lerp(glut, 0.85 * Math.pow(zu, 2.5) * (1 - glatt(0.02, 0.42, y))); }
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+    };
+    faerbeHimmel(f, CONFIG.licht.sonneRichtung);
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    welt.himmelFaerben = (satz) => { faerbeHimmel(satz.farben, satz.licht.sonneRichtung); geo.attributes.color.needsUpdate = true; };
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
     const himmel = new THREE.Mesh(geo, mat);
     himmel.renderOrder = -1;

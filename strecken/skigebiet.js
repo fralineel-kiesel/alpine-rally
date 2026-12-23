@@ -586,6 +586,12 @@ export default {
   // Kunst-Schatten: Mittagssonne aus Süden (kurz wie in den Alpen), bläulich auf dem Schnee (farbe, M11a)
   schatten: { sonne: 170, laenge: 0.7, dunkelheit: 0.55, steine: true, farbe: '#3a5c9a' },
 
+  // --- Tageszeiten (M13a, js/tageszeit.js, docs/strecken-format.md): nur Aussehen. heute = Zeit des heutigen Looks (umgebung und
+  // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
+  tageszeiten: {
+    heute: 'tag',
+  },
+
   // --- Natur: verschneite Tannen (M11b.1), viele Steine und Findlinge ---
   natur: {
     sprites: { tannenProKm: 500, laubProKm: 0, steineProKm: 1100, mindestAbstand: 12, waldAbstand: 12, einzelNah: 0.1, einzelFern: 0.02, gruppe: [3, 12], gruppeRadius: 7 }, // M11b.1: Tannen in Gruppen von 3 bis 12 (vorher keine)

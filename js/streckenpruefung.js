@@ -45,6 +45,40 @@ const PFLICHT = {
 const FARBEN = ['himmelOben', 'dunst', 'gras', 'grasDunkel', 'fels', 'felsDunkel', 'erde', 'bankett', 'asphalt', 'mittellinie',
   'schotter', 'schotterSpur', 'wiesenweg', 'wiesenwegSpur', 'wiesenwegGras', 'bergFels', 'bergFuss', 'schnee'];
 
+// M13a: Tageszeiten einer Strecke. Erlaubt sind nur Felder, die das Aussehen färben (die Form der Berge und das Gelände bleiben).
+export const TAGESZEITEN = ['morgen', 'tag', 'abend', 'nacht'];
+function pruefeTageszeiten(T, fehler) {
+  if (!istObjekt(T)) { fehler('tageszeiten', 'Objekt { heute, morgen, tag, abend } erwartet'); return; }
+  if (!TAGESZEITEN.includes(T.heute)) fehler('tageszeiten.heute', `${JSON.stringify(T.heute)}: eine von ${TAGESZEITEN.join(', ')} erwartet`);
+  const bereich = (p, w, a, b) => { if (!istZahl(w) || w < a || w > b) fehler(p, `${JSON.stringify(w)}: Zahl von ${a} bis ${b} erwartet`); };
+  const dreier = (p, w, a, b) => { if (!Array.isArray(w) || w.length !== 3 || !w.every((x) => istZahl(x) && x >= a && x <= b)) fehler(p, `drei Zahlen von ${a} bis ${b} erwartet`); };
+  for (const [z, S] of Object.entries(T)) {
+    if (z === 'heute') continue;
+    const p = `tageszeiten.${z}`;
+    if (!TAGESZEITEN.includes(z) || !istObjekt(S)) { fehler(p, `unbekannte Zeit oder kein Objekt (bekannt: ${TAGESZEITEN.join(', ')})`); continue; }
+    if (z === T.heute && Object.keys(S).some((k) => k !== 'himmel')) fehler(p, 'der heutige Look steht in umgebung und schatten (hier ist nur "himmel" erlaubt)');
+    for (const k of Object.keys(S)) if (!['farben', 'licht', 'nebel', 'berge', 'schatten', 'ton', 'himmel', 'nebelbaenke'].includes(k)) fehler(`${p}.${k}`, 'unbekanntes Feld');
+    for (const [k, w] of Object.entries(S.farben || {})) if (!['himmelOben', 'himmelMitte', 'himmelGlut', 'dunst', 'bergFels', 'bergFuss', 'schnee'].includes(k) || !farbe(w)) fehler(`${p}.farben.${k}`, `${JSON.stringify(w)}: nur Farben von Himmel, Dunst und Bergen ("#rrggbb")`);
+    const L = S.licht || {};
+    for (const k of ['sonneFarbe', 'umgebungFarbe']) if (k in L && !farbe(L[k])) fehler(`${p}.licht.${k}`, 'Farbe erwartet');
+    for (const k of ['sonneStaerke', 'umgebungStaerke']) if (k in L) bereich(`${p}.licht.${k}`, L[k], 0, 10);
+    if ('sonneRichtung' in L) dreier(`${p}.licht.sonneRichtung`, L.sonneRichtung, -1, 1);
+    const N = S.nebel || {};
+    for (const [k, a, b] of [['start', 0, 5000], ['ende', 100, 20000], ['maxDichte', 0, 1], ['bergDunst', 0, 1], ['bergDunstUnten', 0, 1]]) if (k in N) bereich(`${p}.nebel.${k}`, N[k], a, b);
+    for (const [k, a, b] of [['sonne', 0, 360], ['laenge', 0.2, 6], ['dunkelheit', 0.1, 1], ['maxLaenge', 1, 40], ['auto', 0.2, 6]]) if (S.schatten && k in S.schatten) bereich(`${p}.schatten.${k}`, S.schatten[k], a, b);
+    if (S.schatten && 'farbe' in S.schatten && !farbe(S.schatten.farbe)) fehler(`${p}.schatten.farbe`, 'Farbe erwartet');
+    // Sonne und Schatten müssen zusammenpassen (Himmelsrichtung, höchstens 12 Grad auseinander)
+    if (L.sonneRichtung && S.schatten && istZahl(S.schatten.sonne)) {
+      const w = (Math.atan2(L.sonneRichtung[0], -L.sonneRichtung[2]) * 180 / Math.PI + 360) % 360, ab = Math.abs(((w - S.schatten.sonne + 540) % 360) - 180);
+      if (ab > 12) fehler(`${p}.schatten.sonne`, `${S.schatten.sonne} passt nicht zu licht.sonneRichtung (${w.toFixed(0)} Grad)`);
+    }
+    for (const k of Object.keys(S.berge || {})) if (!['glut', 'licht'].includes(k)) fehler(`${p}.berge.${k}`, 'nur glut und licht erlaubt (die Form der Berge bleibt)');
+    if (S.berge && S.berge.glut && (!farbe(S.berge.glut.farbe) || !Array.isArray(S.berge.glut.ab) || !istZahl(S.berge.glut.staerke) || !istZahl(S.berge.glut.hell))) fehler(`${p}.berge.glut`, '{ farbe, ab: [von, bis], staerke, hell } erwartet');
+    for (const k of Object.keys(S.ton || {})) { if (!['gelaende', 'ohneLicht', 'cockpit', 'uhren'].includes(k)) fehler(`${p}.ton.${k}`, 'unbekannt'); else dreier(`${p}.ton.${k}`, S.ton[k], 0, 3); }
+    if (S.nebelbaenke && !(Array.isArray(S.nebelbaenke.orte) && S.nebelbaenke.orte.every((o) => istZahl(o.s) && istZahl(o.lat)))) fehler(`${p}.nebelbaenke.orte`, 'Liste von { s, lat, laenge, breite, hoehe } erwartet');
+  }
+}
+
 const istZahl = (x) => typeof x === 'number' && Number.isFinite(x);
 const istObjekt = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 const art = (x) => (Array.isArray(x) ? 'liste' : istObjekt(x) ? 'objekt' : typeof x === 'string' ? 'text' : istZahl(x) ? 'zahl' : typeof x);
@@ -283,6 +317,8 @@ export function pruefeStrecke(d, { voll = false } = {}) {
     if (!istObjekt(Sch)) fehler('schatten', 'Objekt { sonne, laenge, dunkelheit } erwartet');
     else for (const [k, [a, b]] of Object.entries(BER)) if (!istZahl(Sch[k]) || Sch[k] < a || Sch[k] > b) fehler(`schatten.${k}`, `${JSON.stringify(Sch[k])}: Zahl von ${a} bis ${b} erwartet`);
   }
+  // M13a: Tageszeiten (freiwillig): { heute, morgen: {…}, tag: {…}, abend: {…} }, je Satz nur, was vom heutigen Look abweicht
+  if ('tageszeiten' in d) pruefeTageszeiten(d.tageszeiten, fehler);
   // M10b.2: Böschung (freiwillig): flache Schulter, höchste Steigung, weicher Ansatz, Reichweite
   if ('boeschung' in U) {
     const B = U.boeschung, BEREICH = { schulter: [0, 10], steigung: [0.05, 0.6], weich: [0, 20], reichweite: [10, 80] };

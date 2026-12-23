@@ -397,6 +397,12 @@ export default {
   // zum Sonnenstand, Finnland 2.2), eher kontrastarm (dunkelheit; 0.45 war kaum zu sehen). steine: auch Steine und Felsbrocken an der Strasse werfen einen Fleck
   schatten: { sonne: 125, laenge: 0.7, dunkelheit: 0.6, steine: true },
 
+  // --- Tageszeiten (M13a, js/tageszeit.js, docs/strecken-format.md): nur Aussehen. heute = Zeit des heutigen Looks (umgebung und
+  // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
+  tageszeiten: {
+    heute: 'tag',
+  },
+
   natur: {
     sprites: {
       tannenProKm: 4200,         // Versuche pro km Strecke (wie viele stehen bleiben, hängt vom Abschnitt ab)

@@ -178,6 +178,20 @@ Nase voran und schräger Landung (Werte `CONFIG.sprung` in `js/config.js`).
 Anlauf lang genug (`von + weich < kante - anlauf`), Zone auf der Strecke, Zonen überlappen nicht, **kein Checkpoint in der Zone
 oder 60 m davor/danach**, Landezone nicht im See oder am Fluss (Strasse ±8 m), Wertebereiche von `staerke` und `form`.
 
+## Tageszeiten (seit M13a, `js/tageszeit.js`)
+
+`tageszeiten: { heute: 'tag', morgen: {…}, abend: {…} }` (freiwillig, nur Aussehen, nie Fahrphysik). `heute` = welche Zeit der Look aus
+`umgebung` und `schatten` ist. Je weitere Zeit steht nur, was anders ist, alles andere erbt vom heutigen Look:
+
+- `farben`: `himmelOben`, `himmelMitte` (Band dazwischen), `himmelGlut` (Schein um die Sonne), `dunst`, `bergFels`, `bergFuss`, `schnee`
+- `licht`, `nebel`: wie in `umgebung`. `schatten`: wie oben, dazu `maxLaenge` (längster Fleck, m) und `auto` (Länge beim Auto). `sonne` muss zu
+  `licht.sonneRichtung` passen (Prüfer: höchstens 12 Grad)
+- `berge`: nur `glut: { farbe, ab: [von, bis], staerke, hell }` (Alpenglühen) und `licht: [Sonne, Umgebung]`
+- `ton`: Faktoren [r, g, b] für `gelaende`, `ohneLicht` (Skifahrer, Gondeln, Leute …), `cockpit`, `uhren`
+- `himmel`: Sonne und Wolken (`js/himmel.js`), `nebelbaenke: { farbe, dichte, orte: [{ s, lat, laenge, breite, hoehe }] }`
+
+Eine neue Zeit (13b: `nacht`): Name in `CONFIG.tageszeit.zeiten`, Texte `zeit.nacht` und `zeit.kurz.nacht`, ein Satz je Strecke.
+
 ## Untergrundwechsel an Einmündungen (seit M10b.1 auch Finnland)
 
 Ein Wechsel zwischen Asphalt und Schotter liegt immer an einer Kreuzung: Die Etappe **biegt ab** (`abzweig` = Anfang der

@@ -413,6 +413,12 @@ export default {
   // Abendsonne = lange Schatten (Länge = Objekthöhe mal laenge), dunkelheit = Deckkraft der Flecken
   schatten: { sonne: 240, laenge: 2.2, dunkelheit: 0.75 },
 
+  // --- Tageszeiten (M13a, js/tageszeit.js, docs/strecken-format.md): nur Aussehen. heute = Zeit des heutigen Looks (umgebung und
+  // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
+  tageszeiten: {
+    heute: 'abend',
+  },
+
   // --- Natur ---
   natur: {
     sprites: { tannenProKm: 3600, laubProKm: 2700, steineProKm: 800, // Fichten+Kiefern, Birken, Steine (M10b.1: mehr Birken; weniger Versuche als 0.10b wegen der Bildzeit, dichter wirkt der Wald durch Fichten und Unterholz)

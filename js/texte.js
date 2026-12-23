@@ -88,6 +88,16 @@ export const TEXTE = {
   'etappe.keineZeit': { de: '-:--.--', en: '-:--.--' },
   'etappe.laedt': { de: 'LÄDT ...', en: 'LOADING ...' },
   'etappe.kaputt': { de: 'DATEI KAPUTT', en: 'FILE BROKEN' },
+  'etappe.zeit': { de: 'ZEIT', en: 'TIME OF DAY' }, // M13a: Tageszeit
+  'etappe.zeitHinweis': { de: 'NUR DAS AUSSEHEN, BESTZEITEN GEMEINSAM', en: 'LOOKS ONLY, SHARED BEST TIMES' },
+  'etappe.zufallHinweis': { de: 'WIRD BEI JEDEM STARTEN GEWÜRFELT', en: 'ROLLED AT EVERY START' },
+  'zeit.morgen': { de: 'MORGEN', en: 'MORNING' },
+  'zeit.tag': { de: 'TAG', en: 'DAY' },
+  'zeit.abend': { de: 'ABEND', en: 'EVENING' },
+  'zeit.zufall': { de: 'ZUFALL', en: 'RANDOM' },
+  'zeit.kurz.morgen': { de: 'M', en: 'M' }, // Kürzel bei den Bestzeiten
+  'zeit.kurz.tag': { de: 'T', en: 'D' },
+  'zeit.kurz.abend': { de: 'A', en: 'E' },
   'etappe.hinweis': { de: 'BESTÄTIGEN = WÄHLEN (KURZ NEU LADEN)', en: 'CONFIRM = SELECT (SHORT RELOAD)' },
   'etappe.wechsel': { de: 'ETAPPE WIRD GELADEN ...', en: 'LOADING STAGE ...' },
 
