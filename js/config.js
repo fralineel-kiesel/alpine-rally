@@ -1155,6 +1155,27 @@ export const CONFIG = {
     // dauer = so lange belichtet (s, grösser = längere Striche), breit = Breite (m), hell = Sichtbarkeit am Tag, im Licht = im Scheinwerfer
     // vor = Mitte des Würfels so weit vor der Kamera (m) [HAUBE und COCKPIT, HECK und VOGEL]
     tropfen: { anzahl: 2400, box: [12, 7, 12], vor: [7, 11], fall: [1.6, -13, 0.9], dauer: 0.028, breit: 0.014, farbe: '#d4dde6', hell: 0.62, imLicht: 1.1 },
+    // Gischt hinter den Hinterrädern (gleiche Technik und Bedeutung wie der Block "staub"): ruhig = Stärke bei 108 km/h, mehr Tempo = mehr
+    gischt: {
+      an: true, max: 160, seed: 911, farbe: '#eef4f8', schwallErde: '#93714b', fall: 4.5, // (fall = fällt so schnell wieder herunter, schwallErde = Pfütze auf Schotter)
+      proSekunde: 150, ruhig: 1.0, drift: 0.35, handbremse: 0.3, anfahren: 0.25,
+      leben: [0.35, 0.75], groesse: [0.45, 1.7], deckkraft: 1.0, mitnehmen: 0.62, streuung: 1.5, driftSeitlich: 1.2, aufsteigen: 2.6, bremsen: 2.0,
+      belaege: { asphalt: { farbe: '#ccd6dd', staerke: 0.7 }, bankett: { farbe: '#8c6e4a', staerke: 0.85 }, schotter: { farbe: '#927453', staerke: 0.9 }, wiesenweg: { farbe: '#76563a', staerke: 1 }, gras: { farbe: '#6f7048', staerke: 0.55 } },
+    },
+    // Pfützen an festen Stellen auf der Strasse (nur Aussehen und Ton): im Schnitt alle "abstand" Meter eine, halbe Länge und Breite (m),
+    // frei = so weit weg von Sprüngen, Start und Ziel; spritzer = Tropfenwolken bei voller Fahrt
+    pfuetzen: { seed: 4242, abstand: [16, 60], laenge: [0.9, 3.0], breite: [0.35, 0.95], frei: 30, farbe: '#3c4248', farbeErde: '#5b4a36', spritzer: 22 },
+    // Dreck am Auto bei Regen (autoOptik.dreck): mal so schnell, so viel höchstens, bis so hoch (m); dazu Spritzwasser auf Asphalt
+    // dunkler = nasser Dreck ist so dunkel (mal die trockene Farbe)
+    dreck: { mal: 2.2, max: 1.0, hoehe: 0.98, dunkler: 0.42, asphalt: { aufbau: 0.0015, farbe: '#5b574e' } },
+    // Ton (js/wetterton.js), alles mal LAUTSTÄRKE; aussen/innen = Kamera draussen / im Cockpit
+    ton: {
+      rauschen: { aussen: 0.09, innen: 0.04, hell: [5200, 1500], tief: 500 },   // Regenrauschen: Pegel, obere Grenze (Hz), untere Grenze
+      prasseln: { innen: 0.2, mitte: 1700, tempo: 1.7 },                       // Tropfen auf dem Dach (nur im Cockpit)
+      rollen: { pegel: 0.2, mitte: 2300, bezug: 38, belaege: { asphalt: 1, bankett: 0.7, schotter: 0.65, wiesenweg: 0.6, gras: 0.5 } }, // nasses Zischen der Reifen
+      trockenAnteil: 0.75,     // das trockene Rollgeräusch ist bei Nässe so laut
+      platsch: { pegel: 0.42, dauer: 0.5, hell: [3800, 500] },                  // durch eine Pfütze
+    },
     zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff' }, // Farbe von Tropfen und Flocke bei den Bestzeiten
   },
 

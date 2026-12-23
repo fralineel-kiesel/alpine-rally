@@ -104,7 +104,7 @@ export function baueTageszeit(teile) {
       const neu = lichtFarbe(l), o = s.ton.ohneLicht;
       if (zeit === HEUTE && !nass) f.set(1, 1, 1); else f.set(neu.r / heute.r * o[0], neu.g / heute.g * o[1], neu.b / heute.b * o[2]);
       gehe(szene, teile.auto().objekt);
-      teile.staub.licht(f.x, f.y, f.z);
+      teile.staub.licht(f.x, f.y, f.z); teile.gischt.licht(f.x, f.y, f.z); if (nass) teile.staub.leeren(); else teile.gischt.leeren(); // (M13c)
       teile.lampen.ton(f.x, f.y, f.z); teile.lampen.standard(); teile.nachtwelt.setze(zeit); // M13b
       teile.schatten.setzeDaten(s.schatten);
       teile.nebelbaenke.setze(s);

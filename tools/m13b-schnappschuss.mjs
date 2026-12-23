@@ -23,12 +23,14 @@ export async function stelle(page, o) {
     A.autoZeichnen(1 / 60, 0);
     A.kameraSofort();
     if (o.js) await (0, eval)(`(async (A) => { ${o.js} })`)(A);
-    await new Promise((r) => setTimeout(r, o.warte || 600));
+    await new Promise((r) => setTimeout(r, o.warte ?? 600));
     return { calls: A.szeneInfo.calls, dreiecke: A.szeneInfo.dreiecke };
   }, o);
 }
-export async function oeffne({ wurzel = WURZEL, strecke, zeit, auto = 'rt4', batterie, doppelt = false, sonst = {}, wetter = null }) {
+export async function oeffne({ wurzel = WURZEL, strecke, zeit, auto = 'rt4', batterie, doppelt = false, sonst = {}, wetter = null, uhr = false }) {
   const s = await starteSpiel({ wurzel, breite: 640, hoehe: 360, auto, geraet: { deviceScaleFactor: doppelt ? 2 : 1 } });
+  // uhr: stehende Uhr, window.__bild(n) rechnet n Bilder zu genau 1/60 s (Bewegung wie auf einem echten Gerät, egal wie langsam hier gezeichnet wird)
+  if (uhr) await s.page.addInitScript(() => { let jetzt = 0, z = 1; const warte = []; Math.random = () => { z = (z * 16807) % 2147483647; return z / 2147483647; }; performance.now = () => jetzt; window.requestAnimationFrame = (f) => { warte.push(f); return warte.length; }; window.cancelAnimationFrame = () => {}; window.__bild = (n) => { for (let i = 0; i < n; i++) { jetzt += 1000 / 60; for (const f of warte.splice(0)) f(jetzt); } }; });
   await s.page.addInitScript((e) => localStorage.setItem('alpineRally.einstellungen', JSON.stringify(e)), { ...(zeit ? { zeit } : {}), ...(batterie ? { batterie } : {}), ...sonst });
   await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=${strecke}&aufloesung=640x360${wetter ? `&wetter=${wetter}` : ''}`);
   await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 180000, polling: 100 });

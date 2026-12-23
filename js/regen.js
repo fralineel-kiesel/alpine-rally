@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zufall } from './util.js';
-import { KEGEL } from './scheinwerfer.js';
+import { KEGEL, nasseArt } from './scheinwerfer.js';
 
 // Tropfen: ein Würfel voller Striche wandert mit der Kamera mit. Jeder Strich zeigt entlang seiner Bewegung, von der fahrenden Kamera aus
 // gesehen: im Stand fallen sie fast senkrecht, bei Tempo kommen sie schräg von vorn. Nachts sieht man sie fast nur im Licht der Lampen.
@@ -49,15 +49,44 @@ function baueTropfen(K, name) {
   m.name = name; m.frustumCulled = false; m.renderOrder = 4; m.visible = false; m.material.userData.eigen = true; return m;
 }
 
-// teile: { lampen (js/scheinwerfer.js), sturm (true: diese Strecke bekommt Schnee statt Regen) }
-export function baueRegen(szene, { lampen, sturm }) {
+// Pfützen: flache, unregelmässige Flecken fest auf der Strasse, alle in einem Netz (ein Zeichenaufruf). Reine Deko, nie ein Hindernis
+function bauePfuetzen({ strecke: S, netz, welt }) {
+  const K = CONFIG.wetter.pfuetzen, rnd = zufall(K.seed), liste = [], pos = [], nor = [], col = [], idx = [], von = ([a, b]) => a + (b - a) * rnd(), c = new THREE.Color();
+  for (let s = S.startS + K.frei; s < S.zielS - K.frei; s += von(K.abstand)) {
+    const i = Math.round(s), hb = netz.halbBei(i), laenge = von(K.laenge), breite = von(K.breite), lat = (rnd() * 2 - 1) * Math.max(0, hb - breite - 0.25), w = Array.from({ length: 14 }, () => 0.72 + rnd() * 0.36);
+    if ((S.sprungZonen || []).some((z) => s > (z.von ?? z.kante - 60) - K.frei * 0.3 && s < (z.landeBis ?? z.kante + 60))) continue;
+    const x = S.px[i] - S.tz[i] * lat, z = S.pz[i] + S.tx[i] * lat, b0 = welt.bodenBei(x, z); if (b0.art === 'gras' || b0.art === 'bankett' || b0.art === 'tiefschnee') continue;
+    const n = pos.length / 3; c.set(b0.art === 'asphalt' ? K.farbe : K.farbeErde); let eben = true;
+    const punkt = (a, b) => { const px = x + S.tx[i] * a - S.tz[i] * b, pz = z + S.tz[i] * a + S.tx[i] * b, h = welt.bodenBei(px, pz).h; if (Math.abs(h - b0.h) > 0.9) eben = false; pos.push(px, h + 0.012, pz); nor.push(0, 1, 0); col.push(c.r, c.g, c.b); };
+    punkt(0, 0); for (let r = 1; r <= 2; r++) for (let k = 0; k < 14; k++) { const u = (k / 14) * Math.PI * 2; punkt(Math.cos(u) * laenge * w[k] * r / 2, Math.sin(u) * breite * w[k] * r / 2); }
+    if (!eben) { pos.length = n * 3; nor.length = n * 3; col.length = n * 3; continue; }
+    for (let k = 0; k < 14; k++) { const a = 1 + k, b = 1 + (k + 1) % 14; idx.push(n, n + b, n + a, n + a, n + b, n + 14 + b, n + a, n + 14 + b, n + 14 + a); }
+    liste.push({ s, x, z, y: b0.h, tx: S.tx[i], tz: S.tz[i], a: laenge * 0.9, b: breite * 0.9, erde: b0.art !== 'asphalt', drin: false });
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, nasseArt(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 3));
+  m.name = 'pfuetzen'; m.visible = false; return { mesh: m, liste };
+}
+
+// teile: { lampen (js/scheinwerfer.js), strecke, netz, welt, sturm (true: diese Strecke bekommt Schnee statt Regen) }
+export function baueRegen(szene, { lampen, sturm, strecke, netz, welt }) {
   const W = CONFIG.wetter, K = W.tropfen, tropfen = baueTropfen(K, 'regen-tropfen'), u = tropfen.material.uniforms; szene.add(tropfen);
+  const pfuetzen = sturm ? null : bauePfuetzen({ strecke, netz, welt }); if (pfuetzen) szene.add(pfuetzen.mesh);
   const alt = new Float64Array(3), tempo = new Float64Array(3); let da = false, zeit = 0; // (Lage und Tempo der Kamera)
   const S = {
-    an: false, tropfen,
+    an: false, tropfen, pfuetzen,
+    // Fährt ein Vorderrad gerade in eine Pfütze hinein? Ergebnis: die Pfütze oder null (jede nur einmal je Durchfahrt)
+    inPfuetze(x, z, richtung, s) {
+      if (!S.an || !pfuetzen) return null;
+      const fx = Math.sin(richtung), fz = Math.cos(richtung); let neu = null;
+      for (let i = 0; i < pfuetzen.liste.length; i++) { const p = pfuetzen.liste[i]; if (p.s < s - 12 || p.s > s + 12) { p.drin = false; continue; }
+        let da = false; for (let r = -1; r <= 1 && !da; r += 2) { const dx = x + fx * 1.25 + fz * 0.72 * r - p.x, dz = z + fz * 1.25 - fx * 0.72 * r - p.z, a = (dx * p.tx + dz * p.tz) / p.a, b = (dz * p.tx - dx * p.tz) / p.b; da = a * a + b * b < 1; }
+        if (da && !p.drin) neu = p; p.drin = da; }
+      return neu;
+    },
     // neue Tageszeit oder neues Wetter: satz = Look (js/tageszeit.js)
     setze(satz, z) {
-      S.an = !!satz.nass; tropfen.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0;
+      S.an = !!satz.nass; tropfen.visible = S.an; if (pfuetzen) pfuetzen.mesh.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0;
       if (!S.an) return;
       const d = new THREE.Color(satz.himmel.hell), l = d.r * 0.2126 + d.g * 0.7152 + d.b * 0.0722;
       u.uFarbe.value.set(K.farbe).multiplyScalar(z === 'nacht' ? 0.25 : Math.min(1, 0.35 + l * 2.2)); u.uTag.value = z === 'nacht' ? 0.06 : K.hell;
@@ -75,7 +104,7 @@ export function baueRegen(szene, { lampen, sturm }) {
       w.x = (w.x + F[0] * dt) % (B.x * 40); w.y = (w.y + F[1] * dt) % (B.y * 40); w.z = (w.z + F[2] * dt) % (B.z * 40);
       s.x = (F[0] - tempo[0]) * K.dauer; s.y = (F[1] - tempo[1]) * K.dauer; s.z = (F[2] - tempo[2]) * K.dauer;
       const e = kamera.matrixWorld.elements, M = u.uMitte.value, vor = K.vor[aussen ? 1 : 0]; M.set(p.x - e[8] * vor, p.y - e[9] * vor * 0.5, p.z - e[10] * vor);
-      u.uPixel.value.set(2 / breite, 2 / hoehe); u.uAb.value = innen ? 1.9 : 0.5; u.uWeit.value = vor + B.z;
+      u.uPixel.value.set(2 / breite, 2 / hoehe); u.uAb.value = innen ? 1.9 : aussen ? 2.2 : 0.8; u.uWeit.value = vor + B.z;
     },
   };
   return S;

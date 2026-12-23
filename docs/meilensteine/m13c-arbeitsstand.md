@@ -3,7 +3,6 @@
 - **A Dunklere Nacht, gelbes Licht – fertig:** Deckel im Shader (`kegelAuf` in `js/scheinwerfer.js`): im Licht nie heller als dieselbe Fläche am Tag.
   Hellste Stelle gegen Tag: Abblend 42–65 %, Fern 58–76 %, Batterie + Fern 69–86 % (0.13b: bis 150 %). Strasse ohne Licht 5–10 von 255 (vorher 7–22).
   Schrauben: `tageszeit.nachtHell` (Nacht), `scheinwerfer.helligkeit` (Licht), `innenraum.uhrenNacht`. Morgen, Tag, Abend pixelgleich (168 Bilder).
-- Test: `node tools/m13c-test.mjs --alt <0.13b> --nur p,d`; Bilder: `node tools/m13c-bilder.mjs --alt <0.13b>`.
 - Aufgefallen (nicht geändert, sonst wäre der Tag nicht pixelgleich): `js/main.js` `cockpitTacho.malen`: seit 0.13b steckt das `fillRect` des
   Uhren-Hintergrunds im Kommentar, der Grund um die Uhren ist darum immer schwarz.
 - **B Wetterwahl und nasses Fahren – fertig:** `js/wetter.js`, Zeile WETTER, Tropfen/Flocke bei den Bestzeiten, `wetter.boden` in der Config.
@@ -11,4 +10,5 @@
   nass überall sauber mit allen fünf Autos (Lanza 073 rutscht in Finnland mit mittel/digital auch trocken hinaus).
 - **C Regen sehen – fertig:** `js/regen.js` (Tropfen), Wolkendecke in `js/himmel.js`, nasse Sätze in `js/tageszeit.js` (`wetter.aussehen`), nasser Boden im Shader
   (`nasserBoden`, Marke `nasseArt` in der Deckkraft). Wechsel durch alle 8 Kombinationen: danach pixelgleich, keine neuen Shader.
-- Nächster Schritt: D Gischt, Pfützen, Schmutz, Ton.
+- **D Gischt, Pfützen, Schmutz, Ton – fertig:** `gischt` (zweite `baueStaub`), 85/88 Pfützen, `js/wetterton.js`. Regen −27 dB, Motor im Leerlauf −17 dB.
+- Nächster Schritt: E Scheibenwischer und Gewitter. Test: `node tools/m13c-test.mjs --alt <0.13b> --nur p,a,d,n,w,r,k`.

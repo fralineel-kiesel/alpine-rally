@@ -64,6 +64,18 @@ if (teil('w')) {
     const r = await s.ruf('WECHSEL', { stellen: STELLEN[strecke].slice(0, 3).flatMap((q) => [[q, 'heck'], [q, 'haube']]) }); await s.schliessen(); const summe = (k) => r.reduce((a, x) => a + x[k], 0);
     melde(!summe('tag') && !summe('gleich') && r.every((x) => !x.shader && !x.rest) && !s.fehler.length, `${strecke}: ${r.length} Stellen, danach ${summe('tag')} Farbwerte anders, neue Shader ${summe('shader')}, ${summe('gleich') ? `${summe('gleich')} Wechsel ohne sichtbare Wirkung` : 'jeder Wechsel sichtbar'}, ${r.some((x) => x.rest) ? 'ES BLEIBT ETWAS LIEGEN' : 'nichts bleibt liegen'}`); }, 3);
 }
+if (teil('r')) {
+  titel('(r) Regen unterwegs: Tropfen, Gischt, Pfützen mit Spritzern, Schmutz, kein Staub; Zeichenaufrufe; trocken nichts davon');
+  await parallel(STRECKEN.filter((x) => x !== 'skigebiet'), async (strecke) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=tag&wetter=regen`, { uhr: true }), r = await s.ruf('UNTERWEGS', {}); await s.schliessen();
+    melde(r.pfuetzen >= 50 && r.aufStrasse && !r.hindernis && r.nass.schwall >= 3 && r.nass.gischt > 30 && r.nass.staub === 0 && r.nass.dreck > r.trocken.dreck && r.nass.dreckig < r.trocken.dreckig * 0.7 && !r.trocken.gischt && !r.trocken.schwall && !r.trocken.sichtbar && r.licht === 'abblend' && !s.fehler.length, `${strecke}: ${r.pfuetzen} Pfützen, alle auf der Fahrbahn; 900 m gefahren: ${r.nass.schwall}-mal gespritzt, bis ${r.nass.gischt} Gischt-Wolken, Staub ${r.nass.staub}, Dreck ${f2(r.nass.dreck)} (trocken ${f2(r.trocken.dreck)}), stark schmutzig nach ${r.nass.dreckig} m (trocken ${r.trocken.dreckig} m); trocken nichts davon; Start mit ${r.licht}; Garbage ${r.nass.garbage} kB in 300 Bildern`); });
+}
+if (teil('k')) {
+  titel('(k) Ton (offline gerechnet): Motor bleibt klar lauter als Regen, trocken genau wie 0.13b');
+  const M = { drehzahl: 5500, gas: 1, tempo: 28, vVor: 28, gang: 3 }, faelle = { voll: M, leer: {}, vollNass: { ...M, regen: true }, innenNass: { ...M, regen: true, innen: true }, leerNass: { regen: true }, regen: { modus: 'ziel', drehzahl: 0, regen: true }, dach: { modus: 'ziel', drehzahl: 0, regen: true, innen: true } };
+  const r = await Promise.all([WURZEL, ALT].map(async (wurzel) => { const s = await oeffne('strecke=alpen&aufloesung=320x180', { wurzel }), x = await s.ruf('TON', { faelle: wurzel === ALT ? { voll: M, leer: {} } : faelle, einzeln: wurzel === ALT ? [] : [['platsch', 'pfuetze', 1, 1]] }); await s.schliessen(); return x; }));
+  melde(Math.abs(r[0].voll.rms - r[1].voll.rms) < 1e-3 && Math.abs(r[0].leer.rms - r[1].leer.rms) < 1e-3, `trocken gleich laut wie 0.13b (Unterschied ${Math.abs(r[0].voll.rms - r[1].voll.rms).toExponential(1)} dB; Vollgas ${f1(r[0].voll.rms)} dB, Leerlauf ${f1(r[0].leer.rms)} dB)`);
+  melde(r[0].regen.rms < r[0].leer.rms - 6 && r[0].dach.rms < r[0].leer.rms - 4 && r[0].regen.rms > -40 && Math.abs(r[0].vollNass.rms - r[0].voll.rms) < 1.5 && Object.values(r[0]).every((x) => x.spitze < 0.98), `Regen allein ${f1(r[0].regen.rms)} dB, Prasseln im Cockpit ${f1(r[0].dach.rms)} dB, Vollgas im Regen ${f1(r[0].vollNass.rms)} dB, Pfütze ${f1(r[0].platsch.rms)} dB; nichts übersteuert`);
+}
 //@@MEHR
 // --- Schluss
 console.log('\nZusammenfassung');

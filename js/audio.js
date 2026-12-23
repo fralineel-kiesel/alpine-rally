@@ -17,6 +17,7 @@ import { CONFIG } from './config.js';
 import { zufall } from './util.js';
 import { baueUmgebung, umgebungRezepte } from './umgebung.js';
 import { bauePlayer, musikRezepte } from './musik.js';
+import { baueWetterTon } from './wetterton.js'; // M13c
 
 const begr = (w, a, b) => (w < a ? a : w > b ? b : w);
 const mische = (a, b, t) => a + (b - a) * t;
@@ -710,6 +711,7 @@ export function baueKlangwerk(ctx) {
     musikWerk.folge(z.musikModus || 'aus', dt, zu.uhr - zu.bestzeitUhr < 0.5);
     umgebungWerk.aktualisiere(dt, z.modus, z);
     gleitenBild(z); // M11c.1: Skifahrer in der Nähe
+    wetterTon.bild(z, dt); // M13c: Regen, nasse Reifen, Sturm
     if (z.modus === 'pause') {
       // Pause: Motor stumm, Reifen und Umgebung gedämpft; nichts Neues auslösen (die Welt steht)
       setze(W_AUS, motorAus.gain, 0, C.pause.motorAus / 3); zu.motorAn = 0;
@@ -833,6 +835,7 @@ export function baueKlangwerk(ctx) {
     zu.surren = b.art === 'surren' ? b.pegel * st : 0;
     zu.weich = b.art === 'weich' ? b.pegel * st : 0;
     zu.kies = b.art === 'kies' ? b.pegel * st : 0;
+    if (z.regen) { const n = CONFIG.wetter.ton.trockenAnteil; zu.surren *= n; zu.weich *= n; zu.kies *= n; } // (M13c: nass rollt es leiser und zischt, js/wetterton.js)
     setze(W_SURR, surrenGain.gain, zu.surren, R.wechsel); setze(W_WEICH, weichGain.gain, zu.weich, R.wechsel);
     setze(W_KIES, kiesGain.gain, zu.kies, R.wechsel);
     const hell = b.grenze + b.grenzeTempo * v;
@@ -1015,6 +1018,7 @@ export function baueKlangwerk(ctx) {
     q.connect(f); q.start(t, 0.3); q.stop(t + R.dauer * 2);
     belege(art, q, g, f, 0);
   }
+  const wetterTon = baueWetterTon({ ctx, puffer, gain, filter, fahrzeug, umgebung, rnd: zufall(C.seed + 7) }); // M13c
   // M10b.2: Platsch ins Wasser (staerke 1 = tief hinein, klein = Plätschern im flachen Wasser)
   function platsch(staerke = 1) {
     const WB = CONFIG.wasser.bad;
@@ -1170,7 +1174,7 @@ export function baueKlangwerk(ctx) {
     stimmenListe: stimmen,
     puffernStarten, puffernSofort, neuBauen, motorNeu, motorWechsel, aktualisiere, allesAus, lautstaerke, signalLautstaerke, musikLautstaerke, spitzen,
     musik: musikWerk, umgebung: umgebungWerk, setzeQuellen: (q) => umgebungWerk.setzeQuellen(q), // M7b
-    blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, sprung,
+    blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, pfuetze: wetterTon.pfuetze, wetterTon, sprung,
     absturzTon, skifahrerTreffer, // M11c.1
     get gleitenPegel() { return gleiten ? gleiten.wert : 0; },
     setzeKnallHoerer: (f) => { knallHoerer = f; }, // M8e
@@ -1223,7 +1227,7 @@ export function baueTon({ an = true } = {}) {
     musikStatus() { return werk ? werk.musik.status() : { laeuft: false, art: '', pegel: 0 }; },
   };
   // Alle Ereignisse: ohne Ton leer, Fehler im Ton stören das Spiel nie
-  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'sprung', 'absturzTon', 'skifahrerTreffer']) {
+  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'sprung', 'absturzTon', 'skifahrerTreffer']) {
     ton[name] = (a, b) => { if (!werk) return; try { werk[name](a, b); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
   }
   if (ton.an) {

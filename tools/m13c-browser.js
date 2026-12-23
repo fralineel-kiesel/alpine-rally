@@ -63,3 +63,25 @@ export const WECHSEL = ({ stellen }) => {
   }
   return out;
 };
+// Ton offline gerechnet: RMS (dB) je Fall, Regler auf 100 %. faelle: { name: Zustand für tonZ }; dazu Einzelklänge (pfuetze, donner, wischer)
+export const TON = async ({ faelle, einzeln = [] }) => {
+  const P = await import('/tools/ton-pruefung.js'), db = (d, a = 0) => { let s = 0, m = 0; const n = Math.round(a * P.RATE); for (let i = n; i < d.length; i++) { s += d[i] * d[i]; m = Math.max(m, Math.abs(d[i])); } return { rms: 10 * Math.log10(s / (d.length - n) + 1e-12), spitze: m }; }, out = {};
+  for (const [n, z] of Object.entries(faelle)) out[n] = db((await P.rendere((w, ctx) => { const s = P.zustand(z); w.aktualisiere(1 / 60, s); for (let k = 1; k < 4; k++) ctx.suspend(k * 0.1).then(() => { w.aktualisiere(0.1, s); ctx.resume(); }); }, 1.6)).daten, 0.8);
+  for (const [n, name, st, dauer] of einzeln) out[n] = db((await P.rendere((w) => w[name](st), dauer)).daten);
+  return out;
+};
+// 900 m fahren (Uhr mit 60 Bildern je Sekunde), nass und trocken: was spritzt, staubt, wie schmutzig das Auto wird; liegen die Pfützen auf der Fahrbahn?
+export const UNTERWEGS = async ({ von = 200, bis = 1100 }) => {
+  const f = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, S = A.strecke, q = {}, out = { licht: null }, L = A.regen.pfuetzen.liste, H = [...A.strassenrand.hindernisse, ...A.pflanzen.hindernisse];
+  A.anhalten = true; A.start({ countdown: false }); out.licht = A.lampen.licht; out.pfuetzen = L.length;
+  out.aufStrasse = L.every((p) => S.abfrage(p.x, p.z, q).abstand < A.netz.halbBei(p.s)); out.hindernis = H.some((h) => /pf[uü]tz/i.test(String(h.rand || h.art || '')));
+  const male = A.renderer.render; A.renderer.render = () => {}; // (nur rechnen, nicht zeichnen: viel schneller)
+  let n = 0; const alt = A.gischt.schwall; A.gischt.schwall = (...a) => { n++; alt(...a); };
+  for (const w of ['regen', 'trocken']) { A.wetterSetzen(w); A.start({ countdown: false }); A.setzeAuf(von); n = 0; let gischt = 0, staub = 0, sicht = false, dreckig = null, last = performance.memory ? performance.memory.usedJSHeapSize : 0;
+    const pfad = f.bauePfad(A, Array.from(S.px), Array.from(S.pz), f.PROFILE.mittel); let i = 0;
+    for (; i < 3600 && A.rennen.letztesS < bis; i++) { const s = S.abfrage(A.physik.x, A.physik.z, q).s, j = Math.min(S.anzahl - 1, Math.round(s + 5 + A.physik.tempo * 0.35)), z = Math.atan2(S.px[j] - A.physik.x, S.pz[j] - A.physik.z), e = Math.atan2(Math.sin(z - A.physik.richtung), Math.cos(z - A.physik.richtung)), dv = pfad.vZiel[Math.min(pfad.n - 1, Math.round(s) + 2)] - A.physik.tempo;
+      A.testEingabe = { gas: dv > 0 ? Math.min(1, dv) : 0, bremse: dv < -0.3 ? Math.min(1, -dv * 0.5) : 0, lenkung: Math.max(-1, Math.min(1, -e * 2.5)) }; A.anhalten = false; window.__bild(1); A.anhalten = true;
+      gischt = Math.max(gischt, A.gischt.zustand.aktiv); staub = Math.max(staub, A.staub.zustand.aktiv); if (dreckig == null && A.dreck.menge > 0.6) dreckig = Math.round(A.rennen.letztesS - von); sicht = sicht || A.regen.tropfen.visible || A.regen.pfuetzen.mesh.visible; if (i === 300) last = performance.memory ? performance.memory.usedJSHeapSize : 0; }
+    out[w === 'regen' ? 'nass' : 'trocken'] = { schwall: n >> 1, gischt, staub, dreck: A.dreck.menge, dreckig, sichtbar: sicht, bilder: i, garbage: performance.memory ? Math.round((performance.memory.usedJSHeapSize - last) / 1000) : 0 }; }
+  A.renderer.render = male; A.gischt.schwall = alt; A.testEingabe = null; return out;
+};
