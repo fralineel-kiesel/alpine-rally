@@ -832,12 +832,12 @@ const SPRUNG_FILM = ({ kmh = 110, kante = 3090, bilder = 300, cp = 3 }) => {
   A.testEingabe = { gas: 1 };
   for (let k = 0; k < bilder; k++) {
     window.__bild(1, 1000 / 60);
-    const y = A.autoModell.objekt.position.y, h = A.welt.bodenBei(P.x, P.z).h, sm = A.schatten.auto;
+    const y = A.autoModell.objekt.position.y, h = A.welt.bodenBei(P.x, P.z).h, sm = A.schatten.auto, sf = A.schatten.autoFleck; let sy = 0; for (let i = 0; i < A.schatten.wagen.ecken; i++) { const p = A.schatten.wagen.pos, d = p[i * 3 + 1] - A.CONFIG.schatten.heben - A.welt.bodenBei(p[i * 3], p[i * 3 + 2]).h; if (Math.abs(d) > Math.abs(sy) && d > 0) sy = d; } // (M13a.1: grösster Abstand über dem Boden)
     const hFleck = sm ? A.welt.bodenBei(sm.matrix.elements[12], sm.matrix.elements[14]).h : null;
     out.push({ k, inLuft: F.inLuft, e: A.sk.e, ruck: A.sk.ruckPx, view: K.view && K.view.enabled ? K.view.offsetY : 0, fov: K.fov, zoom: K.zoom,
       y, h, ueber: F.inLuft ? F.ueberBoden : 0, kamY: K.position.y, abstand: Math.hypot(K.position.x - P.x, K.position.z - P.z),
-      zielY: A.kam.ziel.y, stufe: A.schatten.stufe, fleckY: sm ? sm.matrix.elements[13] : null, fleckX: sm ? sm.matrix.elements[12] : null, fleckZ: sm ? sm.matrix.elements[14] : null,
-      fleckGross: sm ? Math.hypot(sm.matrix.elements[8], sm.matrix.elements[10]) : null, statisch: A.schatten.gezeigt, autoSichtbar: sm ? sm.visible : null,
+      zielY: A.kam.ziel.y, stufe: A.schatten.stufe, fleckY: sm ? A.welt.bodenBei(sf.x, sf.z).h + sy : null, fleckX: sm ? sf.x : null, fleckZ: sm ? sf.z : null,
+      fleckGross: sm ? sf.lang : null, statisch: A.schatten.gezeigt, autoSichtbar: sm ? sm.visible : null,
       landungen: F.ereignis.landung, hFleck });
   }
   A.testEingabe = null;

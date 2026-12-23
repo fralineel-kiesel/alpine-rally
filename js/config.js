@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13a';
+export const VERSION = '0.13a.1';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -415,7 +415,7 @@ export const CONFIG = {
     kameraFrei: [0.6, 2.2],    // Kamera näher als so viele Meter an der Krone: Baum löst sich auf (ganz weg ... ganz da)
     ausreisser: 0.045,         // so ein Anteil der Bäume wäre gern gelblich oder dürr ...
     ausreisserAbstand: 26,     // ... aber nie zwei näher als so viele Meter beieinander (es bleiben etwa 1 von 30)
-    // Farbfamilien: fünf Töne von dunkel (innen, unten) nach hell (aussen, oben). ausreisser = nur vereinzelt, duerr = kahle Form, hell = mal Helligkeit
+    // Farbfamilien: fünf Töne von dunkel (innen, unten) nach hell (aussen, oben). ausreisser = nur vereinzelt, duerr = kahle Form, hell = mal Helligkeit, stamm = eigene Stammfarben
     farben: {
       satt:      { toene: ['#173d22', '#235a2a', '#347a32', '#4f9a3a', '#74b844'] },
       blaugruen: { toene: ['#1d3f2c', '#28573f', '#3a7551', '#569565', '#78b275'] },
@@ -424,7 +424,7 @@ export const CONFIG = {
       birkengruen: { toene: ['#35592b', '#4a7538', '#669447', '#85b05a', '#aacb78'] },
       golden:    { toene: ['#8a6a1c', '#a8842a', '#c29f38', '#d8bb4a', '#ead75e'], ausreisser: true, hell: 0.8 },
       gelblich:  { toene: ['#42431d', '#5e5d28', '#7c7834', '#999145', '#b5aa5c'], ausreisser: true, hell: 0.9 },
-      duerr:     { toene: ['#4a382a', '#5f4a36', '#776049', '#8d775c', '#a08b6e'], ausreisser: true, duerr: true },
+      duerr:     { toene: ['#4a382a', '#5f4a36', '#776049', '#8d775c', '#a08b6e'], ausreisser: true, duerr: true, stamm: ['#3a3129', '#685a4a'] },
     },
     arten: {
       // bau: nadel (Etagen), kiefer (flache Büschel) oder laub (runde Haufen); formen: so viele verschiedene Modelle je Grösse (dazu ein dürres);
@@ -2446,7 +2446,6 @@ export const CONFIG = {
       fps: false,              // FPS-/Debug-Anzeige (wie Taste F3)
       schatten: true,          // M10b.2: Kunst-Schatten (nur auf Strecken mit Schatten, z. B. Finnland)
       zeit: null,              // M13a: null = heutiger Look der Strecke, sonst 'morgen', 'tag', 'abend' oder 'zufall' (Etappenwahl)
-      baeume: '3d',             // M13a: '3d' oder 'einfach' (die Bildchen bis 0.12b, Notausgang für langsame Handys)
       sprungkamera: 'normal',  // M10c: filmische Kamera bei Sprüngen; M10c.2: 'aus' / 'ruhig' / 'normal' (sprung.SPRUNGKAMERA_STUFEN)
       lenkStufe: 2,            // Lenkempfindlichkeit: Nummer in "lenkStufen" (2 = Mitte = wie bisher)
       totzoneStufe: 2,         // Gamepad-Totzone: Nummer in "totzonen" (2 = Mitte = wie bisher)

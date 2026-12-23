@@ -126,8 +126,8 @@ export const SPEICHER = () => {
 export const BILDZEIT = ({ stellen, bloecke = 2 }) => {
   const A = window.__alpineRally, gl = A.renderer.getContext(), p = new Uint8Array(4), B = A.pflanzen.baeume3d; A.anhalten = true;
   return stellen.map(([s, k]) => {
-    hin(A, s, k); for (let i = 0; i < 30; i++) { B.neu(); B.aktualisiere(A.kamera); }
-    const bild = () => { B.neu(); B.aktualisiere(A.kamera); A.renderer.render(A.szene, A.kamera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); };
+    hin(A, s, k); for (let i = 0; i < 30 && B; i++) { B.neu(); B.aktualisiere(A.kamera); }
+    const bild = () => { if (B) { B.neu(); B.aktualisiere(A.kamera); } A.renderer.render(A.szene, A.kamera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); };
     bild(); const t = performance.now(); for (let i = 0; i < bloecke; i++) bild(); return (performance.now() - t) / bloecke;
   });
 };

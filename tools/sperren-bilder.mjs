@@ -38,7 +38,7 @@ const kurven = await page.evaluate(async () => {
   const ABKUERZUNGEN = (await import('/js/streckenlader.js')).STRECKE.erzeugt.abkuerzungen;
   const S = await import('/js/sperren.js');
   const px = await import('/js/pixel.js');
-  const tex = { tanne: px.tannenTextur(), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
+  const tex = { tanne: px.nadelbaumMass('tanne'), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
   const basis = A.pflanzen.hindernisse.filter((h) => !h.sperre);
   const fk = A.CONFIG.kollision;
   const erg = [];

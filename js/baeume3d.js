@@ -33,7 +33,7 @@ function bauePalette(arten) {
       const setz = (i, hex, m = 1) => { c.set(hex); z.set([c.r * m, c.g * m, c.b * m, 1], i * 4); };
       const misch = (i, a, b, t) => { c.set(a).lerp(d.set(b), t); z.set([c.r, c.g, c.b, 1], i * 4); };
       for (let i = 0; i < 17; i++) misch(KRONE + i, f.toene[Math.min(4, i >> 2)], f.toene[Math.min(4, (i >> 2) + 1)], (i & 3) / 4);
-      for (let i = 0; i < 4; i++) misch(STAMM + i, A.stammFarben[0], A.stammFarben[1], i / 3);
+      for (let i = 0; i < 4; i++) misch(STAMM + i, ...(f.stamm && !A.fleck ? f.stamm : A.stammFarben), i / 3); // (Birken bleiben weiss)
       const S = A.schneeFarben || ['#ffffff', '#ffffff'];
       for (let i = 0; i < 4; i++) misch(SCHNEE + i, S[0], S[1], i / 3);
       setz(FLECK, A.fleck || '#2b2723');

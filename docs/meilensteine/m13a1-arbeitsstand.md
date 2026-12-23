@@ -11,5 +11,5 @@
 - **D Fern-Stufen – fertig.** Würfel 35 cm / 70 cm / 1.4 m / 3 Blöcke / 2 Blöcke, Formen nach Dreieckszahl auf 12 Aufrufe verteilt. Dreiecke
   höchstens (0.13a): Alpen 370k (116k), Finnland 438k (136k), Skigebiet 176k (55k). Wechsel: Fläche ±10 %, Helligkeit ±7 %. Laden +0.2 bis
   0.5 s. Bildzeit Software-Grafik +45 bis +85 % (fast nur Eckpunkte auf der CPU). Kamera in Kronen: 0 sichtbar (Umriss-Zuschlag gemessen).
-- **E offen:** EINFACH entfernen, alte Tests mit `baeume=einfach` → Bäume/Schatten beidseitig ausblenden (`baeume=aus` in `tools/spiel-browser.mjs`),
-  Regression, Bilder (`tools/m13a1-bilder.mjs`), Bericht, STAND.md, Version 0.13a.1, PR.
+- **E fertig.** EINFACH samt Baum-Bildchen entfernt, Tests, Regression (36 Läufe: 30 grün, 6 rot, alle geklärt), Bilder, Bericht `m13a1.md`,
+  STAND.md, Version 0.13a.1. Nächster Schritt: Linos Test (Bildrate!), dann 13b Nacht.

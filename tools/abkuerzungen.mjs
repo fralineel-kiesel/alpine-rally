@@ -88,7 +88,7 @@ if (!nurPruefen && !nurReihen) {
     const m = await import('/tools/abkuerzungen-analyse.js');
     const { baueKollision } = await import('/js/kollision.js');
     const px = await import('/js/pixel.js');
-    const tex = { tanne: px.nadelbaumTextur(window.__alpineRally.CONFIG.deko.nadelbaum), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
+    const tex = { tanne: px.nadelbaumMass(window.__alpineRally.CONFIG.deko.nadelbaum), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
     // Hindernisse ohne die Sperren (falls schon welche drin sind)
     const basis = A.pflanzen.hindernisse.filter((h) => !h.sperre);
     const kol = baueKollision(basis);
@@ -213,7 +213,7 @@ if (nurReihen) {
     const { planeAlleSperren } = await import('/js/sperren.js');
     const ABKUERZUNGEN = (await import('/js/streckenlader.js')).STRECKE.erzeugt.abkuerzungen;
     const px = await import('/js/pixel.js');
-    const tex = { tanne: px.nadelbaumTextur(window.__alpineRally.CONFIG.deko.nadelbaum), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
+    const tex = { tanne: px.nadelbaumMass(window.__alpineRally.CONFIG.deko.nadelbaum), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
     const basis = A.pflanzen.hindernisse.filter((h) => !h.sperre);
     // alles ausser den Sperren (auch Leitplanken, Zäune, Schilder): so ist das Spiel ohne Sperren
     const ohneSperren = basis.concat(A.strassenrand ? A.strassenrand.hindernisse : []);
@@ -278,7 +278,7 @@ const nach = await page.evaluate(async () => {
   const A = window.__alpineRally;
   const m = await import('/tools/abkuerzungen-analyse.js');
   const px = await import('/js/pixel.js');
-  const tex = { tanne: px.nadelbaumTextur(window.__alpineRally.CONFIG.deko.nadelbaum), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
+  const tex = { tanne: px.nadelbaumMass(window.__alpineRally.CONFIG.deko.nadelbaum), fels: px.felsbrockenTextur(), stein: px.steinTextur() };
   const ABKUERZUNGEN = (await import('/js/streckenlader.js')).STRECKE.erzeugt.abkuerzungen;
   const linien = m.findeAbkuerzungen(A.strecke, A.welt, A.kollision);
   const linien18 = m.findeAbkuerzungen(A.strecke, A.welt, A.kollision, { breite: 1.8 });

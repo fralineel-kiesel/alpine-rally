@@ -123,8 +123,20 @@ export function baueSchatten(szene, strecke, welt, quellen, daten) {
   autoMesh.matrixAutoUpdate = false;
   autoMesh.frustumCulled = false;
   szene.add(autoMesh);
-  const qa = {};
+  const qa = { s: -1e9 };
   let ab = -1;
+  // Feste Flecken im Abschnitt um das Auto (Streckenmeter qa.s) zum Zeichnen auswählen
+  function abschnitt() {
+    const s0 = qa.s - C.hinter;
+    let lo = 0, hi = N;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (sListe[m] < s0) lo = m + 1; else hi = m; }
+    if (lo === ab) return;
+    ab = lo;
+    const sBis = qa.s + C.vor;
+    let n = lo;
+    while (n < N && n - lo < C.max && sListe[n] <= sBis) n++;
+    statisch.geometry.setDrawRange(ab0[lo], ab0[n] - ab0[lo]); S.gezeigt = n - lo;
+  }
   const S = {
     an: true, aktiv: true, anzahl: N, gezeigt: 0, statisch, auto: autoMesh, richtung: [dx, dz], material: mat,
     autoFleck: { x: 0, z: 0, ux: 0, uz: 1, lang: 0, breit: 0 }, // (Tests) Rechteck des Auto-Schattens
@@ -135,7 +147,7 @@ export function baueSchatten(szene, strecke, welt, quellen, daten) {
     setzeDaten(neu) {
       const gleich = neu.sonne === daten.sonne && neu.laenge === daten.laenge && neu.maxLaenge === daten.maxLaenge && neu.auto === daten.auto;
       daten = neu;
-      if (!gleich) { rechne(); if (netz) hochladen(); ab = -1; }
+      if (!gleich) { rechne(); if (netz) { hochladen(); ab = -1; abschnitt(); } } // (gleich wieder richtig, auch vor dem nächsten Bild)
       S.anzahl = N; S.richtung[0] = dx; S.richtung[1] = dz;
       hell.forEach((m, k) => { m.map = texturFuer(daten, k); });
     },
@@ -147,16 +159,7 @@ export function baueSchatten(szene, strecke, welt, quellen, daten) {
       if (!S.aktiv || !netz) return;
       // feste Flecken: Abschnitt [s - hinter, s + vor], höchstens C.max (nur neu wählen, wenn sich der Anfang ändert)
       strecke.abfrage(x, z, qa);
-      const s0 = qa.s - C.hinter;
-      let lo = 0, hi = N;
-      while (lo < hi) { const m = (lo + hi) >> 1; if (sListe[m] < s0) lo = m + 1; else hi = m; }
-      if (lo !== ab) {
-        ab = lo;
-        const sBis = qa.s + C.vor;
-        let n = lo;
-        while (n < N && n - lo < C.max && sListe[n] <= sBis) n++;
-        statisch.geometry.setDrawRange(ab0[lo], ab0[n] - ab0[lo]); S.gezeigt = n - lo;
-      }
+      abschnitt();
       // Auto: Rechteck des Autos, in Sonnenrichtung um Höhe x laenge verlängert, auf dem Boden unter dem Auto
       const A = C.auto, fx = Math.sin(richtung), fz = Math.cos(richtung), sx = fz, sz = -fx;
       const wurf = A.hoehe * autoLang, df = dx * fx + dz * fz, ds = dx * sx + dz * sz;

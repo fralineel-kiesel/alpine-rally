@@ -29,9 +29,6 @@ async function oeffne(adresse, { wurzel = WURZEL, auto = 'rt4', breite = 640, ho
   s.ruf = (name, a = {}, datei = 'm13a1-browser.js') => s.page.evaluate(async ([d, n, x]) => (await import(`/tools/${d}`))[n](x), [datei, name, a]);
   return s;
 }
-// Bäume und Schatten ausblenden (in beiden Versionen gleich): was dann noch zu sehen ist, muss pixelgleich sein
-const OHNE = () => { const A = window.__alpineRally; A.pflanzen.baeume3d.setzeAn(false); for (const n of ['tannen', 'laub']) if (A.pflanzen.meshes[n]) A.pflanzen.meshes[n].visible = false; A.schatten.setzeAn(false); };
-
 if (teil('s')) {
   titel('(s) Schatten liegen am Boden: Abstand zum gezeichneten Boden, alle Flecken und der Auto-Schatten, drei Strecken, drei Zeiten (vorher / nachher)');
   await parallel(STRECKEN.flatMap((st) => ZEITEN.map((z) => [st, z])), async ([strecke, zeit]) => {
@@ -105,7 +102,7 @@ if (teil('l')) {
   titel('(l) Kein Garbage pro Bild: Fahrt am Morgen, der Speicher wächst nach dem Aufwärmen nicht; Bäume und Schatten allein machen nicht mehr Müll als in 0.13a');
   const lauf = async (strecke, wurzel, fahrt) => {
     const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=morgen`, { uhr: true, wurzel }), cdp = await s.page.context().newCDPSession(s.page), heap = async (sammeln = true) => { if (sammeln) { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); } return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
-    await s.page.evaluate(() => { const A = window.__alpineRally; A.start({ countdown: false }); A.testEingabe = { gas: 1 }; window.__bild(fahrt ? 900 : 100); });
+    await s.page.evaluate((n) => { const A = window.__alpineRally; A.start({ countdown: false }); A.testEingabe = { gas: 1 }; window.__bild(n); }, fahrt ? 900 : 100);
     const d = []; if (fahrt) { let l = await heap(); for (let k = 0; k < 3; k++) { await s.page.evaluate(() => window.__bild(300)); const n = await heap(); d.push((n - l) / 1000); l = n; } }
     // nur Bäume und Schatten, ohne aufzuräumen: jedes Objekt pro Bild wäre hier zu sehen
     const F = (n) => { const A = window.__alpineRally, B = A.pflanzen.baeume3d, S = A.schatten; console.warn = () => {}; for (let i = 0; i < n; i++) { B.neu(); B.aktualisiere(A.kamera); S.aktualisiere(A.physik.x + (i % 7) * 0.3, A.physik.z, i * 0.01, 0); } };
@@ -119,7 +116,7 @@ const STELLEN = { alpen: [200, 1100, 2100, 3100], finnland: [300, 1500, 2700, 39
 if (teil('p')) {
   titel('(p) Ohne Bäume und Schatten: Bilder pixelgleich, Kamerafahrt und Fahrphysik bit-gleich zu 0.13a (alle Zeiten)');
   await parallel(STRECKEN.flatMap((st) => ZEITEN.map((z) => [st, z])), async ([strecke, zeit]) => {
-    const r = []; for (const wurzel of [WURZEL, ALT]) { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=${zeit}`, { wurzel, einst: { kamera: 'heck' } }); await s.page.evaluate(OHNE); r.push(await s.ruf('UNVERAENDERT', { stellen: STELLEN[strecke] }, 'm12a2-browser.js')); await s.schliessen(); }
+    const r = []; for (const wurzel of [WURZEL, ALT]) { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=${zeit}&baeume=aus`, { wurzel, einst: { kamera: 'heck' }, uhr: true }); await s.page.evaluate(() => { window.__bild(3); window.__alpineRally.anhalten = true; }); /* (eigene Uhr: Wolken und Nebel stehen in beiden Versionen gleich) */ r.push(await s.ruf('UNVERAENDERT', { stellen: STELLEN[strecke] }, 'm12a2-browser.js')); await s.schliessen(); }
     const anders = []; let n = 0; for (const g of ['physik', 'kamera', 'bilder']) for (const k in r[1][g]) { n++; if (r[0][g][k] !== r[1][g][k]) anders.push(`${g} ${k}`); }
     melde(!anders.length && n > 10, `${strecke} ${zeit}: ${anders.length ? `ANDERS: ${anders.join(', ')}` : `${n} Vergleiche gleich (davon ${Object.keys(r[1].bilder).length} Bilder)`}`);
   });
@@ -148,7 +145,34 @@ if (teil('v')) {
   const gleich = ['js/physics.js', 'js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/audio.js', 'js/track.js', 'js/netz.js', 'js/bestzeiten.js', 'js/tageszeit.js', 'js/himmel.js', 'js/nebelbaenke.js', 'strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d));
   melde(!gleich.length, `Physik, Kollision, Kameras, HUD, Pace-Notes, Ton, Bestzeiten, Tageszeiten, alle drei Streckendateien: ${gleich.length ? `ANDERS: ${gleich}` : 'Zeichen für Zeichen gleich'}`);
 }
-// REGRESSION
+// ===================================================================== Regression
+if (teil('zz') && process.argv.includes('--lang')) {
+  // Volle Regression: drei Tests gleichzeitig, je eine Log-Datei; alte Stände (git worktree) neben --alt: alt-0.12b (df9b30c), alt-0.12a.2 (1b74cf9),
+  // alt-0.12a1 (213e548), alt-0.12a (d39edf2), altB111 (b15aaa3), alt-0.11c (89e3424), alt-0.11c1 (6eacf88), alt-0.11d (32f9268)
+  titel('(zz) volle Regression (--lang)');
+  const d = path.dirname(ALT || '.'), a = (n) => path.join(d, n), laeufe = [
+    ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'a,b,c,d,e,f,g']], ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'h,h2,i,j,k,l']], ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'm,n,o']],
+    ['m12a2-test.mjs', ['--alt', a('alt-0.12a1'), '--alt12a', a('alt-0.12a'), '--nur', 'a,a2,b,c,d,e,f,g,h,i,j,k,l,m,n,o,e2']],
+    ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'a,b,c,d,e,f,g,h,i,j,j2']], ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'k,l,m,n,o,p,q,r,s,u1,e2']],
+    ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 'a,b,j,k,l,m,n,o,p,q,e2']], ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 's,t,u,v,w,x,y,ab,ac']],
+    ['m11c1-test.mjs', ['--alt', a('alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']], ['m11c-test.mjs', ['--alt', a('altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11d-test.mjs', ['--alt', a('alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']], ['kommentar-waechter.mjs', []],
+    ['m13a-test.mjs', ['--alt', a('alt-0.12b'), '--nur', 'a,b,d,m,n']], ['m13a-test.mjs', ['--alt', a('alt-0.12b'), '--nur', 'k,z,o,p,s,w,v,l']], ['m13a-test.mjs', ['--alt', a('alt-0.12b'), '--nur', 't,t2']],
+  ];
+  await parallel(laeufe, async ([datei, arg2]) => {
+    const t0 = Date.now(), log = path.join(LOG, `zz-${datei.replace('.mjs', '')}-${arg2.filter((x) => !x.includes('/')).join('').replace(/[^a-z0-9]/gi, '').slice(0, 24)}.log`);
+    const r = await new Promise((ok) => { const k = spawn(process.execPath, [path.join(WURZEL, 'tools', datei), ...arg2], { cwd: WURZEL }); let text = ''; k.stdout.on('data', (x) => { text += x; }); k.stderr.on('data', (x) => { text += x; }); k.on('close', (code) => ok({ code, text })); });
+    fs.writeFileSync(log, r.text); const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x)), rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 170));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${arg2.filter((x) => !x.includes('/')).join(' ').slice(0, 50)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}, ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  }, 3);
+}
 // --- Schluss
 console.log('\nZusammenfassung');
 for (const e of ergebnisse) console.log(`  ${e.rot ? 'ROT ' : 'grün'} ${e.titel.slice(0, 110)} (${e.ok} ok${e.rot ? `, ${e.rot} rot` : ''})`);

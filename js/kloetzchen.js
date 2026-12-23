@@ -38,6 +38,13 @@ function saeubern(F) {
     if (!F.hol(x + 1, y, z) && !F.hol(x - 1, y, z) && !F.hol(x, y + 1, z) && !F.hol(x, y - 1, z) && !F.hol(x, y, z + 1) && !F.hol(x, y, z - 1)) F.a[((y + F.tief) * F.n + z) * F.n + x] = 0;
   }
 }
+// Nur behalten, was über Nachbarwürfel mit dem Stamm verbunden ist (dürre Bäume: keine Äste, die in der Luft hängen)
+function nurVerbundene(F) {
+  const { n, a } = F, nn = n * n, da = new Uint8Array(a.length), st = [];
+  for (let i = 0; i < nn; i++) if (a[i]) { da[i] = 1; st.push(i); }
+  while (st.length) { const i = st.pop(), x = i % n, z = Math.floor(i / n) % n; for (const [ok, j] of [[x > 0, i - 1], [x < n - 1, i + 1], [z > 0, i - n], [z < n - 1, i + n], [i >= nn, i - nn], [i + nn < a.length, i + nn]]) if (ok && a[j] && !da[j]) { da[j] = 1; st.push(j); } }
+  for (let i = 0; i < a.length; i++) if (!da[i]) a[i] = 0;
+}
 // Stamm: dick x dick Würfel, bis zur Höhe "bis" (0..1), leicht schief; fleck = Anteil dunkler Würfel (Birke)
 function stamm(F, A, bis, rnd, mitte) {
   const dick = F.dick, u = Math.floor(F.mitte - dick / 2); let seit = 1; // (Birke: dunkle Ringe nie direkt übereinander)
@@ -67,7 +74,7 @@ function nadel(F, A, rnd, B, duerr) {
       const dx = x + 0.5 - halb - mx - L.mx * (1 - t), dz = z + 0.5 - halb - mz - L.mz * (1 - t), r = Math.hypot(dx, dz), w = Math.atan2(dz, dx);
       const ast = 0.5 + 0.5 * Math.cos((w - L.w) * L.n); // 1 = Astspitze, 0 = dazwischen
       const zuf = rnd(), grenze = Math.min(B * 0.53, R * (0.86 + 0.2 * ast) + (zuf - 0.5) * (A.rand ?? 1.1));
-      if (duerr) { if (r > grenze * 0.95 || ast < 0.5 || zuf > 0.62 || in1 > 0.62) continue; } else if (r > grenze) continue;
+      if (duerr) { if (r > grenze * 0.9 || ast < 0.4 || zuf > 0.8 || in1 > 0.62) continue; } else if (r > grenze) continue;
       const aussen = r / Math.max(1, R), hoehe = in1; // aussen und oben in der Etage hell, innen und unten dunkel
       F.setz(x, y, z, ton(-0.5 + 1.8 * aussen * aussen + 0.9 * hoehe + 1.2 * t + (rnd() - 0.5) * 1.8));
     }
@@ -136,7 +143,7 @@ export function baueFeld(A, H, verh, kante, form, duerr) {
   const F = raster(ny, Math.ceil(B * 0.56) + 1, Math.max(1, Math.round(ny * 0.07))), rnd = zufall(A.seed + form * 101 + Math.round(H * 10) * 7);
   F.dick = ny > 30 ? 2 : 1; F.mitte = F.halb - (F.dick === 1 ? 0.5 : 0); // (dünner Stamm: Mitte des Baums = Mitte eines Würfels)
   BAU[A.bau](F, A, rnd, B, duerr);
-  saeubern(F); fuellen(F);
+  saeubern(F); if (duerr) nurVerbundene(F); fuellen(F);
   F.B = B; F.duerr = duerr;
   return F;
 }

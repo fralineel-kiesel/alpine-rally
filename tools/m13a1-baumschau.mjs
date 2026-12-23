@@ -14,7 +14,7 @@ async function reihe(wurzel) {
     if (nurDuerr) { A.CONFIG.baeume3d.ausreisser = 1; A.CONFIG.baeume3d.ausreisserAbstand = 1; for (const a of Object.values(A.CONFIG.baeume3d.arten)) a.familien.gelblich = a.familien.golden = 0; for (const a of Object.values(A.CONFIG.baeume3d.arten)) for (const f of ['gelblich', 'golden']) delete a.familien[f]; }
     for (const art of arten) {
       if (!A.CONFIG.baeume3d.arten[art]) { aus.push([art, '']); continue; }
-      const nadel = !['laub', 'birke'].includes(art), tex = nadel ? P.nadelbaumTextur(art) : P.laubbaumTextur(art);
+      const nadel = !['laub', 'birke'].includes(art), tex = nadel ? (P.nadelbaumMass || P.nadelbaumTextur)(art) : (P.laubbaumMass || P.laubbaumTextur)(art);
       const liste = [0, 1, 2, 3, 4, 5].map((i) => { const h = nadel ? 10 + (i % 3) * 1.6 : 8 + (i % 3); return { x: (i - 2.5) * 6.6, y: 0, z: 0, h, b: h * tex.seitenVerhaeltnis, variante: i % tex.varianten, hell: 0.84 + ((i * 0.377 + 0.05) % 1) * 0.22, spiegeln: i > 2 }; });
       const sz = new T.Scene(); sz.background = A.szene.background.clone(); sz.fog = new T.Fog('#8fb4d8', 500, 3000);
       A.szene.traverse((l) => { if (l.isAmbientLight || l.isHemisphereLight) sz.add(l.clone()); if (l.isDirectionalLight) { const c = l.clone(); c.position.set(0.7, 0.8, 0.6); sz.add(c); } });

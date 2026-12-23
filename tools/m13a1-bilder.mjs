@@ -9,12 +9,12 @@ import { stelle } from './m13a-schnappschuss.mjs';
 
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; }, NUR = arg('--nur') ? arg('--nur').split(',') : null, will = (n) => !NUR || NUR.includes(n);
 const ALT = arg('--alt'), ZIEL = path.join(WURZEL, 'screenshots', 'm13a1'); fs.mkdirSync(ZIEL, { recursive: true });
-async function bild({ wurzel = WURZEL, strecke, zeit, bei, kamera = 'heck', dreh = 0 }) {
+async function bild({ wurzel = WURZEL, strecke, zeit, bei, kamera = 'heck', dreh = 0, ohne = false }) {
   const s = await starteSpiel({ wurzel, breite: 640, hoehe: 360, auto: 'rt4' });
   await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=${strecke}&aufloesung=640x360&zeit=${zeit}`);
   await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 120000, polling: 100 });
   await stelle(s.page, { bei, kamera, dreh }); // danach die Fern-Grenzen einpendeln lassen wie beim Fahren
-  await s.page.evaluate(async () => { const A = window.__alpineRally, B = A.pflanzen.baeume3d; for (let i = 0; i < 40; i++) { B.neu(); B.aktualisiere(A.kamera); } B.neu(); await new Promise((r) => setTimeout(r, 400)); });
+  await s.page.evaluate(async (ohne) => { const A = window.__alpineRally, B = A.pflanzen.baeume3d; if (ohne) B.setzeAn(false); for (let i = 0; i < 40; i++) { B.neu(); B.aktualisiere(A.kamera); } B.neu(); await new Promise((r) => setTimeout(r, 400)); }, ohne);
   const b = await s.page.screenshot(); await s.schliessen(); return b.toString('base64');
 }
 async function blatt(datei, teile, spalten, kopf = 24) {
@@ -27,4 +27,5 @@ const paare = async (datei, l) => { const b = await reihe(l.flatMap((x) => [{ ..
 
 if (will('1')) execFileSync(process.execPath, [path.join(WURZEL, 'tools/m13a1-baumschau.mjs'), '--alt', ALT, '--weit', '26', '--nach', path.join(ZIEL, '01-baumarten.png')], { stdio: 'inherit' });
 if (will('2')) await paare('02-fahrbilder.png', [{ strecke: 'alpen', zeit: 'tag', bei: 1500, text: 'Alpen, Tag' }, { strecke: 'finnland', zeit: 'tag', bei: 700, text: 'Finnland, Tag' }, { strecke: 'skigebiet', zeit: 'abend', bei: 2850, text: 'Skigebiet, Abend' }]);
-if (will('3')) await paare('03-schatten.png', [{ strecke: 'alpen', zeit: 'morgen', bei: +(arg('--bei') || 1440), text: 'Alpen, Schlangenstrasse, Morgen' }, { strecke: 'alpen', zeit: 'abend', bei: +(arg('--bei') || 1440), text: 'Alpen, Schlangenstrasse, Abend' }]);
+if (will('3')) await paare('03-schatten.png', [{ strecke: 'alpen', zeit: 'morgen', bei: +(arg('--bei') || 1440), text: 'Alpen, Schlangenstrasse, Morgen' }, { strecke: 'alpen', zeit: 'abend', bei: +(arg('--bei') || 1440), text: 'Alpen, Schlangenstrasse, Abend' },
+  { strecke: 'alpen', zeit: 'abend', bei: +(arg('--bei') || 1440), ohne: true, text: 'dieselbe Stelle, Bäume ausgeblendet' }]);

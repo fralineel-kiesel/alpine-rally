@@ -23,17 +23,26 @@ export function mitAuto(adresse, auto = AUTO) {
   if (STRECKE_ARG && !u.searchParams.has('strecke')) { adresse = `${adresse}${u.search ? '&' : '?'}strecke=${encodeURIComponent(STRECKE_ARG)}`; u.search = '?x'; }
   // M10c.1: Pixelgrösse fest 320x180 (Referenz aller Bild- und Zeitvergleiche), ausser --aufloesung <WxH|auto>
   if (AUFLOESUNG_ARG !== 'auto' && !hatAuf) { adresse = `${adresse}${u.search ? '&' : '?'}aufloesung=${AUFLOESUNG_ARG}`; u.search = '?x'; }
-  if (ALTER_LOOK && !u.searchParams.has('himmel')) { adresse = `${adresse}${u.search ? '&' : '?'}himmel=alt&baeume=einfach`; u.search = '?x'; }
+  if (ALTER_LOOK && !u.searchParams.has('himmel')) { adresse = `${adresse}${u.search ? '&' : '?'}himmel=alt&baeume=aus`; u.search = '?x'; }
   if (!auto || hatAuto) return adresse; // (auto '' = nichts anhängen)
   return `${adresse}${u.search ? '&' : '?'}auto=${encodeURIComponent(auto)}`;
 }
 // M10c.1: --aufloesung <320x180|480x270|640x360|auto> (Standard 320x180; auto = wie im Spiel, AUTO bzw. gespeichert)
 export const AUFLOESUNG_ARG = (() => { const i = process.argv.indexOf('--aufloesung'); const w = i > 0 ? process.argv[i + 1] : null; return w && /^(\d+x\d+|auto)$/.test(w) ? w : '320x180'; })();
-// M13a: --look alt (oder ALPINE_LOOK=alt): Look bis 0.12b (Bildchen statt 3D-Bäume, ohne Sonne, Wolken, Fensterlicht) – für Tests, die Bilder
+// M13a: --look alt (oder ALPINE_LOOK=alt): Look bis 0.12b (ohne Sonne, Wolken, Fensterlicht; seit M13a.1 ohne Bäume und Schatten) – für Tests, die Bilder
 // oder Zeichenaufrufe mit einem alten Stand vergleichen
 export const ALTER_LOOK = process.env.ALPINE_LOOK === 'alt' || (process.argv.indexOf('--look') > 0 && process.argv[process.argv.indexOf('--look') + 1] === 'alt');
 // M10b: Strecke aus der Kommandozeile (nur Id; eine Datei laden strecke-karte/strecke-abfahren über __streckeAdresse)
 export const STRECKE_ARG = (() => { const i = process.argv.indexOf('--strecke'); const w = i > 0 ? process.argv[i + 1] : null; return w && /^[a-z0-9-]+$/.test(w) ? w : null; })();
+
+const OHNE_BAEUME = () => {
+  let spiel; if (!/[?&]baeume=aus/.test(location.search)) return;
+  Object.defineProperty(window, '__alpineRally', { configurable: true, get: () => spiel, set(A) {
+    spiel = A; const P = A.pflanzen; if (P && P.baeume3d) P.baeume3d.setzeAn(false);
+    if (P && P.meshes) for (const n of ['tannen', 'laub']) if (P.meshes[n]) P.meshes[n].visible = false;
+    if (A.schatten && A.schatten.setzeAn) A.schatten.setzeAn(false);
+  } });
+};
 
 async function ladePlaywright() {
   for (const versuch of [
@@ -66,7 +75,14 @@ export async function starteSpiel({ wurzel = WURZEL, breite = 640, hoehe = 360, 
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...args] });
   const page = await browser.newPage({ viewport: { width: breite, height: hoehe }, ...geraet });
   const goto = page.goto.bind(page);
-  page.goto = (adresse, ...rest) => goto(mitAuto(adresse, auto), ...rest); // M8a: Fahrprofil in jede Spiel-Adresse
+  let ohneBaeume = false;
+  page.goto = async (adresse, ...rest) => { // M8a: Fahrprofil in jede Spiel-Adresse
+    const ziel = mitAuto(adresse, auto);
+    // M13a.1: &baeume=aus blendet in jeder Version (auch in alten Ständen) Bäume und Kunst-Schatten aus, sobald das Spiel steht: Sie sehen
+    // seit 0.13a.1 anders aus, alles andere muss gleich bleiben. (Nur hier im Werkzeug, das Spiel kennt den Schalter nicht.)
+    if (/[?&]baeume=aus/.test(ziel) && !ohneBaeume) { ohneBaeume = true; await page.addInitScript(OHNE_BAEUME); }
+    return goto(ziel, ...rest);
+  };
   const fehler = [];
   page.on('pageerror', (e) => { fehler.push(String(e)); console.log('Fehler im Spiel:', String(e)); });
   page.on('console', (m) => { if (m.type() === 'error') { fehler.push(m.text()); console.log('Konsole:', m.text()); } });

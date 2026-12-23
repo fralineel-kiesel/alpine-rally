@@ -6,7 +6,7 @@ import { baueFreiraum } from './freiraum.js'; // M11c: freie Zonen (Korridore, A
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zufall, zufallAb, fbm, mische, glatt } from './util.js';
-import { nadelbaumTextur, laubbaumTextur, steinTextur, felsbrockenTextur, buschTextur, BUSCH, unterholzTextur, UNTERHOLZ } from './pixel.js';
+import { nadelbaumMass, laubbaumMass, steinTextur, felsbrockenTextur, buschTextur, BUSCH, unterholzTextur, UNTERHOLZ } from './pixel.js';
 import { baueKollision } from './kollision.js';
 import { randAbstand, torPruefer } from './strassenrand.js';
 import { planeAlleSperren, baueStaemme } from './sperren.js';
@@ -194,7 +194,7 @@ export function bauePflanzen(szene, strecke, welt) {
     return liste;
   }
 
-  const tanne = nadelbaumTextur(CONFIG.deko.nadelbaum), laub = laubbaumTextur(CONFIG.deko.laubbaum), stein = steinTextur(); // Baum-Typen der Strecke (deko)
+  const tanne = nadelbaumMass(CONFIG.deko.nadelbaum), laub = laubbaumMass(CONFIG.deko.laubbaum), stein = steinTextur(); // Baum-Typen der Strecke (deko)
 
   // Tannen: Waldstücke an den Hängen und einzelne nahe der Strasse
   // (M11b.1: einzelNah/einzelFern = Chance für einzelne Tannen ausserhalb der Waldstücke, je Strecke; fehlt = wie bisher.
@@ -389,7 +389,8 @@ export function bauePflanzen(szene, strecke, welt) {
   baueStaemme(szene, sperren.staemme, welt);
 
   const meshes = {};
-  for (const [name, liste, tex] of [['tannen', tannen, tanne], ['laub', laubbaeume, laub], ['steine', steine, stein], ['felsen', sperren.felsen, fels]]) {
+  // (Bäume zeichnet seit M13a.1 nur noch js/baeume3d.js)
+  for (const [name, liste, tex] of [['steine', steine, stein], ['felsen', sperren.felsen, fels]]) {
     if (liste.length) szene.add(meshes[name] = spriteGruppe(liste, tex));
   }
   return {
@@ -589,11 +590,9 @@ export function baueDeko(szene, strecke, welt, pflanzen, rand, kuehe, extra = []
     }
   }
 
-  // Zeichnen: Tannen-Gruppe neu bauen (nahe Tannen + Jungtannen + Fernbäume), Büsche dazu
+  // Alle Nadelbäume (nahe Tannen, Jungtannen, Fernbäume) für js/baeume3d.js; Büsche zeichnen
   const m = pflanzen.meshes;
-  if (m.tannen) { szene.remove(m.tannen); m.tannen.geometry.dispose(); m.tannen.material.dispose(); }
-  const nadelbaeume = [...pflanzen.tannen, ...jungTannen, ...fern]; // (M13a: dieselbe Liste für die 3D-Bäume)
-  szene.add(m.tannen = spriteGruppe(nadelbaeume, pflanzen.tanne));
+  const nadelbaeume = [...pflanzen.tannen, ...jungTannen, ...fern];
   if (buesche.length) szene.add(m.buesche = spriteGruppe(buesche, busch));
   if (unterholz.length) szene.add(m.unterholz = spriteGruppe(unterholz, uhTex)); // M10b.1 (nur mit deko.unterholz)
 
