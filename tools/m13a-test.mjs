@@ -140,6 +140,14 @@ if (teil('o')) {
     await s.schliessen(); melde(/^running/.test(zu) && /false$/.test(zu) && max.signale > 0.02 && max.fahrzeug > 0.005, `${wahl}: Ton ${zu}; Spitze Signale ${max.signale.toFixed(3)}, Motor ${max.fahrzeug.toFixed(3)}`);
   }, 2);
 }
+// ===================================================================== Nebel (Teil E)
+if (teil('n')) {
+  titel('(n) Morgennebel verdeckt nie Strasse, Schilder, Pfosten oder Hindernisse voraus (bis 300 m, alle 24 m, vier Kameras, jeder sichtbare Punkt)');
+  await parallel(STRECKEN.flatMap((st) => ['heck', 'vogel', 'haube', 'cockpit'].map((m) => [st, m])), async ([strecke, modus]) => {
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=morgen`), r = await s.ruf('NEBELSICHT', { modus, schritt: 24 }); await s.schliessen();
+    melde(r.verdeckt === 0 && r.punkte > 3000 && r.nebel > 50000, `${strecke} ${modus}: ${r.bilder} Bilder, ${r.punkte} sichtbare Punkte, ${r.verdeckt} hinter Nebel${r.wo.length ? ` (${r.wo.slice(0, 6).join('; ')})` : ''}; Nebel auf ${(r.nebel / r.bilder / 576).toFixed(1)} % des Bilds`);
+  }, 4);
+}
 //EINFUEGEN
 // --- Schluss
 console.log('\nZusammenfassung');

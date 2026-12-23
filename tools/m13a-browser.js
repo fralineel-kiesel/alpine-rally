@@ -69,3 +69,35 @@ export const KRONEN = async ({ modus, stil = 'mittel' }) => {
   eltern.add(B.gruppe);
   return { bilder, inKrone: echte, geprueft, modus: A.kams.modus, gegen: gegen === treffer.length - nurProbe, sichtbar, naechste, arten: B.arten.length };
 };
+
+// Nebel vor Strasse, Schildern und Hindernissen? Bild mit und ohne Nebelbänke vergleichen, dazu ein Tiefenbild (ohne Bäume = strenger)
+export const NEBELSICHT = async ({ modus, schritt = 24, bis = 300 }) => {
+  const A = window.__alpineRally, T = A.THREE, r = A.renderer, C = A.kamera, S = A.strecke, N = A.nebelbaenke, gl = r.getContext(), W = r.domElement.width, H = r.domElement.height;
+  const ohne = new Uint8Array(W * H * 4), mit = new Uint8Array(W * H * 4), tief = new Uint8Array(W * H * 4), ziel = new T.WebGLRenderTarget(W, H), dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }), v = new T.Vector3(), q = {};
+  const fest = []; for (const h of A.strassenrand.hindernisse) { S.abfrage(h.x, h.z, q); if (q.abstand < 11) fest.push({ x: h.x, z: h.z, s: q.s }); }
+  // Liegt wirklich Nebel zwischen Kamera und Punkt (nicht nur dahinter, z. B. durch die Löcher eines Netzes)?
+  const strahl = new T.Raycaster(), ri = new T.Vector3(), davor = (x, y, z) => {
+    ri.set(x, y, z).sub(C.position); const weit = ri.length(); strahl.set(C.position, ri.normalize()); strahl.far = weit - 0.5; strahl.near = 0;
+    const st = N.mesh.geometry.attributes.aStaerke; return strahl.intersectObject(N.mesh, false).some((h) => Math.max(st.getX(h.face.a), st.getX(h.face.b), st.getX(h.face.c)) > 0.05);
+  };
+  const out = { bilder: 0, punkte: 0, verdeckt: 0, nebel: 0, wo: [] }, B = A.pflanzen.baeume3d;
+  const lies = (z, p) => { r.setRenderTarget(z); r.render(A.szene, C); if (z) r.readRenderTargetPixels(z, 0, 0, W, H, p); else gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); r.setRenderTarget(null); };
+  for (let s = 30; s < S.laenge - 60; s += schritt) {
+    hin(A, s, modus); A.strassenrand.aktualisiere(C.position); B.neu(); B.aktualisiere(C); N.aktualisiere(0, s);
+    const an = A.autoModell.objekt.visible; A.autoModell.objekt.visible = false;
+    N.mesh.visible = false; lies(null, ohne); N.mesh.visible = true; lies(null, mit); N.mesh.visible = false;
+    B.gruppe.visible = false; A.welt.himmel.visible = false; const bg = A.szene.background; A.szene.background = null; A.szene.overrideMaterial = dm; r.setClearColor(0xffffff, 1); lies(ziel, tief); A.szene.overrideMaterial = null; A.szene.background = bg; B.gruppe.visible = true; A.welt.himmel.visible = true; N.mesh.visible = true; A.autoModell.objekt.visible = an;
+    out.bilder++; const anders = (i) => Math.max(Math.abs(ohne[i] - mit[i]), Math.abs(ohne[i + 1] - mit[i + 1]), Math.abs(ohne[i + 2] - mit[i + 2])) > 5;
+    for (let i = 0; i < ohne.length; i += 4) if (anders(i)) out.nebel++;
+    const punkt = (x, y, z, was, sp) => {
+      v.set(x, y, z).project(C); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 0.99 || Math.abs(v.y) > 0.99) return;
+      const px = Math.floor((v.x + 1) / 2 * W), py = Math.floor((v.y + 1) / 2 * H), i = (py * W + px) * 4;
+      const d = tief[i + 3] / 256 + tief[i + 2] / 65536 + tief[i + 1] / 16777216, lin = (e) => { const nn = C.near, f = C.far; return nn * f / (f - e * (f - nn)); };
+      const weit = lin((v.z + 1) / 2), da = lin(d); if (da < weit - Math.max(0.35, weit * 0.012) || da > weit + Math.max(1.5, weit * 0.04)) return; // (das Bild zeigt hier wirklich diesen Punkt) // (etwas steht davor)
+      out.punkte++; if (anders(i) && davor(x, y, z)) { out.verdeckt++; if (out.wo.length < 20) out.wo.push(`${s} m → ${was} bei ${Math.round(sp)} m [${px},${H - py}]`); }
+    };
+    for (let d = 12; d <= bis; d += 6) { const sp = Math.min(S.laenge - 2, s + d), p = S.punktBei(sp); for (const l of [-4.5, 0, 4.5]) punkt(p.x - p.tz * l, p.h + 0.05, p.z + p.tx * l, 'Strasse', sp); }
+    for (const f of fest) if (f.s > s + 8 && f.s < s + bis) { const y = A.welt.bodenBei(f.x, f.z).h; punkt(f.x, y + 0.9, f.z, 'Rand', f.s); }
+  }
+  return out;
+};

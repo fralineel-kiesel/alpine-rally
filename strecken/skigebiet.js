@@ -590,9 +590,29 @@ export default {
   // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
   tageszeiten: {
     heute: 'tag',
+    // MORGEN: kühles, blasses Licht, Sonne tief im Osten, Nebel im Talboden (von oben zu sehen)
+    morgen: {
+      farben: { himmelOben: '#7ba4d2', himmelMitte: '#c4d6e6', himmelGlut: '#fff3d4', dunst: '#d8e4ee', bergFels: '#6d7f98', bergFuss: '#93a5b8', schnee: '#f2f8ff' },
+      licht: { sonneStaerke: 1.75, sonneFarbe: '#ffedd2', sonneRichtung: [0.943, 0.334, 0], umgebungStaerke: 1.45, umgebungFarbe: '#a2c4f2' },
+      nebel: { start: 40, ende: 1400, maxDichte: 0.62, bergDunst: 0.32, bergDunstUnten: 0.4 },
+      schatten: { sonne: 90, laenge: 2.8, dunkelheit: 0.55, farbe: '#2c5e9c', auto: 1.8 },
+      ton: { cockpit: [0.84, 0.92, 1], uhren: [0.97, 0.99, 1] },
+      nebelbaenke: {
+        farbe: '#eaf1f8', dichte: 0.75, boden: { hoehe: [0.8, 1.7], breite: 120, anteil: 0.46 }, // Bodennebel in Flecken
+        orte: [
+          { s: 250, lat: 60, laenge: 700, breite: 620, oben: 14, dicke: 9, von: 780, bis: 3200 },  // Talboden im Dorf (nur von weiter oben)
+          { s: 1500, lat: -150, laenge: 300, breite: 170, oben: -30, dicke: 14 },
+          { s: 2420, lat: 150, laenge: 360, breite: 180, oben: -20, dicke: 12 },
+          { s: 2620, lat: 150, laenge: 300, breite: 170, oben: -18, dicke: 10 },
+          { s: 2900, lat: -150, laenge: 260, breite: 170, oben: -24, dicke: 14 },
+          { s: 3560, lat: -120, laenge: 260, breite: 130, oben: -1.5, dicke: 4 },
+          { s: 3850, lat: -140, laenge: 260, breite: 140, oben: -3, dicke: 6 },
+        ],
+      },
+    },
     // ABEND: rosa Schnee, lange blau-violette Schatten, Sonne tief im Nordwesten
     abend: {
-      farben: { himmelOben: '#38428e', himmelMitte: '#b07fb2', himmelGlut: '#ffb27c', dunst: '#dcabbd', bergFels: '#6a5878', bergFuss: '#9583a4', schnee: '#ffe8ea' },
+      farben: { himmelOben: '#2f3884', himmelMitte: '#a273aa', himmelGlut: '#ffb27c', dunst: '#dcabbd', bergFels: '#6a5878', bergFuss: '#9583a4', schnee: '#ffe8ea' },
       licht: { sonneStaerke: 1.9, sonneFarbe: '#ffa27e', sonneRichtung: [-0.579, 0.342, -0.74], umgebungStaerke: 1.2, umgebungFarbe: '#a79ce0' },
       nebel: { start: 150, ende: 3100, maxDichte: 0.36, bergDunst: 0.12, bergDunstUnten: 0.24 },
       berge: { glut: { farbe: '#ff9c86', ab: [0.3, 0.85], staerke: 0.65, hell: 1.1 }, licht: [1.7, 0.9] },

@@ -1120,6 +1120,7 @@ export function baueWelt(szene, strecke, netz) {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     welt.himmelFaerben = (satz) => { faerbeHimmel(satz.farben, satz.licht.sonneRichtung); geo.attributes.color.needsUpdate = true; };
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+    mat.userData.eigen = true; // (M13a: js/tageszeit.js färbt den Himmel über welt.himmelFaerben)
     const himmel = new THREE.Mesh(geo, mat);
     himmel.renderOrder = -1;
     himmel.frustumCulled = false;

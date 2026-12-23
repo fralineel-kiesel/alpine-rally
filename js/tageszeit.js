@@ -48,7 +48,7 @@ export function nebelShader() {
 // Licht auf einer aufrechten Fläche (gleiche Rechnung wie spriteMaterial)
 const lichtFarbe = (l) => new THREE.Color(l.umgebungFarbe).multiplyScalar(l.umgebungStaerke).add(new THREE.Color(l.sonneFarbe).multiplyScalar(l.sonneStaerke * 0.55));
 
-// teile: { szene, sonne, umgebung (Licht), welt, schatten, staub, auto() (gefahrenes Auto), himmel (js/himmel.js) }
+// teile: { szene, sonne, umgebung (Licht), welt, schatten, staub, nebelbaenke, auto() (gefahrenes Auto), himmel (js/himmel.js) }
 export function baueTageszeit(teile) {
   const { szene, sonne, umgebung, welt } = teile;
   const heute = lichtFarbe(satz(HEUTE).licht), f = new THREE.Vector3(1, 1, 1);
@@ -87,6 +87,7 @@ export function baueTageszeit(teile) {
       gehe(szene, teile.auto().objekt);
       teile.staub.licht(f.x, f.y, f.z);
       teile.schatten.setzeDaten(s.schatten);
+      teile.nebelbaenke.setze(s);
       if (teile.himmel) teile.himmel.setze(s);
       S.auto();
       S.wechselMs = performance.now() - t0;

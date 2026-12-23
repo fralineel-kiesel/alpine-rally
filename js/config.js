@@ -379,6 +379,8 @@ export const CONFIG = {
     zeiten: ['morgen', 'tag', 'abend'], // Reihenfolge im Menü (M13b: 'nacht' dazu)
     zeichen: { morgen: '#9fd0e8', tag: '#ffd84a', abend: '#ff9a4e', nacht: '#8f9ae0' }, // Farbe des Kürzels bei den Bestzeiten
     himmel: {},                // je Zeit: Sonne und Wolken (js/himmel.js)
+    // Nebelbänke (js/nebelbaenke.js): strasseFrei = so weit (m) neben jeder Strasse kein Nebel (danach 14 m weicher Anfang)
+    nebelbaenke: { raster: 9, strasseFrei: 12, sichtBis: 320 }, // sichtBis: so weit voraus bleibt jede Sichtlinie zur Strasse nebelfrei
   },
 
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
