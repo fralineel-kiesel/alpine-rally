@@ -8,10 +8,11 @@ export const zeichne = (A) => { // ein Bild wie in der Spielschleife (ohne HUD, 
 };
 const text = (px) => { let t = ''; for (let i = 0; i < px.length; i += 32768) t += String.fromCharCode.apply(null, px.subarray(i, i + 32768)); return btoa(t); };
 // Bilder als Bildpunkte (Vergleich mit dem alten Stand auf den Punkt genau)
-export const PIXEL = ({ stellen, kameras = ['heck', 'vogel', 'haube', 'cockpit'] }) => {
+export const PIXEL = ({ stellen, kameras = ['heck', 'vogel', 'haube', 'cockpit'], steine = true, licht = null }) => {
   const A = window.__alpineRally, out = {}, Q = A.querungen; if (A.hudSchalter.an) A.hudUmschalten();
+  for (const n of ['steine', 'felsen']) if (A.pflanzen.meshes[n]) A.pflanzen.meshes[n].visible = steine;
   for (const k of kameras) for (const s of stellen) {
-    hin(A, s, k); A.autoModell.cockpitSicht(k === 'cockpit');
+    hin(A, s, k); A.autoModell.cockpitSicht(k === 'cockpit'); if (licht && A.lampen) A.lampen.setze(licht);
     if (Q && Q.an) { Q.aktualisiere(0, A.kamera.position.x, A.kamera.position.z, 150); for (const q of Q.kreuzungen) for (const p of q.plaetze) p.sprites[0].visible = false; }
     zeichne(A); out[`${k} ${s}`] = text(lies(A));
   }
@@ -36,4 +37,14 @@ export const ORIENTIERUNG = ({ grad = 24, vor = 45 }) => {
       let nah = 1e9; for (let s = k.von; s <= Math.min(k.von + 60, k.bis); s += 4) nah = Math.min(nah, Math.hypot(S.px[s] - p[0], S.pz[s] - p[2])); if (nah < 22) { k.punkte++; k.naechster = Math.min(k.naechster, f); } }
   }
   return { reflektoren: P.length, kurven, ohne: kurven.filter((k) => k.punkte < 4) };
+};
+// Tieraugen: Auto vor jedes Tier stellen (d Meter vor den Kopf, leicht versetzt), zählen, wie viele Bildpunkte die Augen ändern
+export const AUGEN = ({ abstaende = [30, 80], licht = 'abblend', versatz = 0.2 }) => {
+  const A = window.__alpineRally, W = A.welt, m = A.nachtwelt.gruppe.getObjectByName('nacht-augen'), out = []; if (!m) return out; if (A.ablauf.zustand !== 'rennen') A.start({ countdown: false });
+  for (const d of abstaende) { let n = 0, da = 0, hell = 0; const T = A.kuehe.kuehe; for (let i = 0; i < T.length && n < 14; i++) {
+    const k = T[i], w = k.blick + versatz, x = k.x + Math.sin(w) * d, z = k.z + Math.cos(w) * d; let frei = true; for (let u = 3; u < d && frei; u += 3) if (W.gelaendeHoehe(k.x + Math.sin(w) * u, k.z + Math.cos(w) * u) > k.y + 0.6 + u * 0.01) frei = false; if (!frei) continue;
+    A.lampen.setze(licht); A.kams.setze('haube', false); A.setzeAuf(300); A.physik.x = x; A.physik.z = z; A.physik.richtung = w + Math.PI; A.kameraSofort(); A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); A.kamera.updateMatrixWorld();
+    m.visible = true; zeichne(A); const a = lies(A); m.visible = false; zeichne(A); const b = lies(A); m.visible = true; let p = 0, h = 0; for (let j = 0; j < a.length; j += 4) { const q = a[j + 1] - b[j + 1]; if (q > 8) { p++; h = Math.max(h, a[j + 1]); } } n++; if (p) { da++; hell += h; }
+  } out.push({ d, tiere: n, sichtbar: da, hell: da ? Math.round(hell / da) : 0 }); }
+  return out;
 };

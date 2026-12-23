@@ -392,7 +392,7 @@ export function bauePflanzen(szene, strecke, welt) {
   const meshes = {};
   // (Bäume zeichnet seit M13a.1 nur noch js/baeume3d.js)
   for (const [name, liste, tex] of [['steine', steine, stein], ['felsen', sperren.felsen, fels]]) {
-    if (liste.length) szene.add(meshes[name] = spriteGruppe(liste, tex));
+    if (liste.length) { szene.add(meshes[name] = spriteGruppe(liste, tex)); meshes[name].material.userData.stein = true; } // (stein: M13b, js/tageszeit.js)
   }
   return {
     tannen, laubbaeume, steine, felsbrocken: sperren.felsen, staemme: sperren.staemme, hindernisse, sperren: sperrenListe, meshes, tanne, laubTex: laub,

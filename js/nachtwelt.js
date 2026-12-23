@@ -1,6 +1,7 @@
 // Nachtwelt (M13b): alles, was nur nachts in der Welt steht. Am Morgen, Tag und Abend ist es unsichtbar (kein Zeichenaufruf). Nichts
 // davon ist ein Hindernis, nichts ändert die Fahrphysik. Gebaut beim Laden, eigene feste Zufallsfolgen (die Welt bleibt gleich).
-// Teile: Reflektor-Pfosten; Dorflampen, Lampen an Start/Ziel und Stationen, Fackeln, Flutlicht an den Pisten, Lichter der Gondeln.
+// Teile: Reflektor-Pfosten; Dorflampen, Lampen an Start/Ziel und Stationen, Fackeln, Flutlicht an den Pisten, Lichter der Gondeln;
+// Tieraugen, Staub und Schneeflocken im Lichtkegel.
 // Das Licht dieser Lampen steht in der Lichtkarte (eine Textur von oben), die der gemeinsame Scheinwerfer-Baustein liest: So liegen die
 // Flecken auf Boden, Wänden, Leuten und Skifahrern, ganz ohne echte Lichtquellen. Schrauben: CONFIG.nachtwelt.
 import * as THREE from 'three';
@@ -169,6 +170,67 @@ function planeLampen(teile, F) {
   return { lampen, flecken, fackeln, masten };
 }
 
+// Tieraugen: zwei Pünktchen je Tier genau dort, wo die Augen im Bild sitzen (js/kuhbild.js). Sie blitzen, wenn der Kegel sie trifft und das
+// Tier ungefähr herschaut, weiter weg als man den Körper sieht. Ab und zu blinzelt eins.
+const AUGEN_V = /* glsl */ `
+  #include <fog_pars_vertex>
+  attribute vec4 aTier; attribute vec4 aKopf; uniform float uPixel; uniform float uZeit; varying float vAn;
+  void main() {
+    vec2 d = normalize(cameraPosition.xz - aTier.xz), f = vec2(sin(aTier.w), cos(aTier.w)), s = vec2(f.y, -f.x); float g = aKopf.w, sd = position.z;
+    vec2 ort = f * aKopf.y * g + s * sd * 0.14 * g; float quer = dot(ort, vec2(d.y, -d.x));
+    vAn = smoothstep(0.15, 0.45, dot(normalize(f + s * sd * 0.5), d)) * step(0.06, fract(uZeit * 0.21 + aKopf.z));
+    vec4 mvPosition = viewMatrix * vec4(aTier.x + d.y * quer + d.x * 0.25, aTier.y + aKopf.x * g, aTier.z - d.x * quer + d.y * 0.25, 1.0);
+    float r = max(0.035 * g, -mvPosition.z * uPixel * 0.75); mvPosition.xy += position.xy * 2.0 * r;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }`;
+const AUGEN_F = /* glsl */ `
+  #include <common>
+  #include <fog_pars_fragment>
+  uniform vec3 uFarbe; varying float vAn;
+  void main() {
+    float a = kegelForm(kegelOrt(), ${CONFIG.nachtwelt.augen.weit.toFixed(2)}, ${CONFIG.nachtwelt.augen.breit.toFixed(2)}) * vAn * uKegel[6].w; if (a < 0.02) discard;
+    gl_FragColor = vec4(uFarbe * min(1.0, 0.35 + a * 2.5), 1.0);
+    #include <colorspace_fragment>
+  }`;
+function baueTieraugen(tiere, schein) {
+  // Kopf je Haltung (stehend, grasend, liegend): Höhe der Augen, so weit vor der Mitte
+  const KOPF = [[1.28, 1.2], [0.41, 1.18], [0.87, 1.14]], n = tiere.length, T = new Float32Array(n * 8), K = new Float32Array(n * 8), rnd = zufall(4411);
+  const pos = [], idx = []; for (const s of [-1, 1]) { const o = pos.length / 3; for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) pos.push(x, y, s); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  tiere.forEach((k, i) => { const [h, v] = KOPF[k.pose] || KOPF[0]; T.set([k.x, k.y, k.z, k.blick], i * 4); K.set([h, v, rnd(), k.groesse || 1], i * 4); });
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  g.setAttribute('aTier', new THREE.InstancedBufferAttribute(T, 4)); g.setAttribute('aKopf', new THREE.InstancedBufferAttribute(K, 4)); g.instanceCount = n;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uFarbe: { value: new THREE.Color(CONFIG.nachtwelt.augen.farbe) } }]), uPixel: schein.uPixel, uZeit: schein.uZeit }, vertexShader: AUGEN_V, fragmentShader: AUGEN_F, fog: true }));
+  m.name = 'nacht-augen'; m.frustumCulled = false; return m;
+}
+// Flusen: feiner Staub (Skigebiet: Schneeflocken), der im Lichtkegel schwebt. Ein Würfel voller Punkte wandert mit dem Auto mit (die Punkte
+// bleiben in der Welt stehen und treiben langsam), zu sehen nur im Licht
+const FLUSEN_V = /* glsl */ `
+  #include <fog_pars_vertex>
+  uniform vec3 uMitte; uniform vec3 uBox; uniform vec3 uWind; uniform float uZeit; uniform float uPixel; uniform float uGross; attribute float aNr;
+  void main() {
+    vec3 w = position * uBox * 2.0 + uWind * uZeit + vec3(sin(uZeit * 0.7 + aNr * 9.0), 0.0, cos(uZeit * 0.6 + aNr * 5.0)) * 0.35;
+    w = uMitte + mod(w - uMitte + uBox, uBox * 2.0) - uBox;
+    vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
+    gl_PointSize = clamp(uGross / (max(0.5, -mvPosition.z) * uPixel), 1.0, 3.0);
+    #include <fog_vertex>
+  }`;
+const FLUSEN_F = /* glsl */ `
+  #include <common>
+  #include <fog_pars_fragment>
+  uniform vec3 uFarbe;
+  void main() {
+    vec3 p = kegelOrt(); if (-p.z < 1.6) discard; float a = kegelForm(p, 0.7, 0.8); a = floor(a * 4.0 + kegelRaster()) / 4.0; if (a <= 0.0 || uKegel[0].w <= 0.0) discard;
+    gl_FragColor = vec4(uFarbe * uKegel[4].rgb * a, 1.0);
+    #include <colorspace_fragment>
+  }`;
+function baueFlusen(schein, schnee) {
+  const K = CONFIG.nachtwelt.flusen[schnee ? 'schnee' : 'staub'], rnd = zufall(6161), p = new Float32Array(K.anzahl * 3), nr = new Float32Array(K.anzahl); for (let i = 0; i < K.anzahl; i++) { p.set([rnd(), rnd(), rnd()], i * 3); nr[i] = rnd(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aNr', new THREE.BufferAttribute(nr, 1));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uFarbe: { value: new THREE.Color(K.farbe).multiplyScalar(K.hell) }, uMitte: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...K.box) }, uWind: { value: new THREE.Vector3(...K.wind) }, uGross: { value: K.gross } }]), uZeit: schein.uZeit, uPixel: schein.uPixel }, vertexShader: FLUSEN_V, fragmentShader: FLUSEN_F, fog: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.name = 'nacht-flusen'; m.frustumCulled = false; m.renderOrder = 3; return m;
+}
+
 export function baueNachtwelt(szene, teile) {
   const t0 = performance.now(), gruppe = new THREE.Group(); gruppe.name = 'nachtwelt'; gruppe.visible = false; szene.add(gruppe);
   const zeit = { value: 0 }, schein = { uZeit: zeit, uPixel: { value: 0.003 } }, F = formen(), P = planeLampen(teile, F), kabinen = teile.seilbahn.an ? teile.seilbahn.kabinen : [];
@@ -176,9 +238,10 @@ export function baueNachtwelt(szene, teile) {
     gruppe, an: false, pfosten: planePfosten(teile), plan: P, karte: null, dreiecke: 0,
     setze(z) { S.an = z === 'nacht'; gruppe.visible = S.an; },
     // jedes Bild: Flackern, Lichter der Gondeln (dt = 0 in der Pause)
-    aktualisiere(dt, kamera, hoehe = 360) {
+    aktualisiere(dt, kamera, hoehe = 360, auto = null) {
       if (!S.an) return;
       zeit.value += dt; KEGEL[37] = zeit.value % 1000; schein.uPixel.value = 2 * Math.tan(kamera.fov * Math.PI / 360) / hoehe;
+      if (flusen && auto) { const e = auto.matrixWorld.elements, b = flusen.material.uniforms.uMitte.value, v = CONFIG.nachtwelt.flusen.vor; b.set(e[12] + e[8] * v, e[13] + 2.2, e[14] + e[10] * v); }
       if (gondeln) { const a = gondeln.geometry.attributes.aLampe, l = a.array; for (let i = 0; i < kabinen.length; i++) { const p = kabinen[i].position; l[i * 4] = p.x; l[i * 4 + 1] = p.y - 1.9; l[i * 4 + 2] = p.z; } a.needsUpdate = true; }
     },
   };
@@ -188,6 +251,8 @@ export function baueNachtwelt(szene, teile) {
   if (P.fackeln.length) gruppe.add(baueFlammen(P.fackeln, zeit));
   const gondeln = kabinen.length ? baueSchein(kabinen.map(() => ({ x: 0, y: 0, z: 0, r: CONFIG.nachtwelt.schein.gondel, farbe: '#ffd890' })), schein, 'nacht-gondeln', true) : null;
   if (gondeln) gruppe.add(gondeln);
+  const tiere = (teile.kuehe && teile.kuehe.kuehe) || []; if (tiere.length) gruppe.add(baueTieraugen(tiere, schein));
+  const flusen = CONFIG.nachtwelt.flusen.an ? baueFlusen(schein, !!CONFIG.strassenrand.tiefschnee) : null; if (flusen) gruppe.add(flusen);
   if (P.flecken.length) { S.karte = maleLichtkarte(P.flecken, teile); teile.lampenAn(); }
   gruppe.traverse((o) => { if (o.material) o.material.userData.eigen = true; }); // (js/tageszeit.js färbt hier nichts um)
   S.ms = Math.round(performance.now() - t0);

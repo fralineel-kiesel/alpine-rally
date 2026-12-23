@@ -54,11 +54,13 @@ export function baueTageszeit(teile) {
   const basis = new WeakMap(); // Material -> Farbe, mit der es gebaut wurde
   const merke = (m, wert) => { let b = basis.get(m); if (!b) basis.set(m, b = wert.clone()); return b; };
   const mal = (ziel, b, x, y, z) => { if (ziel.isColor) ziel.setRGB(b.r * x, b.g * y, b.b * z, THREE.LinearSRGBColorSpace); else ziel.set(b.x * x, b.y * y, b.z * z); };
+  // M13b: Steine nehmen das bunte Abendlicht nur gedämpft an (sonst wirken sie rosa)
+  function entfaerbe(c) { const K = (CONFIG.tageszeit.steine || {})[S.zeit]; if (!K) return; const h = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; for (const k of ['r', 'g', 'b']) c[k] = (c[k] + (h - c[k]) * K.grau) * K.hell; }
   function faerbeMaterial(m) {
     if (m.userData.eigen) return; // (Himmel, Schatten, leuchtende Fenster …: färben sich selbst)
     if (m.isShaderMaterial) {
       const u = m.uniforms.uLicht || (m.uniforms.uRauch && m.uniforms.uFarbe);
-      if (u) mal(u.value, merke(m, u.value), f.x, f.y, f.z);
+      if (u) { mal(u.value, merke(m, u.value), f.x, f.y, f.z); if (m.userData.stein) entfaerbe(u.value); }
     } else if (m.isMeshBasicMaterial || m.isSpriteMaterial || m.isLineBasicMaterial) mal(m.color, merke(m, m.color), f.x, f.y, f.z);
     else if (m.emissive && !m.userData.fenster && (basis.has(m) || m.emissive.r + m.emissive.g + m.emissive.b > 0)) mal(m.emissive, merke(m, m.emissive), f.x, f.y, f.z);
   }
@@ -105,6 +107,7 @@ export function baueTageszeit(teile) {
       });
     },
   };
+  szene.traverse((o) => { if (o.material && o.material.userData && o.material.userData.stein) { merke(o.material, o.material.uniforms.uLicht.value); entfaerbe(o.material.uniforms.uLicht.value); } }); // (M13b: Finnland, dort ist der Abend der heutige Look)
   teile.himmel.setze(S.satz); teile.fenster.setze(HEUTE); // (der heutige Look bekommt nur diese neuen Teile dazu)
   return S;
 }

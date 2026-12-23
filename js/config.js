@@ -401,6 +401,7 @@ export const CONFIG = {
       dunst: 0.4,              // tiefe Wolken verschwimmen so stark (0..1) im Dunst
       tempo: 0.0012,           // ziehen sehr langsam (Bogenmass pro Sekunde: 0.07 Grad)
     },
+    steine: { abend: { grau: 0.8, hell: 0.8 } }, // M13b: Steine und Felsbrocken je Zeit entfärben (0 = wie das Licht, 1 = ganz grau) und dämpfen
     fenster: { abend: { farbe: '#ffb04a', staerke: 1.6 }, nacht: { farbe: '#ffb04a', staerke: 1.9 } }, // leuchtende Fenster (js/fenster.js), je Zeit; fehlt = dunkel
     // Nebelbänke (js/nebelbaenke.js): strasseFrei = so weit (m) neben jeder Strasse kein Nebel (danach 14 m weicher Anfang)
     nebelbaenke: { raster: 9, strasseFrei: 12, sichtBis: 320 }, // sichtBis: so weit voraus bleibt jede Sichtlinie zur Strasse nebelfrei
@@ -416,7 +417,7 @@ export const CONFIG = {
     },
     mitBatterie: {
       abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 3.2, reflektor: 1 },
-      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 4.0, reflektor: 1.2 },
+      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 3.5, reflektor: 1.2 },
     },
     staerke: { nacht: 1, morgen: 0.22, abend: 0.32, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
     farbe: '#ffe6bd',          // leicht warm (das Mondlicht ist kühl)
@@ -461,6 +462,13 @@ export const CONFIG = {
     // Flutlicht nur an den Skipisten: Masten alle abstand Meter, abwechselnd links und rechts, frei = so weit (m) weg von jeder Strasse;
     // strasseFrei = von .. bis Meter neben der Strassenmitte wird das Flutlicht ausgeblendet (die Rallyestrasse bleibt dunkel)
     flut: { abstand: 38, hoch: 9, neben: 2.5, radius: 24, frei: 24, strasseFrei: [13, 24] },
+    augen: { weit: 2.4, breit: 1.8, farbe: '#d8ffc8' }, // Tieraugen blitzen so viel weiter als der Boden sichtbar ist
+    // Staub bzw. Schneeflocken im Lichtkegel: Anzahl, Farbe, Helligkeit, halbe Kantenlängen des Würfels ums Auto (m), Wind (m/s), Grösse (m); vor = Mitte so weit vor dem Auto
+    flusen: {
+      an: true, vor: 13,
+      staub: { anzahl: 110, farbe: '#d8c8a8', hell: 0.35, box: [15, 3, 15], wind: [0.25, 0.05, 0.1], gross: 0.028 },
+      schnee: { anzahl: 420, farbe: '#ffffff', hell: 0.8, box: [17, 4, 17], wind: [0.5, -0.55, 0.3], gross: 0.045 },
+    },
     schein: { dorf: 0.55, bogen: 0.6, container: 0.35, zelt: 0.4, station: 0.7, flut: 0.75, fackel: 0.5, gondel: 0.3 }, // Hof um die Lampen (Meter)
   },
 
