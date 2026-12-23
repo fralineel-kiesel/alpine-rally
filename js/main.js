@@ -73,7 +73,8 @@ import { baueTon, materialVon, materialNr } from './audio.js';
 import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
-import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume
+import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume, M13a.1: aus Klötzchen
+import { baueBaeume3d as baueLaubAlt } from './baeume3d-alt.js'; // (Laubbäume und Birken folgen in Teil C)
 import { baueNebelbaenke } from './nebelbaenke.js';
 import { baueHimmel } from './himmel.js';
 import { baueFenster } from './fenster.js';
@@ -241,11 +242,12 @@ strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
 const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...startZiel.buesche, ...leben.buesche]);
 // M13a: 3D-Bäume (js/baeume3d.js) an genau denselben Stellen; die Bildchen bleiben für BÄUME = EINFACH
-const baeume3d = baueBaeume3d(szene, [{ liste: deko.nadelbaeume, art: nadelArt(CONFIG.deko.nadelbaum) }, { liste: pflanzen.laubbaeume, art: () => CONFIG.deko.laubbaum }]);
+const baeume3d = baueBaeume3d(szene, [{ liste: deko.nadelbaeume, art: nadelArt(CONFIG.deko.nadelbaum) }]);
+const laubAlt = baueLaubAlt(szene, [{ liste: pflanzen.laubbaeume, art: () => CONFIG.deko.laubbaum }]);
 pflanzen.baeume3d = baeume3d;
 function baeumeSetzen(an) {
   if (!renderer.capabilities.isWebGL2) an = false; // (sehr alte Geräte ohne WebGL 2: nur die Bildchen)
-  baeume3d.setzeAn(an);
+  baeume3d.setzeAn(an); laubAlt.setzeAn(an);
   for (const n of ['tannen', 'laub']) if (pflanzen.meshes[n]) pflanzen.meshes[n].visible = !an;
 }
 baeumeSetzen((new URLSearchParams(window.location.search).get('baeume') || einstellungen.baeume) !== 'einfach'); // (?baeume=einfach: nur Tests)
@@ -1725,7 +1727,7 @@ function schleife(jetzt) {
   nebenwegSperrenZeigen(kamera.position);
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
   if (auto.blob) auto.blob.visible = !(schatten.an && flug.inLuft && flug.ueberBoden > 0.15); // M13a.1: der kleine Fleck am Auto fliegt nicht mit
-  baeume3d.aktualisiere(kamera); // M13a
+  baeume3d.aktualisiere(kamera); laubAlt.aktualisiere(kamera); // M13a
   himmel.aktualisiere(dtWelt);
   nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
   renderer.render(szene, kamera);

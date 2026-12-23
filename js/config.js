@@ -400,6 +400,56 @@ export const CONFIG = {
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
   // Nur das Aussehen: Standorte, Höhe und Breite kommen weiter aus "sprites" (und der Streckendatei).
   baeume3d: {
+    wuerfel: 0.35,             // M13a.1: Kantenlänge eines Würfels aus der Nähe (Meter; kleiner = feiner, viel mehr Dreiecke)
+    groessen: [6, 8.7, 12.5],  // Grössenklassen (Baumhöhe in Metern): je Klasse eigene Formen, so bleiben die Würfel überall etwa gleich gross
+    stufenGetrennt: 2,         // so viele nahe Stufen haben je Klasse einen eigenen Zeichenaufruf (sonst rechnen kleine Bäume mit so vielen Dreiecken wie grosse)
+    wechsel: [48, 130, 300, 560], // ab so vielen Metern: Würfel doppelt, vierfach so gross, vier Blöcke, zwei Blöcke (grösser = schöner und langsamer)
+    dreieckeZiel: 330000,      // mehr Baum-Dreiecke im Bild: die Grenzen rücken langsam näher, die erste zuerst ...
+    faktorMin: 0.45,           // ... aber höchstens auf diesen Anteil
+    ueberblenden: 4,           // ... so viele Meter davor und danach überblenden die Stufen gerastert (kein Aufploppen)
+    max: [600, 3000, 9000, 9000, 12000], // höchstens so viele Bäume je Zeichenaufruf und Stufe im Bild (Speicher)
+    zelle: 32,                 // Bäume in Zellen dieser Grösse (Meter): unsichtbare Zellen werden nicht gezeichnet
+    randLuft: 4,               // Zellen erst so viele Meter ausserhalb des Bilds weglassen
+    neuAb: 0.6, neuDreh: 0.99995, // Auswahl neu rechnen, wenn sich die Kamera so weit (m) bewegt oder gedreht (Kosinus) hat
+    kontrast: [1.8, 0.85],     // so stark wirken Sonne und Umgebungslicht auf Bäume (mehr Unterschied Licht-/Schattenseite)
+    kameraFrei: [0.6, 2.2],    // Kamera näher als so viele Meter an der Krone: Baum löst sich auf (ganz weg ... ganz da)
+    ausreisser: 0.045,         // so ein Anteil der Bäume wäre gern gelblich oder dürr ...
+    ausreisserAbstand: 26,     // ... aber nie zwei näher als so viele Meter beieinander (es bleiben etwa 1 von 30)
+    // Farbfamilien: fünf Töne von dunkel (innen, unten) nach hell (aussen, oben). ausreisser = nur vereinzelt, duerr = kahle Form
+    farben: {
+      satt:      { toene: ['#173d22', '#235a2a', '#347a32', '#4f9a3a', '#74b844'] },
+      blaugruen: { toene: ['#1d3f2c', '#28573f', '#3a7551', '#569565', '#78b275'] },
+      oliv:      { toene: ['#33421a', '#4b5e22', '#69802c', '#8a9f3a', '#aabd4c'] },
+      gelblich:  { toene: ['#42431d', '#5e5d28', '#7c7834', '#999145', '#b5aa5c'], ausreisser: true },
+      duerr:     { toene: ['#4a382a', '#5f4a36', '#776049', '#8d775c', '#a08b6e'], ausreisser: true, duerr: true },
+    },
+    arten: {
+      // bau: nadel (Etagen) oder kiefer (flache Büschel); formen: so viele verschiedene Modelle je Grösse (dazu ein dürres);
+      // breite: mal die Breite des alten Bildchens; etage: Höhe einer Etage (Anteil der Baumhöhe); einzug: so viel schmaler ist
+      // eine Etage oben; stufung: > 1 = dicke Kanten, < 1 = dünne Teller; rand: so ausgefranst (Würfel); spitz: wie schnell der Baum nach oben schmaler wird; krone: [unten, Exponent] = Umriss für die Kamera;
+      // familien: Farbfamilien mit Gewicht; stammFarben: dunkel, hell
+      tanne: {
+        bau: 'nadel', seed: 11, formen: 6, breite: 1.0, helligkeit: 1.2, etage: 0.135, einzug: 0.62, stufung: 1.4, kroneUnten: 0.13, spitz: 0.95, schief: 0.05, krone: [0.1, 0.95],
+        familien: { satt: 5, blaugruen: 4, oliv: 2, gelblich: 1, duerr: 1 }, stammFarben: ['#3d2618', '#6b452c'],
+      },
+      fichte: {
+        bau: 'nadel', seed: 17, formen: 6, breite: 0.92, helligkeit: 1.15, etage: 0.12, einzug: 0.6, stufung: 1.3, kroneUnten: 0.09, spitz: 0.85, schief: 0.04, krone: [0.07, 0.85],
+        familien: { blaugruen: 6, satt: 4, oliv: 1.5, gelblich: 1, duerr: 1 }, stammFarben: ['#352a22', '#5e5046'],
+      },
+      // kiefer: haufen = so viele Büschel, hoch = halbe Dicke eines Büschels (Anteil der Baumbreite)
+      kiefer: {
+        bau: 'kiefer', seed: 13, formen: 5, breite: 1.0, helligkeit: 1.2, haufen: 7, hoch: 0.075, kroneUnten: 0.42, schief: 0.08, krone: [0.32, 0.3],
+        familien: { blaugruen: 4, satt: 3, oliv: 4, gelblich: 1, duerr: 1 }, stammFarben: ['#5c3a2a', '#935c3e'],
+      },
+      // schnee: so ein Anteil der nach oben offenen Würfel ist weiss oder hellblau
+      schneetanne: {
+        bau: 'nadel', seed: 23, formen: 6, breite: 1.0, helligkeit: 0.95, etage: 0.15, einzug: 0.75, stufung: 1.5, rand: 0.6, kroneUnten: 0.12, spitz: 0.95, schief: 0.05, krone: [0.1, 0.95], schnee: 0.95,
+        familien: { blaugruen: 5, satt: 4, oliv: 1, gelblich: 1, duerr: 1 }, stammFarben: ['#3a2618', '#6a4a34'], schneeFarben: ['#bcd2ec', '#ffffff'],
+      },
+    },
+  },
+
+  baeume3dAlt: {
     wechsel: [48, 130, 300, 560], // ab so vielen Metern: mittlere, ferne, weite Stufe, Horizont (grösser = schöner und langsamer)
     dreieckeZiel: 125000,      // mehr Baum-Dreiecke im Bild: die ersten drei Grenzen rücken langsam näher ...
     faktorMin: 0.6,            // ... aber höchstens auf diesen Anteil
