@@ -11,4 +11,6 @@
   freier Platz in 432 Lagen gerechnet), nachts nur die Uhren hell. Pixelvergleich weiter gleich.
 - **D Reflektoren und Fern-Sicht – fertig.** `js/reflektoren.js`: Marke im vierten Farbwert, kein zusätzlicher Zeichenaufruf. `js/nachtwelt.js`: Pfosten
   nur nachts, nur wo nichts blitzt (Alpen 48, Finnland 38, Skigebiet 14). Prüfung `ORIENTIERUNG`: vor allen 39 Kurven blitzt etwas (vorher fehlten 6).
-- Nächster Schritt: E Lichter an der Strecke (in `js/nachtwelt.js`), dann F Details, G Tests und Bericht.
+- **E Lichter an der Strecke – fertig** (`js/nachtwelt.js`): Lichtkarte (eine Textur von oben, `LICHTKARTE`), gelesen im gemeinsamen Baustein; Dorflampen,
+  Bogen, Zeitnahme, Stationen, 24 bis 29 Fackeln, 80 Flutlicht-Masten, Gondel-Lichter. Bauen: 45 bis 240 ms. Strasse bleibt frei von Flutlicht.
+- Nächster Schritt: F Details (Staub, Tieraugen, Steine am Abend), dann G Tests und Bericht.

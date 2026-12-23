@@ -451,6 +451,17 @@ export const CONFIG = {
     // Reflektor-Pfosten: aussen in Kurven ab abGrad Grad Richtungsänderung auf fenster Meter, alle schritt Meter eine Stelle geprüft; nur wo im
     // Umkreis abstand noch nichts blitzt. neben = Meter neben dem Bankett. Rote stehen vor den Sperren im Kurveninnern (abstandRot)
     pfosten: { hoehe: 1.0, neben: 0.45, abGrad: 13, fenster: 40, schritt: 4, abstand: 13, abstandRot: 9, farbe: '#d8dade', band: '#17181b' },
+    // Licht der festen Lampen auf Boden, Wänden und Leuten (Farbe, Helligkeit): warm = Dorflampen, Zeitnahme, Stationen; fackel; flut = Pisten
+    licht: { warm: ['#ffb866', 1.7], fackel: ['#ff8a32', 1.9], flut: ['#dfeaff', 1.25] },
+    karte: { feld: 1.2, max: 1536 }, // Lichtkarte: so gross ist ein Feld (Meter), höchstens so viele Felder je Seite (dann werden sie grösser)
+    dorf: { radius: 11, hoch: 3.3 },   // Dorflampe an der Hausecke: Lichtfleck (m), Höhe; fensterRadius = Schein vor den Fenstern
+    fensterRadius: 5,
+    bogen: { radius: 13 }, container: { radius: 8 }, zelt: { radius: 6 }, station: { radius: 14 },
+    fackeln: { anteil: 0.22, radius: 5.5, abstand: 2.2 }, // so ein Anteil der Zuschauer hat eine Fackel (nie näher beieinander als abstand)
+    // Flutlicht nur an den Skipisten: Masten alle abstand Meter, abwechselnd links und rechts, frei = so weit (m) weg von jeder Strasse;
+    // strasseFrei = von .. bis Meter neben der Strassenmitte wird das Flutlicht ausgeblendet (die Rallyestrasse bleibt dunkel)
+    flut: { abstand: 38, hoch: 9, neben: 2.5, radius: 24, frei: 24, strasseFrei: [13, 24] },
+    schein: { dorf: 0.55, bogen: 0.6, container: 0.35, zelt: 0.4, station: 0.7, flut: 0.75, fackel: 0.5, gondel: 0.3 }, // Hof um die Lampen (Meter)
   },
 
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------

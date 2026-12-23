@@ -12,12 +12,22 @@ import { CONFIG } from './config.js';
 // 0 Lampe xyz, Stärke (0 = aus) | 1 Richtung vorne, Reichweite | 2 Richtung rechts, Breite (Tangens) | 3 Richtung oben, nach oben (Tangens)
 // 4 Farbe, halber Lampenabstand | 5 Bildpunkt -> Blickrichtung | 6 Farbe von Dingen ohne Licht zurückrechnen (1 / Tageszeit-Ton), Reflektor-Stärke
 // 7 Rücklicht xyz, an (0/1) | 8 Farbe des Rücklichts, Reichweite
-export const KEGEL = new Float32Array(9 * 4);
+// 9 Lichtkarte an (0/1), Zeit, unterste Höhe, Höhenbereich | 10-12 Kamera-Raum -> Welt (je Achse) | 13 Lichtkarte: Ecke x z, 1/Breite, 1/Tiefe
+export const KEGEL = new Float32Array(14 * 4);
+// Lichtkarte (js/nachtwelt.js malt sie einmal beim Laden): Licht der festen Lampen von oben gesehen. Rot = warme Lampen, Grün = Fackeln
+// (flackern), Blau = Flutlicht, Deckkraft = Höhe des Bodens dort. isTexture = false: Three.js soll sie je Material teilen, nicht kopieren
+export const LICHTKARTE = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+LICHTKARTE.magFilter = LICHTKARTE.minFilter = THREE.LinearFilter; LICHTKARTE.needsUpdate = true; LICHTKARTE.isTexture = false;
 KEGEL.set([1, 1, 1, 0], 6 * 4);
 
+const vec3 = (h, k) => { const c = new THREE.Color(h).multiplyScalar(k); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; }, NL = CONFIG.nachtwelt.licht;
 const PARS = /* glsl */ `
 #ifdef USE_FOG
-  uniform vec4 uKegel[9];
+  #define LAMPE_WARM ${vec3(...NL.warm)}
+  #define LAMPE_FACKEL ${vec3(...NL.fackel)}
+  #define LAMPE_FLUT ${vec3(...NL.flut)}
+  uniform vec4 uKegel[14];
+  uniform sampler2D uLichtkarte;
   float kegelRaster() {
     ivec2 i = ivec2(mod(gl_FragCoord.xy, 4.0)); ivec2 a = i & 1, b = i >> 1;
     int k = ((a.x ^ a.y) * 2 + a.y) * 4 + (b.x ^ b.y) * 2 + b.y; // (4x4-Bayer-Muster)
@@ -34,6 +44,15 @@ const PARS = /* glsl */ `
   }
   // Stufen: wenige Helligkeiten, dazwischen ein gerasterter Rand
   float kegelStufe(float a) { float n = floor(a * ${CONFIG.scheinwerfer.stufen.toFixed(1)} + 0.5 + (kegelRaster() - 0.5) * ${CONFIG.scheinwerfer.raster.toFixed(2)}) / ${CONFIG.scheinwerfer.stufen.toFixed(1)}; return n * n; }
+  vec3 lampenLicht(vec3 p) {
+    vec4 q = vec4(p, 1.0); vec3 w = vec3(dot(uKegel[10], q), dot(uKegel[11], q), dot(uKegel[12], q));
+    vec2 uv = (w.xz - uKegel[13].xy) * uKegel[13].zw;
+    if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(0.0);
+    vec4 t = texture2D(uLichtkarte, uv); if (t.r + t.g + t.b < 0.004) return vec3(0.0);
+    float h = w.y - (uKegel[9].z + t.a * uKegel[9].w), hoch = (1.0 - smoothstep(2.6, 7.5, h)) * smoothstep(-7.0, -2.5, h);
+    float flackern = 0.8 + 0.2 * sin(uKegel[9].y * 11.0 + floor(w.x * 0.2) * 2.1) * sin(uKegel[9].y * 7.3 + floor(w.z * 0.2) * 1.7);
+    return LAMPE_WARM * kegelStufe(t.r * hoch) + LAMPE_FACKEL * kegelStufe(t.g * hoch * flackern) + LAMPE_FLUT * kegelStufe(t.b * hoch);
+  }
   // Licht auf einer Fläche: farbe = Eigenfarbe (ohne Tageszeit), n = Normale (Kamera-Raum), eben = 1: Normale gilt, 0: Bildchen
   vec3 kegelLicht(vec3 farbe, vec3 n, float eben) {
     vec3 p = kegelOrt(), licht = vec3(0.0);
@@ -44,6 +63,7 @@ const PARS = /* glsl */ `
       float g = 1.0 - sqrt(max(h, 0.0) * max(h, 0.0) + q * q) / uKegel[8].w;
       if (h > -0.1 && g > 0.0) licht += uKegel[8].rgb * kegelStufe(g * smoothstep(-0.1, 0.5, h));
     }
+    if (uKegel[9].x > 0.0) licht += lampenLicht(p);
     return farbe * licht;
   }
   // Reflektoren (js/reflektoren.js): strahlen zurück, solange man sie anleuchtet, viel weiter als der Boden zu sehen ist
@@ -54,14 +74,14 @@ const PARS = /* glsl */ `
     return farbe * uKegel[4].rgb * (floor(a * 4.0 + kegelRaster()) / 4.0 * uKegel[6].w * marke * ${CONFIG.reflektoren.hell.toFixed(2)});
   }
   // für eigene Shader: nach gl_FragColor = …, vor colorspace_fragment
-  #define KEGEL_DAZU(farbe) if (uKegel[0].w + uKegel[7].w > 0.0) gl_FragColor.rgb += kegelLicht(farbe, vec3(0.0), 0.0);
+  #define KEGEL_DAZU(farbe) if (uKegel[0].w + uKegel[7].w + uKegel[9].x > 0.0) gl_FragColor.rgb += kegelLicht(farbe, vec3(0.0), 0.0);
 #else
   #define KEGEL_DAZU(farbe)
 #endif
 `;
 const OPAK = /* glsl */ `
 #ifdef USE_FOG
-  if (uKegel[0].w + uKegel[7].w > 0.0) {
+  if (uKegel[0].w + uKegel[7].w + uKegel[9].x > 0.0) {
     #ifdef LAMBERT
       outgoingLight += kegelLicht(diffuseColor.rgb, normal, 1.0);
       if (diffuseColor.a > 1.0002) outgoingLight += kegelReflex(diffuseColor.rgb, min(1.0, (diffuseColor.a - 1.0) * 500.0), normal);
@@ -76,8 +96,9 @@ const OPAK = /* glsl */ `
   const C = THREE.ShaderChunk, u = { value: KEGEL }; // (Zahlenfeld: Three.js kopiert es nicht, alle Materialien teilen sich dasselbe)
   C.fog_pars_fragment += PARS;
   C.opaque_fragment = OPAK + C.opaque_fragment;
-  THREE.UniformsLib.fog.uKegel = u; // (für alle ShaderMaterials, die UniformsLib.fog einmischen)
-  for (const n of ['basic', 'lambert', 'sprite', 'points', 'dashed', 'phong', 'standard', 'toon', 'matcap']) if (THREE.ShaderLib[n]) THREE.ShaderLib[n].uniforms.uKegel = u;
+  const k = { value: LICHTKARTE };
+  THREE.UniformsLib.fog.uKegel = u; THREE.UniformsLib.fog.uLichtkarte = k; // (für alle ShaderMaterials, die UniformsLib.fog einmischen)
+  for (const n of ['basic', 'lambert', 'sprite', 'points', 'dashed', 'phong', 'standard', 'toon', 'matcap']) if (THREE.ShaderLib[n]) { THREE.ShaderLib[n].uniforms.uKegel = u; THREE.ShaderLib[n].uniforms.uLichtkarte = k; }
 }
 
 export const LICHTER = ['abblend', 'fern', 'aus'];
@@ -97,7 +118,7 @@ export function baueLampen({ kamera, auto, zeit, batterie }) {
   const punkt = (e, p, i) => { V.set(p[0], p[1], p[2]).applyMatrix4(e).applyMatrix4(kamera.matrixWorldInverse); KEGEL[i] = V.x; KEGEL[i + 1] = V.y; KEGEL[i + 2] = V.z; };
   const richtung = (e, s, i) => { V.setFromMatrixColumn(e, s).normalize().transformDirection(kamera.matrixWorldInverse); KEGEL[i] = V.x; KEGEL[i + 1] = V.y; KEGEL[i + 2] = V.z; };
   const S = {
-    licht: 'aus',
+    licht: 'aus', karte: false, // (karte: js/nachtwelt.js hat die Lichtkarte gemalt)
     montiert() { const b = batterie(); return b === 'an' || (b === 'auto' && zeit() === 'nacht'); }, // Lampenbatterie am Auto?
     // Start einer Fahrt oder neue Tageszeit: nachts Abblendlicht, sonst Licht aus
     standard() { S.licht = zeit() === 'nacht' ? 'abblend' : 'aus'; },
@@ -111,11 +132,14 @@ export function baueLampen({ kamera, auto, zeit, batterie }) {
       a.batterie(dran); a.lampen(nachts ? (an ? 3 : 2) : an ? 1 : 0);
       if (innen || (!an && !nachts)) a.glut.setze(0, 0, 0, 0, 0, 0, 0, 0);
       else { const g = nachts ? N.glut.nacht : N.glut.tag, h = nachts ? N.hof.nacht : N.hof.tag, f = S.licht === 'fern' ? 1.25 : 1; a.glut.setze(an ? g[0] : 0, an && dran ? g[1] : 0, bremse ? g[3] : an ? g[2] : 0, rueck ? g[4] : 0, h[0] * f, h[1] * f, h[bremse ? 3 : 2], h[4]); }
-      KEGEL[3] = 0; KEGEL[31] = 0; KEGEL[27] = 0;
+      KEGEL[3] = 0; KEGEL[31] = 0; KEGEL[27] = 0; KEGEL[36] = nachts && S.karte ? 1 : 0;
       if (!hell && !nachts) return;
       const o = ortVon(a), e = o.mesh.matrixWorld; o.mesh.updateWorldMatrix(true, false); kamera.updateMatrixWorld();
       richtung(e, 2, 4); richtung(e, 0, 8); richtung(e, 1, 12);
       const f = Math.tan(kamera.fov * Math.PI / 360) / kamera.zoom;
+      if (KEGEL[36]) { // Kamera-Raum -> Welt (Zeilen der Kamera-Matrix)
+        const w = kamera.matrixWorld.elements; for (let r = 0; r < 3; r++) { KEGEL[40 + r * 4] = w[r]; KEGEL[41 + r * 4] = w[r + 4]; KEGEL[42 + r * 4] = w[r + 8]; KEGEL[43 + r * 4] = w[r + 12]; }
+      }
       KEGEL[20] = 2 / breite; KEGEL[21] = 2 / hoehe; KEGEL[22] = f * kamera.aspect; KEGEL[23] = f;
       if (hell) {
         const L = (dran ? K.mitBatterie : K.ohneBatterie)[S.licht];

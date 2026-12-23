@@ -333,6 +333,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   }
 
   // Alphütte / Heustadel (und M10b: andere Haus-Typen): Steinsockel, Bretterwände, Satteldach (First entlang b)
+  const haeuserListe = [];
   function huette(cfg, typ) {
     const T = HAUS_TYPEN[typ];
     if (!T) throw new Error(`Haus-Typ "${typ}" unbekannt (bekannt: ${Object.keys(HAUS_TYPEN).join(', ')})`);
@@ -396,6 +397,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     const lx = lb + (stadel ? 0.5 : 1.3) * 0.5 + (stadel ? 0 : 0.6), lz = ta + 0.2;
     rechteckKreise(R.x - R.ux * (stadel ? 0 : 0.3), R.z - R.uz * (stadel ? 0 : 0.3), R.ux, R.uz, lx, lz, stadel ? 'stadel' : 'huette', 0.4);
     stelleHin(R.x, R.z, R.ux, R.uz, lx + 0.4, lz + 0.6, 0.5);
+    haeuserListe.push({ x: R.x, z: R.z, ux: R.ux, uz: R.uz, lb, ta, y: y0, traufe: yt, vorn, stadel: !!stadel, tor: !!T.tor }); // (M13b: Lampen, js/nachtwelt.js)
     return { x: R.x, z: R.z, ux: R.ux, uz: R.uz, l: lx, b: lz };
   }
 
@@ -1181,5 +1183,5 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     wracks: wracks.length, hindernisse: hindernisse.length, bandMeter: Math.round(bandMeter), dreiecke, meshes: meshes.length,
     abgelehnt, verschoben, freiEntfernt, ms: Math.round(performance.now() - t0), // (M11c.1: freiEntfernt = in freien Zonen entfernt)
   };
-  return { hindernisse, figuren, buesche, orte, belegt, meshes, wracks, aktualisiere, statistik, istInnen, platzOk, material, atlas }; // (material, atlas: M13a, js/fenster.js)
+  return { hindernisse, figuren, buesche, orte, belegt, meshes, wracks, aktualisiere, statistik, istInnen, platzOk, material, atlas, haeuser: haeuserListe }; // (material, atlas: M13a, js/fenster.js)
 }
