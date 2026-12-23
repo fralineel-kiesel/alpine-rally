@@ -142,6 +142,7 @@ export function baueEisseen(szene, strecke, plan) {
     geo.computeVertexNormals();
     const mat = new THREE.MeshLambertMaterial({ map: textur, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.boden = 1; // M13a.1: darauf liegen Schatten
     szene.add(mesh);
     meshes.push(mesh);
     dreiecke += idx.length / 3;

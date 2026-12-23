@@ -586,6 +586,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   }
 
   // --- einfacher dunkler Fleck als Schatten (so gross wie das Auto) ---
+  let blob = null;
   if (O.blobSchatten) {
     const g = new THREE.PlaneGeometry(m.schatten.breite, m.schatten.laenge);
     g.rotateX(-Math.PI / 2);
@@ -594,6 +595,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     s.renderOrder = 1;
     s.name = 'auto-schatten';
     auto.add(s);
+    blob = s;
   }
 
   // --- M8e: Flamme aus dem Auspuff beim Poppen: ein gemeinsames Teil für alle Rohre (modell.auspuff), unbeleuchtet,
@@ -651,6 +653,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   return {
     objekt: auto,
     karosse,
+    blob, // M13a.1: dunkler Fleck unter dem Auto (im Sprung aus, sonst flöge er mit)
     // M12a.1: im Cockpit die Aussenhaut ohne Kabine zeigen (sonst immer die ganze)
     cockpitHaut(an) { const g = an && hautCockpit ? hautCockpit : hautGanz; if (hautMesh.geometry !== g) hautMesh.geometry = g; },
     // M12a.2: Sicht aus dem Cockpit (Innenraum sichtbar, Aussenhaut ohne Kabine) oder von aussen (ganzes Auto, kein Innenraum).

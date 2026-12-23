@@ -141,6 +141,7 @@ export function baueAbsturzOptik(szene, strecke, kantenInfo, welt, halbBei) {
   geo.setIndex(idx); geo.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.boden = 1; // M13a.1: darauf liegen Schatten (js/bodennetz.js)
   szene.add(mesh);
   // --- niedrige Pistenstangen am Strassenrand (rot/schwarz, ohne Kollision) und Pfosten der Warntafel ---
   const sp = [], sc = [], si = [];

@@ -273,6 +273,7 @@ export const CONFIG = {
     farbe: '#16203a',          // kühle Abdunklung (nicht schwarz)
     stufen: [0.62, 0.42, 0.22], // Deckkraft der drei Dunkelstufen (innen -> aussen), mal "dunkelheit" der Strecke
     heben: 0.05,               // so hoch (m) über dem Boden (kein Flackern)
+    autoEcken: 900,            // M13a.1: Speicher für den Auto-Schatten (Ecken der Boden-Stücke darunter, gebraucht werden bis ca. 300)
     baumBreite: 0.5,           // Fleck eines Baums: so viel mal die Breite des Baum-Bilds
     steinBreite: 0.8,          // M10d: Fleck eines Steins / Felsbrockens: so viel mal seine Breite (nur Strecken mit schatten.steine)
     maxLaenge: 14,             // kein Fleck ist länger als so viele Meter (hohe Fichten in der Abendsonne)
