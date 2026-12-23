@@ -426,10 +426,10 @@ export default {
     // ABEND: Alpenglühen – die Sonne steht tief im Nordwesten (Lücke zwischen den Gipfeln), die Gipfel leuchten, das Tal liegt schon im Schatten
     abend: {
       farben: { himmelOben: '#2a2f76', himmelMitte: '#7e5792', himmelGlut: '#ffa064', dunst: '#a78299', bergFels: '#6a5a70', bergFuss: '#2f4a3c', schnee: '#ffe9e2' },
-      licht: { sonneStaerke: 1.6, sonneFarbe: '#ff9a62', sonneRichtung: [-0.707, 0.309, -0.636], umgebungStaerke: 1.65, umgebungFarbe: '#9a9ad0' },
+      licht: { sonneStaerke: 1.6, sonneFarbe: '#ff9a62', sonneRichtung: [-0.585, 0.309, -0.749], umgebungStaerke: 1.65, umgebungFarbe: '#9a9ad0' },
       nebel: { start: 110, ende: 2700, maxDichte: 0.5, bergDunst: 0.1, bergDunstUnten: 0.45 },
       berge: { glut: { farbe: '#ff8a5e', ab: [0.3, 0.8], staerke: 0.8, hell: 1.15 }, licht: [2.0, 0.62] }, // Gipfel hell, Bergfuss im Dunst
-      schatten: { sonne: 312, laenge: 3, dunkelheit: 0.62, farbe: '#20224e', auto: 1.8 },
+      schatten: { sonne: 322, laenge: 3, dunkelheit: 0.62, farbe: '#20224e', auto: 1.8 },
       ton: { ohneLicht: [0.72, 0.74, 0.84], cockpit: [0.5, 0.42, 0.52], uhren: [0.95, 0.88, 0.88] },
     },
   },

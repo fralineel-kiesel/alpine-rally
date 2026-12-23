@@ -148,6 +148,26 @@ if (teil('n')) {
     melde(r.verdeckt === 0 && r.punkte > 3000 && r.nebel > 50000, `${strecke} ${modus}: ${r.bilder} Bilder, ${r.punkte} sichtbare Punkte, ${r.verdeckt} hinter Nebel${r.wo.length ? ` (${r.wo.slice(0, 6).join('; ')})` : ''}; Nebel auf ${(r.nebel / r.bilder / 576).toFixed(1)} % des Bilds`);
   }, 4);
 }
+// ===================================================================== Himmel (Teil F)
+if (teil('s')) {
+  // (Finnland-Abend ist der heutige Look: Die Lichtrichtung ist fest, die Sonne kann nur dort stehen – ein langer Abschnitt)
+  titel('(s) Sonne: morgens und abends in einigen Abschnitten zu sehen, nicht dauernd, selten geradeaus; Fenster leuchten nur am Abend');
+  await parallel(STRECKEN.flatMap((st) => ['morgen', 'abend'].map((z) => [st, z])), async ([strecke, zeit]) => {
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=${zeit}`), r = await s.ruf('SONNE', {}); await s.schliessen(); const p = (x) => Math.round(x / r.n * 100);
+    melde(p(r.da) >= 5 && p(r.da) <= 55 && r.stellen >= (strecke === 'finnland' && zeit === 'abend' ? 1 : 3) && p(r.gerade) <= 20 && (zeit === 'abend' ? r.fenster > 0 : r.fenster === 0), `${strecke} ${zeit}: in ${p(r.da)} % der Strecke zu sehen (${r.stellen} Abschnitte, längster ${r.laengste} m), geradeaus ${p(r.gerade)} %; leuchtende Fenster-Pixel ${r.fenster}`);
+  }, 4);
+}
+if (teil('a')) {
+  titel('(a) Fahrphysik bit-gleich zu 0.12b: jede Etappe, jede Tageszeit, BÄUME 3D und EINFACH (je zwei ganze Fahrten, jeder Rechenschritt)');
+  const F = async ({ stile }) => { const f = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, P = A.physik, Q = A.querungen, out = {}; if (Q && Q.an) { Q.schritt = () => 0; Q.pruefe = () => 0; }
+    const f64 = new Float64Array(5), u32 = new Uint32Array(f64.buffer); for (const st of stile) { let h = 2166136261, n = 0; const r = f.fahreEtappe(A, st, () => { f64[0] = P.x; f64[1] = P.z; f64[2] = P.richtung; f64[3] = P.vVor; f64[4] = A.getriebe.drehzahl || 0; for (let i = 0; i < 10; i++) h = Math.imul(h ^ u32[i], 16777619); n++; }); out[st] = `${r.zeit}/${h >>> 0}/${n}`; } return out; };
+  await parallel(STRECKEN, async (strecke) => {
+    const lauf = async (o, adr) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180${adr}`, o), r = await s.page.evaluate(F, { stile: ['flott', 'wand'] }); await s.schliessen(); return JSON.stringify(r); };
+    const soll = await lauf({ wurzel: ALT }, ''), anders = [];
+    for (const z of ['morgen', 'tag', 'abend']) for (const b of ['3d', 'einfach']) if (await lauf({ einst: { baeume: b } }, `&zeit=${z}`) !== soll) anders.push(`${z}/${b}`);
+    melde(!anders.length, `${strecke}: 6 Läufe ${anders.length ? `ANDERS: ${anders.join(', ')}` : `gleich (${soll.replace(/["{}]/g, '')})`}`);
+  }, 3);
+}
 //EINFUEGEN
 // --- Schluss
 console.log('\nZusammenfassung');

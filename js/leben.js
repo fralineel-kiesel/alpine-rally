@@ -1180,5 +1180,5 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     wracks: wracks.length, hindernisse: hindernisse.length, bandMeter: Math.round(bandMeter), dreiecke, meshes: meshes.length,
     abgelehnt, verschoben, freiEntfernt, ms: Math.round(performance.now() - t0), // (M11c.1: freiEntfernt = in freien Zonen entfernt)
   };
-  return { hindernisse, figuren, buesche, orte, belegt, meshes, wracks, aktualisiere, statistik, istInnen, platzOk };
+  return { hindernisse, figuren, buesche, orte, belegt, meshes, wracks, aktualisiere, statistik, istInnen, platzOk, material, atlas }; // (material, atlas: M13a, js/fenster.js)
 }

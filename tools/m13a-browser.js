@@ -101,3 +101,18 @@ export const NEBELSICHT = async ({ modus, schritt = 24, bis = 300 }) => {
   }
   return out;
 };
+// Sonne: alle "schritt" Meter ein Bild mit und ohne Sonne; Anteil der Bilder, in denen die Scheibe zu sehen ist, und wie oft geradeaus.
+// Dazu Fenster: leuchtende Scheiben-Pixel an den Häusern (Bild mit und ohne Fensterlicht)
+export const SONNE = ({ schritt = 30, modus = 'heck' }) => {
+  const A = window.__alpineRally, r = A.renderer, C = A.kamera, S = A.strecke, gl = r.getContext(), W = r.domElement.width, H = r.domElement.height, a = new Uint8Array(W * H * 4), b = new Uint8Array(W * H * 4), v = new A.THREE.Vector3(), B = A.pflanzen.baeume3d;
+  const l = A.tageszeit.satz.licht.sonneRichtung, lies = (p) => { r.render(A.szene, C); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); }; let n = 0, da = 0, gerade = 0, folge = 0, laengste = 0, stellen = 0, vorher = false, fenster = 0;
+  A.himmel.wolken.visible = false; A.himmel.sonne.material.uniforms.uStaerke.value = 0; // nur die Scheibe
+  for (let s = 40; s < S.laenge - 60; s += schritt) {
+    hin(A, s, modus); B.neu(); B.aktualisiere(C); A.leben.aktualisiere(0, C.position); A.startZiel.aktualisiere(0, C.position);
+    A.himmel.sonne.visible = true; lies(a); A.himmel.sonne.visible = false; lies(b); let z = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) z++;
+    const an = z >= 8; n++; if (an) { da++; folge++; if (!vorher) stellen++; laengste = Math.max(laengste, folge * schritt); v.set(l[0], l[1], l[2]).multiplyScalar(1000).add(C.position).project(C); if (Math.abs(v.x) < 0.25) gerade++; } else folge = 0; vorher = an;
+    A.himmel.sonne.visible = true;
+    if (A.fenster.an) { lies(a); A.fenster.setze('aus'); lies(b); A.fenster.setze('abend'); for (let i = 0; i < a.length; i += 4) if (a[i] > b[i] + 40) { fenster++; } }
+  }
+  return { n, da, gerade, laengste, stellen, fenster };
+};

@@ -718,6 +718,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     dreiecke, ms: Math.round(performance.now() - t0),
   };
   return {
+    material, atlas, // (M13a, js/fenster.js)
     hindernisse, hindernisseBaeume, zuschauer: zuschauerListe, tannen, laub, buesche, belegt, meshes: [...meshes, ...zMeshes], fern,
     aktualisiere, statistik, ort, objekte,
   };

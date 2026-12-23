@@ -48,7 +48,7 @@ export function nebelShader() {
 // Licht auf einer aufrechten Fläche (gleiche Rechnung wie spriteMaterial)
 const lichtFarbe = (l) => new THREE.Color(l.umgebungFarbe).multiplyScalar(l.umgebungStaerke).add(new THREE.Color(l.sonneFarbe).multiplyScalar(l.sonneStaerke * 0.55));
 
-// teile: { szene, sonne, umgebung (Licht), welt, schatten, staub, nebelbaenke, auto() (gefahrenes Auto), himmel (js/himmel.js) }
+// teile: { szene, sonne, umgebung (Licht), welt, schatten, staub, nebelbaenke, fenster, auto() (gefahrenes Auto), himmel (js/himmel.js) }
 export function baueTageszeit(teile) {
   const { szene, sonne, umgebung, welt } = teile;
   const heute = lichtFarbe(satz(HEUTE).licht), f = new THREE.Vector3(1, 1, 1);
@@ -61,7 +61,7 @@ export function baueTageszeit(teile) {
       const u = m.uniforms.uLicht || (m.uniforms.uRauch && m.uniforms.uFarbe);
       if (u) mal(u.value, merke(m, u.value), f.x, f.y, f.z);
     } else if (m.isMeshBasicMaterial || m.isSpriteMaterial || m.isLineBasicMaterial) mal(m.color, merke(m, m.color), f.x, f.y, f.z);
-    else if (m.emissive && (basis.has(m) || m.emissive.r + m.emissive.g + m.emissive.b > 0)) mal(m.emissive, merke(m, m.emissive), f.x, f.y, f.z);
+    else if (m.emissive && !m.userData.fenster && (basis.has(m) || m.emissive.r + m.emissive.g + m.emissive.b > 0)) mal(m.emissive, merke(m, m.emissive), f.x, f.y, f.z);
   }
   // ganze Szene ohne das gefahrene Auto (seine Lampen leuchten selbst, der Rest kennt Licht)
   function gehe(o, auto) {
@@ -88,7 +88,7 @@ export function baueTageszeit(teile) {
       teile.staub.licht(f.x, f.y, f.z);
       teile.schatten.setzeDaten(s.schatten);
       teile.nebelbaenke.setze(s);
-      if (teile.himmel) teile.himmel.setze(s);
+      teile.himmel.setze(s); teile.fenster.setze(zeit);
       S.auto();
       S.wechselMs = performance.now() - t0;
       return true;
@@ -105,5 +105,6 @@ export function baueTageszeit(teile) {
       });
     },
   };
+  teile.himmel.setze(S.satz); teile.fenster.setze(HEUTE); // (der heutige Look bekommt nur diese neuen Teile dazu)
   return S;
 }

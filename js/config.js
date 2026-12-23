@@ -378,7 +378,20 @@ export const CONFIG = {
   tageszeit: {
     zeiten: ['morgen', 'tag', 'abend'], // Reihenfolge im Menü (M13b: 'nacht' dazu)
     zeichen: { morgen: '#9fd0e8', tag: '#ffd84a', abend: '#ff9a4e', nacht: '#8f9ae0' }, // Farbe des Kürzels bei den Bestzeiten
-    himmel: {},                // je Zeit: Sonne und Wolken (js/himmel.js)
+    // Sonne und Wolken je Zeit (js/himmel.js; je Strecke überschreibbar im Satz unter "himmel"): sonneGrad = Grösse der Scheibe (Grad)
+    himmel: {
+      morgen: { sonneGrad: 4.6, sonneMitte: '#fffdf0', sonneRand: '#fff0c0', hof: '#fff4d2', hofStaerke: 0.9, wolkeHell: '#fbf4e8', wolkeDunkel: '#b4c4d2' },
+      tag: { sonneGrad: 3.6, sonneMitte: '#ffffff', sonneRand: '#fff6cc', hof: '#fffbe0', hofStaerke: 0.7, wolkeHell: '#ffffff', wolkeDunkel: '#b8cbe0' },
+      abend: { sonneGrad: 6.4, sonneMitte: '#fff0b8', sonneRand: '#ffc061', hof: '#ff9a58', hofStaerke: 0.95, wolkeHell: '#ffb08c', wolkeDunkel: '#7d5a8e' },
+    },
+    wolken: {
+      anzahl: 13,              // so viele Wolken rund um den Himmel
+      hoehe: [17, 44],         // Höhe über dem Horizont (Grad; die Gipfel der Alpen reichen bis 30)
+      breite: [15, 32],        // Breite (Grad)
+      dunst: 0.4,              // tiefe Wolken verschwimmen so stark (0..1) im Dunst
+      tempo: 0.0012,           // ziehen sehr langsam (Bogenmass pro Sekunde: 0.07 Grad)
+    },
+    fenster: { abend: { farbe: '#ffb04a', staerke: 1.6 } }, // leuchtende Fenster (js/fenster.js), je Zeit; fehlt = dunkel (M13b: nacht)
     // Nebelbänke (js/nebelbaenke.js): strasseFrei = so weit (m) neben jeder Strasse kein Nebel (danach 14 m weicher Anfang)
     nebelbaenke: { raster: 9, strasseFrei: 12, sichtBis: 320 }, // sichtBis: so weit voraus bleibt jede Sichtlinie zur Strasse nebelfrei
   },
