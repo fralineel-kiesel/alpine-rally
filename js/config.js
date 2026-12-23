@@ -406,6 +406,25 @@ export const CONFIG = {
     nebelbaenke: { raster: 9, strasseFrei: 12, sichtBis: 320 }, // sichtBis: so weit voraus bleibt jede Sichtlinie zur Strasse nebelfrei
   },
 
+  // --- Scheinwerfer (M13b, js/scheinwerfer.js) ------------------------------
+  // weit = Reichweite (Meter, dort ist es ganz dunkel; gut sehen kann man etwa zwei Drittel davon), breit = Breite des Kegels (grösser =
+  // breiter), hoch = so weit leuchtet er nach oben, hell = Helligkeit, reflektor = so stark blitzen Schilder auf
+  scheinwerfer: {
+    ohneBatterie: {
+      abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 2.6, reflektor: 0.8 },
+      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 3.0, reflektor: 1 },
+    },
+    mitBatterie: {
+      abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 3.2, reflektor: 1 },
+      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 4.0, reflektor: 1.2 },
+    },
+    staerke: { nacht: 1, morgen: 0.16, abend: 0.22, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
+    farbe: '#ffe6bd',          // leicht warm (das Mondlicht ist kühl)
+    stufen: 5,                 // so viele Helligkeitsstufen (weniger = gröber, mehr Retro)
+    raster: 0.6,               // so breit ist der gerasterte Rand zwischen zwei Stufen (0 = harte Kante, 1 = überall gerastert)
+    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.1, bremse: 1.3, rueckfahr: 0.9, weit: 3.2, weitBremse: 6.5 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
+  },
+
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
   // Nur das Aussehen: Standorte, Höhe und Breite kommen weiter aus "sprites" (und der Streckendatei).
   baeume3d: {

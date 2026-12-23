@@ -85,6 +85,7 @@ export function baueTageszeit(teile) {
       if (zeit === HEUTE) f.set(1, 1, 1); else f.set(neu.r / heute.r * o[0], neu.g / heute.g * o[1], neu.b / heute.b * o[2]);
       gehe(szene, teile.auto().objekt);
       teile.staub.licht(f.x, f.y, f.z);
+      teile.lampen.ton(f.x, f.y, f.z); teile.lampen.standard(); // M13b
       teile.schatten.setzeDaten(s.schatten);
       teile.nebelbaenke.setze(s);
       teile.himmel.setze(s); teile.fenster.setze(zeit);

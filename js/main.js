@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { baueLampen } from './scheinwerfer.js'; // M13b (vor allem anderen: ergänzt die Shader-Bausteine)
 import { t, setzeSprache, beiSprachwechsel } from './texte.js';
 import { einstellungen, ladeEinstellungen, setze, beiAenderung, belegeTaste } from './einstellungen.js';
 import { baueAblauf } from './ablauf.js';
@@ -278,7 +279,9 @@ const fenster = himmelAlt ? { setze() {} } : baueFenster(szene, [
   { material: leben.material, atlas: leben.atlas, kacheln: ['hfenster', 'hfensterWeiss'] }, { material: startZiel.material, atlas: startZiel.atlas, kacheln: ['fenster'] },
 ], seilbahn.an ? { mesh: seilbahn.bau, farbe: CONFIG.seilbahn.station.glas } : null);
 schatten.bodenFertig(); // M13a.1: jetzt steht alles, was Boden ist: Schatten genau darauf zuschneiden
-const tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, auto: () => auto });
+const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE) }); // M13b: Scheinwerfer
+let tageszeit = null; // (gleich darunter gebaut)
+tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
 tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE);
@@ -1719,6 +1722,7 @@ function schleife(jetzt) {
   baeume3d.aktualisiere(kamera); // M13a
   himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
   nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
+  lampen.bild(renderer.domElement.width, renderer.domElement.height); // M13b
   renderer.render(szene, kamera);
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite AUTO zu sehen ist)
@@ -1927,6 +1931,7 @@ window.__alpineRally = {
   get auto() { return aktivesProfil(); }, waehleFahrprofil, fahrlabor: null, // M8a: Id des Fahrprofils
   get untergrund() { return untergrund; },
   touch, // M9a (Tests): Touch-Steuerung
+  lampen, // M13b (Tests): Scheinwerfer
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer

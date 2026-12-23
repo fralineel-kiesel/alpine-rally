@@ -55,6 +55,7 @@ void main() {
     float dichte = vDichte * form * (1.2 + 0.25 * sin(vUv.x * 13.0 + vUv.y * 7.0));
     if (dichte * 16.0 <= raster(gl_FragCoord.xy) + 0.5) discard;
     gl_FragColor = vec4(vFarbe * (0.92 + 0.12 * (1.0 - r)), 1.0);
+    KEGEL_DAZU(vFarbe * uKegel[6].rgb * 0.45) // M13b: Scheinwerfer (vFarbe enthält schon das Licht, darum weniger)
     #include <colorspace_fragment>
     #include <fog_fragment>
   }

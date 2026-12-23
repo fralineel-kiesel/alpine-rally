@@ -105,6 +105,7 @@ const RAUCH_FRAGMENT = /* glsl */ `
     float dichte = uDichte * vDichte * clamp(1.0 - r, 0.0, 1.0) * 2.0;
     if (dichte * 16.0 <= raster(gl_FragCoord.xy) + 0.5) discard;
     gl_FragColor = vec4(uFarbe * (0.9 + 0.15 * (1.0 - r)), 1.0);
+    KEGEL_DAZU(uFarbe * uKegel[6].rgb * 0.45) // M13b: Scheinwerfer
     #include <colorspace_fragment>
     #include <fog_fragment>
   }
