@@ -4,7 +4,7 @@
 //    Drehung, Grösse, Farbfamilie und Farbton aus den vorhandenen Werten des Baums: keine neue Zufallsfolge.
 //  - Fünf Stufen: nah (Würfel ca. 35 cm), mittel (70 cm), fern (1.4 m), weit und Horizont (ein paar Blöcke). Beim Wechsel werden
 //    beide kurz gerastert überblendet.
-//  - Ein Zeichenaufruf je Stufe (nah und mittel: je Grössenklasse), für alle Arten zusammen. Die Bäume liegen in Zellen; was
+//  - Wenige Zeichenaufrufe je Stufe (nach Dreieckszahl aufgeteilt), für alle Arten zusammen. Die Bäume liegen in Zellen; was
 //    die Kamera nicht sieht, wird gar nicht gezeichnet.
 //  - Licht: normales Lambert-Licht mit flachen Flächen wie Gelände und Berge (Scheinwerfer treffen die Bäume später auch).
 //  - Kamera in der Krone: Der Baum löst sich im Raster auf, bevor die Kamera hineinkommt.
@@ -13,7 +13,7 @@ import { CONFIG } from './config.js';
 import { baueFeld, baueLaeufe, SPALTEN, KRONE, STAMM, SCHNEE, FLECK, MISCH } from './kloetzchen.js';
 
 const TAU = Math.PI * 2, STUFEN = 5, ZEILE = 1024; // (ZEILE: Breite der Form-Texturen)
-const TEIL = [1, 2, 4, 1, 1], BLOECKE = [0, 0, 0, 4, 2]; // je Stufe: Würfel zusammenfassen / nur so viele Blöcke
+const TEIL = [1, 2, 4, 1, 1], BLOECKE = [0, 0, 0, 3, 2]; // je Stufe: Würfel zusammenfassen / nur so viele Blöcke
 
 // Welche Art ist dieser Baum? (nordwald: die ersten 4 Varianten sind Fichten, die zwei letzten Kiefern)
 export const nadelArt = (typ) => (typ === 'nordwald' ? (v) => (v < 4 ? 'fichte' : 'kiefer') : () => typ);
@@ -50,20 +50,33 @@ function bauePalette(arten) {
   return { textur: t, je };
 }
 
-// Formen einer Stufe in eine Zahlen-Textur: je Form zuerst ein Kopf (Höhe und Mitte in Würfeln, Breite, Art), dann die Läufe
+// Alle Formen einer Stufe in eine Zahlen-Textur: zuerst je Form ein Kopf (Höhe und Mitte in Würfeln, Breite, Anfang, Art und Zahl
+// der Läufe), dann alle Läufe hintereinander
 function formTextur(formen) {
-  const max = Math.max(...formen.map((f) => f.laeufe.length)), zeilen = Math.ceil((max + 1) / ZEILE), d = new Uint16Array(ZEILE * zeilen * formen.length * 4);
+  let n = Math.ceil(formen.length / 4) * 4; const ab = formen.map((f) => { const a = n; n += Math.ceil(f.laeufe.length / 4) * 4; return a; });
+  const d = new Uint16Array(ZEILE * Math.ceil(n / ZEILE) * 4);
   formen.forEach((f, k) => {
-    let o = k * zeilen * ZEILE * 4;
-    d.set([f.F.ny, f.F.mitte * 2, Math.round(f.F.B * 256), f.art], o);
-    for (const l of f.laeufe) {
-      o += 4; const b = l.box; // y um 32 verschoben (der Stamm reicht unter den Boden)
+    d.set([f.F.ny | f.F.mitte * 2 << 8, Math.round(f.F.B * 256), ab[k] / 4, f.art | f.laeufe.length << 3], k * 4);
+    f.laeufe.forEach((l, i) => {
+      const o = (ab[k] + i) * 4, b = l.box; // y um 32 verschoben (der Stamm reicht unter den Boden)
       d[o] = b[0] | b[1] << 8; d[o + 1] = (b[2] + 32) | (b[3] + 32) << 8; d[o + 2] = b[4] | b[5] << 8; d[o + 3] = l.ax | l.hoch << 2 | l.tief << 7;
-    }
+    });
   });
-  const t = new THREE.DataTexture(d, ZEILE, zeilen * formen.length, THREE.RGBAIntegerFormat, THREE.UnsignedShortType);
+  const t = new THREE.DataTexture(d, ZEILE, d.length / 4 / ZEILE, THREE.RGBAIntegerFormat, THREE.UnsignedShortType);
   t.internalFormat = 'RGBA16UI'; t.unpackAlignment = 2; t.needsUpdate = true;
-  return { textur: t, zeilen, max };
+  return t;
+}
+// Formen auf höchstens "teile" Zeichenaufrufe verteilen: In einem Aufruf rechnet jeder Baum mit so vielen Dreiecken wie die grösste Form
+// darin. Gesucht ist die Aufteilung mit dem kleinsten Verschnitt (Formen nach Grösse geordnet, gewichtet mit der Zahl ihrer Bäume).
+function aufteilen(zahl, gewicht, teile) {
+  const ord = zahl.map((_, i) => i).sort((a, b) => zahl[a] - zahl[b]), n = ord.length, kosten = [new Float64Array(n + 1).fill(Infinity)], wo = [null];
+  kosten[0][0] = 0;
+  for (let t = 1; t <= teile; t++) {
+    kosten.push(new Float64Array(n + 1).fill(Infinity)); wo.push(new Int32Array(n + 1)); kosten[t][0] = 0;
+    for (let e = 1; e <= n; e++) { let g = 0; for (let a = e - 1; a >= 0; a--) { g += gewicht[ord[a]]; const k = kosten[t - 1][a] + (g + 0.01) * zahl[ord[e - 1]]; if (k < kosten[t][e]) { kosten[t][e] = k; wo[t][e] = a; } } }
+  }
+  const gruppen = []; for (let t = teile, e = n; e > 0; t--) { const a = wo[t][e]; gruppen.unshift(ord.slice(a, e)); e = a; }
+  return gruppen;
 }
 
 const KOPF = /* glsl */ `
@@ -71,13 +84,12 @@ attribute vec4 aFuss;   // Fusspunkt in der Welt, Höhe
 attribute vec4 aBaum;   // Breite, Drehung, Form + 512 x Farbzeile (ganze Zahl) + Farbton (Rest), Helligkeit
 uniform highp usampler2D uFormen;
 uniform highp sampler2D uPalette;
-uniform ivec2 uForm;    // erste Form in dieser Textur, Zeilen je Form
 uniform vec4 uStufe;    // Wechsel: ab (von, bis), weg (von, bis) in Metern
-uniform vec2 uKrone[8]; // Kronenprofil je Art: unten, Exponent
+uniform vec3 uKrone[8]; // Kronenprofil je Art: unten, Exponent, Zuschlag (Anteil der Breite, gemessen an den Würfeln)
 uniform vec2 uFrei;     // auflösen von, bis (Abstand der Kamera zur Krone)
 uniform vec3 uKamera;
 varying vec2 vBlende;
-uvec4 formWert(int form, int i) { return texelFetch(uFormen, ivec2(i % ${ZEILE}, form * uForm.y + i / ${ZEILE}), 0); }
+uvec4 formWert(int i) { return texelFetch(uFormen, ivec2(i % ${ZEILE}, i / ${ZEILE}), 0); }
 `;
 const RASTER = /* glsl */ `
 varying vec2 vBlende;
@@ -92,10 +104,10 @@ float raster4(vec2 p) { // Pixel-Raster 4x4 (0..1)
 const FLAECHE = /* glsl */ `
   int nr = int(position.x + 0.5), ecke = nr & 3;
   float zahl = floor(aBaum.z);
-  int zeile = int(zahl) / 512, form = int(zahl) - zeile * 512 - uForm.x;
-  uvec4 kopf = formWert(form, 0), lauf = formWert(form, 1 + (nr >> 2));
-  float cw = cos(aBaum.y), sw = sin(aBaum.y), mass = 0.5 * aBaum.x / (float(kopf.z) / 256.0), massY = 0.5 * aFuss.w / float(kopf.x);
-  vec3 zk = uKamera - aFuss.xyz, mitte = vec3(float(kopf.y), 32.0, float(kopf.y));
+  int zeile = int(zahl) / 512, form = int(zahl) - zeile * 512, laufNr = nr >> 2;
+  uvec4 kopf = formWert(form), lauf = laufNr < int(kopf.w >> 3) ? formWert(int(kopf.z) * 4 + laufNr) : uvec4(0u); // (kleinere Form: der Rest fällt weg)
+  float cw = cos(aBaum.y), sw = sin(aBaum.y), mass = 0.5 * aBaum.x / (float(kopf.y) / 256.0), massY = 0.5 * aFuss.w / float(kopf.x & 255u);
+  vec3 zk = uKamera - aFuss.xyz, mitte = vec3(float(kopf.x >> 8), 32.0, float(kopf.x >> 8));
   vec3 kam = vec3((zk.x * cw + zk.z * sw) / mass, zk.y / massY, (zk.z * cw - zk.x * sw) / mass) + mitte; // Kamera im Raster des Baums
   vec3 lo = vec3(float(lauf.x & 255u), float(lauf.y & 255u), float(lauf.z & 255u)), hi = vec3(float(lauf.x >> 8), float(lauf.y >> 8), float(lauf.z >> 8));
   int achse = int(lauf.w & 3u);
@@ -104,17 +116,17 @@ const FLAECHE = /* glsl */ `
   if (hinten) a = 1.0 - a; // (Drehsinn: Vorderseite zur Kamera)
   vec3 roh = achse == 0 ? vec3(vorn ? hi.x : lo.x, mix(lo.y, hi.y, a), mix(lo.z, hi.z, b))
     : achse == 1 ? vec3(mix(lo.x, hi.x, b), vorn ? hi.y : lo.y, mix(lo.z, hi.z, a)) : vec3(mix(lo.x, hi.x, a), mix(lo.y, hi.y, b), vorn ? hi.z : lo.z);
-  if (!vorn && !hinten) roh = lo;
+  if ((!vorn && !hinten) || lauf.x == 0u) roh = lo;
   roh = (roh - mitte) * vec3(mass, massY, mass);
   vec3 flaeche = vec3(0.0); flaeche[achse] = vorn ? 1.0 : -1.0;
   flaeche = vec3(flaeche.x * cw - flaeche.z * sw, flaeche.y, flaeche.x * sw + flaeche.z * cw);
   float ton = (aBaum.z - zahl) * 2.0 - 1.0; // leicht wärmer oder kühler
   vColor = texelFetch(uPalette, ivec2(int(vorn ? (lauf.w >> 2) & 31u : (lauf.w >> 7) & 31u), zeile), 0).rgb * aBaum.w * vec3(1.0 + 0.12 * ton, 1.0 + 0.03 * ton, 1.0 - 0.1 * ton);
 `;
-function baumMaterial(ft, stufe, ersteForm, palette, uniforms) {
+function baumMaterial(textur, stufe, palette, uniforms) {
   const K = CONFIG.baeume3d, m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uFormen: { value: ft.textur }, uPalette: { value: palette.textur }, uForm: { value: [ersteForm, ft.zeilen] }, uStufe: uniforms.stufen[stufe], uKrone: uniforms.krone,
+    Object.assign(s.uniforms, { uFormen: { value: textur }, uPalette: { value: palette.textur }, uStufe: uniforms.stufen[stufe], uKrone: uniforms.krone,
       uFrei: { value: new THREE.Vector2(...K.kameraFrei) }, uKamera: uniforms.kamera, uKontrast: { value: new THREE.Vector2(...K.kontrast) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${KOPF}`)
       .replace('#include <color_vertex>', FLAECHE)
@@ -126,9 +138,9 @@ function baumMaterial(ft, stufe, ersteForm, palette, uniforms) {
         vBlende = vec2(uStufe.y > uStufe.x ? clamp((weit - uStufe.x) / (uStufe.y - uStufe.x), 0.0, 1.0) : 1.0,
           clamp((weit - uStufe.z) / (uStufe.w - uStufe.z), 0.0, 1.0));
         ${stufe === 0 ? /* glsl */ `
-        vec2 krone = uKrone[int(kopf.w)];
+        vec3 krone = uKrone[int(kopf.w & 7u)];
         float hk = clamp((zk.y / aFuss.w - krone.x) / (1.0 - krone.x), 0.0, 1.0);
-        float rk = 0.56 * aBaum.x * pow(1.0 - hk * 0.95, krone.y);
+        float rk = 0.56 * aBaum.x * pow(1.0 - hk * 0.95, krone.y) + krone.z * aBaum.x;
         float ueber = max(0.0, zk.y - aFuss.w), unter = max(0.0, krone.x * aFuss.w * 0.8 - zk.y);
         float zurKrone = length(vec2(max(0.0, weit - rk), ueber + unter)) - max(0.0, rk - weit) * step(ueber + unter, 0.0);
         vBlende.x = smoothstep(uFrei.x, uFrei.y, zurKrone);` : ''}`);
@@ -158,7 +170,7 @@ export function baueBaeume3d(szene, listen) {
   const arten = artNamen.map((n) => K.arten[n]), palette = bauePalette(arten), Z = K.zelle, jeArt = Math.max(1, ...arten.map((A) => A.formen)) + 1;
   const uniforms = {
     kamera: { value: new THREE.Vector3() },
-    krone: { value: Array.from({ length: 8 }, (_, i) => new THREE.Vector2(...(arten[i] ? arten[i].krone : [0, 1]))) },
+    krone: { value: Array.from({ length: 8 }, (_, i) => new THREE.Vector3(...(arten[i] ? arten[i].krone : [0, 1]), 0)) },
     stufen: [0, 1, 2, 3, 4].map((st) => ({ value: new THREE.Vector4(G[st] - w, G[st] + w, G[st + 1] - w, G[st + 1] + w) })),
   };
   const zellen = new Map();
@@ -170,34 +182,19 @@ export function baueBaeume3d(szene, listen) {
 
   // --- Formen: je Grössenklasse, Art und Nummer ein Raster (letzte Nummer: der dürre Baum), daraus alle Stufen ---
   const verh = arten.map((A, a) => { const b = alle.find((x) => x.art === a).t; return b.b * A.breite / b.h; });
-  const formen = KL.map((H) => arten.flatMap((A, a) => Array.from({ length: jeArt }, (_, v) => { const v1 = v === jeArt - 1 ? A.formen : v % A.formen; return { art: a, F: baueFeld(A, H, verh[a], K.wuerfel, v1, v === jeArt - 1) }; })));
-  const jeKlasse = arten.length * jeArt, zuege = [], ziel = new Int32Array(STUFEN * KL.length), gruppe = new THREE.Group();
-  gruppe.name = 'baeume3d';
-  const zug = (stufe, klassen) => {
-    const fl = klassen.flatMap((k) => formen[k].map(({ art, F }) => ({ art, F, laeufe: baueLaeufe(F, TEIL[stufe], BLOECKE[stufe]) }))), ft = formTextur(fl);
-    const geo = new THREE.InstancedBufferGeometry(), nr = new Float32Array(ft.max * 12), idx = new (ft.max > 16000 ? Uint32Array : Uint16Array)(ft.max * 6);
-    for (let i = 0; i < ft.max * 4; i++) nr[i * 3] = i; // position.x = Nummer der Ecke (die Lage steht in der Textur)
-    for (let i = 0; i < ft.max; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
-    geo.setAttribute('position', new THREE.BufferAttribute(nr, 3));
-    geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const max = Math.min(alle.length, K.max[stufe]), puffer = new THREE.InstancedInterleavedBuffer(new Float32Array(max * 8), 8);
-    puffer.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aFuss', new THREE.InterleavedBufferAttribute(puffer, 4, 0));
-    geo.setAttribute('aBaum', new THREE.InterleavedBufferAttribute(puffer, 4, 4));
-    geo.instanceCount = 0;
-    const mesh = new THREE.Mesh(geo, baumMaterial(ft, stufe, klassen[0] * jeKlasse, palette, uniforms));
-    mesh.name = `baum-${stufe}${klassen.length === 1 ? `-${KL[klassen[0]]}m` : ''}`;
-    mesh.frustumCulled = false;
-    gruppe.add(mesh);
-    for (const k of klassen) ziel[stufe * KL.length + k] = zuege.length;
-    // (bereich: ein einziges, immer wieder benutztes Objekt – kein Garbage beim Hochladen)
-    zuege.push({ stufe, klassen, mesh, puffer, max, dreiecke: ft.max * 2, echt: fl.map((f) => f.laeufe.length * 2), textur: ft.textur, bereich: { start: 0, count: 0 } });
-  };
-  const KA = KL.map((_, i) => i);
-  for (let st = 0; st < STUFEN; st++) if (st < K.stufenGetrennt) for (const k of KA) zug(st, [k]); else zug(st, KA);
+  const formen = KL.flatMap((H) => arten.flatMap((A, a) => Array.from({ length: jeArt }, (_, v) => { const v1 = v === jeArt - 1 ? A.formen : v % A.formen; return { art: a, F: baueFeld(A, H, verh[a], K.wuerfel, v1, v === jeArt - 1) }; })));
+  // Umriss für die Kamera: so weit ragen einzelne Würfel über das Kronenprofil hinaus
+  for (const { art, F } of formen) {
+    const [unten, hoch] = arten[art].krone, u = uniforms.krone.value[art];
+    for (let i = 0, y = -F.tief; y < F.ny; y++) {
+      const rk = 0.56 * F.B * Math.pow(1 - Math.min(1, Math.max(0, ((y + 0.5) / F.ny - unten) / (1 - unten))) * 0.95, hoch);
+      for (let z = 0; z < F.n; z++) for (let x = 0; x < F.n; x++, i++) if (F.a[i] && y >= 0) u.z = Math.max(u.z, (Math.hypot(x + 0.5 - F.mitte, z + 0.5 - F.mitte) - rk) / F.B);
+    }
+  }
+  const jeKlasse = arten.length * jeArt, baeumeJeForm = new Uint32Array(formen.length), echt = []; // echt: Läufe je Stufe und Form
 
   // --- Bäume in einen Zahlenblock, Zelle für Zelle ---
-  const N = alle.length, quelle = new Float32Array(N * 8), klasse = new Uint8Array(N), artNr = new Uint8Array(N), zl = [...zellen.values()], zInfo = new Float32Array(zl.length * 6);
+  const N = alle.length, quelle = new Float32Array(N * 8), formNr = new Uint16Array(N), artNr = new Uint8Array(N), zl = [...zellen.values()], zInfo = new Float32Array(zl.length * 6);
   const grenzen = KL.slice(1).map((h, i) => Math.sqrt(h * KL[i])); // (Klassengrenzen: geometrische Mitte)
   // Ausreisser (gelblich, dürr): selten und nie zwei nahe beieinander (sonst sähe es nach Reihe oder Absicht aus)
   const auss = new Map(), WEIT = K.ausreisserAbstand;
@@ -218,7 +215,7 @@ export function baueBaeume3d(szene, listen) {
       const form = f.duerr ? jeArt - 1 : (t.variante + (t.spiegeln ? 3 : 0) + Math.floor(a * A.formen)) % A.formen;
       if (f.ausreisser) zahl.ausreisser++; zahl.familien[f.name] = (zahl.familien[f.name] || 0) + 1;
       quelle.set([t.x, t.y, t.z, t.h, t.b * A.breite, b * TAU, kl * jeKlasse + art * jeArt + form + 512 * f.zeile + 0.02 + c * 0.96, t.hell * A.helligkeit * f.hell], i * 8);
-      klasse[i] = kl; artNr[i] = art;
+      formNr[i] = kl * jeKlasse + art * jeArt + form; artNr[i] = art; baeumeJeForm[formNr[i]]++;
       x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); z0 = Math.min(z0, t.z); z1 = Math.max(z1, t.z); y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y + t.h);
       i++;
     }
@@ -226,14 +223,42 @@ export function baueBaeume3d(szene, listen) {
     zInfo[z * 6] = (x0 + x1) / 2; zInfo[z * 6 + 1] = (y0 + y1) / 2; zInfo[z * 6 + 2] = (z0 + z1) / 2;
     zInfo[z * 6 + 3] = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 4;
   });
+
+  // --- Zeichenaufrufe: je Stufe eine Form-Textur für alle, die Formen nach Grösse auf wenige Aufrufe verteilt ---
+  const zuege = [], ziel = new Uint8Array(STUFEN * formen.length), gruppe = new THREE.Group();
+  gruppe.name = 'baeume3d';
+  for (let st = 0; st < STUFEN; st++) {
+    const l = formen.map(({ art, F }) => ({ art, F, laeufe: baueLaeufe(F, TEIL[st], BLOECKE[st]) })), textur = formTextur(l), zahlen = l.map((f) => f.laeufe.length);
+    for (const g of aufteilen(zahlen, baeumeJeForm, K.aufrufe[st])) {
+      const nMax = zahlen[g[g.length - 1]]; if (!nMax) continue;
+      const geo = new THREE.InstancedBufferGeometry(), nr = new Float32Array(nMax * 12), idx = new (nMax > 16000 ? Uint32Array : Uint16Array)(nMax * 6);
+      for (let i = 0; i < nMax * 4; i++) nr[i * 3] = i; // position.x = Nummer der Ecke (die Lage steht in der Textur)
+      for (let i = 0; i < nMax; i++) { const o = i * 6, e = i * 4; idx[o] = e; idx[o + 1] = e + 1; idx[o + 2] = e + 2; idx[o + 3] = e; idx[o + 4] = e + 2; idx[o + 5] = e + 3; }
+      geo.setAttribute('position', new THREE.BufferAttribute(nr, 3));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const max = Math.min(g.reduce((s, f) => s + baeumeJeForm[f], 0), K.max[st]) || 1, puffer = new THREE.InstancedInterleavedBuffer(new Float32Array(max * 8), 8);
+      puffer.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('aFuss', new THREE.InterleavedBufferAttribute(puffer, 4, 0));
+      geo.setAttribute('aBaum', new THREE.InterleavedBufferAttribute(puffer, 4, 4));
+      geo.instanceCount = 0;
+      const mesh = new THREE.Mesh(geo, baumMaterial(textur, st, palette, uniforms));
+      mesh.name = `baum-${st}-${nMax * 2}`;
+      mesh.frustumCulled = false;
+      gruppe.add(mesh);
+      for (const f of g) ziel[st * formen.length + f] = zuege.length;
+      // (bereich: ein einziges, immer wieder benutztes Objekt – kein Garbage beim Hochladen)
+      zuege.push({ stufe: st, formen: g, mesh, puffer, max, dreiecke: nMax * 2, textur, bereich: { start: 0, count: 0 } });
+    }
+    echt.push(zahlen);
+  }
   szene.add(gruppe);
 
   const letzte = { x: 1e9, y: 0, z: 0, rx: 0, ry: 0, rz: 0, fov: 0 }, m4 = new THREE.Matrix4(), blick = new THREE.Vector3();
   const n = new Int32Array(zuege.length); // Zähler je Zeichenaufruf
-  const E = new Float32Array(16), nKl = KL.length, nZellen = zl.length; // E: vier Seitenebenen (nx, ny, nz, d)
+  const E = new Float32Array(16), nFormen = formen.length, nZellen = zl.length; // E: vier Seitenebenen (nx, ny, nz, d)
   const info = { dreiecke: 0, aufrufe: 0, sichtbar: 0, stufen: [0, 0, 0, 0, 0], faktor: 1, ueberlauf: 0, gesamt: N, bauMs: 0 };
   const S = {
-    an: true, gruppe, zuege, info, uniforms, quelle, klasse, artNr, artNamen, ziel, zahl, formen, jeKlasse, // (Tests)
+    an: true, gruppe, zuege, info, uniforms, quelle, formNr, artNr, artNamen, ziel, zahl, formen, echt, // (Tests)
     setzeAn(an) { S.an = !!an; gruppe.visible = S.an; letzte.x = 1e9; },
     neu() { letzte.x = 1e9; }, // (Tests) Auswahl beim nächsten Bild neu rechnen
     // jedes Bild: sichtbare Zellen suchen und die Bäume auf die Stufen verteilen (nur wenn sich die Kamera bewegt hat)
@@ -253,14 +278,14 @@ export function baueBaeume3d(szene, listen) {
         const nx = e[3] + vz * e[sp], ny = e[7] + vz * e[4 + sp], nz = e[11] + vz * e[8 + sp], d = e[15] + vz * e[12 + sp], l = Math.sqrt(nx * nx + ny * ny + nz * nz);
         E[k * 4] = nx / l; E[k * 4 + 1] = ny / l; E[k * 4 + 2] = nz / l; E[k * 4 + 3] = d / l;
       }
-      // Dichter Wald: die feinste Grenze rückt zuerst näher (die anderen halb so stark), bis die Dreiecke ins Budget passen (wird überblendet)
+      // Dichter Wald: die feinste Grenze rückt zuerst näher (die anderen weniger stark), bis die Dreiecke ins Budget passen (wird überblendet)
       if (info.dreiecke) {
         const soll = Math.max(K.faktorMin, Math.min(1, faktor * Math.sqrt(K.dreieckeZiel / info.dreiecke)));
         faktor += Math.max(info.dreiecke > K.dreieckeZiel * 1.25 ? -0.12 : -0.03, Math.min(0.01, (soll - faktor) * (soll < faktor ? 0.6 : 0.2)));
       }
       info.faktor = faktor;
       for (let st = 1; st < STUFEN; st++) {
-        G[st] = K.wechsel[st - 1] * (st === 1 ? faktor : st < 4 ? 0.5 + 0.5 * faktor : 1);
+        G[st] = K.wechsel[st - 1] * (st === 1 ? faktor : st < 4 ? 0.25 + 0.75 * faktor : 0.7 + 0.3 * faktor);
         const a = uniforms.stufen[st - 1].value, b = uniforms.stufen[st].value;
         a.z = b.x = G[st] - w; a.w = b.y = G[st] + w;
       }
@@ -275,7 +300,7 @@ export function baueBaeume3d(szene, listen) {
           const j = i * 8, ex = quelle[j] - p.x, ez = quelle[j + 2] - p.z, weit = Math.sqrt(ex * ex + ez * ez);
           for (let st = 0; st < STUFEN; st++) {
             if (weit < G[st] - luft || weit > G[st + 1] + luft) continue; // (im Überblenden gehört ein Baum zu zwei Stufen)
-            const zi = ziel[st * nKl + klasse[i]], M = zuege[zi];
+            const zi = ziel[st * nFormen + formNr[i]], M = zuege[zi];
             if (n[zi] >= M.max) { info.ueberlauf++; continue; }
             const f = M.puffer.array, g = n[zi]++ * 8;
             for (let k = 0; k < 8; k++) f[g + k] = quelle[j + k];

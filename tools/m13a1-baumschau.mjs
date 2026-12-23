@@ -7,10 +7,11 @@ async function reihe(wurzel) {
   const s = await starteSpiel({ wurzel });
   await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=${arg('--strecke', 'alpen')}${arg('--zeit', '') ? `&zeit=${arg('--zeit')}` : ''}`);
   await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 120000, polling: 100 });
-  const b = await s.page.evaluate(async ({ arten, weit, hoch, fein, duerr }) => {
+  const b = await s.page.evaluate(async ({ arten, weit, hoch, fein, duerr, nurDuerr }) => {
     const A = window.__alpineRally, T = A.THREE, { baueBaeume3d } = await import('/js/baeume3d.js'), P = await import('/js/pixel.js'); A.anhalten = true;
     const W = 640 * fein, H = 200 * fein, aus = [], r = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.setSize(W, H, false);
     if (A.CONFIG.baeume3d.ausreisser != null) A.CONFIG.baeume3d.ausreisser = duerr;
+    if (nurDuerr) { A.CONFIG.baeume3d.ausreisser = 1; A.CONFIG.baeume3d.ausreisserAbstand = 1; for (const a of Object.values(A.CONFIG.baeume3d.arten)) a.familien.gelblich = a.familien.golden = 0; for (const a of Object.values(A.CONFIG.baeume3d.arten)) for (const f of ['gelblich', 'golden']) delete a.familien[f]; }
     for (const art of arten) {
       if (!A.CONFIG.baeume3d.arten[art]) { aus.push([art, '']); continue; }
       const nadel = !['laub', 'birke'].includes(art), tex = nadel ? P.nadelbaumTextur(art) : P.laubbaumTextur(art);
@@ -22,7 +23,7 @@ async function reihe(wurzel) {
       baueBaeume3d(sz, [{ liste, art: () => art }]).aktualisiere(k); r.render(sz, k); aus.push([art, r.domElement.toDataURL()]);
     }
     return aus;
-  }, { arten, weit: +arg('--weit', 34), hoch: +arg('--hoch', 3.2), fein, duerr: +arg('--ausreisser', 0.045) });
+  }, { arten, weit: +arg('--weit', 34), hoch: +arg('--hoch', 3.2), fein, duerr: +arg('--ausreisser', 0.045), nurDuerr: process.argv.includes('--duerr') });
   await s.schliessen(); return b;
 }
 const spalten = await Promise.all([...(arg('--alt') ? [[arg('--alt'), '0.13a']] : []), [WURZEL, 'neu']].map(async ([w, n]) => [n, await reihe(w)]));

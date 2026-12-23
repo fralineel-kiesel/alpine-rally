@@ -1,5 +1,5 @@
 // Messwerkzeug für M13a.1 (läuft im Browser, gestartet von tools/m13a1-test.mjs; das Spiel lädt diese Datei nicht)
-import { hin } from '/tools/m13a-browser.js';
+import { hin, zurKrone } from '/tools/m13a-browser.js';
 
 // Der gezeichnete Boden, unabhängig vom Spiel nachgerechnet: alle Dreiecke aus der Szene, die Boden sind (Gelände fein, Bänder der
 // Strasse, Piste, Hangband, Schneewall ...), erkannt an der Lage, nicht an einer Markierung. hoehe(x, z) = oberste Fläche, null = keine
@@ -69,5 +69,66 @@ export const SCHATTEN = ({ schritt = 25 }) => {
   }
   const zahl = (l) => { const g = [...l].sort((a, b) => b.max - a.max); return { n: l.length, max: g[0] ? g[0].max : 0, ueber20: l.filter((x) => x.max > 0.2).length, versunken: l.filter((x) => x.weg > 0.1).length, weg: l.reduce((a, x) => a + x.weg, 0) / l.length, schlimmste: g.slice(0, 4).map((x) => [Math.round(x.s), x.lat ?? '', +x.max.toFixed(2)]), loch: [...l].sort((a, b) => b.weg - a.weg).slice(0, 3).map((x) => [Math.round(x.s), x.lat ?? '', +x.weg.toFixed(2)]) }; };
   return { fest: zahl(out.fest), auto: zahl(out.auto), boden: out.boden, stuecke: neu ? S.vorrat.indizes / 3 : 0, wagenVoll: neu ? S.wagen.voll : 0 };
+};
+
+// Wechsel der Fern-Stufen: dieselben Bäume einmal in der einen, einmal in der nächsten Stufe zeichnen, genau im Abstand des Wechsels.
+// Verglichen werden Umriss (Fläche, Höhe, Breite in Pixeln) und mittlere Farbe
+export const STUFEN = ({ je = 40 }) => {
+  const A = window.__alpineRally, B = A.pflanzen.baeume3d, T = A.THREE, K = A.CONFIG.baeume3d, r = A.renderer, gl = r.getContext(), W = r.domElement.width, H = r.domElement.height, px = new Uint8Array(W * H * 4), out = [];
+  A.anhalten = true; const sz = new T.Scene(), eltern = B.gruppe.parent, C = new T.PerspectiveCamera(8, W / H, 0.3, 5000); sz.background = new T.Color(1, 0, 1); for (const l of A.szene.children) if (l.isLight) sz.add(l.clone()); sz.add(B.gruppe);
+  const alt = B.uniforms.stufen.map((u) => u.value.clone()); for (const u of B.uniforms.stufen) u.value.set(-1, -1, 1e6, 1e6 + 1);
+  const bild = (st, i) => { for (const z of B.zuege) z.mesh.visible = false; const z = B.zuege[B.ziel[st * B.formen.length + B.formNr[i]]]; z.puffer.array.set(B.quelle.subarray(i * 8, i * 8 + 8), 0); z.puffer.updateRanges.length = 0; z.puffer.needsUpdate = true; z.mesh.geometry.instanceCount = 1; z.mesh.visible = true;
+    r.render(sz, C); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); const o = { n: 0, r: 0, g: 0, b: 0, y: 0, x0: W, x1: 0 }; for (let k = 0; k < px.length; k += 4) if (!(px[k] > 200 && px[k + 1] < 40 && px[k + 2] > 200)) { o.n++; o.r += px[k]; o.g += px[k + 1]; o.b += px[k + 2]; const x = (k / 4) % W; o.y = Math.max(o.y, Math.floor(k / 4 / W)); o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); } return o; };
+  for (let st = 0; st < 4; st++) for (let a = 0; a < B.artNamen.length; a++) {
+    const wahl = []; for (let i = 0; i < B.artNr.length; i++) if (B.artNr[i] === a && B.quelle[i * 8 + 3] > 4) wahl.push(i); const m = { fl: [], hell: [], farbe: [], hoch: [], breit: [] };
+    for (let k = 0; k < je; k++) { const i = wahl[Math.floor(k * wahl.length / je)], q = B.quelle, j = i * 8, w = k * 2.4, d = K.wechsel[st], h = q[j + 3]; C.fov = Math.min(60, h * 1.4 / d * 57.3); C.updateProjectionMatrix(); C.position.set(q[j] + Math.sin(w) * d, q[j + 1] + 3, q[j + 2] + Math.cos(w) * d); C.lookAt(q[j], q[j + 1] + h * 0.5, q[j + 2]); C.updateMatrixWorld(); B.uniforms.kamera.value.copy(C.position);
+      const x = bild(st, i), y = bild(st + 1, i); if (!x.n || !y.n) { m.fl.push(9); continue; } const l = (o) => (o.r * 0.3 + o.g * 0.59 + o.b * 0.11) / o.n; m.fl.push(y.n / x.n - 1); m.hell.push(l(y) / l(x) - 1); m.farbe.push(Math.max(Math.abs(x.r / x.n - y.r / y.n), Math.abs(x.g / x.n - y.g / y.n), Math.abs(x.b / x.n - y.b / y.n))); m.hoch.push((y.y - x.y) / H); m.breit.push((y.x1 - y.x0 + 1) / (x.x1 - x.x0 + 1) - 1); }
+    const mi = (l) => l.reduce((p, q) => p + q, 0) / l.length, sp = (l) => Math.max(...l.map(Math.abs)); out.push({ st, art: B.artNamen[a], flaeche: mi(m.fl), flaecheMax: sp(m.fl), hell: mi(m.hell), hellMax: sp(m.hell), farbe: mi(m.farbe), hoehe: mi(m.hoch), breite: mi(m.breit) });
+  }
+  eltern.add(B.gruppe); B.uniforms.stufen.forEach((u, k) => u.value.copy(alt[k])); B.neu(); return out;
+};
+// Kamera in Kronen: Testfahrer fährt die ganze Etappe; Bäume, an deren Krone die Kamera näher als 0.6 m ist, einzeln zeichnen und Pixel zählen.
+// Dazu 90 gestellte Lagen mitten in Kronen (müssen unsichtbar sein) und dieselben aus 9 m Abstand (müssen sichtbar sein)
+export const KRONEN = async ({ modus, stil = 'mittel' }) => {
+  const f = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, B = A.pflanzen.baeume3d, K = A.CONFIG.baeume3d, C = A.kamera, q = B.quelle; A.anhalten = true;
+  A.einstellungen.kamera = modus; A.start({ countdown: false }); A.anhalten = true;
+  const krone = (i) => K.arten[B.artNamen[B.artNr[i]]].krone, zellen = new Map(), treffer = []; let n = 0, bilder = 0, naechste = 1e9;
+  for (let i = 0; i < B.artNr.length; i++) { const k = `${Math.floor(q[i * 8] / 16)},${Math.floor(q[i * 8 + 2] / 16)}`; if (!zellen.has(k)) zellen.set(k, []); zellen.get(k).push(i); }
+  const schritt = () => {
+    if (!n) { A.kams.setze(modus, false); A.kameraSofort(); }
+    if (++n % 4) return; A.autoZeichnen(4 * A.SCHRITT, 0); A.kameraFuehren(4 * A.SCHRITT); bilder++; const p = C.position, zx = Math.floor(p.x / 16), zz = Math.floor(p.z / 16);
+    for (let x = zx - 1; x <= zx + 1; x++) for (let z = zz - 1; z <= zz + 1; z++) for (const i of zellen.get(`${x},${z}`) || []) { const d = zurKrone(p, q, i * 8, krone(i)) - B.uniforms.krone.value[B.artNr[i]].z * q[i * 8 + 4]; naechste = Math.min(naechste, d); if (d < K.kameraFrei[0]) treffer.push({ i, pos: p.clone(), q: C.quaternion.clone(), fov: C.fov }); }
+  };
+  const alt = A.physikSchritt; A.physikSchritt = (dt, e, nf) => { alt(dt, e, nf); schritt(); }; try { f.fahreEtappe(A, stil); } finally { A.physikSchritt = alt; }
+  const T = A.THREE, echte = treffer.length, wahl = B.artNamen.flatMap((_, a) => { const l = []; for (let i = 0; i < B.artNr.length; i++) if (B.artNr[i] === a && q[i * 8 + 3] > 3) l.push(i); return Array.from({ length: 30 }, (_, k) => l[Math.floor(k * l.length / 30)]); });
+  for (const i of wahl) treffer.push({ i, pos: new T.Vector3(q[i * 8] + 0.3, q[i * 8 + 1] + q[i * 8 + 3] * 0.5, q[i * 8 + 2] + 0.2), q: C.quaternion.clone(), fov: C.fov });
+  for (const i of wahl) treffer.push({ i, gegen: true, pos: new T.Vector3(q[i * 8], q[i * 8 + 1] + q[i * 8 + 3] * 0.5, q[i * 8 + 2] + 9 + q[i * 8 + 4] / 2), q: new T.Quaternion(), fov: 62 });
+  const r = A.renderer, W = r.domElement.width, H = r.domElement.height, gl = r.getContext(), px = new Uint8Array(W * H * 4), sz = new T.Scene(); sz.background = new T.Color(0); sz.add(new T.AmbientLight(0xffffff, 3)); sz.fog = A.szene.fog;
+  let sichtbar = 0, geprueft = 0, gegen = 0; const eltern = B.gruppe.parent; sz.add(B.gruppe);
+  for (let k = 0; k < treffer.length; k += k >= echte ? 1 : Math.max(1, Math.floor(echte / 150))) {
+    const t = treffer[k], z = B.zuege[B.ziel[B.formNr[t.i]]]; C.position.copy(t.pos); C.quaternion.copy(t.q); C.fov = t.fov; C.updateProjectionMatrix(); C.updateMatrixWorld(); B.uniforms.kamera.value.copy(t.pos);
+    for (const m of B.zuege) m.mesh.visible = false; z.puffer.array.set(q.subarray(t.i * 8, t.i * 8 + 8), 0); z.puffer.updateRanges.length = 0; z.puffer.needsUpdate = true; z.mesh.geometry.instanceCount = 1; z.mesh.visible = true;
+    r.render(sz, C); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); let m = 0; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 0) m++;
+    if (t.gegen) { if (m > 100) gegen++; continue; } geprueft++; if (m) sichtbar++;
+  }
+  eltern.add(B.gruppe);
+  // Ragt ein Würfel weiter hinaus als der Umriss, mit dem der Shader rechnet? (Meter, grösster Wert)
+  let ragt = 0; const KL = K.groessen; B.formen.forEach(({ art, F }, nr) => { const kr = K.arten[B.artNamen[art]].krone, e = KL[Math.floor(nr / (B.formen.length / KL.length))] / F.ny; for (let y = 0; y < F.ny; y++) for (let z = 0; z < F.n; z++) for (let x = 0; x < F.n; x++) { const c = F.hol(x, y, z); if (!c || y / F.ny < kr[0]) continue; const rk = 0.56 * F.B * Math.pow(1 - Math.min(1, ((y + 0.5) / F.ny - kr[0]) / (1 - kr[0])) * 0.95, kr[1]) + B.uniforms.krone.value[art].z * F.B; ragt = Math.max(ragt, (Math.hypot(x + 0.5 - F.mitte, z + 0.5 - F.mitte) - rk) * e); } });
+  return { bilder, inKrone: echte, geprueft, sichtbar, gegen: gegen === wahl.length, naechste, ragt, modus: A.kams.modus };
+};
+// Grafikspeicher der Bäume (kB): Puffer, Ecken, Texturen. alt = Aufbau von 0.13a
+export const SPEICHER = () => {
+  const A = window.__alpineRally, B = A.pflanzen.baeume3d, m = B.zuege || B.arten.flatMap((a) => a.meshes), tex = new Set(); let b = 0;
+  for (const z of m) { const g = z.mesh.geometry; b += z.puffer.array.byteLength + g.index.array.byteLength + g.attributes.position.array.byteLength; if (g.attributes.color) b += g.attributes.color.array.byteLength; if (z.textur) tex.add(z.textur); }
+  for (const t of tex) b += t.image.data.byteLength; const S = A.schatten; return { baeume: Math.round(b / 1000), schatten: Math.round((S.vorrat ? S.vorrat.pos.byteLength + S.vorrat.uv.byteLength + S.vorrat.idx.byteLength : 60 * 64) / 1000), bauMs: B.info.bauMs };
+};
+// Bildzeit (ms) an festen Stellen; vorher so oft neu gewählt, bis sich die Fern-Grenzen eingependelt haben (wie beim Fahren)
+export const BILDZEIT = ({ stellen, bloecke = 2 }) => {
+  const A = window.__alpineRally, gl = A.renderer.getContext(), p = new Uint8Array(4), B = A.pflanzen.baeume3d; A.anhalten = true;
+  return stellen.map(([s, k]) => {
+    hin(A, s, k); for (let i = 0; i < 30; i++) { B.neu(); B.aktualisiere(A.kamera); }
+    const bild = () => { B.neu(); B.aktualisiere(A.kamera); A.renderer.render(A.szene, A.kamera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); };
+    bild(); const t = performance.now(); for (let i = 0; i < bloecke; i++) bild(); return (performance.now() - t) / bloecke;
+  });
 };
 export { hin };

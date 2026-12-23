@@ -51,7 +51,8 @@ export function baueBodennetz(szene, welt) {
 
   // --- Zuschnitt: Rechteck (Mitte, Längsachse, Länge, Breite) aus einem Dreieck; Ecken als (quer, längs, Höhe), je -0.5 bis 0.5 ---
   let P = new Float64Array(36), Q = new Float64Array(36), R = null;
-  let mx = 0, mz = 0, ux = 0, uz = 0, kl = 1, kb = 1, lang = 1, breit = 1, hoch = 0, deckel = Infinity;
+  // Das Rechteck steht in einem festen Zahlenfeld (lose Variablen würden bei jedem Bild ein wenig Garbage machen)
+  const M = new Float64Array(10), MX = 0, MZ = 1, UX = 2, UZ = 3, KL = 4, KB = 5, LANG = 6, BREIT = 7, HOCH = 8, DECKEL = 9;
   function kante(n, achse, s) { // eine Seite des Rechtecks abschneiden (s = +1 / -1)
     let m = 0;
     for (let i = 0; i < n; i++) {
@@ -67,6 +68,7 @@ export function baueBodennetz(szene, welt) {
     return m / 3;
   }
   function dreieck(ax, ay, az, bx, by, bz, cx, cy, cz) {
+    const mx = M[MX], mz = M[MZ], ux = M[UX], uz = M[UZ], kl = M[KL], kb = M[KB], lang = M[LANG], breit = M[BREIT], hoch = M[HOCH], deckel = M[DECKEL];
     if (ay > deckel && by > deckel && cy > deckel) return;
     // (vx, vz) = quer, so dass quer x oben = längs: die Vorderseite schaut nach oben
     P[0] = ((ax - mx) * uz - (az - mz) * ux) * kb; P[1] = ((ax - mx) * ux + (az - mz) * uz) * kl; P[2] = ay;
@@ -97,7 +99,8 @@ export function baueBodennetz(szene, welt) {
     // Rechteck auf den Boden legen: hängt Ecken und Dreiecke an ziel { pos, uv, idx, ecken, indizes, platz(ecken, indizes) } an.
     // Boden, der höher als bis liegt, bleibt frei
     schneide(cx, cz, laengsX, laengsZ, laenge, breite, heben, ziel, bis) {
-      R = ziel; mx = cx; mz = cz; ux = laengsX; uz = laengsZ; lang = laenge; breit = breite; kl = 1 / laenge; kb = 1 / breite; hoch = heben; deckel = bis;
+      R = ziel; const ux = laengsX, uz = laengsZ;
+      M[MX] = cx; M[MZ] = cz; M[UX] = ux; M[UZ] = uz; M[LANG] = laenge; M[BREIT] = breite; M[KL] = 1 / laenge; M[KB] = 1 / breite; M[HOCH] = heben; M[DECKEL] = bis;
       const rx = Math.abs(ux) * laenge / 2 + Math.abs(uz) * breite / 2, rz = Math.abs(uz) * laenge / 2 + Math.abs(ux) * breite / 2;
       const x0 = cx - rx, x1 = cx + rx, z0 = cz - rz, z1 = cz + rz;
       // Gelände: alle Felder der Kacheln unter dem Rechteck (gleiche Diagonale wie beim Zeichnen)

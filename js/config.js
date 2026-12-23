@@ -402,9 +402,9 @@ export const CONFIG = {
   baeume3d: {
     wuerfel: 0.35,             // M13a.1: Kantenlänge eines Würfels aus der Nähe (Meter; kleiner = feiner, viel mehr Dreiecke)
     groessen: [6, 8.7, 12.5],  // Grössenklassen (Baumhöhe in Metern): je Klasse eigene Formen, so bleiben die Würfel überall etwa gleich gross
-    stufenGetrennt: 2,         // so viele nahe Stufen haben je Klasse einen eigenen Zeichenaufruf (sonst rechnen kleine Bäume mit so vielen Dreiecken wie grosse)
-    wechsel: [48, 130, 300, 560], // ab so vielen Metern: Würfel doppelt, vierfach so gross, vier Blöcke, zwei Blöcke (grösser = schöner und langsamer)
-    dreieckeZiel: 330000,      // mehr Baum-Dreiecke im Bild: die Grenzen rücken langsam näher, die erste zuerst ...
+    aufrufe: [4, 3, 2, 1, 2],  // Zeichenaufrufe je Stufe (mehr = weniger Verschnitt: in einem Aufruf rechnet jeder Baum mit so vielen Dreiecken wie der grösste darin)
+    wechsel: [48, 130, 300, 560], // ab so vielen Metern: Würfel doppelt, vierfach so gross, drei Blöcke, zwei Blöcke (grösser = schöner und langsamer)
+    dreieckeZiel: 350000,      // mehr Baum-Dreiecke im Bild: die Grenzen rücken langsam näher, die erste zuerst ...
     faktorMin: 0.45,           // ... aber höchstens auf diesen Anteil
     ueberblenden: 4,           // ... so viele Meter davor und danach überblenden die Stufen gerastert (kein Aufploppen)
     max: [600, 3000, 9000, 9000, 12000], // höchstens so viele Bäume je Zeichenaufruf und Stufe im Bild (Speicher)

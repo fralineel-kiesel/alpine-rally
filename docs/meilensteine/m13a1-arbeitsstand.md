@@ -8,6 +8,8 @@
   Naher Baum 400 bis 2000 Dreiecke. Ausreisser ca. 1 von 30, mindestens 26 m auseinander.
 - **C Laubbäume und Birken – fertig** (`laub` in `js/kloetzchen.js`): runde Haufen, weisser Birkenstamm mit dunklen Ringen, einzelne goldgelbe
   und dürre. Alter Baum-Code (`baeume3d-alt.js`, `baeume3dAlt`) ist weg.
-- **D – offen:** Finnland 2610 m hat 510'000 Dreiecke (Ziel ca. 400'000): Horizont und weit billiger, Zeichenaufrufe nach
-  Dreieckszahl statt Grösse gruppieren, dürre Bäume in der Ferne (nur noch Stange), Farben der mittleren Stufe runden.
-- **E Aufräumen/Tests/Bericht – offen.** `tools/m13a-browser.js` (DREIECKE, KRONEN) kennt die neue Struktur (`zuege`, `quelle`) noch nicht.
+- **D Fern-Stufen – fertig.** Würfel 35 cm / 70 cm / 1.4 m / 3 Blöcke / 2 Blöcke, Formen nach Dreieckszahl auf 12 Aufrufe verteilt. Dreiecke
+  höchstens (0.13a): Alpen 370k (116k), Finnland 438k (136k), Skigebiet 176k (55k). Wechsel: Fläche ±10 %, Helligkeit ±7 %. Laden +0.2 bis
+  0.5 s. Bildzeit Software-Grafik +45 bis +85 % (fast nur Eckpunkte auf der CPU). Kamera in Kronen: 0 sichtbar (Umriss-Zuschlag gemessen).
+- **E offen:** EINFACH entfernen, alte Tests mit `baeume=einfach` → Bäume/Schatten beidseitig ausblenden (`baeume=aus` in `tools/spiel-browser.mjs`),
+  Regression, Bilder (`tools/m13a1-bilder.mjs`), Bericht, STAND.md, Version 0.13a.1, PR.

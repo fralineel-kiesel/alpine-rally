@@ -44,8 +44,8 @@ function vorrat(ecken, indizes, waechst) {
     platz(e, i) { // Platz für so viele weitere Ecken und Indizes? (fester Vorrat: false, das Stück fällt weg)
       if ((V.ecken + e) * 3 <= V.pos.length && V.indizes + i <= V.idx.length) return true;
       if (!waechst) { V.voll++; return false; }
-      const mehr = (alt, n) => { const neu = new alt.constructor(Math.max(n, alt.length * 2)); neu.set(alt); return neu; };
-      V.pos = mehr(V.pos, 0); V.uv = mehr(V.uv, 0); V.idx = mehr(V.idx, 0);
+      const mehr = (alt, n) => { const neu = new alt.constructor(n); neu.set(alt); return neu; }, ne = Math.ceil(V.pos.length / 3 * 1.35) + e, ni = Math.ceil(V.idx.length * 1.35) + i;
+      V.pos = mehr(V.pos, ne * 3); V.uv = mehr(V.uv, ne * 2); V.idx = mehr(V.idx, ni);
       return V.platz(e, i);
     },
   };

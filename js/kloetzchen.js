@@ -67,7 +67,7 @@ function nadel(F, A, rnd, B, duerr) {
       const dx = x + 0.5 - halb - mx - L.mx * (1 - t), dz = z + 0.5 - halb - mz - L.mz * (1 - t), r = Math.hypot(dx, dz), w = Math.atan2(dz, dx);
       const ast = 0.5 + 0.5 * Math.cos((w - L.w) * L.n); // 1 = Astspitze, 0 = dazwischen
       const zuf = rnd(), grenze = Math.min(B * 0.53, R * (0.86 + 0.2 * ast) + (zuf - 0.5) * (A.rand ?? 1.1));
-      if (duerr) { if (r > grenze * 0.95 || ast < 0.62 || zuf > 0.42 || in1 > 0.55) continue; } else if (r > grenze) continue;
+      if (duerr) { if (r > grenze * 0.95 || ast < 0.5 || zuf > 0.62 || in1 > 0.62) continue; } else if (r > grenze) continue;
       const aussen = r / Math.max(1, R), hoehe = in1; // aussen und oben in der Etage hell, innen und unten dunkel
       F.setz(x, y, z, ton(-0.5 + 1.8 * aussen * aussen + 0.9 * hoehe + 1.2 * t + (rnd() - 0.5) * 1.8));
     }
@@ -106,7 +106,7 @@ function kiefer(F, A, rnd, B, duerr) {
     const r = Math.max(1.2, (0.29 - 0.1 * t) * breit * B * (0.85 + rnd() * 0.3)), aussen = Math.min(B * 0.52 - r, (1 - 0.85 * t) * 0.23 * B * (0.7 + rnd() * 0.6));
     const cx = halb + mx + Math.cos(w) * aussen, cz = halb + mz + Math.sin(w) * aussen;
     for (let k = 0; k < aussen; k += 0.7) F.setz(Math.floor(halb + mx + Math.cos(w) * k), Math.floor(y - 0.6 - (1 - k / aussen)), Math.floor(halb + mz + Math.sin(w) * k), STAMM + 1);
-    if (duerr) { if (i % 3 === 0) haufen(F, cx, y, cz, r * 0.6, 0.9, rnd, 0.9, 1.2, 0.5); continue; }
+    if (duerr) { if (i % 3 !== 1) haufen(F, cx, y, cz, r * 0.8, 1, rnd, 0.9, 1.4, 0.55); continue; }
     haufen(F, cx, y, cz, r, Math.max(0.95, A.hoch * B * (0.85 + rnd() * 0.3)), rnd, 0.55, 1.15 + 1.1 * t);
   }
   if (!duerr) { const [mx, mz] = mitte(1); F.setz(Math.floor(halb + mx), ny - 1, Math.floor(halb + mz), ton(4)); F.setz(Math.floor(halb + mx), ny - 2, Math.floor(halb + mz), ton(3)); }
@@ -116,14 +116,14 @@ function kiefer(F, A, rnd, B, duerr) {
 function laub(F, A, rnd, B, duerr) {
   const { ny } = F, halb = F.mitte, lehnen = rnd() * TAU, lehn = rnd() * A.schief * B, mitte = (t) => [Math.cos(lehnen) * lehn * t, Math.sin(lehnen) * lehn * t];
   const voll = 0.92 + rnd() * 0.16, w0 = rnd() * TAU, kU = A.kroneUnten;
-  stamm(F, A, duerr ? 0.8 : A.stammBis, rnd, mitte);
-  const ast = (cx, cy, cz, y0) => { const [mx, mz] = mitte(y0 / ny), x0 = halb + mx, z0 = halb + mz, n = Math.ceil(Math.max(Math.abs(cx - x0), Math.abs(cy - y0), Math.abs(cz - z0)) * 1.3); for (let i = 0; i <= n; i++) F.setz(Math.floor(x0 + (cx - x0) * i / n), Math.floor(y0 + (cy - y0) * i / n), Math.floor(z0 + (cz - z0) * i / n), STAMM + 1); };
+  stamm(F, A, duerr ? A.stammBis * 0.85 : A.stammBis, rnd, mitte);
+  const ast = (cx, cy, cz, y0) => { const [mx, mz] = mitte(y0 / ny), x0 = halb + mx, z0 = halb + mz, n = Math.ceil(Math.max(Math.abs(cx - x0), Math.abs(cy - y0), Math.abs(cz - z0)) * 1.3); for (let i = 0; i <= n; i++) F.setz(Math.floor(x0 + (cx - x0) * i / n), Math.floor(y0 + (cy - y0) * i / n), Math.floor(z0 + (cz - z0) * i / n), duerr ? ton(1 + rnd() * 2) : STAMM + 1); };
   for (let i = 0; i < A.haufen; i++) {
     const u = rnd(), v = rnd(), t = i === 0 ? 0.5 : (i * 0.618) % 1, w = w0 + i * 2.4 + (u - 0.5) * 0.8, gross = i === 0 ? 1 : 0.62 + 0.3 * v - i * 0.015;
     const bauch = Math.sqrt(Math.max(0, 1 - (t * 1.7 - 0.75) ** 2)), aussen = i === 0 ? 0 : A.streuung * voll * bauch * (0.8 + 0.4 * u) * B;
     const r = A.haufenR * gross * voll, ry = r * A.haufenHoch * ny, y = Math.min(ny - ry * 0.98, kU * ny + ry * 0.85 + (ny - kU * ny - ry * 1.75) * t), [mx, mz] = mitte(y / ny);
     const cx = halb + mx + Math.cos(w) * aussen, cz = halb + mz + Math.sin(w) * aussen;
-    if (duerr) { if (i) ast(cx, Math.min(ny - 1, y + ry * 0.7), cz, Math.min(A.stammBis * ny, y * 0.75)); if (i % 4 === 1) haufen(F, cx, y + ry * 0.5, cz, r * B * 0.4, ry * 0.35, rnd, 1, 1.5, 0.5); continue; }
+    if (duerr) { if (i) ast(cx, Math.min(ny - 1, y + ry * 0.7), cz, Math.min(A.stammBis * ny, y * 0.75)); haufen(F, cx, y + ry * 0.3, cz, r * B * 0.62, ry * 0.5, rnd, 1, 1.6, 0.55); continue; }
     if (A.fleck && i) ast(cx, y, cz, Math.max(kU * ny * 0.9, y - aussen));
     haufen(F, cx, y, cz, Math.min(r * B, B * 0.53 - aussen), ry, rnd, A.rauh, 0.75 + 1.5 * t);
   }
@@ -137,7 +137,7 @@ export function baueFeld(A, H, verh, kante, form, duerr) {
   F.dick = ny > 30 ? 2 : 1; F.mitte = F.halb - (F.dick === 1 ? 0.5 : 0); // (dünner Stamm: Mitte des Baums = Mitte eines Würfels)
   BAU[A.bau](F, A, rnd, B, duerr);
   saeubern(F); fuellen(F);
-  F.B = B;
+  F.B = B; F.duerr = duerr;
   return F;
 }
 
@@ -170,16 +170,40 @@ function laeufe(n, h, oben, seite, unten, voll, fx) { // fx: Raster-Nummer -> ha
   return out.map((l) => ({ box: [fx(l.q[0][0], 0), fx(l.q[0][1], 0), fx(l.q[1][0], 1), fx(l.q[1][1], 1), fx(l.q[2][0], 0), fx(l.q[2][1], 0)], ax: l.ax, hoch: l.hoch, tief: l.tief }));
 }
 // Mittlere Farbe vieler Würfel: Kronen-Ton, bei viel Schnee gemischt
-function mittel(s) {
+function mittel(s, runde = 1) {
   const n = s.k + s.s; if (!n) return s.st ? STAMM + 1 : KRONE + 6;
   const an = s.s / n;
   if (an > 0.92) return SCHNEE + 3;
   if (an > 0.08) return MISCH + Math.min(5, Math.max(0, Math.round(an * 7) - 1));
-  return KRONE + Math.round(s.t / s.k);
+  return KRONE + Math.min(16, Math.round(s.t / s.k / runde) * runde); // (gerundet: mehr gleiche Nachbarn, die zu einer Fläche werden)
 }
 const leer = () => ({ k: 0, t: 0, s: 0, st: 0 });
-const dazu = (s, c) => { if (c < STAMM) { s.k++; s.t += c; } else if (c >= SCHNEE && c < FLECK) s.s++; else s.st++; };
+const dazu = (s, c, n) => { if (c < STAMM) { s.k += n; s.t += c * n; } else if (c >= SCHNEE && c < FLECK) s.s += n; else s.st += n; };
+// Je Würfel, was offen liegt: 1 = oben, 2 = unten, dazu 4 x Zahl der offenen Seiten (einmal je Baum gerechnet)
+function offen(F) {
+  if (F.offen) return F.offen;
+  const { n, a } = F, nn = n * n, O = F.offen = new Uint8Array(a.length);
+  for (let i = 0; i < a.length; i++) {
+    if (!a[i]) continue; const x = i % n, z = Math.floor(i / n) % n;
+    O[i] = (a[i + nn] ? 0 : 1) + (i >= nn && a[i - nn] ? 0 : 2) + 4 * ((x < n - 1 && a[i + 1] ? 0 : 1) + (x > 0 && a[i - 1] ? 0 : 1) + (z < n - 1 && a[i + n] ? 0 : 1) + (z > 0 && a[i - n] ? 0 : 1));
+  }
+  return O;
+}
 
+// Stamm im Raster suchen: Mitte, Breite, Anteil dunkler Flecken und die Schicht, in der die Krone beginnt
+function stammSuchen(F) {
+  const { n, ny, tief, a } = F, laub = new Uint16Array(ny); let x = 0, z = 0, zahl = 0, breit = 0, fleck = 0, i = tief * n * n;
+  for (let y = 0; y < ny; y++) {
+    let m = 0;
+    for (let zz = 0; zz < n; zz++) for (let xx = 0; xx < n; xx++, i++) {
+      const c = a[i] - 1; if (c < 0) continue;
+      if (c >= STAMM && c < SCHNEE || c === FLECK) { m++; if (y < ny * 0.3) { x += xx + 0.5; z += zz + 0.5; zahl++; if (c === FLECK) fleck++; } } else laub[y]++;
+    }
+    if (y < ny * 0.3) breit = Math.max(breit, Math.sqrt(m));
+  }
+  let kUnten = 0; while (kUnten < ny - 1 && laub[kUnten] < 3) kUnten++;
+  return { n: zahl, x: x / zahl, z: z / zahl, breit, fleck: fleck / zahl, kUnten };
+}
 // Läufe einer Stufe. teil = 1: jeder Würfel; 2, 4: so viele Würfel zu einem zusammengefasst; bloecke > 0: nur so viele Quader übereinander
 export function baueLaeufe(F, teil, bloecke = 0) {
   const { n, ny, tief } = F, halb = F.mitte, xz = (i) => i * 2, y2 = (j) => (j - tief) * 2;
@@ -188,27 +212,28 @@ export function baueLaeufe(F, teil, bloecke = 0) {
     return laeufe(n, ny + tief, c, c, c, (x, y, z) => F.a[(y * n + z) * n + x] > 0, (i, y) => (y ? y2(i) : xz(i)));
   }
   const out = [], quader = (x0, x1, y0, y1, z0, z1, co, cs, cu, ohneDeckel) => { for (let ax = 0; ax < 3; ax++) if (!(ax === 1 && ohneDeckel)) out.push({ box: [x0, x1, y0, y1, z0, z1], ax, hoch: ax === 1 ? co : cs, tief: ax === 1 ? cu : cs }); };
-  // Stamm: ein einziger Quader bis in die Krone (die Krone unten: erste Schicht mit viel Laub)
-  let sx = 0, sz = 0, sn = 0, sBreit = 0, sBis = 0, sFleck = 0; const flaeche = new Float32Array(ny);
-  for (let y = 0; y < ny; y++) { let m = 0; for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const c = F.hol(x, y, z) - 1; if (c >= STAMM && c < SCHNEE || c === FLECK) { m++; if (y < ny * 0.3) { sx += x + 0.5; sz += z + 0.5; sn++; if (c === FLECK) sFleck++; } } else if (c >= 0) flaeche[y]++; } if (m && y < ny * 0.3) sBreit = Math.max(sBreit, Math.sqrt(m)); if (m) sBis = y; }
-  let kUnten = 0; while (kUnten < ny - 1 && flaeche[kUnten] < 3) kUnten++;
-  if (sn && bloecke !== 1 && bloecke !== 2) { const mx = sx / sn * 2, mz = sz / sn * 2, b = sBreit, s = sFleck / sn > 0.4 ? FLECK : STAMM + 1; quader(Math.round(mx - b), Math.round(mx + b), -tief * 2, (kUnten + 1) * 2, Math.round(mz - b), Math.round(mz + b), s, s, s, true); }
+  // Stamm: ein einziger Quader bis in die Krone (kUnten: erste Schicht mit viel Laub)
+  const St = F.stammInfo || (F.stammInfo = stammSuchen(F)), kUnten = St.kUnten;
+  if (St.n && (bloecke !== 2 || kUnten > ny * 0.28)) { // (am Horizont nur, wo viel Stamm zu sehen ist: Kiefer, Birke)
+    const mx = St.x * 2, mz = St.z * 2, b = St.breit, s = St.fleck > 0.4 ? FLECK : STAMM + 1;
+    quader(Math.round(mx - b), Math.round(mx + b), -tief * 2, (kUnten + 1) * 2, Math.round(mz - b), Math.round(mz + b), s, s, s, true);
+  }
   // je Schicht von vorne gesehene Farben: oben offen, seitlich offen, unten offen
-  const farben = (x0, x1, y0, y1, z0, z1) => {
+  const runde = bloecke ? 1 : teil === 2 ? 4 : 2, O = offen(F), a = F.a, farben = (x0, x1, y0, y1, z0, z1) => {
     const o = leer(), s = leer(), u = leer(); let voll = 0, mx = 0, mz = 0;
-    for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
-      const c = F.hol(x, y, z) - 1; if (c < 0) continue; const holz = c >= STAMM && c < SCHNEE || c === FLECK; if (holz && y < kUnten + 2) continue;
-      voll++; mx += x + 0.5; mz += z + 0.5; if (!F.hol(x, y + 1, z)) dazu(o, c); if (!F.hol(x, y - 1, z)) dazu(u, c);
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!F.hol(x + dx, y, z + dz)) dazu(s, c);
+    x0 = Math.max(0, x0); z0 = Math.max(0, z0); x1 = Math.min(n, x1); z1 = Math.min(n, z1); y1 = Math.min(ny, y1);
+    for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) for (let i = ((y + tief) * n + z) * n + x0, x = x0; x < x1; x++, i++) {
+      const c = a[i] - 1; if (c < 0 || (y < kUnten + 2 && (c >= STAMM && c < SCHNEE || c === FLECK))) continue;
+      voll++; mx += x + 0.5; mz += z + 0.5; const e = O[i]; if (e & 1) dazu(o, c, 1); if (e & 2) dazu(u, c, 1); if (e > 3) dazu(s, c, e >> 2);
     }
-    return { voll, mx, mz, o: mittel(o.k + o.s ? o : s), s: mittel(s.k + s.s ? s : o), u: mittel(u.k + u.s ? u : s) };
+    return { voll, mx, mz, o: mittel(o.k + o.s ? o : s, runde), s: mittel(s.k + s.s ? s : o, runde), u: mittel(u.k + u.s ? u : s, runde) };
   };
   if (bloecke) {
     // ganz fern: ein paar Quader übereinander, je so breit wie die Krone dort im Mittel ist
     for (let i = 0; i < bloecke; i++) {
       const y0 = Math.round(kUnten + (ny - kUnten) * (i / bloecke)), y1 = Math.round(kUnten + (ny - kUnten) * ((i + 1) / bloecke)), f = farben(0, n, y0, y1, 0, n);
-      if (!f.voll) continue; const b = Math.max(1, Math.sqrt(f.voll / (y1 - y0)) * 0.94), mx = f.mx / f.voll * 2, mz = f.mz / f.voll * 2;
-      quader(Math.round(mx - b), Math.round(mx + b), y0 * 2, y1 * 2, Math.round(mz - b), Math.round(mz + b), f.o, f.s, f.u);
+      if (!f.voll) continue; const b = Math.max(1, Math.sqrt(f.voll / (y1 - y0)) * 0.98), mx = f.mx / f.voll * 2, mz = f.mz / f.voll * 2;
+      quader(Math.round(mx - b), Math.round(mx + b), y0 * 2, y1 * 2, Math.round(mz - b), Math.round(mz + b), f.o, f.s, f.u, bloecke === 2);
     }
     return out;
   }
@@ -217,7 +242,7 @@ export function baueLaeufe(F, teil, bloecke = 0) {
   const Z = new Array(m * m * hoch), ab = (i) => Math.ceil(start + i * teil), id = (x, y, z) => (y * m + z) * m + x; let hoechst = kUnten;
   for (let y = 0; y < hoch; y++) for (let z = 0; z < m; z++) for (let x = 0; x < m; x++) {
     const f = farben(ab(x), ab(x + 1), kUnten + y * teil, kUnten + (y + 1) * teil, ab(z), ab(z + 1));
-    if (f.voll < teil ** 3 * 0.42) continue; Z[id(x, y, z)] = f; hoechst = Math.max(hoechst, kUnten + (y + 1) * teil);
+    if (f.voll < teil ** 3 * (F.duerr ? 0.13 : 0.42)) continue; /* (dürre Bäume: auch dünne Äste bleiben) */ Z[id(x, y, z)] = f; hoechst = Math.max(hoechst, kUnten + (y + 1) * teil);
   }
   out.push(...laeufe(m, hoch, (x, y, z) => Z[id(x, y, z)].o, (x, y, z) => Z[id(x, y, z)].s, (x, y, z) => Z[id(x, y, z)].u, (x, y, z) => !!Z[id(x, y, z)],
     (i, y) => (y ? Math.min(ny * 2, (kUnten + i * teil) * 2) : Math.round((start + i * teil) * 2))));
