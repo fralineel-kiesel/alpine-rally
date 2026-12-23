@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.12b';
+export const VERSION = '0.13a';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -371,6 +371,73 @@ export const CONFIG = {
     laubHoehe: [7, 11],
     steinHoehe: [0.8, 2.2],
     helligkeit: 1.0,           // Helligkeit der Sprites
+  },
+
+  // --- Tageszeiten (M13a, js/tageszeit.js) --------------------------------
+  // Farben, Licht, Nebel, Berge und Schatten je Zeit stehen in der Streckendatei (tageszeiten).
+  tageszeit: {
+    zeiten: ['morgen', 'tag', 'abend'], // Reihenfolge im Menü (M13b: 'nacht' dazu)
+    zeichen: { morgen: '#9fd0e8', tag: '#ffd84a', abend: '#ff9a4e', nacht: '#8f9ae0' }, // Farbe des Kürzels bei den Bestzeiten
+    // Sonne und Wolken je Zeit (js/himmel.js; je Strecke überschreibbar im Satz unter "himmel"): sonneGrad = Grösse der Scheibe (Grad)
+    himmel: {
+      morgen: { sonneGrad: 4.6, sonneMitte: '#fffdf0', sonneRand: '#fff0c0', hof: '#fff4d2', hofStaerke: 0.9, wolkeHell: '#fbf4e8', wolkeDunkel: '#b4c4d2' },
+      tag: { sonneGrad: 3.6, sonneMitte: '#ffffff', sonneRand: '#fff6cc', hof: '#fffbe0', hofStaerke: 0.7, wolkeHell: '#ffffff', wolkeDunkel: '#b8cbe0' },
+      abend: { sonneGrad: 6.4, sonneMitte: '#fff0b8', sonneRand: '#ffc061', hof: '#ff9a58', hofStaerke: 0.95, wolkeHell: '#ffb08c', wolkeDunkel: '#7d5a8e' },
+    },
+    wolken: {
+      anzahl: 13,              // so viele Wolken rund um den Himmel
+      hoehe: [17, 44],         // Höhe über dem Horizont (Grad; die Gipfel der Alpen reichen bis 30)
+      breite: [15, 32],        // Breite (Grad)
+      dunst: 0.4,              // tiefe Wolken verschwimmen so stark (0..1) im Dunst
+      tempo: 0.0012,           // ziehen sehr langsam (Bogenmass pro Sekunde: 0.07 Grad)
+    },
+    fenster: { abend: { farbe: '#ffb04a', staerke: 1.6 } }, // leuchtende Fenster (js/fenster.js), je Zeit; fehlt = dunkel (M13b: nacht)
+    // Nebelbänke (js/nebelbaenke.js): strasseFrei = so weit (m) neben jeder Strasse kein Nebel (danach 14 m weicher Anfang)
+    nebelbaenke: { raster: 9, strasseFrei: 12, sichtBis: 320 }, // sichtBis: so weit voraus bleibt jede Sichtlinie zur Strasse nebelfrei
+  },
+
+  // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
+  // Nur das Aussehen: Standorte, Höhe und Breite kommen weiter aus "sprites" (und der Streckendatei).
+  baeume3d: {
+    wechsel: [48, 130, 300, 560], // ab so vielen Metern: mittlere, ferne, weite Stufe, Horizont (grösser = schöner und langsamer)
+    dreieckeZiel: 125000,      // mehr Baum-Dreiecke im Bild: die ersten drei Grenzen rücken langsam näher ...
+    faktorMin: 0.6,            // ... aber höchstens auf diesen Anteil
+    ueberblenden: 4,           // ... so viele Meter davor und danach überblenden die Stufen gerastert (kein Aufploppen)
+    max: [500, 2600, 7000, 9000, 12000], // höchstens so viele Bäume je Art und Stufe im Bild (Speicher)
+    zelle: 32,                 // Bäume in Zellen dieser Grösse (Meter): unsichtbare Zellen werden nicht gezeichnet
+    randLuft: 4,               // Zellen erst so viele Meter ausserhalb des Bilds weglassen
+    neuAb: 0.6, neuDreh: 0.99995, // Auswahl neu rechnen, wenn sich die Kamera so weit (m) bewegt oder gedreht (Kosinus) hat
+    kontrast: [1.8, 0.85],     // so stark wirken Sonne und Umgebungslicht auf Bäume (mehr Unterschied Licht-/Schattenseite)
+    kameraFrei: [0.6, 2.2],    // Kamera näher als so viele Meter an der Krone: Baum löst sich auf (ganz weg ... ganz da)
+    arten: {
+      // bau: nadel (Aststufen) oder kiefer (Büschel); formen: so viele verschiedene Modelle; breite: mal die Breite des alten
+      // Bildchens; stufen: Aststufen nah; zacken: Astspitzen je Stufe; krone: [unten, Exponent] = Umriss für die Kamera
+      tanne: {
+        bau: 'nadel', seed: 11, formen: 6, breite: 1.0, helligkeit: 1.0, stufen: 6, zacken: 7, zackenTiefe: 0.3, kroneUnten: 0.13, spitz: 0.95, ueberlappung: 1.75, schief: 0.05, stammDicke: 0.045, krone: [0.1, 0.95],
+        farben: { dunkel: '#1f522d', mittel: '#358046', hell: '#62b052', innen: '#0f2f1c', stamm: '#7a5236', stammDunkel: '#553822' },
+      },
+      fichte: {
+        bau: 'nadel', seed: 17, formen: 6, breite: 0.92, helligkeit: 1.0, stufen: 7, zacken: 6, zackenTiefe: 0.36, kroneUnten: 0.09, spitz: 0.85, ueberlappung: 1.7, schief: 0.04, stammDicke: 0.04, krone: [0.07, 0.85],
+        farben: { dunkel: '#1a4229', mittel: '#2d6340', hell: '#4c8c50', innen: '#0c2415', stamm: '#5e5046', stammDunkel: '#423830' },
+      },
+      kiefer: {
+        bau: 'kiefer', seed: 13, formen: 5, breite: 1.0, helligkeit: 1.0, bueschel: 8, kroneUnten: 0.4, schief: 0.08, stammDicke: 0.035, krone: [0.32, 0.3],
+        farben: { dunkel: '#2f5c3a', mittel: '#4c824c', hell: '#74a85a', innen: '#152d1c', stamm: '#86614b', stammDunkel: '#55443a' },
+      },
+      schneetanne: {
+        bau: 'nadel', seed: 23, formen: 6, breite: 1.0, helligkeit: 1.0, stufen: 6, zacken: 7, zackenTiefe: 0.26, kroneUnten: 0.12, spitz: 0.95, ueberlappung: 1.6, schief: 0.05, stammDicke: 0.045, krone: [0.1, 0.95],
+        farben: { dunkel: '#1c4a33', mittel: '#2c6a45', hell: '#47865a', innen: '#12301f', stamm: '#6a4a34', stammDunkel: '#4a3222', schnee: '#ffffff', schneeRand: '#e4edf8' },
+      },
+      // bau: laub (Klumpen): stammBis = so hoch geht der Stamm, klumpen/klumpenR/klumpenHoch/streuung = Anzahl, Radius, Form und Abstand der Laubklumpen
+      laub: {
+        bau: 'laub', seed: 31, formen: 6, breite: 1.0, helligkeit: 1.15, klumpen: 9, klumpenR: 0.31, klumpenHoch: 0.62, streuung: 0.22, kroneUnten: 0.24, stammBis: 0.55, schief: 0.05, stammDicke: 0.045, krone: [0.22, 0.4],
+        farben: { dunkel: '#3f7d30', mittel: '#63a83e', hell: '#9bd35a', stamm: '#8f6a4a', stammDunkel: '#523a28' },
+      },
+      birke: {
+        bau: 'laub', seed: 43, formen: 6, breite: 0.94, helligkeit: 1.1, klumpen: 10, klumpenR: 0.24, klumpenHoch: 0.68, streuung: 0.25, kroneUnten: 0.34, stammBis: 0.8, schief: 0.1, stammDicke: 0.034, krone: [0.3, 0.45],
+        farben: { dunkel: '#447a3c', mittel: '#669f52', hell: '#98c772', stamm: '#fffdf6', stammDunkel: '#efece2', fleck: '#2b2723' },
+      },
+    },
   },
 
   // --- Unterholz (M10b.1, nur mit deko.unterholz, js/sprites.js): Farn, Heide, Stümpfe, Totholz, Findlinge, Schilf ---
@@ -2356,6 +2423,8 @@ export const CONFIG = {
       einheit: 'kmh',          // 'kmh' oder 'mph'
       fps: false,              // FPS-/Debug-Anzeige (wie Taste F3)
       schatten: true,          // M10b.2: Kunst-Schatten (nur auf Strecken mit Schatten, z. B. Finnland)
+      zeit: null,              // M13a: null = heutiger Look der Strecke, sonst 'morgen', 'tag', 'abend' oder 'zufall' (Etappenwahl)
+      baeume: '3d',             // M13a: '3d' oder 'einfach' (die Bildchen bis 0.12b, Notausgang für langsame Handys)
       sprungkamera: 'normal',  // M10c: filmische Kamera bei Sprüngen; M10c.2: 'aus' / 'ruhig' / 'normal' (sprung.SPRUNGKAMERA_STUFEN)
       lenkStufe: 2,            // Lenkempfindlichkeit: Nummer in "lenkStufen" (2 = Mitte = wie bisher)
       totzoneStufe: 2,         // Gamepad-Totzone: Nummer in "totzonen" (2 = Mitte = wie bisher)

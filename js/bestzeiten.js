@@ -6,6 +6,7 @@
 //   nur in der Gesamtwertung. Die Gesamtliste wird nicht gespeichert, sondern aus allen Behältern abgeleitet.
 //   zeit, cps: Sekunden (cps: Zwischenzeiten der Checkpoints, null = verpasst), datum: Zeitpunkt (ISO-Text),
 //   aufpralle/resets: Anzahl, hoechstTempo: m/s.
+//   tageszeit (seit M13a): 'morgen', 'tag', 'abend' (fehlt = heutiger Look der Strecke). Die Listen bleiben gemeinsam.
 //   spur (seit M6): Fahrspur für den Live-Vergleich, Rennzeit alle 10 Streckenmeter (js/vergleich.js), auf 0.01 s.
 // Einträge im alten Format (nur zeit, cps, datum; oder ohne spur, ohne auto) werden genauso gelesen.
 // Übernahme (M8h): Fehlt der neue Schlüssel (oder ist er kaputt), werden die Zeiten des alten Schlüssels
@@ -100,6 +101,7 @@ function sauber(e) {
     resets: Number.isFinite(e.resets) ? e.resets : null,
     hoechstTempo: Number.isFinite(e.hoechstTempo) ? e.hoechstTempo : null,
     spur: sauberSpur(e.spur),
+    tageszeit: typeof e.tageszeit === 'string' ? e.tageszeit : null, // M13a: null = vor 0.13a, zählt zum heutigen Look der Strecke
   };
 }
 // Fahrspur nur, wenn sie aus lauter Zahlen besteht (sonst null = keine, der Vergleich nähert dann)

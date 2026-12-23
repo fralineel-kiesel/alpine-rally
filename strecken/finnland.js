@@ -413,6 +413,42 @@ export default {
   // Abendsonne = lange Schatten (Länge = Objekthöhe mal laenge), dunkelheit = Deckkraft der Flecken
   schatten: { sonne: 240, laenge: 2.2, dunkelheit: 0.75 },
 
+  // --- Tageszeiten (M13a, js/tageszeit.js, docs/strecken-format.md): nur Aussehen. heute = Zeit des heutigen Looks (umgebung und
+  // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
+  tageszeiten: {
+    heute: 'abend',
+    // MORGEN: kühl und still, Nebel über den Seen und in den Senken, Sonne tief im Südosten
+    morgen: {
+      farben: { himmelOben: '#86a8c8', himmelMitte: '#c6d3da', himmelGlut: '#fff0cc', dunst: '#d0dbe0', bergFels: '#84949f', bergFuss: '#6f8886' },
+      licht: { sonneStaerke: 1.4, sonneFarbe: '#ffeccc', sonneRichtung: [0.692, 0.208, 0.692], umgebungStaerke: 1.8, umgebungFarbe: '#a4c2e6' },
+      nebel: { start: 25, ende: 1000, maxDichte: 0.74, bergDunst: 0.5, bergDunstUnten: 0.24 },
+      schatten: { sonne: 135, laenge: 2.6, dunkelheit: 0.55, farbe: '#1a3648' },
+      ton: { gelaende: [0.88, 0.94, 1.25], cockpit: [0.72, 0.82, 0.94], uhren: [0.96, 0.98, 1] },
+      nebelbaenke: {
+        farbe: '#d3dfe5', dichte: 0.8, boden: { hoehe: [0.7, 1.8], breite: 120, anteil: 0.6 }, // Bodennebel in Flecken auf den Wiesen
+        orte: [
+          { s: 1090, lat: -78, laenge: 300, breite: 170, oben: 0.2, dicke: 3.4 },   // See am Seeufer
+          { s: 4093, lat: 78, laenge: 300, breite: 160, oben: 0, dicke: 4 },    // See an der Zielgeraden
+          { s: 3318, lat: -58, laenge: 130, breite: 100, oben: 0.2, dicke: 1.4 },     // See an der Seekehre
+          { s: 1500, lat: 130, laenge: 280, breite: 150, oben: -1.8, dicke: 3 },
+          { s: 830, lat: -110, laenge: 260, breite: 130, oben: -2, dicke: 5 },
+          { s: 2260, lat: -115, laenge: 280, breite: 130, oben: -2, dicke: 5 },
+          { s: 2850, lat: -125, laenge: 260, breite: 120, oben: -2, dicke: 5 },
+          { s: 3680, lat: -130, laenge: 280, breite: 150, oben: -1.5, dicke: 4.5 },
+          { s: 3680, lat: 160, laenge: 260, breite: 150, oben: -1.5, dicke: 4 },
+        ],
+      },
+    },
+    // TAG: klarer nordischer Sommertag, blauer Himmel, helles Licht, sattes Grün, kurze Schatten
+    tag: {
+      farben: { himmelOben: '#2b74d0', dunst: '#b9d3e6', bergFels: '#5a6a78', bergFuss: '#3a6238' },
+      licht: { sonneStaerke: 2.4, sonneFarbe: '#fff5e0', sonneRichtung: [-0.107, 0.788, 0.606], umgebungStaerke: 1.2, umgebungFarbe: '#c6d6ee' },
+      nebel: { start: 130, ende: 2900, maxDichte: 0.42, bergDunst: 0.25, bergDunstUnten: 0.2 },
+      schatten: { sonne: 190, laenge: 0.8, dunkelheit: 0.6 },
+      ton: { gelaende: [0.88, 1.12, 0.85] },
+    },
+  },
+
   // --- Natur ---
   natur: {
     sprites: { tannenProKm: 3600, laubProKm: 2700, steineProKm: 800, // Fichten+Kiefern, Birken, Steine (M10b.1: mehr Birken; weniger Versuche als 0.10b wegen der Bildzeit, dichter wirkt der Wald durch Fichten und Unterholz)

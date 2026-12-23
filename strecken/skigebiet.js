@@ -586,6 +586,42 @@ export default {
   // Kunst-Schatten: Mittagssonne aus Süden (kurz wie in den Alpen), bläulich auf dem Schnee (farbe, M11a)
   schatten: { sonne: 170, laenge: 0.7, dunkelheit: 0.55, steine: true, farbe: '#3a5c9a' },
 
+  // --- Tageszeiten (M13a, js/tageszeit.js, docs/strecken-format.md): nur Aussehen. heute = Zeit des heutigen Looks (umgebung und
+  // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
+  tageszeiten: {
+    heute: 'tag',
+    // MORGEN: kühles, blasses Licht, Sonne tief im Osten, Nebel im Talboden (von oben zu sehen)
+    morgen: {
+      farben: { himmelOben: '#8fb3d6', himmelMitte: '#d3e0e8', himmelGlut: '#ffeebc', dunst: '#dde6ec', bergFels: '#7c90ac', bergFuss: '#9fb3c6', schnee: '#eef5ff' },
+      licht: { sonneStaerke: 1.8, sonneFarbe: '#fff0cf', sonneRichtung: [0.943, 0.334, 0], umgebungStaerke: 1.45, umgebungFarbe: '#8fbaf6' },
+      nebel: { start: 40, ende: 1300, maxDichte: 0.84, bergDunst: 0.8, bergDunstUnten: 0.3 }, // (Berge im Morgendunst: klar anders als am Tag)
+      berge: { licht: [0.9, 1.1] },
+      schatten: { sonne: 90, laenge: 2.8, dunkelheit: 0.55, farbe: '#2c5e9c', auto: 1.8 },
+      ton: { gelaende: [0.8, 0.93, 1.14], cockpit: [0.84, 0.92, 1], uhren: [0.97, 0.99, 1] },
+      nebelbaenke: {
+        farbe: '#eaf1f8', dichte: 0.75, boden: { hoehe: [0.8, 1.7], breite: 120, anteil: 0.46 }, // Bodennebel in Flecken
+        orte: [
+          { s: 250, lat: 60, laenge: 700, breite: 620, oben: 14, dicke: 9, von: 780, bis: 3200 },  // Talboden im Dorf (nur von weiter oben)
+          { s: 1500, lat: -150, laenge: 300, breite: 170, oben: -30, dicke: 14 },
+          { s: 2420, lat: 150, laenge: 360, breite: 180, oben: -20, dicke: 12 },
+          { s: 2620, lat: 150, laenge: 300, breite: 170, oben: -18, dicke: 10 },
+          { s: 2900, lat: -150, laenge: 260, breite: 170, oben: -24, dicke: 14 },
+          { s: 3560, lat: -120, laenge: 260, breite: 130, oben: -1.5, dicke: 4 },
+          { s: 3850, lat: -140, laenge: 260, breite: 140, oben: -3, dicke: 6 },
+        ],
+      },
+    },
+    // ABEND: rosa Schnee, lange blau-violette Schatten, Sonne tief im Nordwesten
+    abend: {
+      farben: { himmelOben: '#2f3884', himmelMitte: '#a273aa', himmelGlut: '#ffb27c', dunst: '#dcabbd', bergFels: '#6a5878', bergFuss: '#9583a4', schnee: '#ffe8ea' },
+      licht: { sonneStaerke: 1.9, sonneFarbe: '#ffa27e', sonneRichtung: [-0.579, 0.342, -0.74], umgebungStaerke: 1.2, umgebungFarbe: '#a79ce0' },
+      nebel: { start: 150, ende: 3100, maxDichte: 0.36, bergDunst: 0.12, bergDunstUnten: 0.24 },
+      berge: { glut: { farbe: '#ff9c86', ab: [0.3, 0.85], staerke: 0.65, hell: 1.1 }, licht: [1.7, 0.9] },
+      schatten: { sonne: 322, laenge: 3, dunkelheit: 0.7, farbe: '#38389c', auto: 1.8 },
+      ton: { ohneLicht: [0.88, 0.84, 0.9], cockpit: [0.62, 0.5, 0.6], uhren: [0.96, 0.9, 0.9] },
+    },
+  },
+
   // --- Natur: verschneite Tannen (M11b.1), viele Steine und Findlinge ---
   natur: {
     sprites: { tannenProKm: 500, laubProKm: 0, steineProKm: 1100, mindestAbstand: 12, waldAbstand: 12, einzelNah: 0.1, einzelFern: 0.02, gruppe: [3, 12], gruppeRadius: 7 }, // M11b.1: Tannen in Gruppen von 3 bis 12 (vorher keine)

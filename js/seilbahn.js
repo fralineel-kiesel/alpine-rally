@@ -252,6 +252,7 @@ export function baueSeilbahn(szene, strecke, netz, welt) {
   }
   aktualisiere(0, 1e9, 1e9);
   return {
+    bau, // (M13a: Stationen, js/fenster.js)
     an: true, aktualisiere, masten, gondeln: N, meshes, laenge: L, lage: () => zeit, kabinen, stationen, hindernisse, warnung,
     umlauf: { periode: P, laenge: zeiten.length, x: lageX, y: lageY, z: lageZ, dt: DT }, seilY, linieVon: D.von[0], linieBis: D.bis[0],
     spannen: spannen.map((s) => s.a1 - s.a0),

@@ -397,6 +397,43 @@ export default {
   // zum Sonnenstand, Finnland 2.2), eher kontrastarm (dunkelheit; 0.45 war kaum zu sehen). steine: auch Steine und Felsbrocken an der Strasse werfen einen Fleck
   schatten: { sonne: 125, laenge: 0.7, dunkelheit: 0.6, steine: true },
 
+  // --- Tageszeiten (M13a, js/tageszeit.js, docs/strecken-format.md): nur Aussehen. heute = Zeit des heutigen Looks (umgebung und
+  // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
+  tageszeiten: {
+    heute: 'tag',
+    // MORGEN: kühl und blass, Sonne tief im Südosten (andere Seite als am Abend), Nebel in den Tälern neben und unter der Strasse
+    morgen: {
+      farben: { himmelOben: '#7fa3c8', himmelMitte: '#c3d2dc', himmelGlut: '#fff0c8', dunst: '#cfdce4', bergFels: '#7a8a9c', bergFuss: '#6a8688', schnee: '#f0f7ff' },
+      licht: { sonneStaerke: 1.35, sonneFarbe: '#fff0d0', sonneRichtung: [0.905, 0.309, 0.294], umgebungStaerke: 1.75, umgebungFarbe: '#a3c3ea' },
+      nebel: { start: 30, ende: 1150, maxDichte: 0.7, bergDunst: 0.34, bergDunstUnten: 0.5 },
+      schatten: { sonne: 108, laenge: 3, dunkelheit: 0.5, farbe: '#1c3a52', auto: 1.8 },
+      ton: { gelaende: [0.92, 0.94, 1.25], cockpit: [0.72, 0.82, 0.94], uhren: [0.96, 0.98, 1] },
+      nebelbaenke: {
+        farbe: '#d2dfe7', dichte: 0.62, boden: { hoehe: [0.7, 1.5], breite: 120, anteil: 0.5 }, // Bodennebel in Flecken auf den Wiesen
+        orte: [
+          { s: 1960, lat: 120, laenge: 260, breite: 130, oben: -20, dicke: 9 },
+          { s: 2130, lat: 150, laenge: 260, breite: 130, oben: -11, dicke: 7 },
+          { s: 2470, lat: 125, laenge: 340, breite: 170, oben: -12, dicke: 12 },
+          { s: 2660, lat: 120, laenge: 240, breite: 150, oben: -6, dicke: 7 },
+          { s: 3200, lat: -120, laenge: 240, breite: 170, oben: -13, dicke: 12 },
+          { s: 3380, lat: -120, laenge: 260, breite: 170, oben: -12, dicke: 12 },
+          { s: 1560, lat: -110, laenge: 260, breite: 150, oben: -13, dicke: 6 },
+          { s: 60, lat: 120, laenge: 260, breite: 140, oben: 2.5, dicke: 3 },
+          { s: 900, lat: -170, laenge: 300, breite: 170, oben: -1, dicke: 4 },
+        ],
+      },
+    },
+    // ABEND: Alpenglühen – die Sonne steht tief im Nordwesten (Lücke zwischen den Gipfeln), die Gipfel leuchten, das Tal liegt schon im Schatten
+    abend: {
+      farben: { himmelOben: '#2a2f76', himmelMitte: '#7e5792', himmelGlut: '#ffa064', dunst: '#a78299', bergFels: '#6a5a70', bergFuss: '#2f4a3c', schnee: '#ffe9e2' },
+      licht: { sonneStaerke: 1.6, sonneFarbe: '#ff9a62', sonneRichtung: [-0.585, 0.309, -0.749], umgebungStaerke: 1.65, umgebungFarbe: '#9a9ad0' },
+      nebel: { start: 110, ende: 2700, maxDichte: 0.5, bergDunst: 0.1, bergDunstUnten: 0.45 },
+      berge: { glut: { farbe: '#ff8a5e', ab: [0.3, 0.8], staerke: 0.8, hell: 1.15 }, licht: [2.0, 0.62] }, // Gipfel hell, Bergfuss im Dunst
+      schatten: { sonne: 322, laenge: 3, dunkelheit: 0.62, farbe: '#20224e', auto: 1.8 },
+      ton: { ohneLicht: [0.72, 0.74, 0.84], cockpit: [0.5, 0.42, 0.52], uhren: [0.95, 0.88, 0.88] },
+    },
+  },
+
   natur: {
     sprites: {
       tannenProKm: 4200,         // Versuche pro km Strecke (wie viele stehen bleiben, hängt vom Abschnitt ab)

@@ -24,6 +24,7 @@ function fuelle(info, d) {
   info.untergrund = `strecke.${d.id}.untergrund`;
   // gefahrene Länge: Start bis Ziel (wie im Spiel, main.js), aus den Daten
   info.laengeKm = (d.laenge - d.strasse.startBeiMeter - d.strasse.zielVorEnde) / 1000;
+  info.zeitHeute = (d.tageszeiten && d.tageszeiten.heute) || 'tag'; // M13a: Zeit der alten Bestzeiten (ohne Angabe)
   info.punkte = d.punkte.filter(Array.isArray);
   info.startS = d.strasse.startBeiMeter;
   info.zielS = d.laenge - d.strasse.zielVorEnde;

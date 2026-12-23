@@ -120,6 +120,9 @@ export function baueStaub(szene) {
 
   // M10b.2: Spritzer (Wasser): n Tropfen-Wölkchen aus dem Vorrat, nach oben und zur Seite geworfen. kraft 0..1
   const wasserFarbe = new THREE.Color((CONFIG.wasser && CONFIG.wasser.bad && CONFIG.wasser.bad.spritzerFarbe) || '#dbe8ee').multiply(licht);
+  // M13a: Tageszeit: alle Farben mal (r, g, b) gegenüber dem heutigen Licht
+  const farbenBasis = [...Object.values(jeBelag).map((b) => b.farbe), ...(jeBelag.schotter ? [] : [standard.farbe]), wasserFarbe].map((f) => [f, f.clone()]);
+  function lichtSetzen(r, g, b) { for (const [f, f0] of farbenBasis) { f.r = f0.r * r; f.g = f0.g * g; f.b = f0.b * b; } }
   function spritzer(x, y, z, n, kraft = 1) {
     for (let i = 0; i < n; i++) {
       const w = rnd() * Math.PI * 2, v = (1 + rnd() * 3) * kraft;
@@ -193,5 +196,5 @@ export function baueStaub(szene) {
     zustand.aktiv = aktiv;
     mesh.visible = aktiv > 0; // kein Staub: kein Zeichenaufruf
   }
-  return { mesh, aktualisiere, zustand, spritzer, stoss, abstand(m) { if (mat.uniforms.uNah.value !== m) mat.uniforms.uNah.value = m; } };
+  return { mesh, aktualisiere, zustand, spritzer, stoss, licht: lichtSetzen, abstand(m) { if (mat.uniforms.uNah.value !== m) mat.uniforms.uNah.value = m; } };
 }

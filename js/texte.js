@@ -88,6 +88,16 @@ export const TEXTE = {
   'etappe.keineZeit': { de: '-:--.--', en: '-:--.--' },
   'etappe.laedt': { de: 'LÄDT ...', en: 'LOADING ...' },
   'etappe.kaputt': { de: 'DATEI KAPUTT', en: 'FILE BROKEN' },
+  'etappe.zeit': { de: 'ZEIT', en: 'TIME OF DAY' }, // M13a: Tageszeit
+  'etappe.zeitHinweis': { de: 'NUR DAS AUSSEHEN, BESTZEITEN GEMEINSAM', en: 'LOOKS ONLY, SHARED BEST TIMES' },
+  'etappe.zufallHinweis': { de: 'WIRD BEI JEDEM STARTEN GEWÜRFELT', en: 'ROLLED AT EVERY START' },
+  'zeit.morgen': { de: 'MORGEN', en: 'MORNING' },
+  'zeit.tag': { de: 'TAG', en: 'DAY' },
+  'zeit.abend': { de: 'ABEND', en: 'EVENING' },
+  'zeit.zufall': { de: 'ZUFALL', en: 'RANDOM' },
+  'zeit.kurz.morgen': { de: 'M', en: 'M' }, // Kürzel bei den Bestzeiten
+  'zeit.kurz.tag': { de: 'T', en: 'D' },
+  'zeit.kurz.abend': { de: 'A', en: 'E' },
   'etappe.hinweis': { de: 'BESTÄTIGEN = WÄHLEN (KURZ NEU LADEN)', en: 'CONFIRM = SELECT (SHORT RELOAD)' },
   'etappe.wechsel': { de: 'ETAPPE WIRD GELADEN ...', en: 'LOADING STAGE ...' },
 
@@ -156,6 +166,10 @@ export const TEXTE = {
   'einst.tachoHinweis': { de: 'AUTO-STIL = JEDES AUTO HAT SEINEN TACHO', en: 'CAR STYLE = EVERY CAR HAS ITS OWN GAUGES' },
   'einst.fps': { de: 'FPS-ANZEIGE (F3)', en: 'FPS DISPLAY (F3)' },
   'einst.schatten': { de: 'SCHATTEN', en: 'SHADOWS' }, // M10b.2
+  'einst.baeume': { de: 'BÄUME', en: 'TREES' }, // M13a
+  'einst.baeumeHinweis': { de: 'EINFACH = SCHNELLER AUF DEM HANDY', en: 'SIMPLE = FASTER ON PHONES' },
+  'wert.3d': { de: '3D', en: '3D' },
+  'wert.einfach': { de: 'EINFACH', en: 'SIMPLE' },
   'einst.schattenHinweis': { de: 'NUR AUF STRECKEN MIT SCHATTEN', en: 'ONLY ON STAGES WITH SHADOWS' },
   'einst.sprungkamera': { de: 'SPRUNGKAMERA', en: 'JUMP CAMERA' }, // M10c
   'einst.sprungkameraHinweis': { de: 'FILMISCHE KAMERA BEI SPRÜNGEN', en: 'CINEMATIC CAMERA ON JUMPS' },

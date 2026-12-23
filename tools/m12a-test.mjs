@@ -1272,7 +1272,7 @@ if (teil('e2')) {
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
   const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
   const alt = ALT ? { alpen: rev('alpen', ALT), finnland: rev('finnland', ALT) } : null;
-  melde(v.startsWith('0.12') && ['5', '6'].includes(rev('skigebiet')) /* (M12a.1: 6, vom Auto ausgelöste Skifahrer) */ && (!alt || (rev('alpen') === alt.alpen && rev('finnland') === alt.finnland)), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}${alt ? ` (0.11d: ${alt.alpen} / ${alt.finnland})` : ''}`);
+  melde(/^0\.1[23]/.test(v) /* (M13a) */ && ['5', '6'].includes(rev('skigebiet')) /* (M12a.1: 6, vom Auto ausgelöste Skifahrer) */ && (!alt || (rev('alpen') === alt.alpen && rev('finnland') === alt.finnland)), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}${alt ? ` (0.11d: ${alt.alpen} / ${alt.finnland})` : ''}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');
