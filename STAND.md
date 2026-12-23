@@ -2,10 +2,10 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 13a fertig** (Version 0.13a) – **Tageszeiten und 3D-Bäume:** Jede Etappe gibt es am MORGEN, am TAG und am ABEND
-(Hauptmenü → ETAPPE → ZEIT, auch ZUFALL). Dazu Sonne, Wolken, Nebelbänke am Morgen und Licht in den Fenstern am Abend. Alle Bäume sind jetzt 3D.
-**Handy ruckelt? EINSTELLUNGEN → BÄUME = EINFACH.** Farben, Licht und Nebel je Zeit: Feld `tageszeiten` in der Streckendatei; Bäume: `baeume3d` in `js/config.js`.
-**Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m13a.md`.**
+Aktuell: **Meilenstein 13a.1 fertig** (Version 0.13a.1) – **Schatten am Boden und Klötzchen-Bäume:** Schatten liegen überall genau auf Wiese,
+Strasse und Böschung. Alle Bäume bestehen aus kleinen Würfeln, mit verschiedenen Grüntönen und ein paar gelblichen, goldenen und dürren dazwischen.
+Die Einstellung BÄUME gibt es nicht mehr. Schrauben: `baeume3d` (Würfel, Farben, Entfernungen) und `schatten` in `js/config.js`.
+**Nur Chromium mit Software-Grafik geprüft, kein Handy. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m13a1.md`, vor allem die Bildrate.**
 Nächster Schritt: 13b Nacht.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
@@ -49,7 +49,9 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 
 - `js/ablauf.js` – Ablauf des Spiels (seit M5a): eine kleine Zustandsmaschine.
 - `js/absperrungen.js` – Absperrungen (seit Meilenstein 3a, als Leitwand seit M3a.1): Wo die E…
-- `js/baeume3d.js` – 3D-Bäume (M13a): Formen je Art, fünf Detailstufen, Zellen, ein Zeichenaufruf je Art und Stufe (`CONFIG.baeume3d`).
+- `js/baeume3d.js` – zeichnet die Bäume (M13a, seit M13a.1 aus Klötzchen): Fern-Stufen, Zellen, Farben je Baum, wenige Zeichenaufrufe (`CONFIG.baeume3d`).
+- `js/kloetzchen.js` – baut die Baumformen aus Würfeln (M13a.1): Etagen, Büschel, runde Haufen, dürre Bäume, grössere Würfel für die Ferne.
+- `js/bodennetz.js` – der Boden, wie er gezeichnet wird (M13a.1): schneidet Schatten genau aus Gelände, Strasse und Piste aus (für `js/schatten.js`).
 - `js/tageszeit.js` – Tageszeiten (M13a): Sätze je Strecke (`tageszeiten`), schaltet Licht, Nebel, Himmel, Berge, Schatten live um.
 - `js/himmel.js` / `js/nebelbaenke.js` / `js/fenster.js` – Sonne und Wolken, Morgennebel (nie vor der Strasse), Fensterlicht am Abend (M13a).
 - `js/audio.js` – Ton (Meilenstein 7a, M7a.1): Motor, Reifen, Wind, Aufprall und Signale – all…
@@ -102,7 +104,7 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/skigebiet.js` – Skigebiet-Deko (M11b): Tribüne, Pistenkreuzungen (Schild, Spuren), Funpark-Optik.
 - `js/schneewall.js` – Schneewall (M11a): weicher Rand der Gletscher-Etappe (bremst, schiebt heraus, keine Strafe), Wall und Schneestangen.
 - `js/skipiste.js` – Skipiste (M11a.1): Piste, Pistenstangen und Skifahrer am Hang (reine Deko, vorberechnet).
-- `js/sprites.js` – Bäume und Steine als 2D-Sprites (Billboards) wie bei N64/PS1.
+- `js/sprites.js` – verteilt Bäume, Steine und Büsche; Steine und Büsche zeichnet es als 2D-Sprites (Billboards) wie bei N64/PS1.
 - `js/start.js` – Start (M10a): lädt `js/main.js`, bei einem StreckenFehler die Fehlerseite.
 - `js/startziel.js` – Start- und Zielbereich (Meilenstein 3c).
 - `js/startzielbild.js` – Pixel-Bilder für den Start- und Zielbereich (Meilenstein 3c), im Cod…
@@ -155,6 +157,11 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m13a1-test.mjs --alt <0.13a = 4ecd1ac> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13a.1: s Schatten am Boden,
+  a Fahrphysik, b Standorte, p pixelgleich ohne Bäume und Schatten, d Dreiecke, w Wechsel der Fern-Stufen, f Formen und Farben, k Kamera in Kronen,
+  g Ladezeit und Speicher, t Bildzeit (g und t allein laufen lassen), l Garbage, m Einstellung weg, v Version, zz Regression.
+  `node tools/m13a1-bilder.mjs --alt <0.13a>` – Bilder; `node tools/m13a1-baumschau.mjs [--duerr] [--weit 75]` – alle Baumarten nebeneinander.
+  In jeder Test-Adresse blendet `&baeume=aus` Bäume und Schatten aus, auch in alten Ständen (`tools/spiel-browser.mjs`).
 - `node tools/m13a-test.mjs --alt <0.12b = df9b30c> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13a (a, b, d, k, l, m, n, o, p, s, t, t2, v, w,
   z, zz; Messwerkzeug `tools/m13a-browser.js`; t und t2 = Bildzeit allein laufen lassen); `node tools/m13a-bilder.mjs --alt <0.12b>` – Bilder;
   `node tools/m13a-schnappschuss.mjs --strecke alpen --zeit abend --bei 700 --kamera heck` – einzelne Bilder; `node tools/m13a-baumschau.mjs` – alle Baumarten
@@ -381,6 +388,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - **M12b:** Hände oder Handschuhe am Lenkrad; das lose Teil in der Garage wählbar; Tür- und Handschuhfach-Klappern als Ton bei der Landung.
 - **M12a.1:** Lücken abwechselnd links und rechts (jetzt alle rechts); eine dritte Pace-Note-Kachel, damit KUPPE 2074 m wieder erscheint;
   Hütte oder Tannen als Verstecke; Spiegel, der wirklich spiegelt; kurzer Ruf der Skifahrer beim Losfahren.
+- **M13a.1:** Büsche und Jungpflanzen ebenfalls aus Klötzchen (stehen als flache Bildchen neben den Würfel-Bäumen); Schatten in Baumform
+  statt Ellipse; mehr als 60 Schatten gleichzeitig (dürfte jetzt wenig kosten, da alles schon im Speicher liegt; nicht gemessen).
 - **M12a:** Pistenkreuzungen auch im Anstieg, falls die Regel „nie zusammen mit einer Kehren-Note“ fallen darf (zwei Kacheln gehen schon);
   Innenraum-Scheibe und -Dach automatisch aus der Kabine in `js/autos.js` ableiten (M12b schneller); Cockpit-Sichtfeld und Sitzposition
   (mittig/links) als Einstellung; Innenraum mit Licht und beleuchtetem Tacho für Nacht-Alpen; Rückspiegel optional; Vogel-Höhe einstellbar
@@ -396,11 +405,17 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
 
+- **M13a.1** (0.13a.1) – **Schatten am Boden und Klötzchen-Bäume.** Schatten schwebten am Hang (Alpen bis 13.8 m); jetzt ist jeder Fleck aus den
+  gezeichneten Boden-Dreiecken ausgeschnitten: höchstens 5 cm, auf allen Strecken, zu allen Zeiten, auch unter dem Auto. Bäume aus Würfeln
+  (nah ca. 35 cm), 5 bis 6 Formen je Art in drei Grössen, fünf Töne je Baum, drei Grün-Familien, etwa 1 von 30 gelblich, golden oder dürr.
+  Fünf Fern-Stufen im gleichen Stil. Höchstens rund 440'000 Baum-Dreiecke (0.13a: 136'000), 12 Zeichenaufrufe. BÄUME = EINFACH ist weg.
+  Physik bit-gleich, Standorte gleich, ohne Bäume und Schatten pixelgleich zu 0.13a. Bericht: `docs/meilensteine/m13a1.md`.
+
 - **M13a** (0.13a) – **Tageszeiten und 3D-Bäume.** Drei Zeiten je Etappe, live umgeschaltet (kein Neuladen, Ton bleibt an), Wahl in der Etappenwahl
   samt ZUFALL, gemerkt; Bestzeiten gemeinsam mit Kürzel M/T/A. Heutige Looks unverändert (pixelgleich geprüft). Neu: Alpenglühen, rosa Schnee,
   Finnland am Tag, kühler Morgen mit Nebel nur neben und unter der Strasse (0 verdeckte Punkte), Pixel-Sonne in der Richtung der Schatten,
   13 Wolken, leuchtende Fenster. Bäume als Low-Poly-Modelle in fünf Detailstufen (höchstens 132'000 Dreiecke, 15 Zeichenaufrufe), Standorte und
-  Hindernisse genau wie vorher, Fahrphysik in allen 18 Kombinationen bit-gleich. BÄUME = EINFACH bringt die alten Bildchen zurück.
+  Hindernisse genau wie vorher, Fahrphysik in allen 18 Kombinationen bit-gleich. (Die Einstellung BÄUME gab es nur in 0.13a.)
   Module: `js/tageszeit.js`, `js/baeume3d.js`, `js/himmel.js`, `js/nebelbaenke.js`, `js/fenster.js`. Bericht: `docs/meilensteine/m13a.md`.
 
 - **M12b** (0.12b) – **Fliegen und drei neue Cockpits.** Sprung im Cockpit: Das Auto klebte im Flug am 7-Pixel-Deckel; jetzt eigener Ablauf

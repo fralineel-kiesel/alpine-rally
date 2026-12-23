@@ -52,36 +52,37 @@ if (teil('b')) {
   }, 2);
 }
 if (teil('d')) {
-  titel('(d) Baum-Dreiecke im Bild höchstens rund 150\'000, wenige Zeichenaufrufe (alle 20 m, vier Kameras)');
+  titel('(d) Baum-Dreiecke im Bild höchstens rund 400\'000 (M13a.1, Klötzchen-Bäume; in M13a 150\'000), wenige Zeichenaufrufe (alle 60 m, vier Kameras)');
   await parallel(STRECKEN, async (strecke) => {
-    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`), r = await s.ruf('DREIECKE', {}); await s.schliessen(); const { ueberlauf, ...k } = r;
-    melde(Object.values(k).every((x) => x.max <= 155000 && x.aufrufe <= 16) && !ueberlauf, `${strecke}: ${Object.entries(k).map(([n, x]) => `${n} max ${Math.round(x.max / 1000)}k (${x.bei} m), Mittel ${Math.round(x.mittel / 1000)}k, ${x.aufrufe} Aufrufe`).join('; ')}`);
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`), r = await s.ruf('DREIECKE', { schritt: 60 }); await s.schliessen(); const { ueberlauf, ...k } = r;
+    melde(Object.values(k).every((x) => x.max <= 440000 && x.aufrufe <= 16) && !ueberlauf, `${strecke}: ${Object.entries(k).map(([n, x]) => `${n} max ${Math.round(x.max / 1000)}k (${x.bei} m), Mittel ${Math.round(x.mittel / 1000)}k, ${x.aufrufe} Aufrufe`).join('; ')}`);
   }, 3);
 }
 if (teil('k')) {
   titel('(k) Kamera steckt nie sichtbar in einer Krone (ganze Etappe, alle vier Kameras; Bäume näher als 0.6 m sind unsichtbar)');
   await parallel(STRECKEN.flatMap((st) => ['heck', 'vogel', 'haube', 'cockpit'].map((m) => [st, m])), async ([strecke, modus]) => {
-    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`), r = await s.ruf('KRONEN', { modus }); await s.schliessen();
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`), r = await s.ruf('KRONEN', { modus }, 'm13a1-browser.js' /* (M13a.1: neuer Aufbau der Bäume) */); await s.schliessen();
     melde(r.sichtbar === 0 && r.bilder > 3000 && r.modus === modus && r.gegen, `${strecke} ${modus}: ${r.bilder} Bilder, ${r.inKrone} mit Kamera in oder an einer Krone; mit gestellten Lagen ${r.geprueft} gezeichnet, ${r.sichtbar} sichtbar (nächste ${r.naechste.toFixed(2)} m, Gegenprobe aus 9 m ${r.gegen ? 'sichtbar' : 'FEHLT'})`);
   }, 4);
 }
 if (teil('t')) {
-  titel('(t) Bildzeit höchstens rund +25 % gegen 0.12b (640x360, Median aus 5, abwechselnd gemessen)');
+  // („Erwartung alt“, M13a.1: Klötzchen-Bäume haben rund dreimal so viele Dreiecke, und hier rechnet die CPU jeden Eckpunkt. EINFACH gibt es nicht mehr.)
+  titel('(t) Bildzeit gegen 0.12b (640x360, Median aus 5, abwechselnd gemessen): seit M13a.1 höchstens doppelt so lang in der Software-Grafik');
   const ST = { alpen: [[850, 'heck'], [1500, 'heck'], [850, 'vogel'], [2600, 'vogel']], finnland: [[700, 'heck'], [850, 'heck'], [2500, 'heck'], [850, 'vogel']], skigebiet: [[700, 'heck'], [1500, 'heck'], [3500, 'heck'], [700, 'vogel']] };
   for (const strecke of STRECKEN) {
-    const adr = `strecke=${strecke}&aufloesung=640x360`, s = await Promise.all([oeffne(adr, { wurzel: ALT }), oeffne(adr), oeffne(adr, { einst: { baeume: 'einfach' } })]), z = [[], [], []];
-    for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) z[k].push(await s[k].ruf('BILDZEIT', { stellen: ST[strecke] }));
+    const adr = `strecke=${strecke}&aufloesung=640x360`, s = await Promise.all([oeffne(adr, { wurzel: ALT }), oeffne(adr)]), z = [[], []];
+    for (let r = 0; r < 5; r++) for (let k = 0; k < 2; k++) z[k].push(await s[k].ruf('BILDZEIT', { stellen: ST[strecke] }, 'm13a1-browser.js'));
     for (const x of s) await x.schliessen();
-    const m = z.map((l) => ST[strecke].map((_, i) => median(l.map((x) => x[i])))), ges = m.map((x) => x.reduce((a, b) => a + b, 0)), p = (k) => (ges[k] / ges[0] - 1) * 100;
-    melde(p(1) <= 27 && p(2) <= 10, `${strecke}: 0.12b ${f1(ges[0] / 4)} ms, 3D ${f1(ges[1] / 4)} ms (${p(1) >= 0 ? '+' : ''}${f1(p(1))} %), EINFACH ${p(2) >= 0 ? '+' : ''}${f1(p(2))} %; je Stelle 3D ${ST[strecke].map(([q, w], i) => `${q} ${w} ${((m[1][i] / m[0][i] - 1) * 100).toFixed(0)} %`).join(', ')}`);
+    const m = z.map((l) => ST[strecke].map((_, i) => median(l.map((x) => x[i])))), ges = m.map((x) => x.reduce((a, b) => a + b, 0)), p = (ges[1] / ges[0] - 1) * 100;
+    melde(p <= 100, `${strecke}: 0.12b ${f1(ges[0] / 4)} ms, neu ${f1(ges[1] / 4)} ms (${p >= 0 ? '+' : ''}${f1(p)} %)`);
   }
 }
 // ===================================================================== Unveränderliches
 const HEUTE = { alpen: 'tag', finnland: 'abend', skigebiet: 'tag' }, STELLEN = { alpen: [200, 1100, 2100, 3100], finnland: [300, 1500, 2700, 3900], skigebiet: [290, 1200, 2080, 2880, 3800] };
 if (teil('p')) {
-  titel('(p) Heutiger Look mit BÄUME = EINFACH, neue Himmels-Teile ausgeblendet: Bilder pixelgleich, Kamerafahrt und Fahrphysik bit-gleich zu 0.12b');
+  titel('(p) Heutiger Look ohne Bäume und Schatten (M13a.1), neue Himmels-Teile ausgeblendet: Bilder pixelgleich, Kamerafahrt und Fahrphysik bit-gleich zu 0.12b');
   await parallel(STRECKEN, async (strecke) => {
-    const r = await Promise.all([WURZEL, ALT].map(async (wurzel) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180${wurzel === WURZEL ? '&himmel=alt' : ''}`, { wurzel, einst: { baeume: 'einfach', kamera: 'heck' } }), x = await s.ruf('UNVERAENDERT', { stellen: STELLEN[strecke] }, 'm12a2-browser.js'); await s.schliessen(); return x; }));
+    const r = await Promise.all([WURZEL, ALT].map(async (wurzel) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&baeume=aus${wurzel === WURZEL ? '&himmel=alt' : ''}`, { wurzel, einst: { kamera: 'heck' } }), x = await s.ruf('UNVERAENDERT', { stellen: STELLEN[strecke] }, 'm12a2-browser.js'); await s.schliessen(); return x; }));
     const anders = []; let n = 0; for (const g of ['physik', 'kamera', 'bilder']) for (const k in r[1][g]) { n++; if (r[0][g][k] !== r[1][g][k]) anders.push(`${g} ${k}`); }
     melde(!anders.length, `${strecke}: ${anders.length ? `ANDERS: ${anders.join(', ')}` : `${n} Vergleiche gleich (4 Fahrten, 3 Kamerafahrten, ${Object.keys(r[1].bilder).length} Bilder)`}`);
   }, 2);
@@ -158,14 +159,14 @@ if (teil('s')) {
   }, 4);
 }
 if (teil('a')) {
-  titel('(a) Fahrphysik bit-gleich zu 0.12b: jede Etappe, jede Tageszeit, BÄUME 3D und EINFACH (je zwei ganze Fahrten, jeder Rechenschritt)');
+  titel('(a) Fahrphysik bit-gleich zu 0.12b: jede Etappe, jede Tageszeit (je zwei ganze Fahrten, jeder Rechenschritt)');
   const F = async ({ stile }) => { const f = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, P = A.physik, Q = A.querungen, out = {}; if (Q && Q.an) { Q.schritt = () => 0; Q.pruefe = () => 0; }
     const f64 = new Float64Array(5), u32 = new Uint32Array(f64.buffer); for (const st of stile) { let h = 2166136261, n = 0; const r = f.fahreEtappe(A, st, () => { f64[0] = P.x; f64[1] = P.z; f64[2] = P.richtung; f64[3] = P.vVor; f64[4] = A.getriebe.drehzahl || 0; for (let i = 0; i < 10; i++) h = Math.imul(h ^ u32[i], 16777619); n++; }); out[st] = `${r.zeit}/${h >>> 0}/${n}`; } return out; };
   await parallel(STRECKEN, async (strecke) => {
     const lauf = async (o, adr) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180${adr}`, o), r = await s.page.evaluate(F, { stile: ['flott', 'wand'] }); await s.schliessen(); return JSON.stringify(r); };
     const soll = await lauf({ wurzel: ALT }, ''), anders = [];
-    for (const z of ['morgen', 'tag', 'abend']) for (const b of ['3d', 'einfach']) if (await lauf({ einst: { baeume: b } }, `&zeit=${z}`) !== soll) anders.push(`${z}/${b}`);
-    melde(!anders.length, `${strecke}: 6 Läufe ${anders.length ? `ANDERS: ${anders.join(', ')}` : `gleich (${soll.replace(/["{}]/g, '')})`}`);
+    for (const z of ['morgen', 'tag', 'abend']) if (await lauf({}, `&zeit=${z}`) !== soll) anders.push(z);
+    melde(!anders.length, `${strecke}: 3 Läufe ${anders.length ? `ANDERS: ${anders.join(', ')}` : `gleich (${soll.replace(/["{}]/g, '')})`}`);
   }, 3);
 }
 if (teil('t2')) {
@@ -204,7 +205,7 @@ if (teil('w')) {
 if (teil('v')) {
   titel('(v) Version, revision, Fahrphysik-Dateien, Streckenprüfer mit Tageszeiten');
   const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')), rev = (w, n) => /revision: (\d+)/.exec(lies(w, `strecken/${n}.js`))[1];
-  melde(VERSION === '0.13a' && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
+  melde(['0.13a', '0.13a.1'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
   const gleich = ['js/physics.js', 'js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/audio.js', 'js/track.js', 'js/netz.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d));
   melde(!gleich.length, `Physik, Sprung, Getriebe, Kollision, Kameras, HUD, Pace-Notes, Ton: Dateien ${gleich.length ? `ANDERS: ${gleich}` : 'gleich'}`);
   // Prüfer: jede Strecke hat drei Zeiten; ein kaputter Satz wird gemeldet

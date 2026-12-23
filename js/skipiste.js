@@ -80,6 +80,7 @@ function bauePiste(szene, strecke, welt, D, C) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
   const flaeche = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: pistenTextur(C), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  flaeche.userData.boden = 1; // M13a.1: darauf liegen Schatten (js/bodennetz.js)
   szene.add(flaeche); meshes.push(flaeche);
   // --- Pistenstangen: links rot, rechts blau (gekreuzte schmale Flächen), ein Zeichenaufruf ---
   const sp = [], sc = [], si = [];

@@ -200,6 +200,7 @@ export function baueSkigebietDeko(szene, strecke, netz, welt) {
   geo.setIndex(idx); geo.computeVertexNormals();
   const tex = dekoTextur(C);
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  mesh.userData.boden = 2; // M13a.1: Spuren-Band und Kicker-Kante liegen auf dem Boden, darauf gehören Schatten (js/bodennetz.js)
   szene.add(mesh);
   const meshes = [mesh];
   if (kickerMesh) { kickerMesh.material.map = tex; szene.add(kickerMesh); meshes.push(kickerMesh); } // (M11b.1: zweiter Zeichenaufruf)

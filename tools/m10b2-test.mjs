@@ -831,10 +831,10 @@ if (teil('u')) {
     const erg = [];
     for (const yaw of [0, 1.2, 2.5, -2]) { // Auto in vier Richtungen: der Fleck liegt immer in derselben Weltrichtung
       P.reset(P.x, P.z, yaw); S.aktualisiere(P.x, P.z, yaw);
-      const e = S.auto.matrix.elements, dx = e[12] - P.x, dz = e[14] - P.z, l = Math.hypot(dx, dz);
+      const e = S.autoFleck /* (M13a.1) */, dx = e.x - P.x, dz = e.z - P.z, l = Math.hypot(dx, dz);
       erg.push(Math.round(Math.atan2(dx / l, -dz / l) * 180 / Math.PI));
     }
-    const m = S.statisch.instanceMatrix.array, ux = m[8], uz = m[10], ul = Math.hypot(ux, uz);
+    const ux = S.richtung[0], uz = S.richtung[1], ul = Math.hypot(ux, uz);
     return { auto: erg, baum: Math.round(Math.atan2(ux / ul, -uz / ul) * 180 / Math.PI), richtung: S.richtung };
   });
   await t.schliessen();

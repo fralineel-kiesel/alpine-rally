@@ -372,7 +372,7 @@ if (teil('u1')) {
     await Promise.all(Array.from({ length: 4 }, async () => { while (i < auf.length) {
       const { strecke, id } = auf[i++], r = [], b = [];
       for (const wurzel of [WURZEL, ALT]) {
-        const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&himmel=alt&baeume=einfach` /* (M13a: alter Look) */, { wurzel, auto: id });
+        const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&himmel=alt&baeume=aus` /* (M13a: alter Look) */, { wurzel, auto: id });
         r.push(await s.page.evaluate(LAUF, ['mittel', 'flott', 'digital', 'wand']));
         if (strecke === 'skigebiet' && wurzel === WURZEL) { await s.page.route('**/strecken/skigebiet.js*', (q) => q.fulfill({ status: 200, contentType: 'text/javascript', body: text })); await s.page.reload(); await s.page.waitForFunction(() => window.__alpineRally); await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.requestAnimationFrame = () => 0; }); }
         else if (strecke === 'skigebiet') { await s.page.reload(); await s.page.waitForFunction(() => window.__alpineRally); await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.requestAnimationFrame = () => 0; }); }
@@ -390,7 +390,7 @@ if (teil('e2')) {
   titel('(e2) Version 0.12a.1; revision Skigebiet 6, Alpen und Finnland unverändert (Bestzeiten bleiben)');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
   const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
-  melde(/^0\.1(2(a\.[12]|b)|3a)$/.test(v) && // (M12a.2, M12b, M13a: neue Version)
+  melde(/^0\.1(2(a\.[12]|b)|3a(\.1)?)$/.test(v) && // (M12a.2, M12b, M13a, M13a.1: neue Version)
      rev('skigebiet') === '6' && (!ALT || (rev('alpen') === rev('alpen', ALT) && rev('finnland') === rev('finnland', ALT))), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {

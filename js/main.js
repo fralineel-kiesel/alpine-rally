@@ -31,7 +31,7 @@ import { zeichneCountdown, countdownNummer } from './rennablauf.js';
 import { baueStrecke } from './track.js';
 import { baueWelt } from './world.js';
 import { baueNetz } from './netz.js';
-import { bauePflanzen, baueDeko, spriteGruppe } from './sprites.js';
+import { bauePflanzen, baueDeko } from './sprites.js';
 import { baueAuto } from './car.js';
 import { baueKameras } from './kameras.js'; // M11d: Vogelperspektive und Motorhaube
 import { baueGarage } from './garage.js';
@@ -73,7 +73,7 @@ import { baueTon, materialVon, materialNr } from './audio.js';
 import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
-import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume
+import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume, M13a.1: aus Klötzchen
 import { baueNebelbaenke } from './nebelbaenke.js';
 import { baueHimmel } from './himmel.js';
 import { baueFenster } from './fenster.js';
@@ -196,9 +196,6 @@ if (startZiel.tannen.length || startZiel.laub.length) {
   pflanzen.tannen.push(...startZiel.tannen);
   pflanzen.laubbaeume.push(...startZiel.laub);
   pflanzen.hindernisse.push(...startZiel.hindernisseBaeume);
-  const m = pflanzen.meshes;
-  if (m.laub) { szene.remove(m.laub); m.laub.geometry.dispose(); m.laub.material.dispose(); }
-  szene.add(m.laub = spriteGruppe(pflanzen.laubbaeume, pflanzen.laubTex));
 }
 startZiel.fern.push(...(absperrungen.meshes || []).filter((m) => m !== absperrungen.mesh && !m.name.startsWith('absperrungen-nebenweg-')));
 // M3b: Absperrungen der weiteren Nebenwege (je eine Geometrie) gehen weiter weg als absperrung.sichtweite aus
@@ -240,15 +237,10 @@ const skigruppen = baueSkigruppen(szene, strecke, welt); // M11d: stehende Skifa
 strassenrand.hindernisse.push(...wasser.hindernisse);
 // Büsche, Jungtannen, Grasbüschel, Wald in der Ferne (M2b) – reine Deko, keine Hindernisse
 const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...startZiel.buesche, ...leben.buesche]);
-// M13a: 3D-Bäume (js/baeume3d.js) an genau denselben Stellen; die Bildchen bleiben für BÄUME = EINFACH
+// M13a: 3D-Bäume (js/baeume3d.js, seit M13a.1 aus Klötzchen) genau dort, wo js/sprites.js sie hinstellt
 const baeume3d = baueBaeume3d(szene, [{ liste: deko.nadelbaeume, art: nadelArt(CONFIG.deko.nadelbaum) }, { liste: pflanzen.laubbaeume, art: () => CONFIG.deko.laubbaum }]);
 pflanzen.baeume3d = baeume3d;
-function baeumeSetzen(an) {
-  if (!renderer.capabilities.isWebGL2) an = false; // (sehr alte Geräte ohne WebGL 2: nur die Bildchen)
-  baeume3d.setzeAn(an);
-  for (const n of ['tannen', 'laub']) if (pflanzen.meshes[n]) pflanzen.meshes[n].visible = !an;
-}
-baeumeSetzen((new URLSearchParams(window.location.search).get('baeume') || einstellungen.baeume) !== 'einfach'); // (?baeume=einfach: nur Tests)
+if (!renderer.capabilities.isWebGL2) baeume3d.setzeAn(false); // (sehr alte Geräte ohne WebGL 2: ohne Bäume statt mit Fehler)
 // M11b: Fangnetze und Fangzäune (nur Strecken mit "fangnetze", Skigebiet): Wand mit Wand-Strafe wie der Zaun
 const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);
@@ -285,6 +277,7 @@ himmel.zeige(!himmelAlt);
 const fenster = himmelAlt ? { setze() {} } : baueFenster(szene, [
   { material: leben.material, atlas: leben.atlas, kacheln: ['hfenster', 'hfensterWeiss'] }, { material: startZiel.material, atlas: startZiel.atlas, kacheln: ['fenster'] },
 ], seilbahn.an ? { mesh: seilbahn.bau, farbe: CONFIG.seilbahn.station.glas } : null);
+schatten.bodenFertig(); // M13a.1: jetzt steht alles, was Boden ist: Schatten genau darauf zuschneiden
 const tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
@@ -1455,7 +1448,6 @@ beiAenderung((name, wert) => {
   }
   if (name === 'fps') debugAn = wert;
   if (name === 'schatten') schatten.setzeAn(wert); // M10b.2
-  if (name === 'baeume') baeumeSetzen(wert !== 'einfach'); // M13a
   if (name === 'zeit') { zeitWahl = wert; if (wert !== 'zufall') tageszeit.setze(wert || HEUTE); } // M13a: sofort sichtbar
   if (name === 'vergleichMit') referenzLaden(); // M6: neue Referenz sofort (sonst beim nächsten Start)
   if (name === 'lautstaerke') ton.lautstaerke(wert); // M7a: sofort, weich
@@ -1723,6 +1715,7 @@ function schleife(jetzt) {
   seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
   nebenwegSperrenZeigen(kamera.position);
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
+  if (auto.blob) auto.blob.visible = !(schatten.an && flug.inLuft && flug.ueberBoden > 0.15); // M13a.1: der kleine Fleck am Auto fliegt nicht mit
   baeume3d.aktualisiere(kamera); // M13a
   himmel.aktualisiere(dtWelt);
   nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
@@ -1934,7 +1927,7 @@ window.__alpineRally = {
   get auto() { return aktivesProfil(); }, waehleFahrprofil, fahrlabor: null, // M8a: Id des Fahrprofils
   get untergrund() { return untergrund; },
   touch, // M9a (Tests): Touch-Steuerung
-  tageszeit, HEUTE, baeumeSetzen, nebelbaenke, himmel, fenster, // M13a (Tests)
+  tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

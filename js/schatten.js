@@ -2,15 +2,18 @@
 // Nur auf Strecken mit dem Feld "schatten" (Streckendatei; seit M10d auch die Alpen, kurze Mittagsschatten). Pixel-Look: drei Dunkelstufen
 // mit Raster-Kanten statt weicher Verläufe, Farbe = kühle Abdunklung des Untergrunds (CONFIG.schatten.farbe, multipliziert,
 // nie schwarz übermalt), knapp über dem Boden.
-//  - Auto: ein Fleck unter dem Auto, in Sonnenrichtung verlängert, dreht mit dem Auto. Er liegt immer auf der BODENHÖHE
-//    unter dem Auto (nicht auf der Autohöhe): fliegt das Auto später (M10c), bleibt er am Boden.
-//  - Bäume, Häuser, Rentiere, Zuschauer: je ein flaches Viereck vom Fuss weg in Sonnenrichtung (Länge = Höhe mal
-//    laenge), dem Gelände nach geneigt. Nur nahe der Strecke, nur die nächsten (Obergrenze CONFIG.schatten.max) im
-//    Abschnitt vor dem Auto; über Wasser keine Schatten. Ein Zeichenaufruf (instanziert), keine Objekte pro Bild.
+//  - M13a.1: Jeder Fleck ist aus den gezeichneten Boden-Dreiecken ausgeschnitten (js/bodennetz.js): Er folgt jeder Kuppe,
+//    Böschung und Strassenkante und kann nicht schweben (vorher: ein starres Viereck, am Hang bis über 1 m in der Luft).
+//  - Auto: ein Fleck unter dem Auto, in Sonnenrichtung verlängert, dreht mit dem Auto. Er liegt immer auf dem BODEN
+//    unter dem Auto (nicht auf der Autohöhe): fliegt das Auto (M10c), bleibt er am Boden.
+//  - Bäume, Häuser, Rentiere, Zuschauer: je ein Rechteck vom Fuss weg in Sonnenrichtung (Länge = Höhe mal laenge).
+//    Nur nahe der Strecke, nur die nächsten (Obergrenze CONFIG.schatten.max) im Abschnitt vor dem Auto; über Wasser
+//    keine Schatten. Alle Flecken liegen fertig im Speicher, gezeichnet wird nur der Abschnitt: ein Zeichenaufruf.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { leinwand, setze, zuTextur, hexZuRgb } from './pixel.js';
 import { imWasser } from './wasser.js';
+import { baueBodennetz } from './bodennetz.js';
 
 // Fleck-Textur: Ellipse in drei Stufen (innen dunkel), die Ränder der Stufen gerastert (4x4-Bayer)
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -34,43 +37,35 @@ function fleckTextur(dunkel, farbe) {
 
 const sRGBzuLinear = (t) => (t <= 0.04045 ? t / 12.92 : ((t + 0.055) / 1.055) ** 2.4);
 
-// Flaches Viereck in der XZ-Ebene (x und z von -0.5 bis 0.5), Normale +Y
-function viereck() {
+// Wachsender Speicher für Schatten-Stücke (Ecken und Dreiecke hintereinander)
+function vorrat(ecken, indizes, waechst) {
+  const V = {
+    pos: new Float32Array(ecken * 3), uv: new Float32Array(ecken * 2), idx: new Uint32Array(indizes), ecken: 0, indizes: 0, voll: 0,
+    platz(e, i) { // Platz für so viele weitere Ecken und Indizes? (fester Vorrat: false, das Stück fällt weg)
+      if ((V.ecken + e) * 3 <= V.pos.length && V.indizes + i <= V.idx.length) return true;
+      if (!waechst) { V.voll++; return false; }
+      const mehr = (alt, n) => { const neu = new alt.constructor(n); neu.set(alt); return neu; }, ne = Math.ceil(V.pos.length / 3 * 1.35) + e, ni = Math.ceil(V.idx.length * 1.35) + i;
+      V.pos = mehr(V.pos, ne * 3); V.uv = mehr(V.uv, ne * 2); V.idx = mehr(V.idx, ni);
+      return V.platz(e, i);
+    },
+  };
+  return V;
+}
+function geometrie(V, art) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5], 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-  g.setIndex([0, 2, 1, 0, 3, 2]);
+  g.setAttribute('position', new THREE.BufferAttribute(V.pos, 3).setUsage(art));
+  g.setAttribute('uv', new THREE.BufferAttribute(V.uv, 2).setUsage(art));
+  g.setIndex(new THREE.BufferAttribute(V.idx, 1).setUsage(art));
+  g.setDrawRange(0, 0);
   return g;
 }
 
-// Matrix eines Flecks (Mitte cx/cz, Längsachse ux/uz Länge lang, Breite breit), dem Boden nach geneigt; in e ab Stelle o
-function fleckMatrix(e, o, boden, cx, cz, ux, uz, lang, breit, heben) {
-  const vx = uz, vz = -ux; // quer (so dass quer x oben = längs: Vorderseite nach oben)
-  const h = boden(cx, cz);
-  const hv = boden(cx + ux * lang * 0.5, cz + uz * lang * 0.5), hh = boden(cx - ux * lang * 0.5, cz - uz * lang * 0.5);
-  const hl = boden(cx + vx * breit * 0.5, cz + vz * breit * 0.5), hr = boden(cx - vx * breit * 0.5, cz - vz * breit * 0.5);
-  const du = hv - hh, dv = hl - hr; // Höhenunterschied über die ganze Länge / Breite
-  // Spalten: X = quer (Breite), Y = Normale, Z = längs (Länge), dazu die Neigung
-  const qx = vx * breit, qy = dv, qz = vz * breit;
-  const lx = ux * lang, ly = du, lz = uz * lang;
-  let nx = qy * lz - qz * ly, ny = qz * lx - qx * lz, nz = qx * ly - qy * lx;
-  const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-  nx /= nl; ny /= nl; nz /= nl;
-  if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
-  e[o] = qx; e[o + 1] = qy; e[o + 2] = qz; e[o + 3] = 0;
-  e[o + 4] = nx; e[o + 5] = ny; e[o + 6] = nz; e[o + 7] = 0;
-  e[o + 8] = lx; e[o + 9] = ly; e[o + 10] = lz; e[o + 11] = 0;
-  e[o + 12] = cx; e[o + 13] = Math.max(h, Math.max(hv, hh, hl, hr) - 0.02) + heben; e[o + 14] = cz; e[o + 15] = 1;
-}
-
-// quellen: Liste { x, z, h (Objekthöhe), b (Breite des Flecks) }. Ergebnis: { an, setzeAn, aktualisiere, statisch, auto }
+// quellen: Liste { x, z, h (Objekthöhe), b (Breite des Flecks) }. Ergebnis: { an, setzeAn, bodenFertig, aktualisiere, statisch, auto }
 export function baueSchatten(szene, strecke, welt, quellen, daten) {
-  const aus = { an: false, aktiv: false, anzahl: 0, gezeigt: 0, setzeAn() {}, setzeDaten() {}, aktualisiere() {}, statisch: null, auto: null };
+  const aus = { an: false, aktiv: false, anzahl: 0, gezeigt: 0, setzeAn() {}, setzeDaten() {}, bodenFertig() {}, aktualisiere() {}, statisch: null, auto: null };
   if (!daten) return aus;
   const C = CONFIG.schatten;
   let dx = 0, dz = 0, L = 1, autoLang = 1; // Weltrichtung (x Osten, z Süden), Länge je Meter Höhe
-  const boden = (x, z) => welt.bodenBei(x, z).h;
   const st = C.stufen, texturen = new Map(); // (M13a: je Tageszeit drei Texturen, einmal gemalt)
   const texturFuer = (d, k) => { const s = `${d.dunkelheit}|${d.farbe || ''}|${k}`; if (!texturen.has(s)) texturen.set(s, fleckTextur(k ? d.dunkelheit * st[k] / st[0] : d.dunkelheit, d.farbe)); return texturen.get(s); };
   const mat = new THREE.MeshBasicMaterial({
@@ -80,12 +75,12 @@ export function baueSchatten(szene, strecke, welt, quellen, daten) {
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcColorFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, // (Alpha des Bildes bleibt: sonst wird es dort durchsichtig = schwarz)
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, // (wie der Asphalt, der selbst etwas nach vorn gerückt ist)
   });
-  const geo = viereck();
-  // --- feste Schatten: nahe der Strecke, nach Streckenmeter sortiert ---
-  const q = {};
-  let N = 0, matrizen = null, sListe = null;
+  // --- feste Schatten: nahe der Strecke, nach Streckenmeter sortiert, alle Stücke hintereinander in einem Speicher ---
+  let netz = null; // Bodennetz (erst wenn die ganze Welt steht)
+  const q = {}, fest = vorrat(16384, 49152, true);
+  let N = 0, sListe = null, ab0 = null, flecken = []; // ab0[i] = erstes Dreieck (Index) von Fleck i
   function rechne() {
     const w = ((daten.sonne + 180) % 360) * Math.PI / 180; // Schatten fällt von der Sonne weg (Himmelsrichtung, 0 = Nord)
     dx = Math.sin(w); dz = -Math.cos(w); L = daten.laenge; autoLang = daten.auto ?? L;
@@ -95,34 +90,64 @@ export function baueSchatten(szene, strecke, welt, quellen, daten) {
       if (q.abstand > C.nahStrecke || !(o.h > 0.2)) continue;
       const lang = Math.min(o.h * L, maxLaenge), cx = o.x + dx * lang * 0.5, cz = o.z + dz * lang * 0.5;
       if (welt.wasser && welt.wasser.an && imWasser(welt.wasser, cx, cz, 0)) continue; // über Wasser keine Schatten
-      liste.push({ s: q.s, cx, cz, lang: lang + o.b * 0.6, breit: o.b });
+      liste.push({ s: q.s, cx, cz, lang: lang + o.b * 0.6, breit: o.b, bis: o.h, o });
     }
     liste.sort((a, b) => a.s - b.s);
-    N = liste.length; matrizen = new Float32Array(N * 16); sListe = new Float32Array(N);
-    liste.forEach((f, i) => { fleckMatrix(matrizen, i * 16, boden, f.cx, f.cz, dx, dz, f.lang, f.breit, C.heben); sListe[i] = f.s; });
+    N = liste.length; sListe = Float32Array.from(liste, (f) => f.s); ab0 = new Uint32Array(N + 1); flecken = liste;
+    fest.ecken = fest.indizes = 0;
+    if (netz) liste.forEach((f, i) => { // (viel höher als das Ding selbst kann sein Schatten an einer Wand nicht hinauf)
+      netz.schneide(f.cx, f.cz, dx, dz, f.lang, f.breit, C.heben, fest, welt.bodenBei(f.o.x, f.o.z).h + f.bis + 2); ab0[i + 1] = fest.indizes;
+    });
   }
   rechne();
-  const statisch = new THREE.InstancedMesh(geo, mat, C.max);
+  const leer = new THREE.BufferGeometry(), statisch = new THREE.Mesh(leer, mat);
   statisch.name = 'schatten';
-  statisch.count = 0;
   statisch.frustumCulled = false;
+  statisch.matrixAutoUpdate = false;
   szene.add(statisch);
-  // --- Auto ---
-  const autoMesh = new THREE.Mesh(geo, mat);
+  function hochladen() { // Stücke zur Grafikkarte (einmal je Tageszeit)
+    const g = statisch.geometry;
+    if (g === leer || g.attributes.position.array !== fest.pos) {
+      if (g !== leer) g.dispose();
+      statisch.geometry = geometrie(fest, THREE.StaticDrawUsage);
+    } else { g.attributes.position.needsUpdate = true; g.attributes.uv.needsUpdate = true; g.index.needsUpdate = true; }
+  }
+  // --- Auto: ein Fleck, jedes Bild neu auf den Boden gelegt (fester Speicher, kein Garbage) ---
+  const wagen = vorrat(C.autoEcken, C.autoEcken * 3, false), autoGeo = geometrie(wagen, THREE.DynamicDrawUsage);
+  const autoMesh = new THREE.Mesh(autoGeo, mat);
   // M10c: in der Luft (Sprung) ein bzw. zwei Dunkelstufen heller (eigene Materialien, einmal beim Bau)
   const hell = [mat, mat.clone(), mat.clone()];
   hell[1].map = texturFuer(daten, 1); hell[2].map = texturFuer(daten, 2);
   for (const m of hell) m.userData.eigen = true; // (js/tageszeit.js färbt Schatten nicht um)
   autoMesh.name = 'schatten-auto';
   autoMesh.matrixAutoUpdate = false;
+  autoMesh.frustumCulled = false;
   szene.add(autoMesh);
-  const qa = {};
+  const qa = { s: -1e9 };
   let ab = -1;
+  // Feste Flecken im Abschnitt um das Auto (Streckenmeter qa.s) zum Zeichnen auswählen
+  function abschnitt() {
+    const s0 = qa.s - C.hinter;
+    let lo = 0, hi = N;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (sListe[m] < s0) lo = m + 1; else hi = m; }
+    if (lo === ab) return;
+    ab = lo;
+    const sBis = qa.s + C.vor;
+    let n = lo;
+    while (n < N && n - lo < C.max && sListe[n] <= sBis) n++;
+    statisch.geometry.setDrawRange(ab0[lo], ab0[n] - ab0[lo]); S.gezeigt = n - lo;
+  }
   const S = {
     an: true, aktiv: true, anzahl: N, gezeigt: 0, statisch, auto: autoMesh, richtung: [dx, dz], material: mat,
+    autoFleck: { x: 0, z: 0, ux: 0, uz: 1, lang: 0, breit: 0 }, // (Tests) Rechteck des Auto-Schattens
+    get flecken() { return flecken; }, get vorrat() { return fest; }, get anfang() { return ab0; }, wagen, // (Tests)
+    // M13a.1: einmal, wenn alles steht, was Boden ist (Strasse, Piste, Hangband, Schneewall): Flecken zuschneiden
+    bodenFertig() { netz = baueBodennetz(szene, welt); rechne(); hochladen(); ab = -1; S.netz = netz; },
     // M13a: Schatten einer anderen Tageszeit (Richtung, Länge, Dunkelheit, Farbe): alle Flecken neu gerechnet
     setzeDaten(neu) {
-      daten = neu; rechne(); ab = -1;
+      const gleich = neu.sonne === daten.sonne && neu.laenge === daten.laenge && neu.maxLaenge === daten.maxLaenge && neu.auto === daten.auto;
+      daten = neu;
+      if (!gleich) { rechne(); if (netz) { hochladen(); ab = -1; abschnitt(); } } // (gleich wieder richtig, auch vor dem nächsten Bild)
       S.anzahl = N; S.richtung[0] = dx; S.richtung[1] = dz;
       hell.forEach((m, k) => { m.map = texturFuer(daten, k); });
     },
@@ -131,29 +156,23 @@ export function baueSchatten(szene, strecke, welt, quellen, daten) {
     // M10c: hoehe = Flughöhe über dem Boden (Sprung): Fleck bleibt am Boden, wird heller und kleiner
     stufe: 0,
     aktualisiere(x, z, richtung, hoehe = 0) {
-      if (!S.aktiv) return;
-      // feste Flecken: Abschnitt [s - hinter, s + vor], höchstens C.max (nur neu schreiben, wenn sich der Anfang ändert)
+      if (!S.aktiv || !netz) return;
+      // feste Flecken: Abschnitt [s - hinter, s + vor], höchstens C.max (nur neu wählen, wenn sich der Anfang ändert)
       strecke.abfrage(x, z, qa);
-      const s0 = qa.s - C.hinter;
-      let lo = 0, hi = N;
-      while (lo < hi) { const m = (lo + hi) >> 1; if (sListe[m] < s0) lo = m + 1; else hi = m; }
-      if (lo !== ab) {
-        ab = lo;
-        const a = statisch.instanceMatrix.array, sBis = qa.s + C.vor;
-        let n = 0;
-        for (let i = lo; i < N && n < C.max && sListe[i] <= sBis; i++, n++) for (let k = 0; k < 16; k++) a[n * 16 + k] = matrizen[i * 16 + k];
-        statisch.count = n; S.gezeigt = n;
-        statisch.instanceMatrix.needsUpdate = true;
-      }
-      // Auto: Rechteck des Autos, in Sonnenrichtung um Höhe x laenge verlängert, auf der Bodenhöhe unter dem Auto
+      abschnitt();
+      // Auto: Rechteck des Autos, in Sonnenrichtung um Höhe x laenge verlängert, auf dem Boden unter dem Auto
       const A = C.auto, fx = Math.sin(richtung), fz = Math.cos(richtung), sx = fz, sz = -fx;
       const wurf = A.hoehe * autoLang, df = dx * fx + dz * fz, ds = dx * sx + dz * sz;
       let lang = A.laenge + Math.abs(df) * wurf, breit = A.breite + Math.abs(ds) * wurf;
       const SP = CONFIG.sprung.schatten, stufe = hoehe >= SP.stufe2 ? 2 : hoehe >= SP.stufe1 ? 1 : 0;
       if (stufe !== S.stufe) { S.stufe = stufe; autoMesh.material = hell[stufe]; }
       if (hoehe > 0) { const k = 1 - Math.min(SP.kleinerMax, hoehe * SP.kleiner); lang *= k; breit *= k; }
-      fleckMatrix(autoMesh.matrix.elements, 0, boden, x + dx * wurf * 0.5, z + dz * wurf * 0.5, fx, fz, lang, breit, C.heben);
-      autoMesh.matrixWorldNeedsUpdate = true;
+      const f = S.autoFleck;
+      f.x = x + dx * wurf * 0.5; f.z = z + dz * wurf * 0.5; f.ux = fx; f.uz = fz; f.lang = lang; f.breit = breit;
+      wagen.ecken = wagen.indizes = 0;
+      netz.schneide(f.x, f.z, fx, fz, lang, breit, C.heben, wagen, Infinity);
+      autoGeo.setDrawRange(0, wagen.indizes);
+      autoGeo.attributes.position.needsUpdate = true; autoGeo.attributes.uv.needsUpdate = true; autoGeo.index.needsUpdate = true;
     },
   };
   return S;

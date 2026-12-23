@@ -41,7 +41,7 @@ function uebernimm(d) {
   if (typeof d.fps === 'boolean') einstellungen.fps = d.fps;
   if (typeof d.schatten === 'boolean') einstellungen.schatten = d.schatten; // M10b.2
   if (d.zeit === 'zufall' || CONFIG.tageszeit.zeiten.includes(d.zeit)) einstellungen.zeit = d.zeit; // M13a (fehlt = heutiger Look)
-  if (d.baeume === '3d' || d.baeume === 'einfach') einstellungen.baeume = d.baeume; // M13a (fehlt = 3d)
+  // (M13a.1: BÄUME = 3D / EINFACH gibt es nicht mehr, ein alter gespeicherter Wert wird einfach nicht gelesen)
   // M10c: AN/AUS; M10c.2: AUS / RUHIG / NORMAL – ein altes AN wird einmalig NORMAL (neuer Standard), AUS bleibt AUS
   if (typeof d.sprungkamera === 'boolean') einstellungen.sprungkamera = d.sprungkamera ? 'normal' : 'aus';
   else if (d.sprungkamera === 'aus' || d.sprungkamera === 'ruhig' || d.sprungkamera === 'normal') einstellungen.sprungkamera = d.sprungkamera;

@@ -432,6 +432,9 @@ export function baueWelt(szene, strecke, netz) {
     if (fx >= fz) return h00 + fx * (h10 - h00) + fz * (h11 - h10);
     return h00 + fz * (h01 - h00) + fx * (h11 - h01);
   };
+  // M13a.1: Kachel an einer Stelle { hs, N, schritt, ox, oz } (js/bodennetz.js legt damit die Schatten genau auf die gezeichneten Dreiecke)
+  welt.kachelGroesse = T;
+  welt.gelaendeKachel = (x, z) => kacheln[begrenze(Math.floor((z - Z0) / T), 0, KZ - 1) * KX + begrenze(Math.floor((x - X0) / T), 0, KX - 1)];
   // Höhe des groben Geländes (32 m), das weit weg von der Kamera gezeichnet wird (M2b, für Fernbäume)
   welt.gelaendeHoeheGrob = function (x, z) {
     const kx = begrenze(Math.floor((x - X0) / T), 0, KX - 1), kz = begrenze(Math.floor((z - Z0) / T), 0, KZ - 1);
@@ -628,13 +631,14 @@ export function baueWelt(szene, strecke, netz) {
 
   // Asphalt (Etappe + Stummel)
   const asphaltQuer = [[{ lat: -halb, dy: 0, u: 0 }, { lat: halb, dy: 0, u: 1 }]];
-  szene.add(new THREE.Mesh(
+  const alsBoden = (m) => { m.userData.boden = 1; return m; }; // M13a.1: darauf liegen Schatten (js/bodennetz.js)
+  szene.add(alsBoden(new THREE.Mesh(
     baueBand([
       ...asphaltStuecke.map((st) => ({ weg: etappeWeg, ...st, quer: asphaltQuer })),
       ...astWege.map((w) => astTeil(w, asphaltQuer)),
     ], ASPHALT_LAENGE),
     new THREE.MeshLambertMaterial({ map: asphaltTextur(f), ...versatz(-2, -4) }),
-  ));
+  )));
   // Schotter und Wiesenweg (Nebenwege der Etappe) und die abgerundeten Ecken der Einfahrten.
   // Je Belag ein Zeichenaufruf (Band + Ecken der Nebenwege mit diesem Belag).
   const nebenStuecke = {};
@@ -688,7 +692,7 @@ export function baueWelt(szene, strecke, netz) {
     g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g2.setIndex(idx);
     g2.computeVertexNormals();
-    szene.add(new THREE.Mesh(g2, new THREE.MeshLambertMaterial({ map: nb.textur(f), ...versatz(-1.5, -3) })));
+    szene.add(alsBoden(new THREE.Mesh(g2, new THREE.MeshLambertMaterial({ map: nb.textur(f), ...versatz(-1.5, -3) }))));
   }
   // Ausfransen: an der Einfahrt hört der Asphalt nicht mit einer harten Kante auf, sondern
   // franst in den Schotter aus (schmaler Streifen mit Löchern, entlang der Asphaltkante)
@@ -719,8 +723,8 @@ export function baueWelt(szene, strecke, netz) {
       for (const st of stuecke) (BL[belag].grasRand ? teileGras : teile).push({ weg: etappeWeg, ...st, quer: bankQuer(BL[belag].breite / 2), anpassen: unterAsphaltOderEcke });
     }
     if (teileGras.length) {
-      szene.add(new THREE.Mesh(baueBand(teileGras, BANKETT_LAENGE),
-        new THREE.MeshLambertMaterial({ map: wiesenwegRandTextur(f), ...versatz(-1, -2) })));
+      szene.add(alsBoden(new THREE.Mesh(baueBand(teileGras, BANKETT_LAENGE),
+        new THREE.MeshLambertMaterial({ map: wiesenwegRandTextur(f), ...versatz(-1, -2) }))));
     }
     // Stummel: auf der Seite des Nebenwegs erst nach der Einfahrt (dort liegt Schotter)
     for (const w of astWege) {
@@ -729,8 +733,8 @@ export function baueWelt(szene, strecke, netz) {
       teile.push({ weg: w, von: w.muendung && w.muendung.seiteN < 0 ? ab : 0, bis: w.anzahl - 1, quer: [links], anpassen: unterSchotter });
       teile.push({ weg: w, von: w.muendung && w.muendung.seiteN > 0 ? ab : 0, bis: w.anzahl - 1, quer: [rechts], anpassen: unterSchotter });
     }
-    szene.add(new THREE.Mesh(baueBand(teile, BANKETT_LAENGE),
-      new THREE.MeshLambertMaterial({ map: bankettTextur(f), ...versatz(-1, -2) })));
+    szene.add(alsBoden(new THREE.Mesh(baueBand(teile, BANKETT_LAENGE),
+      new THREE.MeshLambertMaterial({ map: bankettTextur(f), ...versatz(-1, -2) }))));
   }
   // Mittellinie: schmaler Streifen, nur auf Asphalt (Etappe + Stummel). In der Ferne wird er
   // etwas breiter gezeichnet (mind. mittellinieMinPixel Bildpunkte), damit er nicht
@@ -823,7 +827,7 @@ export function baueWelt(szene, strecke, netz) {
       geo.setIndex(idx);
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: koernung, flatShading: true, side: THREE.DoubleSide });
       welt.gelaendeMaterialien.push(mat); // M13a
-      welt.felswandMesh = new THREE.Mesh(geo, mat);
+      welt.felswandMesh = alsBoden(new THREE.Mesh(geo, mat));
       szene.add(welt.felswandMesh);
     }
   }

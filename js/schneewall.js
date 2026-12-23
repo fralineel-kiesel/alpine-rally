@@ -248,6 +248,7 @@ export function baueSchneewall(strecke, netz, welt) {
     // M11a.1: nur mit Hohlwegen etwas Eigenlicht (Schattenseite der Bank bleibt hell, die Fahrbahn hebt sich ab)
     if (D.nurHohlwege && C.eigenLicht) mat.emissive.setRGB(C.eigenLicht, C.eigenLicht, C.eigenLicht * 1.04);
     mesh = new THREE.Mesh(g2, mat);
+    mesh.userData.boden = 1; // M13a.1: Schatten legen sich über den Wall (js/bodennetz.js)
   }
   const erg = { an: true, links, rechts, kante, wirke, mesh, dreiecke: idx.length / 3, kontakt: false, kontaktSchritte: 0 };
   return erg;

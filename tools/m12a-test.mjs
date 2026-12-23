@@ -321,8 +321,8 @@ async function kameraStellen(strecke, modi = ['heck', 'vogel', 'haube'], wurzel 
   return (stellenCache[ck] = r);
 }
 // Bildzeit (wie m11c1: Median aus 150 Bildern bei 110 km/h) mit gewählter Kamera
-async function bildzeitKam(strecke, s0, kamera, wurzel = WURZEL) {
-  const s = await oeffne(wurzel, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`, { speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera }) } });
+async function bildzeitKam(strecke, s0, kamera, wurzel = WURZEL, zusatz = '') {
+  const s = await oeffne(wurzel, `?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180${zusatz}`, { speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera }) } });
   await s.page.evaluate(() => new Promise((ok) => setTimeout(ok, 4500)));
   const r = await s.page.evaluate(async ([s0, kamera]) => {
     const A = window.__alpineRally, P = A.physik;
@@ -867,7 +867,7 @@ if (teil('q')) {
   else {
     const z = { alt: [], neu: [] };
     for (let l = 0; l < 5; l++) for (const k of (l % 2 ? ['neu', 'alt'] : ['alt', 'neu'])) {
-      const m = []; for (const s0 of [300, 2100, 3900, 4050]) m.push(await bildzeitKam('skigebiet', s0, 'heck', k === 'neu' ? WURZEL : ALT));
+      const m = []; for (const s0 of [300, 2100, 3900, 4050]) m.push(await bildzeitKam('skigebiet', s0, 'heck', k === 'neu' ? WURZEL : ALT, '&baeume=aus' /* („Erwartung alt“, M13a.1: gemessen werden die Kreuzungen, nicht die Klötzchen-Bäume) */));
       z[k].push(m.reduce((a, b) => a + b, 0) / m.length);
     }
     const a = median(z.alt), n = median(z.neu);
