@@ -48,7 +48,7 @@ const FARBEN = ['himmelOben', 'dunst', 'gras', 'grasDunkel', 'fels', 'felsDunkel
 // M13a: Tageszeiten einer Strecke. Erlaubt sind nur Felder, die das Aussehen färben (die Form der Berge und das Gelände bleiben).
 export const TAGESZEITEN = ['morgen', 'tag', 'abend', 'nacht'];
 function pruefeTageszeiten(T, fehler) {
-  if (!istObjekt(T)) { fehler('tageszeiten', 'Objekt { heute, morgen, tag, abend } erwartet'); return; }
+  if (!istObjekt(T)) { fehler('tageszeiten', 'Objekt { heute, morgen, tag, abend, nacht } erwartet'); return; }
   if (!TAGESZEITEN.includes(T.heute)) fehler('tageszeiten.heute', `${JSON.stringify(T.heute)}: eine von ${TAGESZEITEN.join(', ')} erwartet`);
   const bereich = (p, w, a, b) => { if (!istZahl(w) || w < a || w > b) fehler(p, `${JSON.stringify(w)}: Zahl von ${a} bis ${b} erwartet`); };
   const dreier = (p, w, a, b) => { if (!Array.isArray(w) || w.length !== 3 || !w.every((x) => istZahl(x) && x >= a && x <= b)) fehler(p, `drei Zahlen von ${a} bis ${b} erwartet`); };
@@ -74,7 +74,7 @@ function pruefeTageszeiten(T, fehler) {
     }
     for (const k of Object.keys(S.berge || {})) if (!['glut', 'licht'].includes(k)) fehler(`${p}.berge.${k}`, 'nur glut und licht erlaubt (die Form der Berge bleibt)');
     if (S.berge && S.berge.glut && (!farbe(S.berge.glut.farbe) || !Array.isArray(S.berge.glut.ab) || !istZahl(S.berge.glut.staerke) || !istZahl(S.berge.glut.hell))) fehler(`${p}.berge.glut`, '{ farbe, ab: [von, bis], staerke, hell } erwartet');
-    for (const k of Object.keys(S.ton || {})) { if (!['gelaende', 'ohneLicht', 'cockpit', 'uhren'].includes(k)) fehler(`${p}.ton.${k}`, 'unbekannt'); else dreier(`${p}.ton.${k}`, S.ton[k], 0, 3); }
+    for (const k of Object.keys(S.ton || {})) { if (!['gelaende', 'ohneLicht', 'cockpit', 'uhren', 'trip'].includes(k)) fehler(`${p}.ton.${k}`, 'unbekannt'); else dreier(`${p}.ton.${k}`, S.ton[k], 0, 3); }
     if (S.nebelbaenke && S.nebelbaenke.boden && !(Array.isArray(S.nebelbaenke.boden.hoehe) && istZahl(S.nebelbaenke.boden.breite) && istZahl(S.nebelbaenke.boden.anteil))) fehler(`${p}.nebelbaenke.boden`, '{ hoehe: [m, …], breite, anteil } erwartet');
     if (S.nebelbaenke && !(Array.isArray(S.nebelbaenke.orte) && S.nebelbaenke.orte.every((o) => istZahl(o.s) && istZahl(o.lat)))) fehler(`${p}.nebelbaenke.orte`, 'Liste von { s, lat, laenge, breite, hoehe } erwartet');
   }

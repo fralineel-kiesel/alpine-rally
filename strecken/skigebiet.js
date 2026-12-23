@@ -620,6 +620,15 @@ export default {
       schatten: { sonne: 322, laenge: 3, dunkelheit: 0.7, farbe: '#38389c', auto: 1.8 },
       ton: { ohneLicht: [0.88, 0.84, 0.9], cockpit: [0.62, 0.5, 0.6], uhren: [0.96, 0.9, 0.9] },
     },
+    // NACHT (M13b): Mondnacht über dem Schnee: heller als die anderen Strecken, aber die Piste braucht den Scheinwerfer
+    nacht: {
+      farben: { himmelOben: '#0a1334', himmelMitte: '#152450', himmelGlut: '#3b5794', dunst: '#2a4274', bergFels: '#4a5a80', bergFuss: '#3c4e74', schnee: '#dfe9ff' },
+      licht: { sonneStaerke: 0.17, sonneFarbe: '#93b2ff', sonneRichtung: [0.931, 0.342, -0.131], umgebungStaerke: 0.11, umgebungFarbe: '#6a8cea' },
+      nebel: { start: 80, ende: 2500, maxDichte: 0.4, bergDunst: 0.05, bergDunstUnten: 0.25 },
+      berge: { licht: [1.6, 1.0] },
+      schatten: { sonne: 82, laenge: 1.6, dunkelheit: 0.3, farbe: '#02040c' },
+      ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.017, 0.02, 0.032], uhren: [1, 1, 1], trip: [0.02, 0.02, 0.02] },
+    },
   },
 
   // --- Natur: verschneite Tannen (M11b.1), viele Steine und Findlinge ---

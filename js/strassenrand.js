@@ -904,5 +904,5 @@ export function baueStrassenrand(szene, strecke, welt, pflanzen) {
     tempoTafeln: plan.schilder.flatMap((s) => s.tafeln).filter((t) => t.form === 'kreis').length,
     kehren: plan.kehren.length, hindernisse: hindernisse.length, stuecke: meshes.length, dreiecke,
   };
-  return { plan, hindernisse, meshes, aktualisiere, statistik };
+  return { plan, hindernisse, meshes, aktualisiere, statistik, atlas }; // (atlas: M13b, js/reflektoren.js)
 }

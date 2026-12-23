@@ -1,10 +1,9 @@
-// Tageszeiten (M13a): MORGEN, TAG, ABEND – nur Aussehen, nie Fahrphysik.
+// Tageszeiten (M13a): MORGEN, TAG, ABEND, seit M13b NACHT – nur Aussehen, nie Fahrphysik.
 // Jede Strecke hat einen heutigen Look (umgebung, schatten in der Streckendatei) und das Feld "tageszeiten":
 //   { heute: 'tag', morgen: {…}, abend: {…} } – je Zeit nur, was anders ist; alles andere erbt vom heutigen Look.
 // Gewechselt wird live (kein Neuladen, der Ton läuft weiter): Licht, Nebel, Himmel, Berge und Schatten werden umgefärbt.
 // Was kein Licht kennt (Skifahrer, Gondeln, Zuschauer, Kühe, Seile, Stangen), wird mit dem Verhältnis des neuen zum
 // heutigen Licht eingefärbt. Im heutigen Look ist dieses Verhältnis genau 1: alles wie gebaut.
-// Neue Zeit (M13b NACHT): Name in CONFIG.tageszeit.zeiten, Text zeit.<name>, Satz je Strecke. Mehr nicht.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
@@ -55,11 +54,13 @@ export function baueTageszeit(teile) {
   const basis = new WeakMap(); // Material -> Farbe, mit der es gebaut wurde
   const merke = (m, wert) => { let b = basis.get(m); if (!b) basis.set(m, b = wert.clone()); return b; };
   const mal = (ziel, b, x, y, z) => { if (ziel.isColor) ziel.setRGB(b.r * x, b.g * y, b.b * z, THREE.LinearSRGBColorSpace); else ziel.set(b.x * x, b.y * y, b.z * z); };
+  // M13b: Steine nehmen das bunte Abendlicht nur gedämpft an (sonst wirken sie rosa)
+  function entfaerbe(c) { const K = (CONFIG.tageszeit.steine || {})[S.zeit]; if (!K) return; const h = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; for (const k of ['r', 'g', 'b']) c[k] = (c[k] + (h - c[k]) * K.grau) * K.hell; }
   function faerbeMaterial(m) {
     if (m.userData.eigen) return; // (Himmel, Schatten, leuchtende Fenster …: färben sich selbst)
     if (m.isShaderMaterial) {
       const u = m.uniforms.uLicht || (m.uniforms.uRauch && m.uniforms.uFarbe);
-      if (u) mal(u.value, merke(m, u.value), f.x, f.y, f.z);
+      if (u) { mal(u.value, merke(m, u.value), f.x, f.y, f.z); if (m.userData.stein) entfaerbe(u.value); }
     } else if (m.isMeshBasicMaterial || m.isSpriteMaterial || m.isLineBasicMaterial) mal(m.color, merke(m, m.color), f.x, f.y, f.z);
     else if (m.emissive && !m.userData.fenster && (basis.has(m) || m.emissive.r + m.emissive.g + m.emissive.b > 0)) mal(m.emissive, merke(m, m.emissive), f.x, f.y, f.z);
   }
@@ -86,6 +87,7 @@ export function baueTageszeit(teile) {
       if (zeit === HEUTE) f.set(1, 1, 1); else f.set(neu.r / heute.r * o[0], neu.g / heute.g * o[1], neu.b / heute.b * o[2]);
       gehe(szene, teile.auto().objekt);
       teile.staub.licht(f.x, f.y, f.z);
+      teile.lampen.ton(f.x, f.y, f.z); teile.lampen.standard(); teile.nachtwelt.setze(zeit); // M13b
       teile.schatten.setzeDaten(s.schatten);
       teile.nebelbaenke.setze(s);
       teile.himmel.setze(s); teile.fenster.setze(zeit);
@@ -100,11 +102,12 @@ export function baueTageszeit(teile) {
       const c = S.satz.ton.cockpit, u = S.satz.ton.uhren;
       I.gruppe.traverse((o) => {
         if (!o.material) return;
-        const b = merke(o.material, o.material.color), t = o.material === I.tachoMaterial || o.material === I.tripMaterial ? u : c;
+        const b = merke(o.material, o.material.color), t = o.material === I.tachoMaterial ? u : o.material === I.tripMaterial ? S.satz.ton.trip || u : c; // (M13b: nachts leuchtet nur der Tacho)
         mal(o.material.color, b, t[0], t[1], t[2]);
       });
     },
   };
+  szene.traverse((o) => { if (o.material && o.material.userData && o.material.userData.stein) { merke(o.material, o.material.uniforms.uLicht.value); entfaerbe(o.material.uniforms.uLicht.value); } }); // (M13b: Finnland, dort ist der Abend der heutige Look)
   teile.himmel.setze(S.satz); teile.fenster.setze(HEUTE); // (der heutige Look bekommt nur diese neuen Teile dazu)
   return S;
 }

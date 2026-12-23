@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zufall } from './util.js';
 import { leinwand, setze, zuTextur } from './pixel.js';
+import { baueNachthimmel, mondBild } from './nachthimmel.js'; // M13b
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const raster = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
@@ -87,18 +88,20 @@ export function baueHimmel(welt, seed) {
   }));
   wolken.name = 'wolken'; wolken.renderOrder = -0.9; wolken.frustumCulled = false; wolken.material.userData.eigen = true;
   welt.himmel.add(sonne, wolken);
+  const nacht = baueNachthimmel(welt, seed + 77), bildSonne = sonne.material.uniforms.uBild.value, bildMond = mondBild(); // M13b
   const vor = new THREE.Vector3(0, 0, -1), ziel = new THREE.Vector3(), M = new THREE.Matrix4(), hoch = new THREE.Vector3(0, 1, 0), null3 = new THREE.Vector3();
   return {
-    sonne, wolken,
+    sonne, wolken, nacht,
     setze(satz) {
       const H = satz.himmel, su = sonne.material.uniforms, wo = wolken.material.uniforms;
       ziel.set(...satz.licht.sonneRichtung).normalize();
       M.lookAt(null3, ziel, hoch); sonne.quaternion.setFromRotationMatrix(M); // (Blick −z zur Sonne, aufrecht)
       sonne.scale.set(H.sonneGrad / 3, H.sonneGrad / 3, 1); // (Scheibe = 3 Grad vom 10-Grad-Bild)
+      su.uBild.value = H.mond ? bildMond : bildSonne; nacht.setze(satz); // M13b: nachts steht dort der Mond
       su.uMitte.value.set(H.sonneMitte); su.uRand.value.set(H.sonneRand); su.uHof.value.set(H.hof); su.uStaerke.value = H.hofStaerke;
       wo.uHell.value.set(H.wolkeHell); wo.uDunkel.value.set(H.wolkeDunkel); wo.uDunst.value.set(satz.farben.dunst);
     },
-    aktualisiere(dt) { wolken.rotation.y += dt * K.tempo; },
-    zeige(an) { sonne.visible = wolken.visible = an; },
+    aktualisiere(dt, hoehe, blick) { wolken.rotation.y += dt * K.tempo; nacht.aktualisiere(dt, hoehe, blick); },
+    zeige(an) { sonne.visible = wolken.visible = an; nacht.zeige(an); },
   };
 }

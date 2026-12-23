@@ -10,6 +10,7 @@
 // Die Fahrphysik steckt in physics.js; hier nur Aussehen.
 
 import * as THREE from 'three';
+import { baueBatterie, baueGlut } from './lampen3d.js'; // M13b
 import { CONFIG } from './config.js';
 import { baueInnenraum } from './innenraum.js'; // M12a: Cockpit
 import { autoModell } from './autos.js';
@@ -552,11 +553,17 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   const L = {
     hintenAus: farbe(F.ruecklichtAus), hintenAn: farbe(F.ruecklichtAn), rueckAus: farbe(F.rueckfahrAus), rueckAn: farbe(F.rueckfahrAn),
   };
-  anKarosse(zuGeometrie(lichter.vorne), new THREE.MeshBasicMaterial({ vertexColors: true }), 'auto-scheinwerfer');
+  const matVorne = new THREE.MeshBasicMaterial({ vertexColors: true });
+  anKarosse(zuGeometrie(lichter.vorne), matVorne, 'auto-scheinwerfer');
   const matHinten = new THREE.MeshBasicMaterial({ color: L.hintenAus });
   const matRueck = new THREE.MeshBasicMaterial({ color: L.rueckAus });
   anKarosse(zuGeometrie(lichter.hinten), matHinten, 'auto-ruecklicht');
   anKarosse(zuGeometrie(lichter.rueck), matRueck, 'auto-rueckfahrlicht');
+  // M13b: Lampenbatterie (nur sichtbar, wenn montiert) und Leuchten aller Lampen (nur sichtbar, wenn etwas leuchtet)
+  const batterie = m.batterie ? anKarosse(...baueBatterie(m.batterie), 'auto-batterie') : null;
+  if (batterie) batterie.visible = false;
+  const glut = baueGlut(m);
+  glut.mesh.position.y = -m.schwerpunktHoehe; glut.mesh.visible = false; karosse.add(glut.mesh);
 
   // --- Räder: vorne lenkbar, alle drehen sich; bleiben am Boden (neigen sich nicht mit der Karosserie) ---
   const r = m.raeder;
@@ -648,7 +655,14 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     karosse.add(innenraum.gruppe);
   }
 
-  let bremsAn = null, rueckAn = null;
+  let bremsAn = null, rueckAn = null, lampenStand = 0; // (lampenStand M13b: 0 = wie bisher, 1 = Licht an, 2 = Nacht mit Licht aus, 3 = Nacht mit Licht an)
+  const LN = CONFIG.scheinwerfer.lampen, schein = new THREE.Color(LN.hinten);
+  function lampenFarben() {
+    const aus = lampenStand >= 2 ? LN.nachtAus : 1;
+    if (bremsAn) matHinten.color.copy(L.hintenAn); else if (lampenStand % 2) matHinten.color.copy(schein); else matHinten.color.copy(L.hintenAus).multiplyScalar(aus);
+    if (rueckAn) matRueck.color.copy(L.rueckAn); else matRueck.color.copy(L.rueckAus).multiplyScalar(aus);
+    matVorne.color.setScalar(lampenStand === 2 ? LN.nachtAus : 1);
+  }
   const radWinkel = new Float64Array(1); // Drehwinkel der Räder (Zahlenfeld: kein neues Objekt pro Bild)
   return {
     objekt: auto,
@@ -729,11 +743,16 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     flamme,
     // M8c (Garage): wie stehen Bremslicht und Rückfahrlicht gerade? [bremse, rueckwaerts]
     get lichtZustand() { return [bremsAn, rueckAn]; },
+    get bremst() { return !!bremsAn; }, get rueckwaerts() { return !!rueckAn; }, // (M13b: dasselbe ohne neue Liste je Bild)
     // Bremslicht und Rückfahrlicht (nur bei Änderung: Farbe des vorhandenen Materials setzen)
     lichter(bremse, rueckwaerts) {
-      if (bremse !== bremsAn) { bremsAn = bremse; matHinten.color.copy(bremse ? L.hintenAn : L.hintenAus); }
-      if (rueckwaerts !== rueckAn) { rueckAn = rueckwaerts; matRueck.color.copy(rueckwaerts ? L.rueckAn : L.rueckAus); }
+      if (bremse !== bremsAn) { bremsAn = bremse; lampenFarben(); }
+      if (rueckwaerts !== rueckAn) { rueckAn = rueckwaerts; lampenFarben(); }
     },
+    // M13b: Lampenbatterie montiert? / Zustand der Lampen (0 bis 3, siehe lampenStand; js/scheinwerfer.js, js/garage.js)
+    batterie(an) { if (batterie && batterie.visible !== an) batterie.visible = an; },
+    lampen(stand) { if (stand !== lampenStand) { lampenStand = stand; lampenFarben(); } },
+    glut, get lampenStand() { return lampenStand; }, get batterieDran() { return !!(batterie && batterie.visible); },
     // Dreck: d = { menge (0..autoOptik.dreck.max), r, g, b (Farbe linear, 0..1) }; an = false: kein Dreck zeigen
     dreck(d, an = true) {
       U.dreck.value = an ? d.menge : 0;

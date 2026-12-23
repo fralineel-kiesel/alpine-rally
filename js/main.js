@@ -18,6 +18,9 @@
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { baueNachtwelt } from './nachtwelt.js'; // M13b
+import { baueReflektoren } from './reflektoren.js'; // M13b
+import { baueLampen, LICHTKARTE } from './scheinwerfer.js'; // M13b (vor allem anderen: ergänzt die Shader-Bausteine)
 import { t, setzeSprache, beiSprachwechsel } from './texte.js';
 import { einstellungen, ladeEinstellungen, setze, beiAenderung, belegeTaste } from './einstellungen.js';
 import { baueAblauf } from './ablauf.js';
@@ -278,10 +281,31 @@ const fenster = himmelAlt ? { setze() {} } : baueFenster(szene, [
   { material: leben.material, atlas: leben.atlas, kacheln: ['hfenster', 'hfensterWeiss'] }, { material: startZiel.material, atlas: startZiel.atlas, kacheln: ['fenster'] },
 ], seilbahn.an ? { mesh: seilbahn.bau, farbe: CONFIG.seilbahn.station.glas } : null);
 schatten.bodenFertig(); // M13a.1: jetzt steht alles, was Boden ist: Schatten genau darauf zuschneiden
-const tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, auto: () => auto });
+// M13b: Schilder, Bänder, Banner und Stangen blitzen im Scheinwerfer auf (js/reflektoren.js)
+const reflektoren = baueReflektoren({
+  atlanten: [
+    { meshes: strassenrand.meshes, atlas: strassenrand.atlas, wahl: 'strassenrand' }, { meshes: absperrungen.meshes || [], atlas: absperrungen.atlas, wahl: 'absperrungen' },
+    { meshes: startZiel.meshes, atlas: startZiel.atlas, wahl: 'startZiel' }, { meshes: leben.meshes, atlas: leben.atlas, wahl: 'leben' },
+  ].map((t) => ({ ...t, namen: t.atlas ? t.atlas.namen : [] })),
+  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
+  schwach: fangnetze.meshes.map((m) => m.material), schneewall, felder: skigebietDeko.an ? { meshes: skigebietDeko.meshes, anzahl: 11 } : null,
+});
+const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), batterie: () => einstellungen.batterie });
+// M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
+const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
+let tageszeit = null; // (gleich darunter gebaut)
+tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
 tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE);
+// M13b: alle Shader (auch die der Nacht) und die Lichtkarte jetzt vorbereiten: später ruckelt kein Zeitwechsel und keine Licht-Taste
+{
+  const b = welt.berge.mesh, m = b && b.material;
+  if (b) b.material = welt.bergMaterialien;
+  renderer.compile(szene, kamera);
+  if (b) b.material = m;
+  if (nachtwelt.karte) renderer.initTexture(LICHTKARTE);
+}
 const federung = baueFederung(); // M8a: Nicken, Rollen, Hub der Karosserie (nur Optik)
 // M8a: Dreck am Auto (Menge 0..autoOptik.dreck.max, Farbe linear r, g, b); sauber bei jedem Start und Neustart
 const dreck = { menge: 0, r: 0, g: 0, b: 0 };
@@ -1250,6 +1274,7 @@ function starten({ countdown = true } = {}) {
   lauf.mitCountdown = countdown;
   lauf.markiert = null; // der hervorgehobene Lauf auf der Bestzeiten-Seite gilt nur bis zum nächsten Start
   neustart();
+  lampen.standard(); // M13b: nachts Abblendlicht, sonst Licht aus
   kollision.letzterAufprall = null;
   if (!countdown) { ablauf.wechsle('rennen'); return; }
   setzeAuf(strecke.startS - CONFIG.grenze.wandHuelle.laenge / 2 - RA.schnauzeVorLinie);
@@ -1339,7 +1364,7 @@ function zumMenue() {
   ablauf.wechsle('menue');
 }
 function zumHauptmenue() {
-  neustart();
+  neustart(); lampen.standard();
   demo.start();
   ablauf.wechsle('menue');
 }
@@ -1359,7 +1384,7 @@ function vollbild(an, ausMenue = false) {
 const seiten = baueSeiten({
   menue, zumMenue, tageszeit,
   // M13a: ZUFALL würfelt bei jedem STARTEN aus dem Menü; Neustart (Pause, Zielbildschirm) behält die Zeit
-  starten: () => { if (zeitWahl === 'zufall') tageszeit.setze(wuerfleZeit()); starten(); }, weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
+  starten: () => { if (zeitWahl === 'zufall') tageszeit.setze(wuerfleZeit()); cockpitTacho.neu(); starten(); }, weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
   neuStarten, ergebnis: () => lauf.ergebnis, markiert: () => lauf.markiert,
   autoWechseln: (id, lack) => autoWechseln(id, lack), autoWahl: () => autoWahl, autoModell: () => auto, // M8c: Garage
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
@@ -1448,7 +1473,7 @@ beiAenderung((name, wert) => {
   }
   if (name === 'fps') debugAn = wert;
   if (name === 'schatten') schatten.setzeAn(wert); // M10b.2
-  if (name === 'zeit') { zeitWahl = wert; if (wert !== 'zufall') tageszeit.setze(wert || HEUTE); } // M13a: sofort sichtbar
+  if (name === 'zeit') { zeitWahl = wert; if (wert !== 'zufall') tageszeit.setze(wert || HEUTE); cockpitTacho.neu(); } // M13a: sofort sichtbar
   if (name === 'vergleichMit') referenzLaden(); // M6: neue Referenz sofort (sonst beim nächsten Start)
   if (name === 'lautstaerke') ton.lautstaerke(wert); // M7a: sofort, weich
   if (name === 'signale') ton.signalLautstaerke(wert); // M7a.1: Regler SIGNALTÖNE, sofort
@@ -1545,7 +1570,7 @@ const cockpitTacho = (() => {
       if (zahl === z.zahl && nt === z.nt && nd === z.nd && gang === z.gang && werte.schaltet === z.schaltet && warn === z.warn && lade === z.lade && !licht) return false;
       z.zahl = zahl; z.nt = nt; z.nd = nd; z.gang = gang; z.schaltet = werte.schaltet; z.warn = warn; z.lade = lade;
       tachos.setzeEinheit(einstellungen.einheit); tachos.setzeModus(einstellungen.tacho); tachos.setzeSkala(aktivesProfil());
-      ctx.fillStyle = KI.grund || CONFIG.innenraum.tachoGrund; ctx.fillRect(0, 0, leinwand.width, leinwand.height);
+      ctx.fillStyle = tageszeit.zeit === 'nacht' ? CONFIG.innenraum.tachoGrundNacht : KI.grund || CONFIG.innenraum.tachoGrund; // (M13b: nachts leuchten nur die Uhren) ctx.fillRect(0, 0, leinwand.width, leinwand.height);
       tachos.zeichne(z.seit, kmh, dz, gang, werte);
       z.seit = 0; z.gemalt++;
       textur.needsUpdate = true;
@@ -1610,6 +1635,11 @@ function kameraWechseln() {
   const m = kams.naechste();
   if (hudSchalter.an) rennen.meldung = { text: t(`kamera.${m}`), farbe: 'gelb', bis: rennen.uhr + CONFIG.kamera.modi.hinweisDauer, verpasstCp: -1 };
 }
+// M13b: Licht (ABBLENDLICHT → FERNLICHT → AUS), Name kurz einblenden wie bei der Kamera
+function lichtWechseln() {
+  const l = lampen.naechste();
+  if (hudSchalter.an) rennen.meldung = { text: t(`licht.${l}`), farbe: l === 'fern' ? 'weiss' : 'gelb', bis: rennen.uhr + CONFIG.kamera.modi.hinweisDauer, verpasstCp: -1 };
+}
 function hudUmschalten() {
   hudSchalter.an = !hudSchalter.an;
   hudSchalter.hinweis = CONFIG.hud.hudSchalter.hinweisDauer;
@@ -1660,6 +1690,7 @@ function schleife(jetzt) {
     }
     if (e.reset && !imCountdown) rTaste();
     if (e.hud) hudUmschalten(); // (geht auch im Countdown)
+    if (e.licht) lichtWechseln(); // M13b: L / Gamepad / LICHT
     if (e.kamera) kameraWechseln(); // M11d: C / Gamepad / KAM (auch im Countdown, in der Luft und im Zielbildschirm)
     akku += dt;
     if (anhalten) akku = 0;
@@ -1717,8 +1748,10 @@ function schleife(jetzt) {
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
   if (auto.blob) auto.blob.visible = !(schatten.an && flug.inLuft && flug.ueberBoden > 0.15); // M13a.1: der kleine Fleck am Auto fliegt nicht mit
   baeume3d.aktualisiere(kamera); // M13a
-  himmel.aktualisiere(dtWelt);
+  himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
   nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
+  nachtwelt.aktualisiere(dtWelt, kamera, renderer.domElement.height, auto.objekt); // M13b
+  lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
   renderer.render(szene, kamera);
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite AUTO zu sehen ist)
@@ -1726,7 +1759,8 @@ function schleife(jetzt) {
   const vId = gRahmen ? seiten.garage.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
   if (gRahmen) {
     const f = renderer.domElement.width / B;
-    garage.zeichne(dt, vorschauAuto(vId), Math.round(gRahmen.x * f), Math.round((H - gRahmen.y - gRahmen.h) * f), Math.round(gRahmen.b * f), Math.round(gRahmen.h * f));
+    const gAuto = vorschauAuto(vId); gAuto.batterie(lampen.montiert()); // M13b
+    garage.zeichne(dt, gAuto, Math.round(gRahmen.x * f), Math.round((H - gRahmen.y - gRahmen.h) * f), Math.round(gRahmen.b * f), Math.round(gRahmen.h * f));
   } else if (vorschauModelle.size) vorschauFreigeben();
 
   // HUD (im Rennen und eingefroren in der Pause), darüber Abdunkeln und Menü
@@ -1927,6 +1961,7 @@ window.__alpineRally = {
   get auto() { return aktivesProfil(); }, waehleFahrprofil, fahrlabor: null, // M8a: Id des Fahrprofils
   get untergrund() { return untergrund; },
   touch, // M9a (Tests): Touch-Steuerung
+  lampen, reflektoren, nachtwelt, // M13b (Tests): Scheinwerfer, Reflektoren
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer

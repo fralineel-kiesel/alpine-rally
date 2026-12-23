@@ -47,6 +47,16 @@ export const TEXTE = {
   // M8c: Garage (Seite AUTO)
   'garage.titel': { de: 'GARAGE', en: 'GARAGE' },
   'garage.lack': { de: 'LACK:', en: 'PAINT:' },
+  // M13b: Lampenbatterie (AUTO = nur nachts am Auto)
+  'garage.batterie': { de: 'LAMPENBATTERIE:', en: 'LAMP POD:' },
+  'garage.batterieHinweis': { de: 'VIER ZUSATZLAMPEN: MEHR LICHT IN DER NACHT', en: 'FOUR EXTRA LAMPS: MORE LIGHT AT NIGHT' },
+  'garage.batterieHinweisAuto': { de: 'MEHR LICHT. AUTO: NUR NACHTS MONTIERT', en: 'MORE LIGHT. AUTO: FITTED ONLY AT NIGHT' },
+  'licht.abblend': { de: 'ABBLENDLICHT', en: 'LOW BEAM' },
+  'licht.fern': { de: 'FERNLICHT', en: 'HIGH BEAM' },
+  'licht.aus': { de: 'LICHT AUS', en: 'LIGHTS OFF' },
+  'aktion.licht': { de: 'LICHT', en: 'LIGHTS' },
+  'touch.licht': { de: 'LICHT', en: 'LIGHT' },
+  'tasten.lichtKnopf': { de: 'LICHT (GAMEPAD)', en: 'LIGHTS (GAMEPAD)' },
   'garage.beschleunigung': { de: 'BESCHLEUNIGUNG', en: 'ACCELERATION' },
   'garage.tempo': { de: 'HÖCHSTTEMPO', en: 'TOP SPEED' },
   'garage.grip': { de: 'GRIP', en: 'GRIP' },
@@ -94,10 +104,12 @@ export const TEXTE = {
   'zeit.morgen': { de: 'MORGEN', en: 'MORNING' },
   'zeit.tag': { de: 'TAG', en: 'DAY' },
   'zeit.abend': { de: 'ABEND', en: 'EVENING' },
+  'zeit.nacht': { de: 'NACHT', en: 'NIGHT' }, // M13b
   'zeit.zufall': { de: 'ZUFALL', en: 'RANDOM' },
   'zeit.kurz.morgen': { de: 'M', en: 'M' }, // Kürzel bei den Bestzeiten
   'zeit.kurz.tag': { de: 'T', en: 'D' },
   'zeit.kurz.abend': { de: 'A', en: 'E' },
+  'zeit.kurz.nacht': { de: 'N', en: 'N' },
   'etappe.hinweis': { de: 'BESTÄTIGEN = WÄHLEN (KURZ NEU LADEN)', en: 'CONFIRM = SELECT (SHORT RELOAD)' },
   'etappe.wechsel': { de: 'ETAPPE WIRD GELADEN ...', en: 'LOADING STAGE ...' },
 

@@ -405,7 +405,7 @@ if (teil('d')) {
   // Zähltest: jede belegbare Aktion hat eine Zeile (links/rechts zusammen beim Stick), Touch 9 Zeilen
   const fehlt = r.aktionen.filter((a) => !r.de.some((z) => z.split(' | ')[1] && z.includes(' | ')));
   const tast = r.de.filter((z) => z.split(' | ').length === 3).length, touch = r.de.filter((z) => z.split(' | ').length === 2).length;
-  melde(tast === 11 && touch === 9 && fehlt.length === 0, `Zeilen: Tastatur/Gamepad ${tast} (soll 11 = 9 belegbare Aktionen + Pause + F3), Touch ${touch} (soll 9), Aktionen ${r.aktionen.join(',')}`);
+  melde(tast === 12 && touch === 10 /* (M13b: LICHT dazu) */ && fehlt.length === 0, `Zeilen: Tastatur/Gamepad ${tast} (soll 12 = 10 belegbare Aktionen + Pause + F3), Touch ${touch} (soll 9), Aktionen ${r.aktionen.join(',')}`);
 }
 
 if (teil('e')) {
@@ -473,7 +473,7 @@ if (teil('e')) {
     if (k.x < 0 || k.y < 0 || k.x + k.b > f.W || k.y + k.h > f.H) probleme.push(`${name}: KAM ausserhalb`);
     if (f.lay.flaeche && !(k.y >= f.lay.flaeche.y)) probleme.push(`${name}: KAM nicht in der Steuerfläche`);
     if (alt) {
-      const a = alt[i].lay, n2 = { ...f.lay, el: { ...f.lay.el } }; delete n2.el.kamera;
+      const a = alt[i].lay, n2 = { ...f.lay, el: { ...f.lay.el } }; delete n2.el.kamera; delete n2.el.licht; // (M13b: LICHT kam dazu)
       if (JSON.stringify(a) !== JSON.stringify(n2)) verschoben.push(name);
     }
   });

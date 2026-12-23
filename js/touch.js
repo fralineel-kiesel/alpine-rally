@@ -28,7 +28,7 @@ export function beiTouchWechsel(f) { hoerer.push(f); }
 export const webAppModus = () => navigator.standalone === true
   || (typeof matchMedia === 'function' && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches));
 
-const NAMEN = ['dpad', 'a', 'b', 'l', 'r', ...KLEINE, 'kamera']; // (M11d: KAM neben L)
+const NAMEN = ['dpad', 'a', 'b', 'l', 'r', ...KLEINE, 'kamera', 'licht']; // (M11d: KAM neben L, M13b: LICHT)
 const B = CONFIG.bild.breite, H = CONFIG.bild.hoehe;
 
 // api: { buehne, hudLeinwand, ablauf, menue, zumMenue(), anpassen() (Layout neu, wie beim Ändern der Fenstergrösse),
@@ -43,8 +43,8 @@ export function baueTouch({ buehne, hudLeinwand, ablauf, menue, zumMenue, anpass
   const zeiger = new Map(); // pointerId -> { el, richtung (8), r4 (Menü), tot, maus, fahren (Zonen beim Fahren) }
   let bildZeiger = null;   // Finger, der im Menü auf dem Bild tippt/zieht (wie die Maus)
   const titelBeruehrungen = new Set(); // Berührungen, die auf dem Titelbildschirm begonnen haben
-  const halten = { dpad: 0, r4: 0, a: false, b: false, l: false, r: false, select: false, start: false, notes: false, kamera: false };
-  const gezeigt = { dpad: 0, a: 0, b: 0, l: 0, r: 0, select: 0, start: 0, notes: 0, kamera: 0 }; // angezeigter Zustand je Knopf
+  const halten = { dpad: 0, r4: 0, a: false, b: false, l: false, r: false, select: false, start: false, notes: false, kamera: false, licht: false };
+  const gezeigt = { dpad: 0, a: 0, b: 0, l: 0, r: 0, select: 0, start: 0, notes: 0, kamera: 0, licht: 0 }; // angezeigter Zustand je Knopf
   const menuePad = { richtung: 0, zeit: 0 }; // zeit: nächste Wiederholung (Sekunden, Uhr des Browsers)
   let letzteSeite = null;
   const zaehler = { ausgeloest: 0, geloest: 0 }; // (für Tests)
@@ -74,7 +74,7 @@ export function baueTouch({ buehne, hudLeinwand, ablauf, menue, zumMenue, anpass
     }
     // andere Sprache: kleine Knöpfe (Beschriftung in der Pille) neu malen, Lage neu rechnen
     beiSprachwechsel(() => {
-      for (const n of [...KLEINE, 'kamera']) {
+      for (const n of [...KLEINE, 'kamera', 'licht']) {
         bilder[n] = malKlein(beschriftung(n));
         leinwand[n].width = bilder[n][0].width; leinwand[n].height = bilder[n][0].height;
         gezeigt[n] = -1;
@@ -179,7 +179,7 @@ export function baueTouch({ buehne, hudLeinwand, ablauf, menue, zumMenue, anpass
 
   // Gehaltene Knöpfe aus allen Fingern ableiten; neu gedrückte Knöpfe lösen ihre Aktion aus; Anzeige nachführen
   function ableiten() {
-    const vorher = { a: halten.a, b: halten.b, l: halten.l, r: halten.r, select: halten.select, start: halten.start, notes: halten.notes, kamera: halten.kamera };
+    const vorher = { a: halten.a, b: halten.b, l: halten.l, r: halten.r, select: halten.select, start: halten.start, notes: halten.notes, kamera: halten.kamera, licht: halten.licht };
     for (const n of NAMEN) if (n !== 'dpad') halten[n] = false;
     halten.dpad = 0; halten.r4 = 0;
     for (const z of zeiger.values()) {
@@ -227,6 +227,7 @@ export function baueTouch({ buehne, hudLeinwand, ablauf, menue, zumMenue, anpass
     else if (n === 'select') touchEingabe.hud = true;
     else if (n === 'notes') touchEingabe.notes = true;
     else if (n === 'kamera') touchEingabe.kamera = true; // M11d
+    else if (n === 'licht') touchEingabe.licht = true; // M13b
   }
   // Alle Finger lösen (Gas hört auf, Lenkung geht zurück); sie zählen erst nach neuem Aufsetzen wieder
   function alleLos() {

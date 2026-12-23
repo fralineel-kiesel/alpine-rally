@@ -124,18 +124,24 @@ export function baueSeiten(api) {
     setzen: (w) => { if (api.autoWechseln) api.autoWechseln(api.autoWahl().auto, w); },
     probe: (w) => { const l = lackVon(w); return [l.lack, l.streifen0 || l.akzent || l.unten].filter(Boolean); },
   };
+  // M13b: Lampenbatterie, gilt für alle Autos; die Vorschau zeigt sie sofort am Auto
+  const batterieZeile = {
+    typ: 'auswahl', text: () => '', batterie: true,
+    optionen: () => ['auto', 'an', 'aus'].map((w) => ({ wert: w, text: `wert.${w}` })),
+    lesen: () => einstellungen.batterie, setzen: (w) => setze('batterie', w),
+  };
   const autoSeite = {
     id: 'auto', titel: 'garage.titel', breite: GA.tafelBreite, spalte: GA.spalte, minHoehe: GA.tafelHoehe,
     // der Zeiger beginnt beim gewählten Auto
     get start() { return Math.max(0, AUTOS.findIndex((a) => a.id === (api.autoWahl ? api.autoWahl().modell : AUTOS[auswahl.auto].id))); },
     eintraege: () => [
       ...AUTOS.map(autoZeile),
-      leer(6), { typ: 'gruppe', text: 'garage.lack' }, lackZeile, leer(4), ZURUECK,
+      leer(4), { typ: 'gruppe', text: 'garage.lack' }, lackZeile, leer(2), { typ: 'gruppe', text: 'garage.batterie' }, batterieZeile, leer(2), ZURUECK,
     ],
     zeichneRechts: garageRechts,
     // M8e: Hinweiszeile unten (wie wählt man?), mit der Taste der zuletzt benutzten Eingabe (Gamepad: A)
     // (M9a: nach Touch "A ODER ANTIPPEN")
-    hinweis: () => t(menue.letzteEingabe === 'gamepad' ? 'garage.hinweisPad' : menue.letzteEingabe === 'touch' ? 'garage.hinweisTouch' : 'garage.hinweis'),
+    hinweis: () => t(menue.seite === autoSeite && (autoSeite.eintraege()[menue.wahl] || {}).batterie ? (einstellungen.batterie === 'auto' ? 'garage.batterieHinweisAuto' : 'garage.batterieHinweis') : menue.letzteEingabe === 'gamepad' ? 'garage.hinweisPad' : menue.letzteEingabe === 'touch' ? 'garage.hinweisTouch' : 'garage.hinweis'),
   };
   // --- Etappe (M10b): Liste der Strecken (Name, Untergrund, Länge, Bestzeit), rechts die Vorschau-Karte der markierten.
   // Bestätigen wählt die Etappe (Seite lädt kurz neu mit dieser Strecke), Zurück verlässt ohne Änderung.
@@ -335,7 +341,12 @@ export function baueSeiten(api) {
       {
         typ: 'auswahl', text: 'tasten.kameraKnopf',
         optionen: () => M.gamepad.kameraKnoepfe.map((k) => ({ wert: k, text: () => knopfName(k) })),
-        lesen: () => einstellungen.kameraKnopf, setzen: (w) => setze('kameraKnopf', w),
+        lesen: () => einstellungen.kameraKnopf, setzen: (w) => { if (w === einstellungen.lichtKnopf) setze('lichtKnopf', einstellungen.kameraKnopf); setze('kameraKnopf', w); }, // (M13b: schon beim Licht? tauschen)
+      },
+      { // M13b: Gamepad-Knopf für LICHT (gleiche Auswahl, nie derselbe wie die Kamera: dann wird getauscht)
+        typ: 'auswahl', text: 'tasten.lichtKnopf',
+        optionen: () => M.gamepad.kameraKnoepfe.map((k) => ({ wert: k, text: () => knopfName(k) })),
+        lesen: () => einstellungen.lichtKnopf, setzen: (w) => { if (w === einstellungen.kameraKnopf) setze('kameraKnopf', einstellungen.lichtKnopf); setze('lichtKnopf', w); },
       },
       leer(3),
       { typ: 'aktion', text: 'tasten.standard', aktion: () => { tastenStandard(); menue.zeigeMeldung(t('tasten.zurueckgesetzt'), M.farbeTitel); } },
@@ -495,6 +506,7 @@ export function baueSeiten(api) {
     ['aktion.notes', tastenVon('notes'), t('pad.keiner')],
     ['aktion.hud', tastenVon('hud'), t('pad.keiner')],
     ['aktion.kamera', tastenVon('kamera'), knopfName(einstellungen.kameraKnopf)], // M11d
+    ['aktion.licht', tastenVon('licht'), knopfName(einstellungen.lichtKnopf)], // M13b
     ['aktion.pause', tastenName('Escape'), knopfName(G.pause)],
     ['aktion.debug', 'F3', t('pad.keiner')],
   ];
@@ -570,7 +582,7 @@ export function baueSeiten(api) {
   const TOUCH_ZEILEN = [
     ['touch.dpadLenken', 'aktion.lenken'], ['touch.dpadGas', 'aktion.gas'], ['touch.dpadBremse', 'aktion.bremse'],
     ['touch.r', 'aktion.handbremse'], ['touch.l', 'aktion.zurueck'], ['touch.start', 'aktion.pause'], // M9a.1: R/L getauscht
-    ['touch.select', 'aktion.hud'], ['touch.notes', 'aktion.notes'], ['touch.kamera', 'aktion.kamera'], // M11d: KAM
+    ['touch.select', 'aktion.hud'], ['touch.notes', 'aktion.notes'], ['touch.kamera', 'aktion.kamera'], ['touch.licht', 'aktion.licht'], // M11d: KAM, M13b: LICHT
   ];
   const touchSpalte = () => Math.max(...TOUCH_ZEILEN.map((z) => textBreite(t(z[0]))));
   const touchZeile = ([knopf, aktion]) => ({

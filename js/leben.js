@@ -105,6 +105,7 @@ const RAUCH_FRAGMENT = /* glsl */ `
     float dichte = uDichte * vDichte * clamp(1.0 - r, 0.0, 1.0) * 2.0;
     if (dichte * 16.0 <= raster(gl_FragCoord.xy) + 0.5) discard;
     gl_FragColor = vec4(uFarbe * (0.9 + 0.15 * (1.0 - r)), 1.0);
+    KEGEL_DAZU(uFarbe * uKegel[6].rgb * 0.45) // M13b: Scheinwerfer
     #include <colorspace_fragment>
     #include <fog_fragment>
   }
@@ -139,7 +140,9 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   // M11c.1: Steht das gebaute Objekt in einer freien Zone (Streckenfeld freiraeume, z. B. Sicht auf die Absturzkante), wird
   // es nach dem Bauen wieder entfernt (Form und Kollision; die Zufallsfolge und die Plätze aller anderen Objekte bleiben gleich)
   const FREI = baueFreiraum(S), freiEntfernt = [];
+  const haeuserListe = []; // (M13b: gebaute Häuser, für die Dorflampen)
   function versuche(name, fn) {
+    const hl0 = haeuserListe.length;
     const g0 = G, n0 = G ? [G.pos.length, G.uv.length, G.col.length, G.idx.length] : null, h0 = hindernisse.length, b0 = belegt.length;
     const pruefeFrei = (erg) => {
       if (!FREI.an) return erg;
@@ -148,6 +151,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
       for (let k = b0; k < belegt.length && !drin; k++) drin = FREI.drin(belegt[k].x, belegt[k].z, Math.max(belegt[k].l, belegt[k].b));
       if (!drin) return erg;
       if (g0 && G === g0) { g0.pos.length = n0[0]; g0.uv.length = n0[1]; g0.col.length = n0[2]; g0.idx.length = n0[3]; }
+      haeuserListe.length = hl0;
       hindernisse.length = h0; // (belegt bleibt: die anderen Objekte stehen, wo sie standen)
       freiEntfernt.push(name);
       return erg;
@@ -395,6 +399,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     const lx = lb + (stadel ? 0.5 : 1.3) * 0.5 + (stadel ? 0 : 0.6), lz = ta + 0.2;
     rechteckKreise(R.x - R.ux * (stadel ? 0 : 0.3), R.z - R.uz * (stadel ? 0 : 0.3), R.ux, R.uz, lx, lz, stadel ? 'stadel' : 'huette', 0.4);
     stelleHin(R.x, R.z, R.ux, R.uz, lx + 0.4, lz + 0.6, 0.5);
+    haeuserListe.push({ x: R.x, z: R.z, ux: R.ux, uz: R.uz, lb, ta, y: y0, traufe: yt, vorn, stadel: !!stadel, tor: !!T.tor }); // (M13b: Lampen, js/nachtwelt.js)
     return { x: R.x, z: R.z, ux: R.ux, uz: R.uz, l: lx, b: lz };
   }
 
@@ -1180,5 +1185,5 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     wracks: wracks.length, hindernisse: hindernisse.length, bandMeter: Math.round(bandMeter), dreiecke, meshes: meshes.length,
     abgelehnt, verschoben, freiEntfernt, ms: Math.round(performance.now() - t0), // (M11c.1: freiEntfernt = in freien Zonen entfernt)
   };
-  return { hindernisse, figuren, buesche, orte, belegt, meshes, wracks, aktualisiere, statistik, istInnen, platzOk, material, atlas }; // (material, atlas: M13a, js/fenster.js)
+  return { hindernisse, figuren, buesche, orte, belegt, meshes, wracks, aktualisiere, statistik, istInnen, platzOk, material, atlas, haeuser: haeuserListe }; // (material, atlas: M13a, js/fenster.js)
 }

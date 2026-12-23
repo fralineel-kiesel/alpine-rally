@@ -100,7 +100,7 @@ function bauePiste(szene, strecke, welt, D, C) {
   g2.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
   g2.setIndex(si);
   const stangen = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  szene.add(stangen); meshes.push(stangen);
+  szene.add(stangen); meshes.push(stangen); stangen.name = 'pistenstangen';
   // --- Skifahrer: Weg vorberechnet (Schwünge quer zur Piste), zwei Sprites je Fahrer (Schwung links / rechts) ---
   // M11c.1: Start in der Felsgruppe oben (D.start = [s, lat], verdeckt), Ende hinter der Geländekante (Anteil D.bis der
   // Piste, verdeckt); dazwischen echte Grösse (Perspektive) und nur bis C.sichtweite gezeichnet
@@ -163,7 +163,7 @@ function bauePiste(szene, strecke, welt, D, C) {
   aktualisiere(0, 1e9, 1e9);
   // M11d: Neustart des Rennens = alle wieder am Anfang (gleicher Zustand: zwei Läufe sehen dieselben Skifahrer)
   const zuruecksetzen = () => { zeit = 0; for (const f of fahrer) { f.fort = f.fort0; f.wartet = false; f.takt = 0; } };
-  return { an: true, aktualisiere, zuruecksetzen, fahrer, meshes, laenge: L, oben: [ox, oz], unten: [ux, uz], lift: !!D.lift, start: [sx, startY, sz], ende: [endX, endY, endZ] };
+  return { an: true, aktualisiere, zuruecksetzen, fahrer, meshes, breite: D.breite, laenge: L, oben: [ox, oz], unten: [ux, uz], lift: !!D.lift, start: [sx, startY, sz], ende: [endX, endY, endZ] };
 }
 
 // M11d: stehende Gruppen (Streckenfeld skigruppen: { s, seite, lat, anzahl, blick }): Skifahrer, die warten oder plaudern

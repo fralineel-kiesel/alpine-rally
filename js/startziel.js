@@ -82,6 +82,7 @@ const FRAGMENT = /* glsl */ `
     else if (c.b < 0.01 && abs(c.r - c.g) < 0.01 && c.r > 0.1) c = vMuetze * (0.35 + 0.65 * c.r);
     else if (c.r < 0.01 && c.b < 0.01 && c.g > 0.1) c = vHaar * (0.35 + 0.65 * c.g);
     gl_FragColor = vec4(c * uLicht * vHell, 1.0);
+    KEGEL_DAZU(c * vHell) // M13b: Scheinwerfer
     #include <colorspace_fragment>
     #include <fog_fragment>
   }
@@ -222,6 +223,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   // =====================================================================
   const cb = C.bogen;
   // Bogen quer über die Strasse bei m: zwei Gerüst-Pfosten, Querträger, Banner (vorne START/ZIEL)
+  const lampenOrte = []; // (M13b: hier hängen nachts Lampen, js/nachtwelt.js)
   function bogen(m, art) {
     const p = ort(m), ux = p.tx, uz = p.tz, vx = -uz, vz = ux;   // v = nach rechts
     const H = cb.hoehe, D = cb.dicke, L = cb.pfosten + zusatz; // (M11c: Pfosten rücken mit der Breite nach aussen)
@@ -231,6 +233,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
       quader(x, y, z, ux, uz, D, D, H, { seite: 'geruest', oben: 'metall' });
       quader(x, y, z, ux, uz, D + 0.5, D + 0.5, 0.12, 'metall', 0.8);         // Fussplatte
       kreis(x, z, D * 0.5 + 0.2, 'bogen');
+      lampenOrte.push({ x: x + vx * sd * 0.35, y: y + H - 0.2, z: z + vz * sd * 0.35, boden: y, art: 'bogen' });
       stelleHin(x, z, ux, uz, D / 2 + 0.3, D / 2 + 0.3, 0.2);
     }
     // Querträger (Fachwerk) und Banner darunter
@@ -384,6 +387,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
       quader(t[0], y, t[1], ux, uz, Math.min(1.8, breite * 0.6), 0.6, 0.76, { seite: 'holz', oben: 'holz' }, 0.95);
     }
     rechteckKreise(p.x, p.z, ux, uz, l, b, 'zelt');
+    lampenOrte.push({ x: p.x, y: boden(p.x, p.z) + 2.1, z: p.z, boden: boden(p.x, p.z), art: 'zelt' });
     stelleHin(p.x, p.z, ux, uz, l, b, 0.4);
   }
 
@@ -403,6 +407,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     // Treppe vor der Tür
     quader(p.x + ux * 2.1 - vx * (T / 2 + 0.35), y, p.z + uz * 2.1 - vz * (T / 2 + 0.35), ux, uz, 1.0, 0.7, 0.22, 'metall', 0.7);
     rechteckKreise(p.x, p.z, ux, uz, L / 2, T / 2, 'container');
+    lampenOrte.push({ x: p.x + ux * 1.1 - vx * (T / 2 + 0.12), y: y + 2.4, z: p.z + uz * 1.1 - vz * (T / 2 + 0.12), boden: y, art: 'container' });
     stelleHin(p.x, p.z, ux, uz, L / 2 + 0.6, T / 2 + 0.8, 0.3);
   }
 
@@ -718,7 +723,7 @@ export function baueStartZiel(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     dreiecke, ms: Math.round(performance.now() - t0),
   };
   return {
-    material, atlas, // (M13a, js/fenster.js)
+    material, atlas, lampenOrte, // (M13a, js/fenster.js; M13b)
     hindernisse, hindernisseBaeume, zuschauer: zuschauerListe, tannen, laub, buesche, belegt, meshes: [...meshes, ...zMeshes], fern,
     aktualisiere, statistik, ort, objekte,
   };

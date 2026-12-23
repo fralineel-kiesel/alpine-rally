@@ -175,6 +175,7 @@ export function startZielAtlas(seed = 91) {
       if (!r) throw new Error(`Atlas: Kachel ${name} fehlt`);
       return { u0: r.x / N, u1: (r.x + r.b) / N, v0: 1 - (r.y + r.h) / NH, v1: 1 - r.y / NH };
     },
+    namen: Object.keys(rechtecke), // M13b
   };
 }
 

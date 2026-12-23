@@ -48,6 +48,10 @@ function uebernimm(d) {
   // M11d: STANDARD-KAMERA und Gamepad-Knopf für KAMERA WECHSELN (nur freie Knöpfe aus gamepad.kameraKnoepfe)
   if (d.kamera === 'heck' || d.kamera === 'vogel' || d.kamera === 'haube' || d.kamera === 'cockpit') einstellungen.kamera = d.kamera; // (M12a: cockpit)
   if (M.gamepad.kameraKnoepfe.includes(d.kameraKnopf)) einstellungen.kameraKnopf = d.kameraKnopf;
+  // M13b: Gamepad-Knopf für LICHT (nie derselbe wie KAMERA: sonst bekommt das Licht den ersten freien) und Lampenbatterie
+  if (M.gamepad.kameraKnoepfe.includes(d.lichtKnopf)) einstellungen.lichtKnopf = d.lichtKnopf;
+  if (einstellungen.lichtKnopf === einstellungen.kameraKnopf) einstellungen.lichtKnopf = M.gamepad.kameraKnoepfe.find((k) => k !== einstellungen.kameraKnopf);
+  if (d.batterie === 'auto' || d.batterie === 'an' || d.batterie === 'aus') einstellungen.batterie = d.batterie;
   if (ganz(d.lenkStufe, M.lenkStufen.length)) einstellungen.lenkStufe = d.lenkStufe;
   if (ganz(d.totzoneStufe, M.totzonen.length)) einstellungen.totzoneStufe = d.totzoneStufe;
   if (Number.isFinite(d.lautstaerke)) einstellungen.lautstaerke = Math.max(0, Math.min(100, Math.round(d.lautstaerke)));

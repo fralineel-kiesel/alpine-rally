@@ -390,7 +390,7 @@ if (teil('e2')) {
   titel('(e2) Version 0.12a.1; revision Skigebiet 6, Alpen und Finnland unverändert (Bestzeiten bleiben)');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
   const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
-  melde(/^0\.1(2(a\.[12]|b)|3a(\.1)?)$/.test(v) && // (M12a.2, M12b, M13a, M13a.1: neue Version)
+  melde(/^0\.1(2(a\.[12]|b)|3a(\.1)?|3b)$/.test(v) && // (M12a.2, M12b, M13a, M13a.1, M13b: neue Version)
      rev('skigebiet') === '6' && (!ALT || (rev('alpen') === rev('alpen', ALT) && rev('finnland') === rev('finnland', ALT))), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {

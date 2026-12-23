@@ -3,7 +3,9 @@
 // { o, r, u, l } (Notch, Home-Balken) und liefert:
 //   { format: 'hoch' | 'quer', k (Grösse der Knöpfe, 1 = wie in config.js), bild: { x, y, b, h } (16:9),
 //     flaeche: { x, y, b, h } (Hochformat: dunkle Steuerfläche unten, sonst null),
-//     el: { dpad, a, b, l, r, select, start, notes, kamera } }
+//     el: { dpad, a, b, l, r, select, start, notes, kamera, licht } }
+// M13b: licht = kleiner Knopf LICHT: rechts neben NOTES, sonst links neben R (gegenüber von KAM), sonst links neben NOTES oder darüber.
+//   Wie bei KAM verschiebt sich dafür kein anderer Knopf und das Bild nicht (lichtBei sucht den ersten freien Platz).
 // M11d: kamera = kleiner Knopf KAM (Kamera wechseln) direkt rechts neben L, gleich hoch wie L zentriert. Er kommt dazu,
 //   ohne dass sich ein anderer Knopf oder das Bild verschiebt (alle anderen Rechtecke wie bis 0.11c.1).
 //   el.dpad.zone (M9a.1) = unsichtbare Trefferzone des D-Pads beim Fahren (grösser als das Kreuz, siehe touch.fahrZone)
@@ -73,6 +75,21 @@ function fahrZone(el, x0, x1, yMin, yMax) {
 function kamNeben(l, g, lu) {
   return element(l.x + l.b + lu, l.y + (l.h - g.kt) / 2, g.kb('kamera'), g.kt, pilleBreite(beschriftung('kamera')) * g.kv / PIXEL.klein, g.kv);
 }
+// M13b: LICHT an den ersten Platz, der im Fenster liegt und nichts überdeckt (weder Knöpfe noch Bild); wird es eng, darf die
+// Trefferfläche etwas schmaler werden (nie unter kleinTreffer) und näher an die Nachbarn rücken
+function lichtBei(el, bild, g, lu, x0, x1, y0, y1) {
+  const n = el.notes, r = el.r, pb = pilleBreite(beschriftung('licht')) * g.kv / PIXEL.klein, frei = (a) => a.x >= x0 - 0.01 && a.x + a.b <= x1 + 0.01 && a.y >= y0 - 0.01 && a.y + a.h <= y1 + 0.01
+    && [bild, ...Object.values(el)].every((o) => a.x >= o.x + o.b - 0.01 || a.x + a.b <= o.x + 0.01 || a.y >= o.y + o.h - 0.01 || a.y + a.h <= o.y + 0.01);
+  const kt = CONFIG.touch.kleinTreffer, stufen = [[lu, g.kb('licht'), g.kt], [6, Math.max(pb, kt), g.kt], [2, Math.max(pb, kt), kt]];
+  for (let q = Math.floor(pb) - 2; q >= 44; q -= 2) stufen.push([2, q, kt]); // (sehr enge Fenster: Knopf im Ganzen etwas kleiner)
+  for (const [l, b, h] of stufen) {
+    const my = n.y + (n.h - h) / 2, ry = r.y + (r.h - h) / 2;
+    for (const [x, y] of [[n.x + n.b + l, my], [r.x - l - b, ry], [n.x - l - b, my], [n.x + (n.b - b) / 2, n.y - l - h], [n.x + (n.b - b) / 2, n.y + n.h + l], [r.x + r.b - b, r.y + r.h + l], [el.kamera.x, el.kamera.y + el.kamera.h + l]]) {
+      const e = element(x, y, b, h, Math.min(pb, b), g.kv * Math.min(1, b / pb)); if (frei(e)) return e;
+    }
+  }
+  return null;
+}
 // R (Handbremse) oben in der rechten Ecke (M9a.2, wie in M9a), rechte Kante bei xr
 const rEcke = (xr, y, g) => element(xr - g.rb, y, g.rb, g.rht, g.rb, g.rh);
 
@@ -124,6 +141,7 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
     el.r = rEcke(W - mR, yP + ro, g);
     el.dpad.zone = fahrZone(el, mL, (el.dpad.x + el.dpad.b + el.b.x) / 2, yP, H - safe.u);
     el.kamera = kamNeben(el.l, g, lu); // M11d
+    el.licht = lichtBei(el, bild, g, lu, safe.l + 4, W - safe.r - 4, yP, H - safe.u); // M13b
     return { format: 'hoch', k, bild, flaeche, el };
   }
   // --- Querformat ---
@@ -188,5 +206,6 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
   }
   el.dpad.zone = fahrZone(el, mL, bild.x - T.fahrZone.bildAbstand, safe.o, H - safe.u);
   el.kamera = kamNeben(el.l, g, lu); // M11d
+  el.licht = lichtBei(el, bild, g, lu, mL, W - mR, oben, unterkante + ro); // M13b
   return { format: 'quer', k, bild, flaeche: null, el, klein: seitlich ? 'seitlich' : 'unten' };
 }

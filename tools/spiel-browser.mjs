@@ -39,7 +39,7 @@ const OHNE_BAEUME = () => {
   let spiel; if (!/[?&]baeume=aus/.test(location.search)) return;
   Object.defineProperty(window, '__alpineRally', { configurable: true, get: () => spiel, set(A) {
     spiel = A; const P = A.pflanzen; if (P && P.baeume3d) P.baeume3d.setzeAn(false);
-    if (P && P.meshes) for (const n of ['tannen', 'laub']) if (P.meshes[n]) P.meshes[n].visible = false;
+    if (P && P.meshes) for (const n of ['tannen', 'laub', 'steine', 'felsen' /* M13b: am Abend entfärbt */]) if (P.meshes[n]) P.meshes[n].visible = false;
     if (A.schatten && A.schatten.setzeAn) A.schatten.setzeAn(false);
   } });
 };

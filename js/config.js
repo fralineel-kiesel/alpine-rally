@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13a.1';
+export const VERSION = '0.13b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -377,13 +377,22 @@ export const CONFIG = {
   // --- Tageszeiten (M13a, js/tageszeit.js) --------------------------------
   // Farben, Licht, Nebel, Berge und Schatten je Zeit stehen in der Streckendatei (tageszeiten).
   tageszeit: {
-    zeiten: ['morgen', 'tag', 'abend'], // Reihenfolge im Menü (M13b: 'nacht' dazu)
+    zeiten: ['morgen', 'tag', 'abend', 'nacht'], // Reihenfolge im Menü (M13b: Mondnacht)
     zeichen: { morgen: '#9fd0e8', tag: '#ffd84a', abend: '#ff9a4e', nacht: '#8f9ae0' }, // Farbe des Kürzels bei den Bestzeiten
     // Sonne und Wolken je Zeit (js/himmel.js; je Strecke überschreibbar im Satz unter "himmel"): sonneGrad = Grösse der Scheibe (Grad)
     himmel: {
       morgen: { sonneGrad: 4.6, sonneMitte: '#fffdf0', sonneRand: '#fff0c0', hof: '#fff4d2', hofStaerke: 0.9, wolkeHell: '#fbf4e8', wolkeDunkel: '#b4c4d2' },
       tag: { sonneGrad: 3.6, sonneMitte: '#ffffff', sonneRand: '#fff6cc', hof: '#fffbe0', hofStaerke: 0.7, wolkeHell: '#ffffff', wolkeDunkel: '#b8cbe0' },
       abend: { sonneGrad: 6.4, sonneMitte: '#fff0b8', sonneRand: '#ffc061', hof: '#ff9a58', hofStaerke: 0.95, wolkeHell: '#ffb08c', wolkeDunkel: '#7d5a8e' },
+      // M13b: mond = Mond statt Sonne (Mitte = helle Fläche, Rand = Krater), sterne = Helligkeit der Sterne, nordlicht = Stärke (nur Finnland)
+      nacht: { mond: true, sonneGrad: 5.4, sonneMitte: '#eef3ff', sonneRand: '#b4c2dc', hof: '#6f8cc8', hofStaerke: 0.55, wolkeHell: '#33456f', wolkeDunkel: '#1c2a4c', sterne: 1 },
+    },
+    nachthimmel: {             // M13b (js/nachthimmel.js)
+      sterne: 1500,            // so viele Sterne rundherum
+      funkeln: 0.12,           // so ein Anteil funkelt
+      schnuppe: [20, 60],      // Sternschnuppe alle so viele Sekunden (von, bis) ...
+      schnuppeDauer: 0.8,      // ... so lange zu sehen (Sekunden)
+      nordlicht: { mitte: 75, breite: 250, hoehe: [7, 36], unten: '#3dffa0', oben: '#8a4dff' }, // Himmelsrichtung (Grad, 0 = Norden), Breite, Höhe (Grad), Farben
     },
     wolken: {
       anzahl: 13,              // so viele Wolken rund um den Himmel
@@ -392,9 +401,75 @@ export const CONFIG = {
       dunst: 0.4,              // tiefe Wolken verschwimmen so stark (0..1) im Dunst
       tempo: 0.0012,           // ziehen sehr langsam (Bogenmass pro Sekunde: 0.07 Grad)
     },
-    fenster: { abend: { farbe: '#ffb04a', staerke: 1.6 } }, // leuchtende Fenster (js/fenster.js), je Zeit; fehlt = dunkel (M13b: nacht)
+    steine: { abend: { grau: 0.8, hell: 0.8 } }, // M13b: Steine und Felsbrocken je Zeit entfärben (0 = wie das Licht, 1 = ganz grau) und dämpfen
+    fenster: { abend: { farbe: '#ffb04a', staerke: 1.6 }, nacht: { farbe: '#ffb04a', staerke: 1.9 } }, // leuchtende Fenster (js/fenster.js), je Zeit; fehlt = dunkel
     // Nebelbänke (js/nebelbaenke.js): strasseFrei = so weit (m) neben jeder Strasse kein Nebel (danach 14 m weicher Anfang)
     nebelbaenke: { raster: 9, strasseFrei: 12, sichtBis: 320 }, // sichtBis: so weit voraus bleibt jede Sichtlinie zur Strasse nebelfrei
+  },
+
+  // --- Scheinwerfer (M13b, js/scheinwerfer.js) ------------------------------
+  // weit = Reichweite (Meter, dort ist es ganz dunkel; gut sehen kann man etwa zwei Drittel davon), breit = Breite des Kegels (grösser =
+  // breiter), hoch = so weit leuchtet er nach oben, hell = Helligkeit, reflektor = so stark blitzen Schilder auf
+  scheinwerfer: {
+    ohneBatterie: {
+      abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 2.6, reflektor: 0.8 },
+      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 3.0, reflektor: 1 },
+    },
+    mitBatterie: {
+      abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 3.2, reflektor: 1 },
+      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 3.5, reflektor: 1.2 },
+    },
+    staerke: { nacht: 1, morgen: 0.22, abend: 0.32, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
+    farbe: '#ffe6bd',          // leicht warm (das Mondlicht ist kühl)
+    stufen: 5,                 // so viele Helligkeitsstufen (weniger = gröber, mehr Retro)
+    raster: 0.6,               // so breit ist der gerasterte Rand zwischen zwei Stufen (0 = harte Kante, 1 = überall gerastert)
+    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.1, bremse: 1.3, rueckfahr: 0.9, weit: 3.2, weitBremse: 5.6 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
+    flamme: 0.8,               // ... so stark beleuchtet eine Auspuffflamme den Boden
+    // Lampen am Auto (js/lampen3d.js): nachtAus = Helligkeit der Gläser nachts ohne Licht, hinten = Rücklicht bei Licht an; glut/hof =
+    // Leuchten und Grösse des Hofs (Meter) für [Scheinwerfer, Batterie, Rücklicht, Bremslicht, Rückfahrlicht], am Tag und nachts
+    lampen: {
+      nachtAus: 0.18, hinten: '#d8281a', vorne: '#fff2d0', hintenGlut: '#ff2a14',
+      glut: { tag: [0.8, 0.8, 0.12, 0.35, 0.3], nacht: [1, 1, 0.42, 1, 0.8] },
+      hof: { tag: [0.07, 0.07, 0.04, 0.08, 0.06], nacht: [0.34, 0.38, 0.13, 0.36, 0.26] },
+      farben: { gehaeuse: '#1c1e22', chrom: '#c9ced6', glas: '#aebfcb', glasHell: '#dfe9ee', buegel: '#26282d' }, // Lampenbatterie
+    },
+  },
+
+  // --- Reflektoren (M13b, js/reflektoren.js): was im Scheinwerfer aufblitzt ---
+  // Kachel (Name, oder Anfang mit *) -> Stärke 0..1; weit = so viel mal weiter als der Boden sichtbar, breit = mal Breite des Kegels
+  reflektoren: {
+    an: true, weit: 2.3, breit: 2.2, hell: 2.6,
+    strassenrand: { chevron: 1, 'kehre*': 0.8, 'warn*': 0.8, 'km*': 0.6, 'tempo*': 0.8, reflOrange: 1, reflWeiss: 1, warnRuecken: 0, tempoRuecken: 0 },
+    absperrungen: { chevron: 1, richtung: 1, verbot: 1, band: 1, stange: 0.8, brettRot: 0.8, reifenWeiss: 0.5 },
+    startZiel: { bannerStart: 0.8, bannerZiel: 0.8, band: 0.8, stange: 0.7 },
+    leben: { band: 0.8, stange: 0.7, warn: 1 },
+    skigebiet: { 2: 1, 4: 0.7, 8: 0.8, 9: 0.35 }, // Felder: 2 Warnschild, 4 Kicker-Streifen, 8 Tor-Banner, 9 Fangzaun
+    netz: 0.22,                // Fangnetze (gross, darum schwach)
+  },
+
+  // --- Nachtwelt (M13b, js/nachtwelt.js): steht nur nachts da, nie ein Hindernis ---
+  nachtwelt: {
+    // Reflektor-Pfosten: aussen in Kurven ab abGrad Grad Richtungsänderung auf fenster Meter, alle schritt Meter eine Stelle geprüft; nur wo im
+    // Umkreis abstand noch nichts blitzt. neben = Meter neben dem Bankett. Rote stehen vor den Sperren im Kurveninnern (abstandRot)
+    pfosten: { hoehe: 1.0, neben: 0.45, abGrad: 13, fenster: 40, schritt: 4, abstand: 13, abstandRot: 9, farbe: '#d8dade', band: '#17181b' },
+    // Licht der festen Lampen auf Boden, Wänden und Leuten (Farbe, Helligkeit): warm = Dorflampen, Zeitnahme, Stationen; fackel; flut = Pisten
+    licht: { warm: ['#ffb866', 1.7], fackel: ['#ff8a32', 1.9], flut: ['#dfeaff', 1.25] },
+    karte: { feld: 1.2, max: 1024, sichtbar: 420 }, // Lichtkarte: so gross ist ein Feld (Meter), höchstens so viele Felder je Seite (dann werden sie grösser), sichtbar bis so viele Meter
+    dorf: { radius: 11, hoch: 3.3 },   // Dorflampe an der Hausecke: Lichtfleck (m), Höhe; fensterRadius = Schein vor den Fenstern
+    fensterRadius: 5,
+    bogen: { radius: 13 }, container: { radius: 8 }, zelt: { radius: 6 }, station: { radius: 14 },
+    fackeln: { anteil: 0.22, radius: 5.5, abstand: 2.2 }, // so ein Anteil der Zuschauer hat eine Fackel (nie näher beieinander als abstand)
+    // Flutlicht nur an den Skipisten: Masten alle abstand Meter, abwechselnd links und rechts, frei = so weit (m) weg von jeder Strasse;
+    // strasseFrei = von .. bis Meter neben der Strassenmitte wird das Flutlicht ausgeblendet (die Rallyestrasse bleibt dunkel)
+    flut: { abstand: 38, hoch: 9, neben: 2.5, radius: 24, frei: 24, strasseFrei: [13, 24] },
+    augen: { weit: 2.4, breit: 1.8, farbe: '#d8ffc8' }, // Tieraugen blitzen so viel weiter als der Boden sichtbar ist
+    // Staub bzw. Schneeflocken im Lichtkegel: Anzahl, Farbe, Helligkeit, halbe Kantenlängen des Würfels ums Auto (m), Wind (m/s), Grösse (m); vor = Mitte so weit vor dem Auto
+    flusen: {
+      an: true, vor: 13,
+      staub: { anzahl: 110, farbe: '#d8c8a8', hell: 0.35, box: [15, 3, 15], wind: [0.25, 0.05, 0.1], gross: 0.028 },
+      schnee: { anzahl: 420, farbe: '#ffffff', hell: 0.8, box: [17, 4, 17], wind: [0.5, -0.55, 0.3], gross: 0.045 },
+    },
+    schein: { dorf: 0.55, bogen: 0.6, container: 0.35, zelt: 0.4, station: 0.7, flut: 0.75, fackel: 0.5, gondel: 0.3 }, // Hof um die Lampen (Meter)
   },
 
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
@@ -1843,6 +1918,7 @@ export const CONFIG = {
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
       kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c', balg: '#17181b',
     },
+    tachoGrundNacht: '#08080a', // M13b: ... nachts (nur die Uhren leuchten)
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
     // Ladedruck-/Lader-Uhr [x, y, Radius] mit Schild (rechte Kante x, oben y), Motorlampe (links oben, 13 x 10)
@@ -2464,6 +2540,7 @@ export const CONFIG = {
         notes: ['KeyN', null],      // Pace-Notes an/aus (N)
         hud: ['KeyH', null],        // ganzes HUD aus/an (H, M6; wird nicht gespeichert, jeder Start mit HUD)
         kamera: ['KeyC', null],     // M11d: Kamera wechseln im Rennen (HECK → VOGEL → HAUBE → HECK)
+        licht: ['KeyL', null],      // M13b: Licht (ABBLENDLICHT → FERNLICHT → AUS)
       },
       // Anzeige (M6)
       minimap: true,           // Minimap oben rechts an/aus
@@ -2480,6 +2557,8 @@ export const CONFIG = {
       touchLayout: 'normal',   // M9a.2: LAYOUT (nur Touch) 'normal' oder 'gespiegelt' (D-Pad rechts, A/B links: Linkshänder)
       hudGroesse: 'mittel',    // M9a.2: HUD-GRÖSSE (alle Geräte) 'klein', 'mittel' (wie bisher), 'gross' (Faktoren: hud.groesse)
       kamera: 'heck',          // M11d: STANDARD-KAMERA 'heck' (wie bisher), 'vogel' (Vogelperspektive) oder 'haube' (Motorhaube)
+      batterie: 'auto',        // M13b: LAMPENBATTERIE (Garage, für alle Autos) 'auto' = nur nachts montiert, 'an', 'aus'
+      lichtKnopf: 2,           // M13b: Gamepad-Knopf für LICHT (2 = X / QUADRAT; Auswahl: gamepad.kameraKnoepfe)
       kameraKnopf: 8,          // M11d: Gamepad-Knopf für KAMERA WECHSELN (8 = BACK / SHARE; Auswahl: gamepad.kameraKnoepfe)
     },
     aufloesungen: [[320, 180], [480, 270], [640, 360]], // 3D-Bild; HUD und Menü bleiben 320x180
@@ -2508,7 +2587,7 @@ export const CONFIG = {
       bestaetigen: 0,          // Menü: A / Kreuz
       abbrechen: 1,            // Menü: B / Kreis
       hoch: 12, runter: 13, links: 14, rechts: 15, // Menü: Steuerkreuz
-      // M11d: KAMERA WECHSELN – belegbar (EINSTELLUNGEN → TASTEN BELEGEN), nur mit Knöpfen, die sonst nichts tun:
+      // M11d: KAMERA WECHSELN, M13b: LICHT – belegbar (EINSTELLUNGEN → TASTEN BELEGEN), nur mit Knöpfen, die sonst nichts tun:
       // 8 = BACK / SHARE (Standard), 2 = X / QUADRAT, 4 = LB / L1, 5 = RB / R1, 10 = L3, 11 = R3
       kameraKnoepfe: [8, 2, 4, 5, 10, 11],
     },
