@@ -387,6 +387,7 @@ export const CONFIG = {
       // M13b: mond = Mond statt Sonne (Mitte = helle Fläche, Rand = Krater), sterne = Helligkeit der Sterne, nordlicht = Stärke (nur Finnland)
       nacht: { mond: true, sonneGrad: 5.4, sonneMitte: '#eef3ff', sonneRand: '#b4c2dc', hof: '#6f8cc8', hofStaerke: 0.55, wolkeHell: '#33456f', wolkeDunkel: '#1c2a4c', sterne: 1 },
     },
+    nachtHell: 0.0045,         // M13c: DIE Schraube für die Dunkelheit der Nacht: kleiner = dunkler, 0.012 = deutlich heller (Boden, Strasse, Bäume, Wände; Himmel und Berge bleiben)
     nachthimmel: {             // M13b (js/nachthimmel.js)
       sterne: 1500,            // so viele Sterne rundherum
       funkeln: 0.12,           // so ein Anteil funkelt
@@ -409,26 +410,31 @@ export const CONFIG = {
 
   // --- Scheinwerfer (M13b, js/scheinwerfer.js) ------------------------------
   // weit = Reichweite (Meter, dort ist es ganz dunkel; gut sehen kann man etwa zwei Drittel davon), breit = Breite des Kegels (grösser =
-  // breiter), hoch = so weit leuchtet er nach oben, hell = Helligkeit, reflektor = so stark blitzen Schilder auf
+  // breiter), hoch = so weit leuchtet er nach oben, reflektor = so stark blitzen Schilder auf,
+  // hell (seit M13c) = so hell wird die hellste Stelle auf dem Bildschirm, gegenüber derselben Stelle am Tag (0.6 = 60 %). Heller als am Tag
+  // wird nie etwas, auch nicht bei 2: dafür sorgt der Deckel in js/scheinwerfer.js (nur Reflektoren und die Lampen selbst dürfen)
   scheinwerfer: {
+    helligkeit: 1,             // DIE Schraube für alles Scheinwerferlicht: 0.8 = dunkler, 1.2 = heller (mal alle "hell" unten)
+    fuelle: 4,                 // wie rasch das Licht vom Rand zur Mitte voll wird (mehr = gleichmässiger und weiter sichtbar, weniger = heller Fleck in der Mitte)
     ohneBatterie: {
-      abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 2.6, reflektor: 0.8 },
-      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 3.0, reflektor: 1 },
+      abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 0.68, reflektor: 0.8 },
+      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 0.86, reflektor: 1 },
     },
     mitBatterie: {
-      abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 3.2, reflektor: 1 },
-      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 3.5, reflektor: 1.2 },
+      abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 0.76, reflektor: 1 },
+      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 1.0, reflektor: 1.2 },
     },
-    staerke: { nacht: 1, morgen: 0.22, abend: 0.32, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
-    farbe: '#ffe6bd',          // leicht warm (das Mondlicht ist kühl)
+    staerke: { nacht: 1, morgen: 0.4, abend: 0.6, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
+    farbe: '#ffd27a',          // gelblich wie alte Halogenlampen (M13c; das Mondlicht ist kühl)
     stufen: 5,                 // so viele Helligkeitsstufen (weniger = gröber, mehr Retro)
     raster: 0.6,               // so breit ist der gerasterte Rand zwischen zwei Stufen (0 = harte Kante, 1 = überall gerastert)
-    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.1, bremse: 1.3, rueckfahr: 0.9, weit: 3.2, weitBremse: 5.6 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
+    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.07, bremse: 1.1, rueckfahr: 0.9, weit: 3.2, weitBremse: 5.6 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
     flamme: 0.8,               // ... so stark beleuchtet eine Auspuffflamme den Boden
     // Lampen am Auto (js/lampen3d.js): nachtAus = Helligkeit der Gläser nachts ohne Licht, hinten = Rücklicht bei Licht an; glut/hof =
     // Leuchten und Grösse des Hofs (Meter) für [Scheinwerfer, Batterie, Rücklicht, Bremslicht, Rückfahrlicht], am Tag und nachts
     lampen: {
-      nachtAus: 0.18, hinten: '#d8281a', vorne: '#fff2d0', hintenGlut: '#ff2a14',
+      // (vorne = Farbe des Scheins, glasAn = Farbe der angezündeten Gläser, beide seit M13c gelblich)
+      nachtAus: 0.18, hinten: '#d8281a', vorne: '#ffd98a', glasAn: '#ffe2a0', hintenGlut: '#ff2a14',
       glut: { tag: [0.8, 0.8, 0.12, 0.35, 0.3], nacht: [1, 1, 0.42, 1, 0.8] },
       hof: { tag: [0.07, 0.07, 0.04, 0.08, 0.06], nacht: [0.34, 0.38, 0.13, 0.36, 0.26] },
       farben: { gehaeuse: '#1c1e22', chrom: '#c9ced6', glas: '#aebfcb', glasHell: '#dfe9ee', buegel: '#26282d' }, // Lampenbatterie
@@ -452,8 +458,8 @@ export const CONFIG = {
     // Reflektor-Pfosten: aussen in Kurven ab abGrad Grad Richtungsänderung auf fenster Meter, alle schritt Meter eine Stelle geprüft; nur wo im
     // Umkreis abstand noch nichts blitzt. neben = Meter neben dem Bankett. Rote stehen vor den Sperren im Kurveninnern (abstandRot)
     pfosten: { hoehe: 1.0, neben: 0.45, abGrad: 13, fenster: 40, schritt: 4, abstand: 13, abstandRot: 9, farbe: '#d8dade', band: '#17181b' },
-    // Licht der festen Lampen auf Boden, Wänden und Leuten (Farbe, Helligkeit): warm = Dorflampen, Zeitnahme, Stationen; fackel; flut = Pisten
-    licht: { warm: ['#ffb866', 1.7], fackel: ['#ff8a32', 1.9], flut: ['#dfeaff', 1.25] },
+    // Licht der festen Lampen auf Boden, Wänden und Leuten (Farbe, Helligkeit; seit M13c 1 = etwa so hell wie am Tag, darüber geht es nie): warm = Dorflampen, Zeitnahme, Stationen; fackel; flut = Pisten
+    licht: { warm: ['#ffb866', 0.9], fackel: ['#ff8a32', 1.0], flut: ['#cfe0ff', 0.2] },
     karte: { feld: 1.2, max: 1024, sichtbar: 420 }, // Lichtkarte: so gross ist ein Feld (Meter), höchstens so viele Felder je Seite (dann werden sie grösser), sichtbar bis so viele Meter
     dorf: { radius: 11, hoch: 3.3 },   // Dorflampe an der Hausecke: Lichtfleck (m), Höhe; fensterRadius = Schein vor den Fenstern
     fensterRadius: 5,
@@ -461,7 +467,8 @@ export const CONFIG = {
     fackeln: { anteil: 0.22, radius: 5.5, abstand: 2.2 }, // so ein Anteil der Zuschauer hat eine Fackel (nie näher beieinander als abstand)
     // Flutlicht nur an den Skipisten: Masten alle abstand Meter, abwechselnd links und rechts, frei = so weit (m) weg von jeder Strasse;
     // strasseFrei = von .. bis Meter neben der Strassenmitte wird das Flutlicht ausgeblendet (die Rallyestrasse bleibt dunkel)
-    flut: { abstand: 38, hoch: 9, neben: 2.5, radius: 24, frei: 24, strasseFrei: [13, 24] },
+    // fernDunkler (M13c) = so viel schwächer sieht man die beleuchtete Piste aus der Ferne (0 = gleich, 1 = gar nicht mehr)
+    flut: { abstand: 38, hoch: 9, neben: 2.5, radius: 24, frei: 24, strasseFrei: [13, 24], fernDunkler: 0.7 },
     augen: { weit: 2.4, breit: 1.8, farbe: '#d8ffc8' }, // Tieraugen blitzen so viel weiter als der Boden sichtbar ist
     // Staub bzw. Schneeflocken im Lichtkegel: Anzahl, Farbe, Helligkeit, halbe Kantenlängen des Würfels ums Auto (m), Wind (m/s), Grösse (m); vor = Mitte so weit vor dem Auto
     flusen: {
@@ -1918,6 +1925,7 @@ export const CONFIG = {
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
       kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c', balg: '#17181b',
     },
+    uhrenNacht: 0.6,           // M13c: Helligkeit der Uhren nachts (1 = wie am Tag, wie in 0.13b)
     tachoGrundNacht: '#08080a', // M13b: ... nachts (nur die Uhren leuchten)
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),

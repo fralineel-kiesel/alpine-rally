@@ -44,7 +44,7 @@ void main() {
   a = floor(a * 7.0 + 0.5) / 7.0;
   if (a <= 0.0) discard;
   gl_FragColor = vec4(uFarbe, a);
-  KEGEL_DAZU(uFarbe) // M13b: Scheinwerfer
+  KEGEL_DAZU(uFarbe, uFarbe, 1.0) // M13b: Scheinwerfer
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;

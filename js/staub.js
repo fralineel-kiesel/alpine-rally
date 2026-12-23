@@ -55,7 +55,7 @@ void main() {
     float dichte = vDichte * form * (1.2 + 0.25 * sin(vUv.x * 13.0 + vUv.y * 7.0));
     if (dichte * 16.0 <= raster(gl_FragCoord.xy) + 0.5) discard;
     gl_FragColor = vec4(vFarbe * (0.92 + 0.12 * (1.0 - r)), 1.0);
-    KEGEL_DAZU(vFarbe * uKegel[6].rgb * 0.45) // M13b: Scheinwerfer (vFarbe enthält schon das Licht, darum weniger)
+    KEGEL_DAZU(vFarbe * uKegel[6].rgb * 0.6, vFarbe * uKegel[6].rgb * uKegel[18].rgb, uKegel[19].z) // M13b: Scheinwerfer (vFarbe enthält schon das Licht, darum weniger)
     // nachts sieht man Staub nur, wo Licht hinfällt (Kegel, Rücklicht, Lampen): sonst dünnt ihn das Raster aus
     if (uKegel[9].x > 0.0 && dot(gl_FragColor.rgb, vec3(0.5)) * 34.0 < raster(gl_FragCoord.xy) + 0.8) discard;
     #include <colorspace_fragment>

@@ -99,7 +99,7 @@ export function baueTageszeit(teile) {
     auto() {
       const I = teile.auto().innenraum;
       if (!I) return;
-      const c = S.satz.ton.cockpit, u = S.satz.ton.uhren;
+      const c = S.satz.ton.cockpit, h = S.zeit === 'nacht' ? Math.pow(CONFIG.innenraum.uhrenNacht, 2.2) : 1, u = S.satz.ton.uhren.map((x) => x * h); // (M13c: Uhren nachts dunkler)
       I.gruppe.traverse((o) => {
         if (!o.material) return;
         const b = merke(o.material, o.material.color), t = o.material === I.tachoMaterial ? u : o.material === I.tripMaterial ? S.satz.ton.trip || u : c; // (M13b: nachts leuchtet nur der Tacho)
@@ -108,6 +108,10 @@ export function baueTageszeit(teile) {
     },
   };
   szene.traverse((o) => { if (o.material && o.material.userData && o.material.userData.stein) { merke(o.material, o.material.uniforms.uLicht.value); entfaerbe(o.material.uniforms.uLicht.value); } }); // (M13b: Finnland, dort ist der Abend der heutige Look)
+  { // M13c: der Deckel des Scheinwerfers: so hell ist diese Strecke am Tag
+    const l = satz('tag').licht, neu = lichtFarbe(l), ohneLicht = HEUTE === 'tag' ? new THREE.Color(1, 1, 1) : new THREE.Color(neu.r / heute.r, neu.g / heute.g, neu.b / heute.b);
+    teile.lampen.tag({ umgebung: new THREE.Color(l.umgebungFarbe).multiplyScalar(l.umgebungStaerke), sonne: new THREE.Color(l.sonneFarbe).multiplyScalar(l.sonneStaerke), richtung: l.sonneRichtung, bildchen: neu.clone().multiplyScalar(CONFIG.sprites.helligkeit), ohneLicht });
+  }
   teile.himmel.setze(S.satz); teile.fenster.setze(HEUTE); // (der heutige Look bekommt nur diese neuen Teile dazu)
   return S;
 }

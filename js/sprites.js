@@ -48,7 +48,7 @@ const FRAGMENT = /* glsl */ `
     vec4 t = texture2D(map, vUv);
     if (t.a < 0.5) discard;   // harte Kanten (alphaTest)
     gl_FragColor = vec4(t.rgb * uLicht * vHell, 1.0);
-    KEGEL_DAZU(t.rgb * vHell) // M13b: Scheinwerfer
+    KEGEL_DAZU(t.rgb * vHell, t.rgb * vHell * uKegel[17].rgb, uKegel[19].y) // M13b: Scheinwerfer
     #include <colorspace_fragment>
     #include <fog_fragment>
   }

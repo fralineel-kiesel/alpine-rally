@@ -82,7 +82,7 @@ const FRAGMENT = /* glsl */ `
     else if (c.b < 0.01 && abs(c.r - c.g) < 0.01 && c.r > 0.1) c = vMuetze * (0.35 + 0.65 * c.r);
     else if (c.r < 0.01 && c.b < 0.01 && c.g > 0.1) c = vHaar * (0.35 + 0.65 * c.g);
     gl_FragColor = vec4(c * uLicht * vHell, 1.0);
-    KEGEL_DAZU(c * vHell) // M13b: Scheinwerfer
+    KEGEL_DAZU(c * vHell, c * vHell * uKegel[17].rgb, uKegel[19].y) // M13b: Scheinwerfer
     #include <colorspace_fragment>
     #include <fog_fragment>
   }

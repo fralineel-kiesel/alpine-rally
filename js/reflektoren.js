@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
 export const MARKE = 0.002; // Deckkraft 1 + MARKE = volle Rückstrahlung (dieselbe Zahl im Shader)
+export const leuchtetSelbst = (material) => { material.opacity = 1 + MARKE * 2; return material; }; // M13c: Lampen, helle Fenster: die Nacht macht sie nicht dunkler
 
 // staerke(i, attribute): 0..1 je Eckpunkt. Gibt es noch keine Punktfarben, kommen weisse dazu
 const orte = []; // [x, z] aller Reflektoren (js/nachtwelt.js stellt Pfosten nur dorthin, wo noch nichts blitzt)
