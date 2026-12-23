@@ -417,6 +417,14 @@ export default {
   // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
   tageszeiten: {
     heute: 'abend',
+    // TAG: klarer nordischer Sommertag, blauer Himmel, helles Licht, sattes Grün, kurze Schatten
+    tag: {
+      farben: { himmelOben: '#2b74d0', dunst: '#b9d3e6', bergFels: '#5a6a78', bergFuss: '#3a6238' },
+      licht: { sonneStaerke: 2.4, sonneFarbe: '#fff5e0', sonneRichtung: [-0.107, 0.788, 0.606], umgebungStaerke: 1.2, umgebungFarbe: '#c6d6ee' },
+      nebel: { start: 130, ende: 2900, maxDichte: 0.42, bergDunst: 0.25, bergDunstUnten: 0.2 },
+      schatten: { sonne: 190, laenge: 0.8, dunkelheit: 0.6 },
+      ton: { gelaende: [0.88, 1.12, 0.85] },
+    },
   },
 
   // --- Natur ---

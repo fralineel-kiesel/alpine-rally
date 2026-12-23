@@ -590,6 +590,15 @@ export default {
   // schatten oben). Je weitere Zeit steht nur, was anders ist; was fehlt, erbt vom heutigen Look.
   tageszeiten: {
     heute: 'tag',
+    // ABEND: rosa Schnee, lange blau-violette Schatten, Sonne tief im Nordwesten
+    abend: {
+      farben: { himmelOben: '#38428e', himmelMitte: '#b07fb2', himmelGlut: '#ffb27c', dunst: '#dcabbd', bergFels: '#6a5878', bergFuss: '#9583a4', schnee: '#ffe8ea' },
+      licht: { sonneStaerke: 1.9, sonneFarbe: '#ffa27e', sonneRichtung: [-0.579, 0.342, -0.74], umgebungStaerke: 1.2, umgebungFarbe: '#a79ce0' },
+      nebel: { start: 150, ende: 3100, maxDichte: 0.36, bergDunst: 0.12, bergDunstUnten: 0.24 },
+      berge: { glut: { farbe: '#ff9c86', ab: [0.3, 0.85], staerke: 0.65, hell: 1.1 }, licht: [1.7, 0.9] },
+      schatten: { sonne: 322, laenge: 3, dunkelheit: 0.7, farbe: '#38389c', auto: 1.8 },
+      ton: { ohneLicht: [0.88, 0.84, 0.9], cockpit: [0.62, 0.5, 0.6], uhren: [0.96, 0.9, 0.9] },
+    },
   },
 
   // --- Natur: verschneite Tannen (M11b.1), viele Steine und Findlinge ---
