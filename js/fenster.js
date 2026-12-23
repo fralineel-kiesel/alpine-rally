@@ -4,6 +4,7 @@
 // bekommen eine eigene kleine Fläche. Wann: CONFIG.tageszeit.fenster (je Zeit Farbe und Stärke, fehlt = dunkel).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { leuchtetSelbst } from './reflektoren.js'; // M13c
 
 const SCHEIBE = ['#6f8ea2', '#26343f', '#7f9db0', '#8fb2c6', '#2a3c4a'].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 
@@ -43,7 +44,7 @@ export function baueFenster(szene, teile, glas) {
     for (let i = 0; i < p.count; i += 3) if (Math.abs(c.getX(i) - f.r) + Math.abs(c.getY(i) - f.g) + Math.abs(c.getZ(i) - f.b) < 1e-4) for (let k = 0; k < 3; k++) pos.push(p.getX(i + k), p.getY(i + k), p.getZ(i + k));
     if (pos.length) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      flaeche = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+      flaeche = new THREE.Mesh(geo, leuchtetSelbst(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
       flaeche.name = 'fensterlicht'; flaeche.material.userData.eigen = true; flaeche.visible = false; szene.add(flaeche);
     }
   }

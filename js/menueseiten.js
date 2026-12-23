@@ -12,6 +12,7 @@ import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hunderts
 import { AUTOS, auswahl } from './inhalte.js';
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
+import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
 import { AUTO_MODELLE, kurzName } from './autos.js';
 import { formatZeit } from './hud.js';
 import { touchAn, webAppModus } from './touch.js'; // M9a
@@ -190,6 +191,12 @@ export function baueSeiten(api) {
     optionen: () => [...ZEITEN, 'zufall'].map((z) => ({ wert: z, text: `zeit.${z}` })),
     lesen: () => einstellungen.zeit || HEUTE, setzen: (w) => setze('zeit', w),
   };
+  // M13c: Wetter für alle Etappen, mit jeder Zeit kombinierbar; wie bei der Zeit sofort zu sehen und gemerkt
+  const wetterWahlZeile = {
+    typ: 'auswahl', text: 'etappe.wetter', hinweis: () => t(einstellungen.wetter === 'zufall' ? 'etappe.zufallHinweis' : 'etappe.wetterHinweis'),
+    optionen: () => WETTER_WAHL.map((w) => ({ wert: w, text: `wetter.${w === 'regen' ? NASS_ART : w}` })),
+    lesen: () => einstellungen.wetter, setzen: (w) => setze('wetter', w),
+  };
   const etappeSeite = {
     id: 'etappe', titel: 'etappe.titel', breite: ES.breite, spalte: ES.spalte,
     // beim Öffnen: die anderen Strecken laden (nur Daten), Zeiger auf der gewählten
@@ -197,7 +204,7 @@ export function baueSeiten(api) {
       ladeAlleInfos().then(() => menue.neuZeichnen());
       return Math.max(0, ETAPPEN_INFO.findIndex((i) => i.id === aktuelleInfo().id));
     },
-    eintraege: () => [...ETAPPEN_INFO.map(etappenZeile), leer(3), zeitWahlZeile, leer(2), ZURUECK],
+    eintraege: () => [...ETAPPEN_INFO.map(etappenZeile), leer(3), zeitWahlZeile, wetterWahlZeile, leer(2), ZURUECK],
     zeichneRechts: etappeRechts,
     hinweis: 'etappe.hinweis',
   };
@@ -210,6 +217,9 @@ export function baueSeiten(api) {
   // Wie die Etappenliste: je Etappe eine eigene Liste (weitere Etappen brauchen keinen Umbau).
   const LUECKE = 12;
   const ZEIT_LUECKE = 6; // M13a: Abstand Zeit – Kürzel der Tageszeit
+  // M13c: kleines Zeichen für Regen (Tropfen) und Schneesturm (Flocke) neben dem Kürzel, 5 x 7 Pixel; trocken: nichts
+  const WETTER_BILD = { regen: ['..#..', '..#..', '.###.', '.###.', '#####', '#####', '.###.'], schneesturm: ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'] }, WETTER_B = 5, WETTER_LUECKE = 3;
+  const zeichneWetter = (c, w, x, y) => { const b = WETTER_BILD[w]; if (!b) return; c.fillStyle = CONFIG.wetter.zeichen[w]; b.forEach((z, j) => { for (let i = 0; i < z.length; i++) if (z[i] === '#') c.fillRect(x + i, y + j, 1, 1); }); };
   const ZEIT_ZEILE = 8; // Höhe einer Zeit-Zeile (Pixelschrift 7 hoch, 1 Pixel Abstand)
   const spaltenZeiten = () => ({
     a: Math.max(textBreite(t('bestzeiten.platz')), textBreite('10.')),
@@ -218,7 +228,7 @@ export function baueSeiten(api) {
     e: Math.max(...ZEITEN.map((z) => textBreite(t(`zeit.kurz.${z}`)))), // M13a: Kürzel der Tageszeit
     d: Math.max(textBreite(t('bestzeiten.auto')), textBreite('PROTO'), ...Object.values(AUTO_MODELLE).map((m) => textBreite(m.kurz))),
   });
-  const breiteZeiten = () => { const s = spaltenZeiten(); return s.a + s.b + s.d + s.c + 3 * LUECKE + s.e + ZEIT_LUECKE; };
+  const breiteZeiten = () => { const s = spaltenZeiten(); return s.a + s.b + s.d + s.c + 3 * LUECKE + s.e + ZEIT_LUECKE + WETTER_B + WETTER_LUECKE; };
   // Kopfzeile einer Liste: links die Überschrift (hellblau), rechts optional ein Zusatz (grau, z. B. die Etappe)
   const kopfZeiten = (links, rechts = null) => ({
     typ: 'info', hoehe: 10, breite: () => Math.max(breiteZeiten(), textBreite(t(links)) + (rechts ? LUECKE + textBreite(rechts()) : 0)),
@@ -238,7 +248,7 @@ export function baueSeiten(api) {
   const zeitZeile = (z, platz, neu, mitAuto) => ({
     typ: 'info', hoehe: ZEIT_ZEILE, breite: breiteZeiten, neu, // (neu: für Tests)
     inhalt: () => `${platz}. ${formatZeit(z.zeit)} ${formatDatum(z.datum, aktuelleSprache())}`,
-    tageszeit: () => zeitVon(z), // (für Tests)
+    tageszeit: () => zeitVon(z), wetter: () => z.wetter, // (für Tests)
     autoKurz: mitAuto ? () => autoName(z.auto) : null, // M8c (für Tests): Kurzname des Autos in dieser Zeile
     zeichne(c, x, y, b) {
       const s = spaltenZeiten(), x0 = x + Math.round((b - breiteZeiten()) / 2);
@@ -246,8 +256,9 @@ export function baueSeiten(api) {
       if (neu) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(x - 4, y, b + 8, ZEIT_ZEILE); }
       pixelText(c, `${platz}.`, x0 + s.a, y + 1, 1, neu ? farbe : M.farbeWert, 'rechts');
       pixelText(c, formatZeit(z.zeit), x0 + s.a + LUECKE, y + 1, 1, farbe);
-      const zt = zeitVon(z), xz = x0 + s.a + LUECKE + s.b + ZEIT_LUECKE, xa = xz + s.e + LUECKE;
+      const zt = zeitVon(z), xz = x0 + s.a + LUECKE + s.b + ZEIT_LUECKE, xa = xz + s.e + WETTER_LUECKE + WETTER_B + LUECKE;
       pixelText(c, t(`zeit.kurz.${zt}`), xz, y + 1, 1, CONFIG.tageszeit.zeichen[zt]);
+      zeichneWetter(c, z.wetter, xz + s.e + WETTER_LUECKE, y + 1); // M13c
       if (mitAuto) pixelText(c, autoName(z.auto), xa, y + 1, 1, neu ? farbe : M.farbeGruppe);
       pixelText(c, formatDatum(z.datum, aktuelleSprache()), xa + s.d + LUECKE, y + 1, 1, neu ? farbe : M.farbeHinweis);
     },

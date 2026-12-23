@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13b';
+export const VERSION = '0.13c';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -387,6 +387,7 @@ export const CONFIG = {
       // M13b: mond = Mond statt Sonne (Mitte = helle Fläche, Rand = Krater), sterne = Helligkeit der Sterne, nordlicht = Stärke (nur Finnland)
       nacht: { mond: true, sonneGrad: 5.4, sonneMitte: '#eef3ff', sonneRand: '#b4c2dc', hof: '#6f8cc8', hofStaerke: 0.55, wolkeHell: '#33456f', wolkeDunkel: '#1c2a4c', sterne: 1 },
     },
+    nachtHell: 0.0045,         // M13c: DIE Schraube für die Dunkelheit der Nacht: kleiner = dunkler, 0.012 = deutlich heller (Boden, Strasse, Bäume, Wände; Himmel und Berge bleiben)
     nachthimmel: {             // M13b (js/nachthimmel.js)
       sterne: 1500,            // so viele Sterne rundherum
       funkeln: 0.12,           // so ein Anteil funkelt
@@ -409,26 +410,31 @@ export const CONFIG = {
 
   // --- Scheinwerfer (M13b, js/scheinwerfer.js) ------------------------------
   // weit = Reichweite (Meter, dort ist es ganz dunkel; gut sehen kann man etwa zwei Drittel davon), breit = Breite des Kegels (grösser =
-  // breiter), hoch = so weit leuchtet er nach oben, hell = Helligkeit, reflektor = so stark blitzen Schilder auf
+  // breiter), hoch = so weit leuchtet er nach oben, reflektor = so stark blitzen Schilder auf,
+  // hell (seit M13c) = so hell wird die hellste Stelle auf dem Bildschirm, gegenüber derselben Stelle am Tag (0.6 = 60 %). Heller als am Tag
+  // wird nie etwas, auch nicht bei 2: dafür sorgt der Deckel in js/scheinwerfer.js (nur Reflektoren und die Lampen selbst dürfen)
   scheinwerfer: {
+    helligkeit: 1,             // DIE Schraube für alles Scheinwerferlicht: 0.8 = dunkler, 1.2 = heller (mal alle "hell" unten)
+    fuelle: 4,                 // wie rasch das Licht vom Rand zur Mitte voll wird (mehr = gleichmässiger und weiter sichtbar, weniger = heller Fleck in der Mitte)
     ohneBatterie: {
-      abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 2.6, reflektor: 0.8 },
-      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 3.0, reflektor: 1 },
+      abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 0.68, reflektor: 0.8 },
+      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 0.86, reflektor: 1 },
     },
     mitBatterie: {
-      abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 3.2, reflektor: 1 },
-      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 3.5, reflektor: 1.2 },
+      abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 0.76, reflektor: 1 },
+      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 1.0, reflektor: 1.2 },
     },
-    staerke: { nacht: 1, morgen: 0.22, abend: 0.32, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
-    farbe: '#ffe6bd',          // leicht warm (das Mondlicht ist kühl)
+    staerke: { nacht: 1, morgen: 0.4, abend: 0.6, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
+    farbe: '#ffd27a',          // gelblich wie alte Halogenlampen (M13c; das Mondlicht ist kühl)
     stufen: 5,                 // so viele Helligkeitsstufen (weniger = gröber, mehr Retro)
     raster: 0.6,               // so breit ist der gerasterte Rand zwischen zwei Stufen (0 = harte Kante, 1 = überall gerastert)
-    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.1, bremse: 1.3, rueckfahr: 0.9, weit: 3.2, weitBremse: 5.6 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
+    ruecklicht: { farbe: '#ff1c0c', rueckfahrFarbe: '#fff0d8', schein: 0.07, bremse: 1.1, rueckfahr: 0.9, weit: 3.2, weitBremse: 5.6 }, // Schein am Boden hinter dem Auto (Stärke, Meter)
     flamme: 0.8,               // ... so stark beleuchtet eine Auspuffflamme den Boden
     // Lampen am Auto (js/lampen3d.js): nachtAus = Helligkeit der Gläser nachts ohne Licht, hinten = Rücklicht bei Licht an; glut/hof =
     // Leuchten und Grösse des Hofs (Meter) für [Scheinwerfer, Batterie, Rücklicht, Bremslicht, Rückfahrlicht], am Tag und nachts
     lampen: {
-      nachtAus: 0.18, hinten: '#d8281a', vorne: '#fff2d0', hintenGlut: '#ff2a14',
+      // (vorne = Farbe des Scheins, glasAn = Farbe der angezündeten Gläser, beide seit M13c gelblich)
+      nachtAus: 0.18, hinten: '#d8281a', vorne: '#ffd98a', glasAn: '#ffe2a0', hintenGlut: '#ff2a14',
       glut: { tag: [0.8, 0.8, 0.12, 0.35, 0.3], nacht: [1, 1, 0.42, 1, 0.8] },
       hof: { tag: [0.07, 0.07, 0.04, 0.08, 0.06], nacht: [0.34, 0.38, 0.13, 0.36, 0.26] },
       farben: { gehaeuse: '#1c1e22', chrom: '#c9ced6', glas: '#aebfcb', glasHell: '#dfe9ee', buegel: '#26282d' }, // Lampenbatterie
@@ -452,8 +458,8 @@ export const CONFIG = {
     // Reflektor-Pfosten: aussen in Kurven ab abGrad Grad Richtungsänderung auf fenster Meter, alle schritt Meter eine Stelle geprüft; nur wo im
     // Umkreis abstand noch nichts blitzt. neben = Meter neben dem Bankett. Rote stehen vor den Sperren im Kurveninnern (abstandRot)
     pfosten: { hoehe: 1.0, neben: 0.45, abGrad: 13, fenster: 40, schritt: 4, abstand: 13, abstandRot: 9, farbe: '#d8dade', band: '#17181b' },
-    // Licht der festen Lampen auf Boden, Wänden und Leuten (Farbe, Helligkeit): warm = Dorflampen, Zeitnahme, Stationen; fackel; flut = Pisten
-    licht: { warm: ['#ffb866', 1.7], fackel: ['#ff8a32', 1.9], flut: ['#dfeaff', 1.25] },
+    // Licht der festen Lampen auf Boden, Wänden und Leuten (Farbe, Helligkeit; seit M13c 1 = etwa so hell wie am Tag, darüber geht es nie): warm = Dorflampen, Zeitnahme, Stationen; fackel; flut = Pisten
+    licht: { warm: ['#ffb866', 0.9], fackel: ['#ff8a32', 1.0], flut: ['#cfe0ff', 0.2] },
     karte: { feld: 1.2, max: 1024, sichtbar: 420 }, // Lichtkarte: so gross ist ein Feld (Meter), höchstens so viele Felder je Seite (dann werden sie grösser), sichtbar bis so viele Meter
     dorf: { radius: 11, hoch: 3.3 },   // Dorflampe an der Hausecke: Lichtfleck (m), Höhe; fensterRadius = Schein vor den Fenstern
     fensterRadius: 5,
@@ -461,7 +467,8 @@ export const CONFIG = {
     fackeln: { anteil: 0.22, radius: 5.5, abstand: 2.2 }, // so ein Anteil der Zuschauer hat eine Fackel (nie näher beieinander als abstand)
     // Flutlicht nur an den Skipisten: Masten alle abstand Meter, abwechselnd links und rechts, frei = so weit (m) weg von jeder Strasse;
     // strasseFrei = von .. bis Meter neben der Strassenmitte wird das Flutlicht ausgeblendet (die Rallyestrasse bleibt dunkel)
-    flut: { abstand: 38, hoch: 9, neben: 2.5, radius: 24, frei: 24, strasseFrei: [13, 24] },
+    // fernDunkler (M13c) = so viel schwächer sieht man die beleuchtete Piste aus der Ferne (0 = gleich, 1 = gar nicht mehr)
+    flut: { abstand: 38, hoch: 9, neben: 2.5, radius: 24, frei: 24, strasseFrei: [13, 24], fernDunkler: 0.7 },
     augen: { weit: 2.4, breit: 1.8, farbe: '#d8ffc8' }, // Tieraugen blitzen so viel weiter als der Boden sichtbar ist
     // Staub bzw. Schneeflocken im Lichtkegel: Anzahl, Farbe, Helligkeit, halbe Kantenlängen des Würfels ums Auto (m), Wind (m/s), Grösse (m); vor = Mitte so weit vor dem Auto
     flusen: {
@@ -1096,6 +1103,91 @@ export const CONFIG = {
     // Strafe; im Schritttempo bremst er wenig (rollen klein), rückwärts kräftig (rueckwaerts): man kommt immer heraus.
     //   rollenQuadrat (M11b.1, freiwillig): Widerstand zusätzlich mal Tempo² (m/s² je (m/s)²): langsam kaum, schnell sehr stark
     tiefschnee: { grip: 0.38, rollen: 1.2, rollenTempo: 0.7, rueckwaerts: 2.6, heck: 0.85, stabilitaet: 0.6, geradeaus: 0.4, traktion: 1.0, ...(S.untergrund && S.untergrund.tiefschnee) },
+  },
+
+  // --- Wetter (M13c, js/wetter.js) ------------------------------------------
+  wetter: {
+    zufallAnteil: 0.5,         // ZUFALL: so oft regnet es (0.5 = halb/halb)
+    // Boden bei Nässe, je Belag, alles mal die trockenen Werte aus "untergrund" (1 = wie trocken):
+    //   grip = Halt in Kurven (kleiner = rutschiger), schub = Halt beim Gasgeben (fehlt = wie grip; zu klein: man kommt nicht mehr aus der Wiese), heck = Halt hinten zusätzlich (kleiner = Heck kommt früher),
+    //   bremsen = so gut greift die Bremse (kleiner = längerer Bremsweg), rollen = Widerstand (grösser = Wasser und Matsch bremsen)
+    boden: {
+      regen: {
+        asphalt:    { grip: 0.87, heck: 0.86, bremsen: 0.77, rollen: 1.4 },
+        bankett:    { grip: 0.82, heck: 0.95, bremsen: 0.85, rollen: 1.15 },
+        schotter:   { grip: 0.88, heck: 0.93, bremsen: 0.88, rollen: 1.25 },
+        wiesenweg:  { grip: 0.78, schub: 0.88, heck: 0.92, bremsen: 0.95, rollen: 1.2 },   // Matsch: besonders rutschig
+        gras:       { grip: 0.76, schub: 0.95, heck: 0.92, bremsen: 0.95 },   // nasses Gras: besonders rutschig
+      },
+      schneesturm: {
+        schnee:     { grip: 0.92, heck: 0.94, bremsen: 0.93, rollen: 1.15 },
+        eis:        { grip: 0.9, heck: 0.97, bremsen: 0.95 },
+        tiefschnee: { grip: 0.95, rollen: 1.05 },
+        bankett:    { grip: 0.9, bremsen: 0.95 },
+        asphalt:    { grip: 0.85, heck: 0.95, bremsen: 0.85, rollen: 1.2 },
+        schotter:   { grip: 0.9, heck: 0.97, bremsen: 0.95 },
+      },
+    },
+    // Aussehen je Tageszeit (js/tageszeit.js legt es über den Look der Strecke): oben = Himmel, dunst = Horizont und Nebel, hell/dunkel =
+    // Wolkendecke, licht = Umgebungslicht (Farbe, Stärke) und Rest-Sonne (Stärke), sicht = [Dunst ab Meter, dichtester Dunst bei Meter, wie dicht 0..1],
+    // berge = so viel Dunst auf den Bergen [Gipfel, dazu am Fuss], cockpit = Helligkeit des Innenraums
+    aussehen: {
+      regen: {
+        morgen: { oben: '#6c7884', dunst: '#929da6', hell: '#8b96a0', dunkel: '#5d6873', licht: ['#aebac8', 1.75, 0.3], sicht: [15, 620, 0.86], berge: [0.72, 0.2], cockpit: 0.72 },
+        tag: { oben: '#6b757f', dunst: '#959fa7', hell: '#8d979f', dunkel: '#59636d', licht: ['#b8c2cc', 1.9, 0.35], sicht: [20, 700, 0.84], berge: [0.68, 0.22], cockpit: 0.78 },
+        abend: { oben: '#40404f', dunst: '#64606c', hell: '#5e5866', dunkel: '#34333f', licht: ['#9a94a8', 1.1, 0.18], sicht: [15, 620, 0.86], berge: [0.7, 0.2], cockpit: 0.42 },
+        nacht: { oben: '#080b13', dunst: '#0e131d', hell: '#141a26', dunkel: '#080b12', licht: ['#6078b0', 0.12, 0.03], sicht: [20, 520, 0.85], berge: [0.6, 0.3], cockpit: 0.02 },
+      },
+      schneesturm: {
+        morgen: { oben: '#8b98a8', dunst: '#b4bfca', hell: '#aab6c2', dunkel: '#808d9c', licht: ['#b4c4d8', 1.75, 0.3], sicht: [5, 300, 0.94], berge: [0.965, 0.03], cockpit: 0.76 },
+        tag: { oben: '#929eab', dunst: '#bcc6d0', hell: '#b2bdc8', dunkel: '#8894a2', licht: ['#c0ccda', 1.8, 0.35], sicht: [6, 320, 0.94], berge: [0.965, 0.03], cockpit: 0.8 },
+        abend: { oben: '#4f4f66', dunst: '#77738a', hell: '#706b82', dunkel: '#474660', licht: ['#a09cb8', 1.05, 0.18], sicht: [5, 300, 0.94], berge: [0.965, 0.03], cockpit: 0.44 },
+        nacht: { oben: '#0b0f1a', dunst: '#131927', hell: '#1a2131', dunkel: '#0c101a', licht: ['#6a84c0', 0.1, 0.03], sicht: [10, 300, 0.92], berge: [0.94, 0.05], cockpit: 0.02 },
+      },
+    },
+    decke: { gross: 0.9, tempo: [0.012, 0.005], stufen: 5 }, // Wolkendecke: Grösse der Wolken (kleiner = grösser), Zug, Helligkeitsstufen
+    schatten: 0.16,            // so dunkel sind Schatten unter der Wolkendecke (statt 0.5 bis 0.75)
+    lichtStaerke: { nacht: 1, morgen: 0.6, tag: 0.5, abend: 0.8 }, // so stark sieht man bei Regen den Scheinwerfer je Tageszeit
+    // Nasser Boden (nur Regen): dunkler = so viel dunkler wird die Strasse, wiese = der Rest; glanz = so stark spiegelt [Asphalt, Schotter/Erde, Pfütze]
+    // grau = so viel verlieren alle Farben unter den Wolken
+    nasserBoden: { dunkler: 0.42, wiese: 0.16, grau: 0.28, glanz: [0.85, 0.5, 1.0], muster: 0.55 }, // muster = Grösse der Glanzstellen (grösser = kleinere Stellen)
+    // Tropfen (js/regen.js): anzahl, halbe Kantenlängen des Würfels um die Kamera (m), fall = Tempo (m/s: Wind x, nach unten, Wind z),
+    // dauer = so lange belichtet (s, grösser = längere Striche), breit = Breite (m), hell = Sichtbarkeit am Tag, im Licht = im Scheinwerfer
+    // vor = Mitte des Würfels so weit vor der Kamera (m) [HAUBE und COCKPIT, HECK und VOGEL]
+    tropfen: { anzahl: 2400, box: [12, 7, 12], vor: [7, 11], fall: [1.6, -13, 0.9], dauer: 0.028, breit: 0.014, farbe: '#d4dde6', hell: 0.62, imLicht: 1.1 },
+    // Schneesturm (Skigebiet): dieselbe Technik wie die Tropfen; boe = Böen: Wind mal [schwach, stark], alle so viele Sekunden (nur Aussehen und Ton)
+    flocken: { anzahl: 5200, box: [13, 7, 13], vor: [6, 10], fall: [7, -2.6, 4], dauer: 0.0055, breit: 0.034, farbe: '#ffffff', hell: 0.95, imLicht: 1.5, boe: { wind: [0.55, 1.9], alle: [3.5, 8] } },
+    // Gischt hinter den Hinterrädern (gleiche Technik und Bedeutung wie der Block "staub"): ruhig = Stärke bei 108 km/h, mehr Tempo = mehr
+    gischt: {
+      an: true, max: 160, seed: 911, farbe: '#eef4f8', schwallErde: '#93714b', fall: 4.5, // (fall = fällt so schnell wieder herunter, schwallErde = Pfütze auf Schotter)
+      proSekunde: 150, ruhig: 1.0, drift: 0.35, handbremse: 0.3, anfahren: 0.25,
+      leben: [0.35, 0.75], groesse: [0.45, 1.7], deckkraft: 1.0, mitnehmen: 0.62, streuung: 1.5, driftSeitlich: 1.2, aufsteigen: 2.6, bremsen: 2.0,
+      belaege: { asphalt: { farbe: '#ccd6dd', staerke: 0.7 }, bankett: { farbe: '#8c6e4a', staerke: 0.85 }, schotter: { farbe: '#927453', staerke: 0.9 }, wiesenweg: { farbe: '#76563a', staerke: 1 }, gras: { farbe: '#6f7048', staerke: 0.55 } },
+    },
+    // Pfützen an festen Stellen auf der Strasse (nur Aussehen und Ton): im Schnitt alle "abstand" Meter eine, halbe Länge und Breite (m),
+    // frei = so weit weg von Sprüngen, Start und Ziel; spritzer = Tropfenwolken bei voller Fahrt
+    pfuetzen: { seed: 4242, abstand: [16, 60], laenge: [0.9, 3.0], breite: [0.35, 0.95], frei: 30, farbe: '#3c4248', farbeErde: '#5b4a36', spritzer: 22 },
+    // Frontscheibe im Cockpit (js/scheibe.js): dauer = ein Hin und Her der Wischer (s), fuell = so lange dauert es, bis wieder alles voll Tropfen ist
+    // (grösser = freiere Sicht), deckung = so gut sieht man die Tropfen, winkel = Schwenk (Grad): normal, am Rand der Scheibe, ein einzelner Wischer
+    scheibe: { dauer: 1.35, fuell: 2.6, fuellSchnee: 2.0, deckung: 0.62, nachts: 1.6, winkel: 122, winkelAussen: 92, winkelAllein: 165, laenge: 0.98, fuss: 0.02, gummi: '#141519' },
+    // Gewitter (nur Regen): alle so viele Sekunden ein Blitz (von, bis), nie in den ersten ruhe Sekunden nach dem Start; dauer = Aufleuchten [an, aus] (s),
+    // land = so stark hellt er die Landschaft auf (Anteil vom Tag, nachts / sonst), himmel = ... die Wolken, donner = so viele Sekunden später
+    gewitter: { an: true, alle: [20, 40], ruhe: 12, dauer: [0.07, 0.55], land: { nacht: 0.24, sonst: 0.2 }, himmel: { nacht: 0.7, sonst: 0.6 }, donner: [0.9, 2.8] },
+    // Dreck am Auto bei Regen (autoOptik.dreck): mal so schnell, so viel höchstens, bis so hoch (m); dazu Spritzwasser auf Asphalt
+    // dunkler = nasser Dreck ist so dunkel (mal die trockene Farbe)
+    dreck: { mal: 2.2, max: 1.0, hoehe: 0.98, dunkler: 0.42, asphalt: { aufbau: 0.0015, farbe: '#5b574e' } },
+    // Ton (js/wetterton.js), alles mal LAUTSTÄRKE; aussen/innen = Kamera draussen / im Cockpit
+    ton: {
+      rauschen: { aussen: 0.09, innen: 0.04, hell: [5200, 1500], tief: 500 },   // Regenrauschen: Pegel, obere Grenze (Hz), untere Grenze
+      prasseln: { innen: 0.2, mitte: 1700, tempo: 1.7 },                       // Tropfen auf dem Dach (nur im Cockpit)
+      rollen: { pegel: 0.2, mitte: 2300, bezug: 38, belaege: { asphalt: 1, bankett: 0.7, schotter: 0.65, wiesenweg: 0.6, gras: 0.5 } }, // nasses Zischen der Reifen
+      trockenAnteil: 0.75,     // das trockene Rollgeräusch ist bei Nässe so laut
+      sturm: { aussen: 0.3, innen: 0.18, ruhig: 0.35, hz: [330, 620], q: 2.2, zischen: 0.035 }, // Wind im Schneesturm: Pegel, in ruhigen Momenten so leise, Heulen (Hz), feines Zischen
+      wischer: { pegel: 0.035, hz: [520, 900], dauer: 0.42 },                    // Wischer: leises Schaben bei jedem Hin und Her
+      donner: { pegel: 0.55, dauer: 3.2, hell: [260, 60] },                     // Donner
+      platsch: { pegel: 0.42, dauer: 0.5, hell: [3800, 500] },                  // durch eine Pfütze
+    },
+    zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff' }, // Farbe von Tropfen und Flocke bei den Bestzeiten
   },
 
   // --- Staub auf Schotter (Meilenstein 3a, js/staub.js) -------------------
@@ -1918,6 +2010,7 @@ export const CONFIG = {
       naht: '#6a6c74', wischer: '#0e0e10', spiegel: '#1b1c20', spiegelHell: '#4a4c54', spiegelArm: '#26272b',
       kaefig: '#a4a8b0', hebelStange: '#a8abb2', knauf: '#1c1c20', trip: '#2c2d32', loescher: '#c81e18', etikett: '#dcdcd4', spannband: '#1c1c1f', ventil: '#1a1a1c', balg: '#17181b',
     },
+    uhrenNacht: 0.6,           // M13c: Helligkeit der Uhren nachts (1 = wie am Tag, wie in 0.13b)
     tachoGrundNacht: '#08080a', // M13b: ... nachts (nur die Uhren leuchten)
     tachoGrund: '#0e0e10',     // Hintergrund des Kombi-Instruments (um die Zifferblätter)
     // Kombi-Instrument (M12a.1): Leinwand in Pixeln (bei 320x180 = Bildpunkte), Mitte der grossen Uhren (Radien wie im HUD: 22 und 25),
@@ -2521,6 +2614,7 @@ export const CONFIG = {
       einheit: 'kmh',          // 'kmh' oder 'mph'
       fps: false,              // FPS-/Debug-Anzeige (wie Taste F3)
       schatten: true,          // M10b.2: Kunst-Schatten (nur auf Strecken mit Schatten, z. B. Finnland)
+      wetter: 'trocken',       // M13c: 'trocken', 'regen' (Skigebiet: Schneesturm) oder 'zufall' (Etappenwahl)
       zeit: null,              // M13a: null = heutiger Look der Strecke, sonst 'morgen', 'tag', 'abend' oder 'zufall' (Etappenwahl)
       sprungkamera: 'normal',  // M10c: filmische Kamera bei Sprüngen; M10c.2: 'aus' / 'ruhig' / 'normal' (sprung.SPRUNGKAMERA_STUFEN)
       lenkStufe: 2,            // Lenkempfindlichkeit: Nummer in "lenkStufen" (2 = Mitte = wie bisher)

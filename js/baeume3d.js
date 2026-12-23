@@ -125,6 +125,7 @@ const FLAECHE = /* glsl */ `
 `;
 function baumMaterial(textur, stufe, palette, uniforms) {
   const K = CONFIG.baeume3d, m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.defines = { KONTRAST: 'uKontrast' }; // (M13c: der Deckel des Scheinwerfers rechnet den Tag genauso, js/scheinwerfer.js)
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uFormen: { value: textur }, uPalette: { value: palette.textur }, uStufe: uniforms.stufen[stufe], uKrone: uniforms.krone,
       uFrei: { value: new THREE.Vector2(...K.kameraFrei) }, uKamera: uniforms.kamera, uKontrast: { value: new THREE.Vector2(...K.kontrast) } });

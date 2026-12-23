@@ -2,12 +2,11 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 13b fertig** (Version 0.13b) – **Die Nacht:** vierte Tageszeit auf allen Strecken, mit Mond, Sternen, Nordlicht (Finnland) und
-Scheinwerfern. Neu: **Taste L** (Abblendlicht / Fernlicht / Aus) und in der Garage die **LAMPENBATTERIE** (AUTO / AN / AUS).
-Schrauben in `js/config.js`: `scheinwerfer` (Reichweite, Breite, Helligkeit), `nachtwelt` (Lampen, Fackeln, Flutlicht); Mondlicht je Strecke in
-`strecken/*.js` unter `tageszeiten.nacht.licht`. **Nur Chromium mit Software-Grafik geprüft, kein Handy.**
-Bitte die Test-Anleitung in `docs/meilensteine/m13b.md`, vor allem Helligkeit und Bildrate nachts.
-Nächster Schritt: 13c Regen.
+Aktuell: **Meilenstein 13c fertig** (Version 0.13c) – **Dunklere Nacht und Regen:** gelbliches, schwächeres Scheinwerferlicht, das nie heller ist als der Tag.
+Neu in der Etappenwahl: **WETTER** (TROCKEN / REGEN / ZUFALL, im Skigebiet SCHNEESTURM), mit nassem Fahrgefühl, Pfützen, Gischt, Wischern und Gewitter.
+Schrauben in `js/config.js`: `tageszeit.nachtHell` (Nacht), `scheinwerfer.helligkeit` (Licht), `wetter` (alles zum Regen). **Nur Chromium mit
+Software-Grafik geprüft, kein Handy, Ton nur gemessen.** Bitte die Test-Anleitung in `docs/meilensteine/m13c.md`, vor allem Dunkelheit, Bildrate bei
+Regen und Lautstärken. Nächster Schritt: 13d Rally-Modus.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -57,6 +56,8 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/tageszeit.js` – Tageszeiten (M13a): Sätze je Strecke (`tageszeiten`), schaltet Licht, Nebel, Himmel, Berge, Schatten live um.
 - `js/scheinwerfer.js` – gemeinsames Scheinwerferlicht (M13b), rechnet in den Shader-Bausteinen von Three.js: gilt für jedes Material mit Nebel.
 - `js/lampen3d.js` / `js/reflektoren.js` / `js/nachtwelt.js` / `js/nachthimmel.js` – Lampenbatterie und Leuchten am Auto, blitzende Schilder, alles was nur nachts dasteht, Mond bis Nordlicht (M13b).
+- `js/wetter.js` – was gerade für Wetter ist und wie sich der Boden nass anfühlt (M13c). `js/regen.js` – Tropfen, Flocken, Pfützen, Gewitter;
+  `js/scheibe.js` – Tropfen und Wischer im Cockpit; `js/wetterton.js` – Ton des Wetters. Alles unter `CONFIG.wetter`.
 - `js/himmel.js` / `js/nebelbaenke.js` / `js/fenster.js` – Sonne und Wolken, Morgennebel (nie vor der Strasse), Fensterlicht am Abend (M13a).
 - `js/audio.js` – Ton (Meilenstein 7a, M7a.1): Motor, Reifen, Wind, Aufprall und Signale – all…
 - `js/autolabor.js` – Auto-Labor (M8a): Hilfsseite zum Ansehen des Autos ohne Fahren (auto-lab…
@@ -161,6 +162,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m13c-test.mjs --alt <0.13b = fddf5e6> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13c (Liste in `docs/meilensteine/m13c.md`; t und l
+  allein laufen lassen); `node tools/m13c-bilder.mjs --alt <0.13b>` – Bilder; `node tools/m13c-bremsweg.mjs [skigebiet]` – Bremsweg trocken/nass.
+  Testschalter in der Adresse: `?wetter=regen`. `node tools/m13b-schnappschuss.mjs … --wetter regen` – einzelne Bilder.
 - `node tools/m13b-test.mjs --alt <0.13a.1 = 67b68c2> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13b: a Fahrphysik, p pixelgleich, l Licht-Taste,
   k Batterie und Limits, y Touch, w Zeitwechsel, b Hindernisse, o Orientierung, u Tieraugen, m Menü, s Garbage, t Bildzeit, g Ladezeit (t und g allein laufen
   lassen), v Version, zz Regression. `node tools/m13b-bilder.mjs` – Bilder; `node tools/m13b-schnappschuss.mjs --strecke alpen --bei 700 --licht fern` – einzelne.
@@ -301,6 +305,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
+- **Cockpit-Uhren (M13c gefunden, Fehler aus 0.13b):** Der Grund um die Uhren ist immer schwarz, weil in `js/main.js` (`cockpitTacho.malen`) das `ctx.fillRect` im
+  Kommentar steckt. Korrigieren ändert den Tag leicht (Imprexa: dunkelgrauer Grund), darum erst nach Linos Ja.
+
 - **Offen aus M11d:** (1) **Skifahrer nah an der Strasse** (parallel/schräg, ≥ 6 m vom Rand, deterministisch) – nicht gebaut; sie
   wären am wirksamsten fürs Ziel „5–8 Skifahrer überall im Blick“ (die Pisten liegen quer zur Strasse und sind nur kurz voraus im
   Bild). (2) Pisten, die an der Strasse beginnen: Start in einer Felsgruppe verstecken, dann dürfen auch beim Heranfahren welche
@@ -413,6 +420,12 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M13c** (0.13c) – **Dunklere Nacht und Regen.** Scheinwerfer gelblich und mit Deckel (nie heller als dieselbe Stelle am Tag, gemessen 42 bis 86 %), Nacht ohne
+  Licht fast schwarz, Cockpit-Uhren 60 %. WETTER in der Etappenwahl, mit jeder Zeit kombinierbar: Asphalt-Bremsweg nass +26 %, Heck kommt früher, Wiese sehr
+  rutschig. Wolkendecke, Tropfen, glänzende Strasse, Gischt, rund 85 Pfützen je Strecke, Schmutz, Wischer in allen fünf Cockpits, sanftes Gewitter, Regen-Ton.
+  Im Skigebiet Schneesturm mit Böen. Bestzeiten gemeinsam, mit Tropfen oder Flocke. Trocken bit-gleich in der Physik und pixelgleich am Morgen, Tag und Abend.
+  Regen kostet am Tag 21 bis 33 % Bildzeit (Software-Grafik), trocken nichts. Bericht: `docs/meilensteine/m13c.md`.
 
 - **M13b** (0.13b) – **Die Nacht.** Vierte Tageszeit auf allen Strecken (Mond, Sterne, Sternschnuppen, Nordlicht in Finnland), gemeinsames
   Scheinwerferlicht für alle Materialien, gestuft und gerastert. Taste L / Gamepad X / Touch LICHT, Lampenbatterie in der Garage für alle Autos.

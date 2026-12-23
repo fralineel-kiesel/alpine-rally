@@ -12,6 +12,7 @@ export default {
   name: { de: 'SKIGEBIET', en: 'SKI RESORT' },
   beschreibung: { de: 'SCHNEE, STEIL, SPRÜNGE', en: 'SNOW, STEEP, JUMPS' },
   untergrundInfo: { de: 'SCHNEE', en: 'SNOW' },
+  wetter: 'schneesturm', // M13c: statt Regen kommt hier ein Schneesturm (js/wetter.js)
   laenge: 4329.006,              // Meter (Kontrolle: das Spiel rechnet nach, mehr als 0.5 m daneben = Fehlerseite)
 
   // Deko-Sets: was der Spielcode malt (Pixelbilder im Code)
@@ -625,7 +626,7 @@ export default {
       farben: { himmelOben: '#0a1334', himmelMitte: '#152450', himmelGlut: '#3b5794', dunst: '#2a4274', bergFels: '#4a5a80', bergFuss: '#3c4e74', schnee: '#dfe9ff' },
       licht: { sonneStaerke: 0.17, sonneFarbe: '#93b2ff', sonneRichtung: [0.931, 0.342, -0.131], umgebungStaerke: 0.11, umgebungFarbe: '#6a8cea' },
       nebel: { start: 80, ende: 2500, maxDichte: 0.4, bergDunst: 0.05, bergDunstUnten: 0.25 },
-      berge: { licht: [1.6, 1.0] },
+      berge: { licht: [1.05, 0.7] }, // (M13c: gedämpft, zur dunkleren Nacht passend; die Umrisse bleiben klar)
       schatten: { sonne: 82, laenge: 1.6, dunkelheit: 0.3, farbe: '#02040c' },
       ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.017, 0.02, 0.032], uhren: [1, 1, 1], trip: [0.02, 0.02, 0.02] },
     },

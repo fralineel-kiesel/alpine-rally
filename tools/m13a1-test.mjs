@@ -141,8 +141,8 @@ if (teil('m')) {
 if (teil('v')) {
   titel('(v) Version, revision, Fahrphysik-Dateien, Streckendateien');
   const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js'));
-  melde(['0.13a.1', '0.13b'].includes(VERSION), `Version ${VERSION}`);
-  const gleich = ['js/physics.js', 'js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/audio.js', 'js/track.js', 'js/netz.js', 'js/bestzeiten.js'] /* („Erwartung alt“, M13b: Tageszeit, Himmel und der neue Satz "nacht" in den Streckendateien; geprüft in m13b-test, m) */.filter((d) => lies(WURZEL, d) !== lies(ALT, d));
+  melde(['0.13a.1', '0.13b', '0.13c'].includes(VERSION), `Version ${VERSION}`);
+  const gleich = ['js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/track.js', 'js/netz.js'] /* („Erwartung alt“, M13b: Tageszeit, Himmel und der neue Satz "nacht" in den Streckendateien; geprüft in m13b-test, m) */.filter((d) => lies(WURZEL, d) !== lies(ALT, d)); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
   melde(!gleich.length, `Physik, Kollision, Kameras, HUD, Pace-Notes, Ton, Bestzeiten, Tageszeiten, alle drei Streckendateien: ${gleich.length ? `ANDERS: ${gleich}` : 'Zeichen für Zeichen gleich'}`);
 }
 // ===================================================================== Regression

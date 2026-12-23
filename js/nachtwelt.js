@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zufall } from './util.js';
-import { MARKE } from './reflektoren.js';
+import { MARKE, leuchtetSelbst } from './reflektoren.js';
 import { KEGEL, LICHTKARTE } from './scheinwerfer.js';
 
 // Sammler für farbige Vierecke und Quader (Punktfarben mit Rückstrahl-Marke, siehe js/reflektoren.js)
@@ -248,7 +248,7 @@ export function baueNachtwelt(szene, teile) {
   };
   if (S.pfosten.length) gruppe.add(bauePfosten(S.pfosten));
   // Lampen-Körper: leuchtende Farben, ohne Licht gezeichnet; die dunklen Teile sind dunkel gemalt
-  if (P.lampen.length) { const m = F.mesh('nacht-lampen', new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); gruppe.add(m, baueSchein(P.lampen, schein, 'nacht-schein')); S.dreiecke = F.dreiecke; }
+  if (P.lampen.length) { const m = F.mesh('nacht-lampen', leuchtetSelbst(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))); gruppe.add(m, baueSchein(P.lampen, schein, 'nacht-schein')); S.dreiecke = F.dreiecke; }
   if (P.fackeln.length) gruppe.add(baueFlammen(P.fackeln, zeit));
   const gondeln = kabinen.length ? baueSchein(kabinen.map(() => ({ x: 0, y: 0, z: 0, r: CONFIG.nachtwelt.schein.gondel, farbe: '#ffd890' })), schein, 'nacht-gondeln', true) : null;
   if (gondeln) gruppe.add(gondeln);

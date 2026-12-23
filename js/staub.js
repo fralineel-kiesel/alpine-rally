@@ -55,7 +55,7 @@ void main() {
     float dichte = vDichte * form * (1.2 + 0.25 * sin(vUv.x * 13.0 + vUv.y * 7.0));
     if (dichte * 16.0 <= raster(gl_FragCoord.xy) + 0.5) discard;
     gl_FragColor = vec4(vFarbe * (0.92 + 0.12 * (1.0 - r)), 1.0);
-    KEGEL_DAZU(vFarbe * uKegel[6].rgb * 0.45) // M13b: Scheinwerfer (vFarbe enthält schon das Licht, darum weniger)
+    KEGEL_DAZU(vFarbe * uKegel[6].rgb * 0.6, vFarbe * uKegel[6].rgb * uKegel[18].rgb, uKegel[19].z) // M13b: Scheinwerfer (vFarbe enthält schon das Licht, darum weniger)
     // nachts sieht man Staub nur, wo Licht hinfällt (Kegel, Rücklicht, Lampen): sonst dünnt ihn das Raster aus
     if (uKegel[9].x > 0.0 && dot(gl_FragColor.rgb, vec3(0.5)) * 34.0 < raster(gl_FragCoord.xy) + 0.8) discard;
     #include <colorspace_fragment>
@@ -63,8 +63,8 @@ void main() {
   }
 `;
 
-export function baueStaub(szene) {
-  const c = CONFIG.staub;
+// (c, name: M13c, dieselben Wölkchen als Gischt bei Regen, CONFIG.wetter.gischt)
+export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
   const N = c.max;
   const rnd = zufall(c.seed);
   // Vorrat: Position, Tempo, Alter, Lebensdauer, Startgrösse
@@ -102,7 +102,7 @@ export function baueStaub(szene) {
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
-  mesh.name = 'staub';
+  mesh.name = name; mesh.visible = false; // (bis das erste Wölkchen da ist: kein Zeichenaufruf)
   szene.add(mesh);
 
   // Ein Wölkchen an einem Hinterrad starten. wx, wz: zusätzlicher Wurf zur Seite (beim Driften)
@@ -133,6 +133,16 @@ export function baueStaub(szene) {
       const k = (naechster + N - 1) % N;
       vy[k] = (2 + rnd() * 3.5) * kraft;
       leben[k] *= 0.8;
+    }
+    mesh.visible = true;
+  }
+
+  // M13c: Schwall aus einer Pfütze: n Wolken seitlich weg (rx, rz = Richtung nach aussen), ein Teil des Autotempos (ax, az) geht mit
+  const erdeFarbe = new THREE.Color(c.schwallErde || c.farbe).multiply(licht); farbenBasis.push([erdeFarbe, erdeFarbe.clone()]);
+  function schwall(x, y, z, n, kraft, rx, rz, ax, az, erde) {
+    for (let i = 0; i < n; i++) {
+      const v = (2 + rnd() * 5) * kraft, vor = (rnd() - 0.3) * 1.6; starte(x + rx * rnd() * 0.5, y, z + rz * rnd() * 0.5, ax * 0.55 / c.mitnehmen, az * 0.55 / c.mitnehmen, 1, rx * v - rz * vor, rz * v + rx * vor, erde && i % 3 ? erdeFarbe : wasserFarbe);
+      const k = (naechster + N - 1) % N; vy[k] = (1.6 + rnd() * 4.2) * kraft; leben[k] = 0.4 + rnd() * 0.45;
     }
     mesh.visible = true;
   }
@@ -188,7 +198,7 @@ export function baueStaub(szene) {
       const f = alter[k] / leben[k];
       if (f >= 1) { w[k * 4 + 3] = 0; d[k] = 0; continue; }
       aktiv++;
-      vx[k] *= bremsen; vz[k] *= bremsen; vy[k] *= bremsen;
+      vx[k] *= bremsen; vz[k] *= bremsen; vy[k] *= bremsen; if (c.fall) vy[k] -= c.fall * dt; // (M13c: Wasser fällt wieder herunter)
       px[k] += vx[k] * dt; py[k] += vy[k] * dt; pz[k] += vz[k] * dt;
       w[k * 4] = px[k]; w[k * 4 + 1] = py[k]; w[k * 4 + 2] = pz[k];
       w[k * 4 + 3] = mische(c.groesse[0], c.groesse[1], Math.sqrt(f));
@@ -199,5 +209,5 @@ export function baueStaub(szene) {
     zustand.aktiv = aktiv;
     mesh.visible = aktiv > 0; // kein Staub: kein Zeichenaufruf
   }
-  return { mesh, aktualisiere, zustand, spritzer, stoss, licht: lichtSetzen, abstand(m) { if (mat.uniforms.uNah.value !== m) mat.uniforms.uNah.value = m; } };
+  return { mesh, aktualisiere, zustand, spritzer, stoss, schwall, leeren() { alter.fill(1e9); guthaben = 0; zustand.aktiv = 0; mesh.visible = false; }, licht: lichtSetzen, abstand(m) { if (mat.uniforms.uNah.value !== m) mat.uniforms.uNah.value = m; } };
 }

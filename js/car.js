@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { baueBatterie, baueGlut } from './lampen3d.js'; // M13b
+import { leuchtetSelbst } from './reflektoren.js'; // M13c
 import { CONFIG } from './config.js';
 import { baueInnenraum } from './innenraum.js'; // M12a: Cockpit
 import { autoModell } from './autos.js';
@@ -553,10 +554,10 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   const L = {
     hintenAus: farbe(F.ruecklichtAus), hintenAn: farbe(F.ruecklichtAn), rueckAus: farbe(F.rueckfahrAus), rueckAn: farbe(F.rueckfahrAn),
   };
-  const matVorne = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const matVorne = leuchtetSelbst(new THREE.MeshBasicMaterial({ vertexColors: true }));
   anKarosse(zuGeometrie(lichter.vorne), matVorne, 'auto-scheinwerfer');
-  const matHinten = new THREE.MeshBasicMaterial({ color: L.hintenAus });
-  const matRueck = new THREE.MeshBasicMaterial({ color: L.rueckAus });
+  const matHinten = leuchtetSelbst(new THREE.MeshBasicMaterial({ color: L.hintenAus }));
+  const matRueck = leuchtetSelbst(new THREE.MeshBasicMaterial({ color: L.rueckAus }));
   anKarosse(zuGeometrie(lichter.hinten), matHinten, 'auto-ruecklicht');
   anKarosse(zuGeometrie(lichter.rueck), matRueck, 'auto-rueckfahrlicht');
   // M13b: Lampenbatterie (nur sichtbar, wenn montiert) und Leuchten aller Lampen (nur sichtbar, wenn etwas leuchtet)
@@ -656,12 +657,12 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   }
 
   let bremsAn = null, rueckAn = null, lampenStand = 0; // (lampenStand M13b: 0 = wie bisher, 1 = Licht an, 2 = Nacht mit Licht aus, 3 = Nacht mit Licht an)
-  const LN = CONFIG.scheinwerfer.lampen, schein = new THREE.Color(LN.hinten);
+  const LN = CONFIG.scheinwerfer.lampen, schein = new THREE.Color(LN.hinten), glasAn = new THREE.Color(LN.glasAn);
   function lampenFarben() {
     const aus = lampenStand >= 2 ? LN.nachtAus : 1;
     if (bremsAn) matHinten.color.copy(L.hintenAn); else if (lampenStand % 2) matHinten.color.copy(schein); else matHinten.color.copy(L.hintenAus).multiplyScalar(aus);
     if (rueckAn) matRueck.color.copy(L.rueckAn); else matRueck.color.copy(L.rueckAus).multiplyScalar(aus);
-    matVorne.color.setScalar(lampenStand === 2 ? LN.nachtAus : 1);
+    if (lampenStand % 2) matVorne.color.copy(glasAn); else matVorne.color.setScalar(lampenStand === 2 ? LN.nachtAus : 1); // (M13c: angezündet gelblich)
   }
   const radWinkel = new Float64Array(1); // Drehwinkel der Räder (Zahlenfeld: kein neues Objekt pro Bild)
   return {
@@ -672,7 +673,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     cockpitHaut(an) { const g = an && hautCockpit ? hautCockpit : hautGanz; if (hautMesh.geometry !== g) hautMesh.geometry = g; },
     // M12a.2: Sicht aus dem Cockpit (Innenraum sichtbar, Aussenhaut ohne Kabine) oder von aussen (ganzes Auto, kein Innenraum).
     // Der einzige Schalter dafür: Spiel, Demofahrt und Garage benutzen ihn; get liest den Zustand (Garage: merken und zurück)
-    cockpitSicht(an) { if (!innenraum) return; innenraum.gruppe.visible = an; this.cockpitHaut(an); },
+    cockpitSicht(an) { if (!innenraum) return; innenraum.gruppe.visible = an; if (flamme) flamme.layers.set(an ? 1 : 0); /* (M13c: die Auspuffflamme sieht man von innen nie, das spart den Zeichenaufruf für die Scheibe) */ this.cockpitHaut(an); },
     get inCockpitSicht() { return !!(innenraum && innenraum.gruppe.visible); },
     innenraum, // M12a: { gruppe, lenkrad, tachoMaterial, lenken(w), dreiecke } oder null (Auto ohne Cockpit)
     modell: m,

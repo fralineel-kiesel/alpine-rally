@@ -9,6 +9,7 @@ import { wasserFlaechen, wasserSchnitt, imWasser, uferAnstieg, flussAbstand, nah
 import { absturzAn, baueAbsturzKanten } from './absturz.js'; // M11c: Absturzkanten (Streckendatei absturzkanten)
 import { planeEisseen } from './eissee.js';
 import { breiteAn } from './breite.js'; // M11b: Breite je Abschnitt
+import { nasseArt } from './scheinwerfer.js'; // M13c: welcher Boden wie nass wird
 import { zufall, fbm, glatt, mische, begrenze } from './util.js';
 import {
   koernungTextur, asphaltTextur, ASPHALT_LAENGE, bankettTextur, BANKETT_LAENGE, mittellinienTextur, zielTextur,
@@ -637,7 +638,7 @@ export function baueWelt(szene, strecke, netz) {
       ...asphaltStuecke.map((st) => ({ weg: etappeWeg, ...st, quer: asphaltQuer })),
       ...astWege.map((w) => astTeil(w, asphaltQuer)),
     ], ASPHALT_LAENGE),
-    new THREE.MeshLambertMaterial({ map: asphaltTextur(f), ...versatz(-2, -4) }),
+    nasseArt(new THREE.MeshLambertMaterial({ map: asphaltTextur(f), ...versatz(-2, -4) }), 1),
   )));
   // Schotter und Wiesenweg (Nebenwege der Etappe) und die abgerundeten Ecken der Einfahrten.
   // Je Belag ein Zeichenaufruf (Band + Ecken der Nebenwege mit diesem Belag).
@@ -692,7 +693,7 @@ export function baueWelt(szene, strecke, netz) {
     g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g2.setIndex(idx);
     g2.computeVertexNormals();
-    szene.add(alsBoden(new THREE.Mesh(g2, new THREE.MeshLambertMaterial({ map: nb.textur(f), ...versatz(-1.5, -3) }))));
+    szene.add(alsBoden(new THREE.Mesh(g2, nasseArt(new THREE.MeshLambertMaterial({ map: nb.textur(f), ...versatz(-1.5, -3) }), 2))));
   }
   // Ausfransen: an der Einfahrt hört der Asphalt nicht mit einer harten Kante auf, sondern
   // franst in den Schotter aus (schmaler Streifen mit Löchern, entlang der Asphaltkante)
@@ -709,7 +710,7 @@ export function baueWelt(szene, strecke, netz) {
       teile.push({ weg: ast, von: 1, bis: Math.min(ast.anzahl - 1, Math.round(m.uP1)), quer, anpassen: (x, z, y) => y + 0.004 });
     }
     szene.add(new THREE.Mesh(baueBand(teile, FRANSEN_LAENGE),
-      new THREE.MeshLambertMaterial({ map: fransenTextur(f), alphaTest: 0.5, ...versatz(-2.25, -4.5) })));  // über dem Asphalt (deckt dessen dunklen Rand)
+      nasseArt(new THREE.MeshLambertMaterial({ map: fransenTextur(f), alphaTest: 0.5, ...versatz(-2.25, -4.5) }), 1)));  // über dem Asphalt (deckt dessen dunklen Rand)
   }
   // Bankett links und rechts (fällt nach aussen leicht ab), Breite je Belag
   {
@@ -724,7 +725,7 @@ export function baueWelt(szene, strecke, netz) {
     }
     if (teileGras.length) {
       szene.add(alsBoden(new THREE.Mesh(baueBand(teileGras, BANKETT_LAENGE),
-        new THREE.MeshLambertMaterial({ map: wiesenwegRandTextur(f), ...versatz(-1, -2) }))));
+        nasseArt(new THREE.MeshLambertMaterial({ map: wiesenwegRandTextur(f), ...versatz(-1, -2) }), 2))));
     }
     // Stummel: auf der Seite des Nebenwegs erst nach der Einfahrt (dort liegt Schotter)
     for (const w of astWege) {
@@ -734,7 +735,7 @@ export function baueWelt(szene, strecke, netz) {
       teile.push({ weg: w, von: w.muendung && w.muendung.seiteN > 0 ? ab : 0, bis: w.anzahl - 1, quer: [rechts], anpassen: unterSchotter });
     }
     szene.add(alsBoden(new THREE.Mesh(baueBand(teile, BANKETT_LAENGE),
-      new THREE.MeshLambertMaterial({ map: bankettTextur(f), ...versatz(-1, -2) }))));
+      nasseArt(new THREE.MeshLambertMaterial({ map: bankettTextur(f), ...versatz(-1, -2) }), 2))));
   }
   // Mittellinie: schmaler Streifen, nur auf Asphalt (Etappe + Stummel). In der Ferne wird er
   // etwas breiter gezeichnet (mind. mittellinieMinPixel Bildpunkte), damit er nicht
@@ -770,7 +771,7 @@ export function baueWelt(szene, strecke, netz) {
     const p = strecke.punktBei(sLinie);
     const geo = new THREE.PlaneGeometry(s.breite, 1.5);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshLambertMaterial({ map: zielTex, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+    const mat = nasseArt(new THREE.MeshLambertMaterial({ map: zielTex, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 1);
     const m = new THREE.Mesh(geo, mat);
     m.position.set(p.x, p.h + 0.02, p.z);
     m.rotation.y = Math.atan2(p.tx, p.tz);
@@ -1005,7 +1006,7 @@ export function baueWelt(szene, strecke, netz) {
         }
         for (let k = 0; k < 3; k++) col.push(farbe.r, farbe.g, farbe.b);
         // Schnee bekommt weniger Dunst, damit die Gipfel weiss bleiben
-        for (const p of [a, bb, c]) dunst.push(dunstAnteil(p.y, H) * (schnee ? 0.3 : 1));
+        for (const p of [a, bb, c]) dunst.push(dunstAnteil(p.y, H) * (schnee ? nebel.bergSchnee ?? 0.3 : 1));
       };
       for (let ri = 0; ri < ringPunkte.length; ri++) {
         const unten = ringPunkte[ri], oben = ringPunkte[ri + 1];

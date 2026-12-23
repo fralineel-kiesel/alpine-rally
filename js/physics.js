@@ -58,6 +58,7 @@ export class Fahrphysik {
   //           heck (Faktor Grip hinten), stabilitaet (Faktor Stabilitätshilfe) – beide seit M3a, fehlen = 1,
   //           geradeaus (Faktor Geradeauslauf, seit M3a.2, fehlt = 1),
   //           rueckwaertsMax (Faktor Rückwärts-Höchsttempo, seit M5a.1, fehlt = 1),
+  //           bremsen (Faktor Bremskraft bei Nässe, seit M13c, fehlt = 1),
   //           belag (Name des Untergrunds, seit M8a für auto.heckJeBelag; fehlt = kein Faktor) }
   // motor:   vom Getriebe (getriebe.js): { beschl: Antrieb vorwärts (m/s²), motorbremse (m/s²) }
   schritt(dt, eingabe, boden, motor) {
@@ -183,7 +184,7 @@ export class Fahrphysik {
     widerstand += boden.rollen + boden.rollenTempo * Math.abs(vVor);
     // M11b.1: Widerstand mit dem Tempo im Quadrat (nur wo der Untergrund rollenQuadrat hat: Tiefschnee im Skigebiet)
     if (boden.rollenQuadrat) widerstand += boden.rollenQuadrat * vVor * vVor;
-    if (eingabe.bremse > 0 && vVor > 0.5) widerstand += eingabe.bremse * c.bremse * Math.min(1, boden.grip + 0.2);
+    if (eingabe.bremse > 0 && vVor > 0.5) widerstand += eingabe.bremse * c.bremse * Math.min(1, boden.grip + 0.2) * (boden.bremsen ?? 1);
     if (eingabe.gas > 0 && vVor < -0.5) widerstand += eingabe.gas * c.bremse * 0.6;
     // Handbremse: die blockierten Hinterräder rutschen und bremsen das Auto entlang seiner Fahrtrichtung,
     // egal ob es gerade oder quer rutscht (vorher nur längs: quer im Kreis rutschte es fast ungebremst).
@@ -192,7 +193,7 @@ export class Fahrphysik {
     if (eingabe.handbremse) {
       hbV = Math.hypot(vVor, vSeit);
       if (hbV > 0.3) {
-        hbBrems = (c.handbremseBremse + (c.handbremseBremseLang - c.handbremseBremse) * hbLang) * Math.min(1, boden.grip + 0.2);
+        hbBrems = (c.handbremseBremse + (c.handbremseBremseLang - c.handbremseBremse) * hbLang) * Math.min(1, boden.grip + 0.2) * (boden.bremsen ?? 1);
         widerstand += hbBrems * Math.abs(vVor) / hbV;
       }
     }

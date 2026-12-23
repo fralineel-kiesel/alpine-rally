@@ -68,6 +68,27 @@ function geometrie(pos, uv, idx, nor) {
   return g;
 }
 
+// M13c: Wolkendecke bei Regen und Schneesturm: eine ganze Kuppel mit ziehenden, gestuften und gerasterten Wolken, zum Horizont hin Dunst
+const DECKE_V = 'varying vec3 vOrt; void main() { vOrt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const DECKE_F = `
+uniform sampler2D uRauschen; uniform vec3 uHell; uniform vec3 uDunkel; uniform vec3 uDunst; uniform vec2 uZug; uniform float uBlitz; varying vec3 vOrt;
+float bayer4(vec2 p) { vec2 a = floor(mod(p, 4.0)), b = floor(a * 0.5); a = mod(a, 2.0); return (fract(a.x * 0.5 + a.y * 0.75) * 16.0 + fract(b.x * 0.5 + b.y * 0.75) * 4.0 + 0.5) / 16.0; }
+void main() { vec3 d = normalize(vOrt); if (d.y < -0.05) discard;
+  vec2 p = d.xz / (max(d.y, 0.0) + 0.16) * ${(CONFIG.wetter.decke.gross * 0.1).toFixed(3)};
+  float n = texture2D(uRauschen, p + uZug).r * 0.6 + texture2D(uRauschen, p * 2.7 - uZug * 1.6).r * 0.4;
+  float st = floor(clamp((n - 0.3) * 2.4, 0.0, 1.0) * ${CONFIG.wetter.decke.stufen.toFixed(1)} + bayer4(gl_FragCoord.xy)) / ${CONFIG.wetter.decke.stufen.toFixed(1)};
+  vec3 c = mix(mix(uDunkel, uHell, min(st, 1.0)), uDunst, 1.0 - smoothstep(0.02, 0.34, d.y));
+  gl_FragColor = vec4(c + (vec3(0.42, 0.47, 0.6) * (0.35 + 0.65 * st)) * uBlitz, 1.0);
+  #include <colorspace_fragment>
+}`;
+export function rauschTextur(seed, n = 64) { // nahtloses Wolken-Rauschen (Graustufen)
+  const rnd = zufall(seed), w = new Float32Array(n * n), d = new Uint8Array(n * n * 4), gl = (t) => t * t * (3 - 2 * t);
+  for (const [k, st] of [[4, 0.4], [8, 0.3], [16, 0.2], [32, 0.1]]) { const g = Float32Array.from({ length: k * k }, () => rnd()), G = (a, b) => g[(b % k) * k + (a % k)];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const fx = x / n * k, fy = y / n * k, i = Math.floor(fx), j = Math.floor(fy), u = gl(fx - i), v = gl(fy - j); w[y * n + x] += st * ((G(i, j) * (1 - u) + G(i + 1, j) * u) * (1 - v) + (G(i, j + 1) * (1 - u) + G(i + 1, j + 1) * u) * v); } }
+  for (let i = 0; i < n * n; i++) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = Math.round(w[i] * 255), d[i * 4 + 3] = 255;
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+
 export function baueHimmel(welt, seed) {
   const K = CONFIG.tageszeit.wolken, R = CONFIG.kamera.sichtweite * 0.8, farbe = () => ({ value: new THREE.Color() });
   // Sonne: ein Viereck, wird je Zeit in die Lichtrichtung gedreht
@@ -88,10 +109,15 @@ export function baueHimmel(welt, seed) {
   }));
   wolken.name = 'wolken'; wolken.renderOrder = -0.9; wolken.frustumCulled = false; wolken.material.userData.eigen = true;
   welt.himmel.add(sonne, wolken);
+  const zug = new THREE.Vector2(), decke = new THREE.Mesh(new THREE.SphereGeometry(R * 0.93, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.53), new THREE.ShaderMaterial({ // M13c
+    uniforms: { uRauschen: { value: rauschTextur(seed + 9) }, uHell: farbe(), uDunkel: farbe(), uDunst: farbe(), uZug: { value: zug }, uBlitz: { value: 0 } }, vertexShader: DECKE_V, fragmentShader: DECKE_F, side: THREE.BackSide, depthWrite: false,
+  }));
+  decke.name = 'wolkendecke'; decke.renderOrder = -0.8; decke.frustumCulled = false; decke.material.userData.eigen = true; decke.visible = false; welt.himmel.add(decke);
+  let gezeigt = true;
   const nacht = baueNachthimmel(welt, seed + 77), bildSonne = sonne.material.uniforms.uBild.value, bildMond = mondBild(); // M13b
   const vor = new THREE.Vector3(0, 0, -1), ziel = new THREE.Vector3(), M = new THREE.Matrix4(), hoch = new THREE.Vector3(0, 1, 0), null3 = new THREE.Vector3();
   return {
-    sonne, wolken, nacht,
+    sonne, wolken, nacht, decke,
     setze(satz) {
       const H = satz.himmel, su = sonne.material.uniforms, wo = wolken.material.uniforms;
       ziel.set(...satz.licht.sonneRichtung).normalize();
@@ -100,8 +126,11 @@ export function baueHimmel(welt, seed) {
       su.uBild.value = H.mond ? bildMond : bildSonne; nacht.setze(satz); // M13b: nachts steht dort der Mond
       su.uMitte.value.set(H.sonneMitte); su.uRand.value.set(H.sonneRand); su.uHof.value.set(H.hof); su.uStaerke.value = H.hofStaerke;
       wo.uHell.value.set(H.wolkeHell); wo.uDunkel.value.set(H.wolkeDunkel); wo.uDunst.value.set(satz.farben.dunst);
+      sonne.visible = wolken.visible = gezeigt && !H.bedeckt; decke.visible = !!H.bedeckt; // M13c
+      if (H.bedeckt) { const de = decke.material.uniforms; de.uHell.value.set(H.hell); de.uDunkel.value.set(H.dunkel); de.uDunst.value.set(satz.farben.dunst); }
     },
-    aktualisiere(dt, hoehe, blick) { wolken.rotation.y += dt * K.tempo; nacht.aktualisiere(dt, hoehe, blick); },
-    zeige(an) { sonne.visible = wolken.visible = an; nacht.zeige(an); },
+    blitz(b) { decke.material.uniforms.uBlitz.value = b; }, // M13c
+    aktualisiere(dt, hoehe, blick) { if (decke.visible) { zug.x = (zug.x + dt * CONFIG.wetter.decke.tempo[0]) % 1; zug.y = (zug.y + dt * CONFIG.wetter.decke.tempo[1]) % 1; } wolken.rotation.y += dt * K.tempo; nacht.aktualisiere(dt, hoehe, blick); },
+    zeige(an) { gezeigt = an; sonne.visible = wolken.visible = an && !decke.visible; nacht.zeige(an); },
   };
 }
