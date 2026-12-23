@@ -377,13 +377,22 @@ export const CONFIG = {
   // --- Tageszeiten (M13a, js/tageszeit.js) --------------------------------
   // Farben, Licht, Nebel, Berge und Schatten je Zeit stehen in der Streckendatei (tageszeiten).
   tageszeit: {
-    zeiten: ['morgen', 'tag', 'abend'], // Reihenfolge im Menü (M13b: 'nacht' dazu)
+    zeiten: ['morgen', 'tag', 'abend', 'nacht'], // Reihenfolge im Menü (M13b: Mondnacht)
     zeichen: { morgen: '#9fd0e8', tag: '#ffd84a', abend: '#ff9a4e', nacht: '#8f9ae0' }, // Farbe des Kürzels bei den Bestzeiten
     // Sonne und Wolken je Zeit (js/himmel.js; je Strecke überschreibbar im Satz unter "himmel"): sonneGrad = Grösse der Scheibe (Grad)
     himmel: {
       morgen: { sonneGrad: 4.6, sonneMitte: '#fffdf0', sonneRand: '#fff0c0', hof: '#fff4d2', hofStaerke: 0.9, wolkeHell: '#fbf4e8', wolkeDunkel: '#b4c4d2' },
       tag: { sonneGrad: 3.6, sonneMitte: '#ffffff', sonneRand: '#fff6cc', hof: '#fffbe0', hofStaerke: 0.7, wolkeHell: '#ffffff', wolkeDunkel: '#b8cbe0' },
       abend: { sonneGrad: 6.4, sonneMitte: '#fff0b8', sonneRand: '#ffc061', hof: '#ff9a58', hofStaerke: 0.95, wolkeHell: '#ffb08c', wolkeDunkel: '#7d5a8e' },
+      // M13b: mond = Mond statt Sonne (Mitte = helle Fläche, Rand = Krater), sterne = Helligkeit der Sterne, nordlicht = Stärke (nur Finnland)
+      nacht: { mond: true, sonneGrad: 5.4, sonneMitte: '#eef3ff', sonneRand: '#b4c2dc', hof: '#6f8cc8', hofStaerke: 0.55, wolkeHell: '#33456f', wolkeDunkel: '#1c2a4c', sterne: 1 },
+    },
+    nachthimmel: {             // M13b (js/nachthimmel.js)
+      sterne: 1500,            // so viele Sterne rundherum
+      funkeln: 0.12,           // so ein Anteil funkelt
+      schnuppe: [20, 60],      // Sternschnuppe alle so viele Sekunden (von, bis) ...
+      schnuppeDauer: 0.8,      // ... so lange zu sehen (Sekunden)
+      nordlicht: { mitte: 75, breite: 250, hoehe: [7, 36], unten: '#3dffa0', oben: '#8a4dff' }, // Himmelsrichtung (Grad, 0 = Norden), Breite, Höhe (Grad), Farben
     },
     wolken: {
       anzahl: 13,              // so viele Wolken rund um den Himmel
@@ -392,7 +401,7 @@ export const CONFIG = {
       dunst: 0.4,              // tiefe Wolken verschwimmen so stark (0..1) im Dunst
       tempo: 0.0012,           // ziehen sehr langsam (Bogenmass pro Sekunde: 0.07 Grad)
     },
-    fenster: { abend: { farbe: '#ffb04a', staerke: 1.6 } }, // leuchtende Fenster (js/fenster.js), je Zeit; fehlt = dunkel (M13b: nacht)
+    fenster: { abend: { farbe: '#ffb04a', staerke: 1.6 }, nacht: { farbe: '#ffb04a', staerke: 1.9 } }, // leuchtende Fenster (js/fenster.js), je Zeit; fehlt = dunkel
     // Nebelbänke (js/nebelbaenke.js): strasseFrei = so weit (m) neben jeder Strasse kein Nebel (danach 14 m weicher Anfang)
     nebelbaenke: { raster: 9, strasseFrei: 12, sichtBis: 320 }, // sichtBis: so weit voraus bleibt jede Sichtlinie zur Strasse nebelfrei
   },

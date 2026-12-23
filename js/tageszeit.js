@@ -1,10 +1,9 @@
-// Tageszeiten (M13a): MORGEN, TAG, ABEND – nur Aussehen, nie Fahrphysik.
+// Tageszeiten (M13a): MORGEN, TAG, ABEND, seit M13b NACHT – nur Aussehen, nie Fahrphysik.
 // Jede Strecke hat einen heutigen Look (umgebung, schatten in der Streckendatei) und das Feld "tageszeiten":
 //   { heute: 'tag', morgen: {…}, abend: {…} } – je Zeit nur, was anders ist; alles andere erbt vom heutigen Look.
 // Gewechselt wird live (kein Neuladen, der Ton läuft weiter): Licht, Nebel, Himmel, Berge und Schatten werden umgefärbt.
 // Was kein Licht kennt (Skifahrer, Gondeln, Zuschauer, Kühe, Seile, Stangen), wird mit dem Verhältnis des neuen zum
 // heutigen Licht eingefärbt. Im heutigen Look ist dieses Verhältnis genau 1: alles wie gebaut.
-// Neue Zeit (M13b NACHT): Name in CONFIG.tageszeit.zeiten, Text zeit.<name>, Satz je Strecke. Mehr nicht.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';

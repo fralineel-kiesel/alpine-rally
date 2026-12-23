@@ -1717,7 +1717,7 @@ function schleife(jetzt) {
   schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
   if (auto.blob) auto.blob.visible = !(schatten.an && flug.inLuft && flug.ueberBoden > 0.15); // M13a.1: der kleine Fleck am Auto fliegt nicht mit
   baeume3d.aktualisiere(kamera); // M13a
-  himmel.aktualisiere(dtWelt);
+  himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
   nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
   renderer.render(szene, kamera);
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene

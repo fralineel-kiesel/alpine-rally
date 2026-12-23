@@ -48,7 +48,7 @@ const FARBEN = ['himmelOben', 'dunst', 'gras', 'grasDunkel', 'fels', 'felsDunkel
 // M13a: Tageszeiten einer Strecke. Erlaubt sind nur Felder, die das Aussehen färben (die Form der Berge und das Gelände bleiben).
 export const TAGESZEITEN = ['morgen', 'tag', 'abend', 'nacht'];
 function pruefeTageszeiten(T, fehler) {
-  if (!istObjekt(T)) { fehler('tageszeiten', 'Objekt { heute, morgen, tag, abend } erwartet'); return; }
+  if (!istObjekt(T)) { fehler('tageszeiten', 'Objekt { heute, morgen, tag, abend, nacht } erwartet'); return; }
   if (!TAGESZEITEN.includes(T.heute)) fehler('tageszeiten.heute', `${JSON.stringify(T.heute)}: eine von ${TAGESZEITEN.join(', ')} erwartet`);
   const bereich = (p, w, a, b) => { if (!istZahl(w) || w < a || w > b) fehler(p, `${JSON.stringify(w)}: Zahl von ${a} bis ${b} erwartet`); };
   const dreier = (p, w, a, b) => { if (!Array.isArray(w) || w.length !== 3 || !w.every((x) => istZahl(x) && x >= a && x <= b)) fehler(p, `drei Zahlen von ${a} bis ${b} erwartet`); };

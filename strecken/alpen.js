@@ -432,6 +432,15 @@ export default {
       schatten: { sonne: 322, laenge: 3, dunkelheit: 0.62, farbe: '#20224e', auto: 1.8 },
       ton: { ohneLicht: [0.72, 0.74, 0.84], cockpit: [0.5, 0.42, 0.52], uhren: [0.95, 0.88, 0.88] },
     },
+    // NACHT (M13b): Mondnacht – der Mond steht im Osten, Himmel heller als Berge und Wald (Umrisse), die Strasse lebt vom Scheinwerfer
+    nacht: {
+      farben: { himmelOben: '#0a1230', himmelMitte: '#1a2b5c', himmelGlut: '#3a5590', dunst: '#2a4074', bergFels: '#5a6a90', bergFuss: '#2a3a50', schnee: '#dfe9ff' },
+      licht: { sonneStaerke: 0.23, sonneFarbe: '#8fb0ff', sonneRichtung: [0.913, 0.358, -0.194], umgebungStaerke: 0.2, umgebungFarbe: '#6484ee' },
+      nebel: { start: 60, ende: 2200, maxDichte: 0.5, bergDunst: 0.04, bergDunstUnten: 0.3 },
+      berge: { licht: [1.5, 0.75] },
+      schatten: { sonne: 78, laenge: 1.6, dunkelheit: 0.3, farbe: '#02040c' },
+      ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.1, 0.12, 0.18], uhren: [1, 1, 1] },
+    },
   },
 
   natur: {

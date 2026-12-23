@@ -94,10 +94,12 @@ export const TEXTE = {
   'zeit.morgen': { de: 'MORGEN', en: 'MORNING' },
   'zeit.tag': { de: 'TAG', en: 'DAY' },
   'zeit.abend': { de: 'ABEND', en: 'EVENING' },
+  'zeit.nacht': { de: 'NACHT', en: 'NIGHT' }, // M13b
   'zeit.zufall': { de: 'ZUFALL', en: 'RANDOM' },
   'zeit.kurz.morgen': { de: 'M', en: 'M' }, // Kürzel bei den Bestzeiten
   'zeit.kurz.tag': { de: 'T', en: 'D' },
   'zeit.kurz.abend': { de: 'A', en: 'E' },
+  'zeit.kurz.nacht': { de: 'N', en: 'N' },
   'etappe.hinweis': { de: 'BESTÄTIGEN = WÄHLEN (KURZ NEU LADEN)', en: 'CONFIRM = SELECT (SHORT RELOAD)' },
   'etappe.wechsel': { de: 'ETAPPE WIRD GELADEN ...', en: 'LOADING STAGE ...' },
 
