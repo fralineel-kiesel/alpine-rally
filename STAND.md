@@ -2,12 +2,11 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 12b fertig** (Version 0.12b) – **Fliegen und drei neue Cockpits:** Beim Sprung steigt im Cockpit die Haube, das Auto
-sackt unter dem Fahrer weg, kippt nach vorne und schlägt hart auf. Lanza Delto, Subora Imprexa und Fard Escorta haben jetzt eigene
-Cockpits, und in jedem der fünf Autos baumelt, flattert oder wackelt etwas.
-**Sprung zu wild oder zu zahm? Eine Zahl: `kamera.modi.cockpit.bewegung.sprung.faktor` in `js/config.js`** (Rest der Bewegung: `bewegung.faktor`).
-**Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m12b.md`.**
-Nächster Schritt: Nacht-Alpen.
+Aktuell: **Meilenstein 13a fertig** (Version 0.13a) – **Tageszeiten und 3D-Bäume:** Jede Etappe gibt es am MORGEN, am TAG und am ABEND
+(Hauptmenü → ETAPPE → ZEIT, auch ZUFALL). Dazu Sonne, Wolken, Nebelbänke am Morgen und Licht in den Fenstern am Abend. Alle Bäume sind jetzt 3D.
+**Handy ruckelt? EINSTELLUNGEN → BÄUME = EINFACH.** Farben, Licht und Nebel je Zeit: Feld `tageszeiten` in der Streckendatei; Bäume: `baeume3d` in `js/config.js`.
+**Nur Chromium, kein Handy, kein Gamepad, Touch nur emuliert. Bitte zuerst die Test-Anleitung in `docs/meilensteine/m13a.md`.**
+Nächster Schritt: 13b Nacht.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -50,6 +49,9 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 
 - `js/ablauf.js` – Ablauf des Spiels (seit M5a): eine kleine Zustandsmaschine.
 - `js/absperrungen.js` – Absperrungen (seit Meilenstein 3a, als Leitwand seit M3a.1): Wo die E…
+- `js/baeume3d.js` – 3D-Bäume (M13a): Formen je Art, fünf Detailstufen, Zellen, ein Zeichenaufruf je Art und Stufe (`CONFIG.baeume3d`).
+- `js/tageszeit.js` – Tageszeiten (M13a): Sätze je Strecke (`tageszeiten`), schaltet Licht, Nebel, Himmel, Berge, Schatten live um.
+- `js/himmel.js` / `js/nebelbaenke.js` / `js/fenster.js` – Sonne und Wolken, Morgennebel (nie vor der Strasse), Fensterlicht am Abend (M13a).
 - `js/audio.js` – Ton (Meilenstein 7a, M7a.1): Motor, Reifen, Wind, Aufprall und Signale – all…
 - `js/autolabor.js` – Auto-Labor (M8a): Hilfsseite zum Ansehen des Autos ohne Fahren (auto-lab…
 - `js/autos.js` – Modelldaten der Autos (seit M8a). js/car.js baut daraus das 3D-Modell (baueA…
@@ -153,6 +155,10 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m13a-test.mjs --alt <0.12b = df9b30c> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13a (a, b, d, k, l, m, n, o, p, s, t, t2, v, w,
+  z, zz; Messwerkzeug `tools/m13a-browser.js`; t und t2 = Bildzeit allein laufen lassen); `node tools/m13a-bilder.mjs --alt <0.12b>` – Bilder;
+  `node tools/m13a-schnappschuss.mjs --strecke alpen --zeit abend --bei 700 --kamera heck` – einzelne Bilder; `node tools/m13a-baumschau.mjs` – alle Baumarten
+  alt und neu. Testschalter in der Adresse: `?zeit=abend`, `?baeume=einfach`, `?himmel=alt`. Alte Tests, die Bilder vergleichen, laufen mit `--look alt`.
 - `node tools/m12b-test.mjs --alt <0.12a.2 = 1b74cf9> [--nur a,b] [--autos delto,rt4] [--lang]` – alle Prüfungen von M12b (a … o, zz; Messwerkzeuge
   `tools/m12b-browser.js`, `tools/m12a2-browser.js`); `node tools/m12b-bilder.mjs [--klein] [--nur d,i,e,s1]` – Bilder. `--lang` braucht neben dem
   0.12a.2-Ordner `alt-0.12a1`, `alt-0.12a`, `alt-0.11d`, `alt-0.11c1`, `alt-0.11c` und `altB111`.
@@ -389,6 +395,13 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M13a** (0.13a) – **Tageszeiten und 3D-Bäume.** Drei Zeiten je Etappe, live umgeschaltet (kein Neuladen, Ton bleibt an), Wahl in der Etappenwahl
+  samt ZUFALL, gemerkt; Bestzeiten gemeinsam mit Kürzel M/T/A. Heutige Looks unverändert (pixelgleich geprüft). Neu: Alpenglühen, rosa Schnee,
+  Finnland am Tag, kühler Morgen mit Nebel nur neben und unter der Strasse (0 verdeckte Punkte), Pixel-Sonne in der Richtung der Schatten,
+  13 Wolken, leuchtende Fenster. Bäume als Low-Poly-Modelle in fünf Detailstufen (höchstens 132'000 Dreiecke, 15 Zeichenaufrufe), Standorte und
+  Hindernisse genau wie vorher, Fahrphysik in allen 18 Kombinationen bit-gleich. BÄUME = EINFACH bringt die alten Bildchen zurück.
+  Module: `js/tageszeit.js`, `js/baeume3d.js`, `js/himmel.js`, `js/nebelbaenke.js`, `js/fenster.js`. Bericht: `docs/meilensteine/m13a.md`.
 
 - **M12b** (0.12b) – **Fliegen und drei neue Cockpits.** Sprung im Cockpit: Das Auto klebte im Flug am 7-Pixel-Deckel; jetzt eigener Ablauf
   (`bewegung.sprung`): Haube hoch, wegsacken, Nase nach vorne, Aufschlag mit Nachwippen. Spanne lange Sprünge 33–36 Bildpunkte (vorher 9–17),

@@ -244,10 +244,11 @@ const deko = baueDeko(szene, strecke, welt, pflanzen, strassenrand, kuehe, [...s
 const baeume3d = baueBaeume3d(szene, [{ liste: deko.nadelbaeume, art: nadelArt(CONFIG.deko.nadelbaum) }, { liste: pflanzen.laubbaeume, art: () => CONFIG.deko.laubbaum }]);
 pflanzen.baeume3d = baeume3d;
 function baeumeSetzen(an) {
+  if (!renderer.capabilities.isWebGL2) an = false; // (sehr alte Geräte ohne WebGL 2: nur die Bildchen)
   baeume3d.setzeAn(an);
   for (const n of ['tannen', 'laub']) if (pflanzen.meshes[n]) pflanzen.meshes[n].visible = !an;
 }
-baeumeSetzen(einstellungen.baeume !== 'einfach');
+baeumeSetzen((new URLSearchParams(window.location.search).get('baeume') || einstellungen.baeume) !== 'einfach'); // (?baeume=einfach: nur Tests)
 // M11b: Fangnetze und Fangzäune (nur Strecken mit "fangnetze", Skigebiet): Wand mit Wand-Strafe wie der Zaun
 const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);

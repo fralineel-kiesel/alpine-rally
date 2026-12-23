@@ -592,11 +592,12 @@ export default {
     heute: 'tag',
     // MORGEN: kühles, blasses Licht, Sonne tief im Osten, Nebel im Talboden (von oben zu sehen)
     morgen: {
-      farben: { himmelOben: '#7ba4d2', himmelMitte: '#c4d6e6', himmelGlut: '#fff3d4', dunst: '#d8e4ee', bergFels: '#6d7f98', bergFuss: '#93a5b8', schnee: '#f2f8ff' },
-      licht: { sonneStaerke: 1.75, sonneFarbe: '#ffedd2', sonneRichtung: [0.943, 0.334, 0], umgebungStaerke: 1.45, umgebungFarbe: '#a2c4f2' },
-      nebel: { start: 40, ende: 1400, maxDichte: 0.62, bergDunst: 0.32, bergDunstUnten: 0.4 },
+      farben: { himmelOben: '#8fb3d6', himmelMitte: '#d3e0e8', himmelGlut: '#ffeebc', dunst: '#dde6ec', bergFels: '#7c90ac', bergFuss: '#9fb3c6', schnee: '#eef5ff' },
+      licht: { sonneStaerke: 1.8, sonneFarbe: '#fff0cf', sonneRichtung: [0.943, 0.334, 0], umgebungStaerke: 1.45, umgebungFarbe: '#8fbaf6' },
+      nebel: { start: 40, ende: 1300, maxDichte: 0.84, bergDunst: 0.8, bergDunstUnten: 0.3 }, // (Berge im Morgendunst: klar anders als am Tag)
+      berge: { licht: [0.9, 1.1] },
       schatten: { sonne: 90, laenge: 2.8, dunkelheit: 0.55, farbe: '#2c5e9c', auto: 1.8 },
-      ton: { cockpit: [0.84, 0.92, 1], uhren: [0.97, 0.99, 1] },
+      ton: { gelaende: [0.8, 0.93, 1.14], cockpit: [0.84, 0.92, 1], uhren: [0.97, 0.99, 1] },
       nebelbaenke: {
         farbe: '#eaf1f8', dichte: 0.75, boden: { hoehe: [0.8, 1.7], breite: 120, anteil: 0.46 }, // Bodennebel in Flecken
         orte: [

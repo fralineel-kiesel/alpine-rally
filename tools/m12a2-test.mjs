@@ -251,7 +251,7 @@ if (teil('u1')) {
   else {
     const auf = [], anders = {}; for (const strecke of ['alpen', 'finnland', 'skigebiet']) for (const id of AUTOS) auf.push({ strecke, id }); let i = 0, nf = 0, nb = 0, np = 0;
     await Promise.all(Array.from({ length: 4 }, async () => { while (i < auf.length) {
-      const { strecke, id } = auf[i++], r = []; for (const wurzel of [STAND, ALT]) { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`, { wurzel, auto: id }); r.push(await s.ruf('UNVERAENDERT', { stellen: { alpen: [200, 1100, 2100, 3100], finnland: [300, 1500, 2700, 3900], skigebiet: [290, 1200, 2080, 2880, 3800] }[strecke] })); await s.schliessen(); }
+      const { strecke, id } = auf[i++], r = []; for (const wurzel of [STAND, ALT]) { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&himmel=alt&baeume=einfach` /* (M13a: alter Look) */, { wurzel, auto: id }); r.push(await s.ruf('UNVERAENDERT', { stellen: { alpen: [200, 1100, 2100, 3100], finnland: [300, 1500, 2700, 3900], skigebiet: [290, 1200, 2080, 2880, 3800] }[strecke] })); await s.schliessen(); }
       for (const g of ['physik', 'kamera', 'bilder']) for (const k in r[1][g]) { if (g === 'physik') nf++; else if (g === 'bilder') nb++; else np += r[1].n[k]; if (r[0][g][k] !== r[1][g][k]) (anders[strecke] ||= []).push(`${id} ${g} ${k}`); }
     } }));
     for (const s of ['alpen', 'finnland', 'skigebiet']) melde(!anders[s], `${s}: ${anders[s] ? `ANDERS: ${anders[s].slice(0, 6).join('; ')}` : 'alles gleich'}`);
@@ -261,8 +261,9 @@ if (teil('u1')) {
 if (teil('e2')) {
   titel('(e2) Version 0.12a.2, keine neue revision, Bestzeiten unangetastet');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1], rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1], lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8');
-  melde(['0.12a.2', '0.12b'].includes(v) /* (M12b) */ && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
-  if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/bestzeiten.js', 'js/physics.js', 'js/querung.js'].every((d) => lies(WURZEL, d) === lies(ALT, d)), 'Strecken, Bestzeiten, Fahrphysik und Querungen: Dateien Zeichen für Zeichen wie in 0.12a.1');
+  melde(['0.12a.2', '0.12b', '0.13a'].includes(v) /* (M12b) */ && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
+  const ohneZeiten = (t) => t.replace(/\n  \/\/ --- Tageszeiten \(M13a[\s\S]*?\n  tageszeiten: \{[\s\S]*?\n  \},\n/, ''); // („Erwartung alt“, M13a: neues Feld tageszeiten, nur Aussehen; Bestzeiten mit Tageszeit prüft m13a z)
+  if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/physics.js', 'js/querung.js'].every((d) => ohneZeiten(lies(WURZEL, d)) === lies(ALT, d)), 'Strecken (ohne Tageszeiten), Fahrphysik und Querungen: Dateien Zeichen für Zeichen wie in 0.12a.1');
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   // Volle Regression: zwei Tests gleichzeitig, je eine Log-Datei. Alte Stände (git worktree) neben --alt: alt-0.12a (d39edf2), altB111 (b15aaa3),

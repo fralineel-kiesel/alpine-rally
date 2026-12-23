@@ -1072,19 +1072,26 @@ export function baueWelt(szene, strecke, netz) {
     geo.computeVertexNormals();
     // Statt des normalen Nebels (die Berge sind zu weit weg, sie wären ganz im
     // Dunst) eigener Dunst pro Punkt, in derselben Nebelfarbe.
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: true, side: THREE.DoubleSide });
-    const uBerg = { value: new THREE.Vector2(1, 1) }; // M13a: Sonne und Umgebungslicht auf den Bergen (Alpenglühen: Gipfel hell, Tal im Schatten)
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uBerg = uBerg;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aDunst;\nvarying float vDunst;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDunst = aDunst;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vDunst;\nuniform vec2 uBerg;')
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uBerg.x; reflectedLight.indirectDiffuse *= uBerg.y;')
-        .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, vDunst);');
+    // M13a: zwei Materialien: eins wie bis 0.12b (heutiger Look, bit-gleiche Rechnung) und eins mit eigener Stärke für Sonne und
+    // Umgebungslicht auf den Bergen (Alpenglühen: Gipfel hell, Tal im Schatten)
+    const uBerg = { value: new THREE.Vector2(1, 1) };
+    const bergMaterial = (eigenesLicht) => {
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: true, side: THREE.DoubleSide });
+      mat.customProgramCacheKey = () => `berge-${eigenesLicht}`;
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uBerg = uBerg;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute float aDunst;\nvarying float vDunst;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDunst = aDunst;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vDunst;\nuniform vec2 uBerg;')
+          .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${eigenesLicht ? '\nreflectedLight.directDiffuse *= uBerg.x; reflectedLight.indirectDiffuse *= uBerg.y;' : ''}`)
+          .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, vDunst);');
+      };
+      return mat;
     };
-    const berge = new THREE.Mesh(geo, mat);
+    const matHeute = bergMaterial(false), matZeit = bergMaterial(true);
+    const berge = new THREE.Mesh(geo, matHeute);
     berge.frustumCulled = false;
     szene.add(berge);
     welt.berge.mesh = berge; // M11b (nur Tests: Bildzeit ohne Berge)
@@ -1093,7 +1100,8 @@ export function baueWelt(szene, strecke, netz) {
       const neu = rechneBerge(satz.farben, satz.nebel, satz.berge);
       geo.attributes.color.array.set(neu.col); geo.attributes.color.needsUpdate = true;
       geo.attributes.aDunst.array.set(neu.dunst); geo.attributes.aDunst.needsUpdate = true;
-      uBerg.value.set(...(satz.berge.licht || [1, 1]));
+      if (satz.berge.licht) uBerg.value.set(...satz.berge.licht);
+      berge.material = satz.berge.licht ? matZeit : matHeute;
     };
   }
 

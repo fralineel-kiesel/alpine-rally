@@ -11,4 +11,5 @@ Vergleichsstand 0.12b = `df9b30c` (`git worktree add <ordner> df9b30c`). Bilder:
   zur Strasse bis 320 m weg). Test n: 0 verdeckte Punkte in 12 Läufen. Erster Wechsel auf Morgen 160–330 ms, danach 10–35 ms.
 - **Teil F fertig:** `js/himmel.js` (Sonne in Lichtrichtung, 13 Wolken), `js/fenster.js` (Fensterlicht abends). Alpen-Abendsonne jetzt 322°/18°. Test s, a (Physik in
   18 Kombinationen bit-gleich), p grün. Finnland-Abend: Sonne nur in einem Abschnitt (Lichtrichtung ist der heutige Look, fest).
-- **Offen:** G.
+- **Teil G fertig:** Regression (24 grün, 9 rot, alle erklärt und wiederholt grün), Bilder, Bericht `m13a.md`, Version 0.13a, PR.
+- **Offen:** nichts; Lino testet (Handy: Bildrate 3D gegen EINFACH).

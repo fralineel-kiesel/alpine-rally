@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.12b';
+export const VERSION = '0.13a';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------

@@ -145,7 +145,7 @@ if (teil('n')) {
   titel('(n) Morgennebel verdeckt nie Strasse, Schilder, Pfosten oder Hindernisse voraus (bis 300 m, alle 24 m, vier Kameras, jeder sichtbare Punkt)');
   await parallel(STRECKEN.flatMap((st) => ['heck', 'vogel', 'haube', 'cockpit'].map((m) => [st, m])), async ([strecke, modus]) => {
     const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=morgen`), r = await s.ruf('NEBELSICHT', { modus, schritt: 24 }); await s.schliessen();
-    melde(r.verdeckt === 0 && r.punkte > 3000 && r.nebel > 50000, `${strecke} ${modus}: ${r.bilder} Bilder, ${r.punkte} sichtbare Punkte, ${r.verdeckt} hinter Nebel${r.wo.length ? ` (${r.wo.slice(0, 6).join('; ')})` : ''}; Nebel auf ${(r.nebel / r.bilder / 576).toFixed(1)} % des Bilds`);
+    melde(r.verdeckt === 0 && r.punkte > 3000 && r.nebel / r.bilder / 576 > 0.3 /* (es muss Nebel da sein: im Mittel über 0.3 % des Bilds; Finnlands Wald lässt wenig zu) */, `${strecke} ${modus}: ${r.bilder} Bilder, ${r.punkte} sichtbare Punkte, ${r.verdeckt} hinter Nebel${r.wo.length ? ` (${r.wo.slice(0, 6).join('; ')})` : ''}; Nebel auf ${(r.nebel / r.bilder / 576).toFixed(1)} % des Bilds`);
   }, 4);
 }
 // ===================================================================== Himmel (Teil F)
@@ -168,7 +168,78 @@ if (teil('a')) {
     melde(!anders.length, `${strecke}: 6 Läufe ${anders.length ? `ANDERS: ${anders.join(', ')}` : `gleich (${soll.replace(/["{}]/g, '')})`}`);
   }, 3);
 }
-//EINFUEGEN
+if (teil('t2')) {
+  titel('(t2) Bildzeit der Tageszeiten gegen den heutigen Look derselben Version (640x360, Median aus 5): höchstens rund +25 %');
+  const ST = { alpen: [[850, 'heck'], [2470, 'heck'], [3250, 'vogel']], finnland: [[850, 'heck'], [1060, 'heck'], [3290, 'vogel']], skigebiet: [[900, 'heck'], [2420, 'heck'], [3560, 'vogel']] };
+  for (const strecke of STRECKEN) {
+    const zeiten = ['morgen', 'tag', 'abend'], s = await Promise.all(zeiten.map((z) => oeffne(`strecke=${strecke}&aufloesung=640x360&zeit=${z}`))), l = zeiten.map(() => []);
+    for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) l[k].push((await s[k].ruf('BILDZEIT', { stellen: ST[strecke], bloecke: 4 })).reduce((a, b) => a + b, 0) / 3);
+    for (const x of s) await x.schliessen();
+    const m = l.map(median), h = m[zeiten.indexOf(HEUTE[strecke])];
+    melde(m.every((x) => x <= h * 1.27), `${strecke}: ${zeiten.map((z, i) => `${z} ${f1(m[i])} ms (${m[i] >= h ? '+' : ''}${((m[i] / h - 1) * 100).toFixed(0)} %)`).join(', ')}`);
+  }
+}
+if (teil('l')) {
+  titel('(l) Kein Garbage pro Bild: Fahrt am Morgen (3D-Bäume, Nebel, Wolken), der Speicher wächst nach dem Aufwärmen nicht');
+  await parallel(STRECKEN, async (strecke) => {
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=morgen`, { uhr: true }), cdp = await s.page.context().newCDPSession(s.page), heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
+    await s.page.evaluate(() => { const A = window.__alpineRally; A.start({ countdown: false }); A.testEingabe = { gas: 1 }; window.__bild(300); });
+    const l = [await heap()]; for (let k = 0; k < 4; k++) { await s.page.evaluate(() => window.__bild(600)); l.push(await heap()); } await s.schliessen(); const d = l.slice(1).map((x, k) => (x - l[k]) / 1000);
+    melde(d[3] < 60 && d[2] < 120, `${strecke}: Zuwachs je 600 Bilder ${d.map((x) => x.toFixed(0)).join(', ')} kB`);
+  }, 3);
+}
+if (teil('w')) {
+  titel('(w) Wechsel hin und zurück: heutiger Look danach pixelgleich; Garage in jeder Zeit gleich; Titel und Demofahrt zeigen die gewählte Zeit');
+  await parallel(STRECKEN, async (strecke) => {
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`, { uhr: true, menue: true }), r = await s.page.evaluate((heute) => {
+      const A = window.__alpineRally, C = A.kamera, R = A.renderer, gl = R.getContext(), W = 320, H = 180, p = new Uint8Array(W * H * 4), out = { titel: [], garage: [] };
+      const summe = () => { let h = 2166136261; for (let i = 0; i < p.length; i++) h = Math.imul(h ^ p[i], 16777619); return h >>> 0; };
+      window.__bild(30); const demo = () => { R.render(A.szene, C); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return summe(); };
+      const vorher = demo(); for (const z of ['morgen', 'tag', 'abend']) { A.tageszeit.setze(z); out.titel.push(demo()); } A.tageszeit.setze(heute); out.gleich = demo() === vorher;
+      for (const z of ['morgen', 'tag', 'abend']) { A.tageszeit.setze(z); p.fill(0); A.garage.zeichne(0, A.autoModell, 0, 0, 160, 120); gl.readPixels(0, 0, 160, 120, gl.RGBA, gl.UNSIGNED_BYTE, p); out.garage.push(summe()); } return out;
+    }, HEUTE[strecke]); await s.schliessen();
+    melde(r.gleich && new Set(r.titel).size === 3 && new Set(r.garage).size === 1, `${strecke}: hin und zurück ${r.gleich ? 'pixelgleich' : 'ANDERS'}, Titelbild in ${new Set(r.titel).size} Zeiten verschieden, Garage ${new Set(r.garage).size === 1 ? 'gleich' : 'ANDERS'}`);
+  }, 3);
+}
+if (teil('v')) {
+  titel('(v) Version, revision, Fahrphysik-Dateien, Streckenprüfer mit Tageszeiten');
+  const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')), rev = (w, n) => /revision: (\d+)/.exec(lies(w, `strecken/${n}.js`))[1];
+  melde(VERSION === '0.13a' && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
+  const gleich = ['js/physics.js', 'js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/audio.js', 'js/track.js', 'js/netz.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d));
+  melde(!gleich.length, `Physik, Sprung, Getriebe, Kollision, Kameras, HUD, Pace-Notes, Ton: Dateien ${gleich.length ? `ANDERS: ${gleich}` : 'gleich'}`);
+  // Prüfer: jede Strecke hat drei Zeiten; ein kaputter Satz wird gemeldet
+  const { pruefeStrecke } = await import(path.join(WURZEL, 'js/streckenpruefung.js')); let gut = 0, faelle = 0;
+  for (const n of STRECKEN_ALLE) { const d = (await import(path.join(WURZEL, 'strecken', `${n}.js`))).default, T = d.tageszeiten; if (['morgen', 'tag', 'abend'].every((z) => z === T.heute || T[z])) gut++;
+    for (const kaputt of [{ ...T, mittag: {} }, { ...T, morgen: { ...T.morgen, farben: { dunst: 'grau' } } }, { ...T, morgen: { ...T.morgen, schatten: { ...T.morgen.schatten, sonne: 300 } } }, { ...T, heute: 'nie' }]) if (pruefeStrecke({ ...d, tageszeiten: kaputt }, { voll: true, alles: true }).some((f) => /tageszeiten/.test(f))) faelle++; }
+  melde(gut === 3 && faelle === 12, `alle drei Strecken haben drei Zeiten (${gut}/3), der Prüfer findet ${faelle} von 12 eingebauten Fehlern`);
+}
+// ===================================================================== Regression
+if (teil('zz') && process.argv.includes('--lang')) {
+  // Volle Regression: drei Tests gleichzeitig, je eine Log-Datei; alte Stände (git worktree) neben --alt: alt-0.12a.2 (1b74cf9), alt-0.12a1 (213e548), alt-0.12a (d39edf2),
+  // altB111 (b15aaa3), alt-0.11c (89e3424), alt-0.11c1 (6eacf88), alt-0.11d (32f9268)
+  titel('(zz) volle Regression (--lang)');
+  const d = path.dirname(ALT || '.'), a = (n) => path.join(d, n), laeufe = [
+    ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'a,b,c,d,e,f,g']], ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'h,h2,i,j,k,l']], ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'm,n,o']],
+    ['m12a2-test.mjs', ['--alt', a('alt-0.12a1'), '--alt12a', a('alt-0.12a'), '--nur', 'a,a2,b,c,d,e,f,g,h,i,j,k,l,m,n,o,e2']],
+    ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'a,b,c,d,e,f,g,h,i,j,j2']], ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'k,l,m,n,o,p,q,r,s,u1,e2']],
+    ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 'a,b,j,k,l,m,n,o,p,q,e2']], ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 's,t,u,v,w,x,y,ab,ac']],
+    ['m11c1-test.mjs', ['--alt', a('alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']], ['m11c-test.mjs', ['--alt', a('altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11d-test.mjs', ['--alt', a('alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']], ['kommentar-waechter.mjs', []],
+  ];
+  await parallel(laeufe, async ([datei, arg2]) => {
+    const t0 = Date.now(), log = path.join(LOG, `zz-${datei.replace('.mjs', '')}-${arg2.filter((x) => !x.includes('/')).join('').replace(/[^a-z0-9]/gi, '').slice(0, 24)}.log`);
+    const r = await new Promise((ok) => { const k = spawn(process.execPath, [path.join(WURZEL, 'tools', datei), ...arg2], { cwd: WURZEL }); let text = ''; k.stdout.on('data', (x) => { text += x; }); k.stderr.on('data', (x) => { text += x; }); k.on('close', (code) => ok({ code, text })); });
+    fs.writeFileSync(log, r.text); const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x)), rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 170));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${arg2.filter((x) => !x.includes('/')).join(' ').slice(0, 50)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}, ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  }, 3);
+}
 // --- Schluss
 console.log('\nZusammenfassung');
 for (const e of ergebnisse) console.log(`  ${e.rot ? 'ROT ' : 'grün'} ${e.titel.slice(0, 110)} (${e.ok} ok${e.rot ? `, ${e.rot} rot` : ''})`);

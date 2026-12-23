@@ -664,9 +664,12 @@ if (teil('l')) {
     const sp = { a: Math.max(tb(TX.t('bestzeiten.platz')), tb('10.')), b: Math.max(tb(TX.t('bestzeiten.zeit')), tb('00:00.00')),
       c: Math.max(tb(TX.t('bestzeiten.datum')), tb(BZ.formatDatum('2026-12-31T12:00:00Z', TX.aktuelleSprache()))),
       d: Math.max(tb(TX.t('bestzeiten.auto')), tb('PROTO'), ...Object.values((await import('/js/autos.js')).AUTO_MODELLE).map((mo) => tb(mo.kurz))) };
-    const breiteZ = sp.a + sp.b + sp.c + sp.d + 3 * L;
+    // („Erwartung alt“, M13a: hinter der Zeit steht mit 6 Pixeln Abstand das Kürzel der Tageszeit)
+    const LZ = 6, sz = Math.max(...['morgen', 'tag', 'abend'].map((z) => tb(TX.t(`zeit.kurz.${z}`))));
+    const breiteZ = sp.a + sp.b + sp.c + sp.d + 3 * L + LZ + sz;
     const xi = x0 + 1 + M.innen, xr = x0 + B - 1 - M.innen, xt = xi + Math.round((xr - xi - breiteZ) / 2);
-    const luecken = [[xt + sp.a, xt + sp.a + L - 1], [xt + sp.a + L + sp.b, xt + sp.a + 2 * L + sp.b - 1], [xt + sp.a + 2 * L + sp.b + sp.d, xt + sp.a + 3 * L + sp.b + sp.d - 1]];
+    const xb = xt + sp.a + L + sp.b, xz = xb + LZ + sz;
+    const luecken = [[xt + sp.a, xt + sp.a + L - 1], [xb, xb + LZ - 1], [xz, xz + L - 1], [xz + L + sp.d, xz + 2 * L + sp.d - 1]];
     const l = A.menue.seite.eintraege();
     let y = y0 + 18, zeilen = 0, ueberlapp = 0, leerZeile = 0, zurueckSicht = false;
     for (const e of l) {
