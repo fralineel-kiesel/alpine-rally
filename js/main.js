@@ -80,7 +80,8 @@ import { baueBaeume3d, nadelArt } from './baeume3d.js'; // M13a: 3D-Bäume, M13a
 import { baueNebelbaenke } from './nebelbaenke.js';
 import { baueHimmel } from './himmel.js';
 import { baueFenster } from './fenster.js';
-import { wetter, wuerfleWetter } from './wetter.js'; // M13c: TROCKEN, REGEN, SCHNEESTURM
+import { baueRegen } from './regen.js'; // M13c
+import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN, REGEN, SCHNEESTURM
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
@@ -295,7 +296,8 @@ const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? t
 // M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
 const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
-tageszeit = baueTageszeit({ szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
+const regen = baueRegen(szene, { lampen, sturm: NASS_ART === 'schneesturm' }); // M13c
+tageszeit = baueTageszeit({ regen, szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
 let wetterWahl = new URLSearchParams(window.location.search).get('wetter') || einstellungen.wetter; // M13c (?wetter=regen: nur Werkzeuge/Tests)
@@ -1731,7 +1733,7 @@ function schleife(jetzt) {
     staubAuto.richtung = physik.richtung; staubAuto.vx = physik.vx; staubAuto.vz = physik.vz;
     staubAuto.tempo = physik.tempo; staubAuto.drift = physik.driftWinkel;
     staubAuto.gas = ea.gas; staubAuto.handbremse = ea.handbremse; staubAuto.belag = untergrund;
-    staubAuto.schotter = !!(CONFIG.staub.belaege && CONFIG.staub.belaege[untergrund]) && !flug.inLuft; // (M10c: in der Luft kein Reifenstaub)
+    staubAuto.schotter = !wetter.regen && !!(CONFIG.staub.belaege && CONFIG.staub.belaege[untergrund]) && !flug.inLuft; // (M10c: in der Luft kein Reifenstaub)
     staub.aktualisiere(dt, staubAuto);
   }
   let schwarz = 0;
@@ -1758,6 +1760,7 @@ function schleife(jetzt) {
   himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
   nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
   nachtwelt.aktualisiere(dtWelt, kamera, renderer.domElement.height, auto.objekt); // M13b
+  regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel'); // M13c
   lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
   renderer.render(szene, kamera);
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
@@ -1970,7 +1973,7 @@ window.__alpineRally = {
   touch, // M9a (Tests): Touch-Steuerung
   lampen, reflektoren, nachtwelt, // M13b (Tests): Scheinwerfer, Reflektoren
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
-  wetter, wetterSetzen, // M13c (Tests)
+  wetter, wetterSetzen, regen, // M13c (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

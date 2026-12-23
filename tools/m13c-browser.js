@@ -50,3 +50,16 @@ export const RAUS = ({ schritt = 60, quer = 9 }) => {
     out[w] = { n, nein, mittel: summe / Math.max(1, n - nein.length) }; }
   A.wetterSetzen('trocken'); return out;
 };
+// Wechsel durch alle acht Kombinationen und zurück, mit stehender Kamera: trocken am Tag muss danach Punkt für Punkt gleich sein, keine neuen Shader, nichts bleibt liegen
+export const WECHSEL = ({ stellen }) => {
+  const A = window.__alpineRally, G = A.renderer.info, L = A.lampen, out = [], anders = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
+  const still = (dt = 0) => { const c = A.renderer.domElement, C = A.kamera; A.nachtwelt.aktualisiere(dt, C, c.height, A.autoModell.objekt); A.regen.aktualisiere(dt, C, c.width, c.height, false); L.bild(c.width, c.height); A.schatten.aktualisiere(A.physik.x, A.physik.z, A.physik.richtung, 0); A.renderer.render(A.szene, C); return lies(A); };
+  const setze = (z, w) => { A.wetter.jetzt = w; A.tageszeit.setze(z); };
+  for (const [s, k] of stellen) {
+    setze('morgen', 'trocken'); still(); /* (der Morgennebel wird wie bisher erst beim ersten MORGEN gebaut) */ setze('tag', 'trocken'); hin(A, s, k); A.pflanzen.baeume3d.setzeAn(true); zeichne(A); const tag = still(), p0 = G.programs.length; let gleich = 0, letztes = tag, ms = 0;
+    for (const w of ['regen', 'trocken']) for (const z of ['morgen', 'tag', 'abend', 'nacht']) { const t = performance.now(); setze(z, w); L.setze('fern'); for (let i = 0; i < 6; i++) A.regen.aktualisiere(0.016, A.kamera, 320, 180, false); const b = still(); ms = Math.max(ms, performance.now() - t); if (anders(b, letztes) < 3000) gleich++; letztes = b; L.setze('aus'); still(); }
+    setze('tag', 'trocken'); const t2 = still(), W = L.werte, rest = A.regen.tropfen.visible || A.himmel.decke.visible || A.regen.an || W[3] > 0 || W[31] > 0 || W[36] > 0 || W[59] > 0 || W[63] > 0 || W[67] > 0 || L.licht !== 'aus' || !A.himmel.sonne.visible;
+    out.push({ s, k, tag: anders(tag, t2), gleich, shader: G.programs.length - p0, rest, ms: Math.round(ms) });
+  }
+  return out;
+};

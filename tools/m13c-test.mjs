@@ -58,6 +58,12 @@ if (teil('n')) {
     melde(sauber(F('regen', 'vorsichtig')) && ['mittel', 'digital'].every((st) => F('regen', st).ziel && F('regen', st).aufpralle.length <= F('trocken', st).aufpralle.length + 1) && (!x || x.regen.nein.length <= x.trocken.nein.length + 2), `${strecke} ${auto}: ${['vorsichtig', 'mittel', 'digital'].map(zeile).join(', ')}${x ? `; aus der Wiese trocken ${x.trocken.n - x.trocken.nein.length}, nass ${x.regen.n - x.regen.nein.length} von ${x.regen.n} Stellen` : ''}`);
   });
 }
+if (teil('w')) {
+  titel('(w) Wechsel durch alle acht Kombinationen aus Zeit und Wetter und zurück: Tag trocken danach pixelgleich, keine neuen Shader, nichts bleibt liegen');
+  await parallel(STRECKEN, async (strecke) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=tag`, { uhr: true }); await s.page.evaluate(() => { window.__bild(3); window.__alpineRally.anhalten = true; });
+    const r = await s.ruf('WECHSEL', { stellen: STELLEN[strecke].slice(0, 3).flatMap((q) => [[q, 'heck'], [q, 'haube']]) }); await s.schliessen(); const summe = (k) => r.reduce((a, x) => a + x[k], 0);
+    melde(!summe('tag') && !summe('gleich') && r.every((x) => !x.shader && !x.rest) && !s.fehler.length, `${strecke}: ${r.length} Stellen, danach ${summe('tag')} Farbwerte anders, neue Shader ${summe('shader')}, ${summe('gleich') ? `${summe('gleich')} Wechsel ohne sichtbare Wirkung` : 'jeder Wechsel sichtbar'}, ${r.some((x) => x.rest) ? 'ES BLEIBT ETWAS LIEGEN' : 'nichts bleibt liegen'}`); }, 3);
+}
 //@@MEHR
 // --- Schluss
 console.log('\nZusammenfassung');

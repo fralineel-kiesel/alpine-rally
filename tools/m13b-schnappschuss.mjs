@@ -1,6 +1,6 @@
 // Arbeits- und Berichtbilder für M13b (Nacht): Auto an eine Stelle setzen, Kamera, Licht und Batterie wählen, Bild 640x360.
 //   node tools/m13b-schnappschuss.mjs --strecke alpen --zeit nacht --bei 300,900:20 [--kamera heck,vogel] [--licht abblend|fern|aus]
-//     [--batterie auto|an|aus] [--auto rt4] [--wurzel <0.13a.1>] [--nach <ordner>] [--name x] [--blatt <spalten>] [--breit 480] [--js "A.…"]
+//     [--batterie auto|an|aus] [--auto rt4] [--wurzel <0.13a.1>] [--nach <ordner>] [--name x] [--blatt <spalten>] [--breit 480] [--wetter regen] [--js "A.…"]
 //   Stelle = Streckenmeter[:Drehung in Grad[:Meter neben der Mitte]]; --js läuft vor jedem Bild (A = Spiel); --blatt = alle Bilder in ein Blatt
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,10 +27,10 @@ export async function stelle(page, o) {
     return { calls: A.szeneInfo.calls, dreiecke: A.szeneInfo.dreiecke };
   }, o);
 }
-export async function oeffne({ wurzel = WURZEL, strecke, zeit, auto = 'rt4', batterie, doppelt = false, sonst = {} }) {
+export async function oeffne({ wurzel = WURZEL, strecke, zeit, auto = 'rt4', batterie, doppelt = false, sonst = {}, wetter = null }) {
   const s = await starteSpiel({ wurzel, breite: 640, hoehe: 360, auto, geraet: { deviceScaleFactor: doppelt ? 2 : 1 } });
   await s.page.addInitScript((e) => localStorage.setItem('alpineRally.einstellungen', JSON.stringify(e)), { ...(zeit ? { zeit } : {}), ...(batterie ? { batterie } : {}), ...sonst });
-  await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=${strecke}&aufloesung=640x360`);
+  await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=${strecke}&aufloesung=640x360${wetter ? `&wetter=${wetter}` : ''}`);
   await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 180000, polling: 100 });
   return s;
 }
@@ -48,7 +48,7 @@ if (process.argv[1] && process.argv[1].endsWith('m13b-schnappschuss.mjs')) {
   fs.mkdirSync(nach, { recursive: true });
   for (const strecke of arg('--strecke', 'alpen').split(',')) for (const zeit of arg('--zeit', 'nacht').split(',')) laeufe.push([strecke, zeit]);
   const einer = async ([strecke, zeit], nr) => {
-    const dateien = alle[nr] = [], s = await oeffne({ wurzel: arg('--wurzel', WURZEL), strecke, zeit, auto: arg('--auto', 'rt4'), batterie: arg('--batterie') });
+    const dateien = alle[nr] = [], s = await oeffne({ wurzel: arg('--wurzel', WURZEL), strecke, zeit, auto: arg('--auto', 'rt4'), batterie: arg('--batterie'), wetter: arg('--wetter') });
     for (const licht of arg('--licht', 'abblend').split(',')) for (const kamera of arg('--kamera', 'heck').split(',')) for (const b of arg('--bei', '300').split(',')) {
       const [bei, dreh, seite] = b.split(':').map(Number);
       const info = await stelle(s.page, { bei, kamera, dreh, seite, licht, bremse: process.argv.includes('--bremse'), hud: process.argv.includes('--hud'), js: arg('--js') });

@@ -1128,6 +1128,33 @@ export const CONFIG = {
         schotter:   { grip: 0.9, heck: 0.97, bremsen: 0.95 },
       },
     },
+    // Aussehen je Tageszeit (js/tageszeit.js legt es über den Look der Strecke): oben = Himmel, dunst = Horizont und Nebel, hell/dunkel =
+    // Wolkendecke, licht = Umgebungslicht (Farbe, Stärke) und Rest-Sonne (Stärke), sicht = [Dunst ab Meter, dichtester Dunst bei Meter, wie dicht 0..1],
+    // berge = so viel Dunst auf den Bergen [Gipfel, dazu am Fuss], cockpit = Helligkeit des Innenraums
+    aussehen: {
+      regen: {
+        morgen: { oben: '#6c7884', dunst: '#929da6', hell: '#8b96a0', dunkel: '#5d6873', licht: ['#aebac8', 1.75, 0.3], sicht: [15, 620, 0.86], berge: [0.72, 0.2], cockpit: 0.72 },
+        tag: { oben: '#6b757f', dunst: '#959fa7', hell: '#8d979f', dunkel: '#59636d', licht: ['#b8c2cc', 1.9, 0.35], sicht: [20, 700, 0.84], berge: [0.68, 0.22], cockpit: 0.78 },
+        abend: { oben: '#40404f', dunst: '#64606c', hell: '#5e5866', dunkel: '#34333f', licht: ['#9a94a8', 1.1, 0.18], sicht: [15, 620, 0.86], berge: [0.7, 0.2], cockpit: 0.42 },
+        nacht: { oben: '#080b13', dunst: '#0e131d', hell: '#141a26', dunkel: '#080b12', licht: ['#6078b0', 0.12, 0.03], sicht: [20, 520, 0.85], berge: [0.6, 0.3], cockpit: 0.02 },
+      },
+      schneesturm: {
+        morgen: { oben: '#8b98a8', dunst: '#b4bfca', hell: '#aab6c2', dunkel: '#808d9c', licht: ['#b4c4d8', 1.75, 0.3], sicht: [8, 330, 0.93], berge: [0.86, 0.12], cockpit: 0.76 },
+        tag: { oben: '#929eab', dunst: '#bcc6d0', hell: '#b2bdc8', dunkel: '#8894a2', licht: ['#c0ccda', 1.8, 0.35], sicht: [10, 360, 0.92], berge: [0.85, 0.12], cockpit: 0.8 },
+        abend: { oben: '#4f4f66', dunst: '#77738a', hell: '#706b82', dunkel: '#474660', licht: ['#a09cb8', 1.05, 0.18], sicht: [8, 330, 0.93], berge: [0.85, 0.12], cockpit: 0.44 },
+        nacht: { oben: '#0b0f1a', dunst: '#131927', hell: '#1a2131', dunkel: '#0c101a', licht: ['#6a84c0', 0.1, 0.03], sicht: [10, 300, 0.92], berge: [0.8, 0.15], cockpit: 0.02 },
+      },
+    },
+    decke: { gross: 0.9, tempo: [0.012, 0.005], stufen: 5 }, // Wolkendecke: Grösse der Wolken (kleiner = grösser), Zug, Helligkeitsstufen
+    schatten: 0.16,            // so dunkel sind Schatten unter der Wolkendecke (statt 0.5 bis 0.75)
+    lichtStaerke: { nacht: 1, morgen: 0.6, tag: 0.5, abend: 0.8 }, // so stark sieht man bei Regen den Scheinwerfer je Tageszeit
+    // Nasser Boden (nur Regen): dunkler = so viel dunkler wird die Strasse, wiese = der Rest; glanz = so stark spiegelt [Asphalt, Schotter/Erde, Pfütze]
+    // grau = so viel verlieren alle Farben unter den Wolken
+    nasserBoden: { dunkler: 0.42, wiese: 0.16, grau: 0.28, glanz: [0.85, 0.5, 1.0], muster: 0.55 }, // muster = Grösse der Glanzstellen (grösser = kleinere Stellen)
+    // Tropfen (js/regen.js): anzahl, halbe Kantenlängen des Würfels um die Kamera (m), fall = Tempo (m/s: Wind x, nach unten, Wind z),
+    // dauer = so lange belichtet (s, grösser = längere Striche), breit = Breite (m), hell = Sichtbarkeit am Tag, im Licht = im Scheinwerfer
+    // vor = Mitte des Würfels so weit vor der Kamera (m) [HAUBE und COCKPIT, HECK und VOGEL]
+    tropfen: { anzahl: 2400, box: [12, 7, 12], vor: [7, 11], fall: [1.6, -13, 0.9], dauer: 0.028, breit: 0.014, farbe: '#d4dde6', hell: 0.62, imLicht: 1.1 },
     zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff' }, // Farbe von Tropfen und Flocke bei den Bestzeiten
   },
 

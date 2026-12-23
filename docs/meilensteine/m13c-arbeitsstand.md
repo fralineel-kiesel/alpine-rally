@@ -9,4 +9,6 @@
 - **B Wetterwahl und nasses Fahren – fertig:** `js/wetter.js`, Zeile WETTER, Tropfen/Flocke bei den Bestzeiten, `wetter.boden` in der Config.
   Bremsweg Asphalt +26 %, Schotter +20 %, Schnee +10 %; Etappen nass 4 bis 7 % langsamer. Trocken bit-gleich (15 Läufe). Testfahrer VORSICHTIG
   nass überall sauber mit allen fünf Autos (Lanza 073 rutscht in Finnland mit mittel/digital auch trocken hinaus).
-- Nächster Schritt: C Regen sehen.
+- **C Regen sehen – fertig:** `js/regen.js` (Tropfen), Wolkendecke in `js/himmel.js`, nasse Sätze in `js/tageszeit.js` (`wetter.aussehen`), nasser Boden im Shader
+  (`nasserBoden`, Marke `nasseArt` in der Deckkraft). Wechsel durch alle 8 Kombinationen: danach pixelgleich, keine neuen Shader.
+- Nächster Schritt: D Gischt, Pfützen, Schmutz, Ton.

@@ -16,7 +16,10 @@ import { CONFIG } from './config.js';
 // M13c, der Deckel (nichts wird im Licht heller als am Tag): 14 Tag: Umgebungslicht, Nacht-Dunkelheit (0 = aus) | 15 Tag: Sonne, frei |
 // 16 Tag: Richtung zur Sonne, frei | 17 Tag: Licht der Bildchen, frei | 18 Tag gegen heutigen Look für Dinge ohne Licht, frei |
 // 19 so hell ist am Tag eine ebene Fläche: mit Licht, Bildchen, ohne Licht, frei
-export const FELDER = 20;
+// M13c, Regen: 15.w = Nässe (0 = trocken) | 16.w = Blitz (0..1) | 17.w = Zeit für das Tropfen-Glitzern | 20 Farbe, die der nasse Boden spiegelt, frei
+export const FELDER = 21;
+// M13c: Welcher Boden wie nass wird, steht in einem Tausendstel weniger Deckkraft (1 Asphalt, 2 Schotter und Erde, 3 Pfütze); am Tag unsichtbar
+export const nasseArt = (material, art) => { material.opacity = 1 - art * 0.001; return material; };
 export const KEGEL = new Float32Array(FELDER * 4);
 // Lichtkarte (js/nachtwelt.js malt sie einmal beim Laden): Licht der festen Lampen von oben gesehen. Rot = warme Lampen, Grün = Fackeln
 // (flackern), Blau = Flutlicht, Deckkraft = Höhe des Bodens dort. isTexture = false: Three.js soll sie je Material teilen, nicht kopieren
@@ -31,7 +34,7 @@ const PARS = /* glsl */ `
   #define LAMPE_FACKEL ${vec3(...NL.fackel)}
   #define LAMPE_FLUT ${vec3(...NL.flut)}
   uniform vec4 uKegel[${FELDER}];
-  #define KEGEL_AN (uKegel[0].w + uKegel[7].w + uKegel[9].x + uKegel[14].w > 0.0)
+  #define KEGEL_AN (uKegel[0].w + uKegel[7].w + uKegel[9].x + uKegel[14].w + uKegel[15].w + uKegel[16].w > 0.0)
   uniform sampler2D uLichtkarte;
   // 4x4-Bayer-Muster, nur mit Kommazahlen gerechnet (sehr alte Geräte mit WebGL 1 kennen keine Bit-Rechnung)
   float kegelBayer(vec2 p) { vec2 a = floor(mod(p, 4.0)), b = floor(a * 0.5); a = mod(a, 2.0); return (fract(a.x * 0.5 + a.y * 0.75) * 16.0 + fract(b.x * 0.5 + b.y * 0.75) * 4.0 + 0.5) / 16.0; }
@@ -90,16 +93,37 @@ const PARS = /* glsl */ `
   }
   // Alles zusammen: grund = Farbe im Licht der Tageszeit, farbe = Eigenfarbe, tag = dieselbe Fläche am Tag, bezug = so hell ist dort eine
   // ebene Fläche. Der Deckel (weich): mit Licht nie heller als am Tag; nur Reflektoren dürfen darüber
-  vec3 kegelAuf(vec3 grund, vec3 farbe, vec3 tag, float bezug, vec3 n, float eben, float marke) {
+  // glanz (M13c, 0..1) = nasse Stelle: dort spiegelt das Licht der Lampen, statt nur die Farbe des Bodens zu zeigen
+  vec3 kegelAuf(vec3 grund, vec3 farbe, vec3 tag, float bezug, vec3 n, float eben, float marke, float glanz) {
     vec3 p = kegelOrt(); float ra = kegelRaster(); grund = nachtDunkel(grund, -p.z);
-    vec3 x = farbe * bezug * kegelLicht(p, n, eben, ra), c = max(tag * 0.96 - grund, 0.0);
+    grund += tag * uKegel[16].w; // (Blitz: hellt alles kurz auf, auch hier gilt der Deckel)
+    grund = mix(grund, min(grund, tag), step(0.001, uKegel[16].w));
+    vec3 x = mix(farbe, vec3(0.5), glanz * 0.45) * bezug * kegelLicht(p, n, eben, ra), c = max(tag * 0.96 - grund, 0.0);
     vec3 xx = x * x, cc = c * c;
     grund += x * c * inversesqrt(sqrt(xx * xx + cc * cc) + 1e-8);
     if (marke > 0.0 && uKegel[0].w > 0.0) grund += farbe * kegelBlitz(p, n, eben, marke, ra);
     return grund;
   }
+  // M13c: nasser Boden. art = 0 Wiese und alles andere, 1 Asphalt, 2 Schotter und Erde, 3 Pfütze. Macht die Farben dunkler und gibt zurück, wie stark
+  // die Stelle glänzt: gerasterte Flecken, die fest in der Welt liegen, von flach gesehen stärker
+  float fleck(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1.0, 0.0), vec2(12.99, 78.23)), dot(i + vec2(0.0, 1.0), vec2(12.99, 78.23)), dot(i + 1.0, vec2(12.99, 78.23)))) * 43758.55); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+  float nasserBoden(float art, vec3 n, inout vec3 farbe, inout vec3 grund) {
+    float hoch = max(0.0, dot(n, uKegel[11].xyz)), w = uKegel[15].w;
+    grund = mix(grund, vec3(dot(grund, vec3(0.2126, 0.7152, 0.0722))), ${CONFIG.wetter.nasserBoden.grau.toFixed(2)} * w); // (unter den Wolken sind die Farben matter)
+    if (art < 0.5) { float d = 1.0 - ${CONFIG.wetter.nasserBoden.wiese.toFixed(2)} * hoch * w; farbe *= d; grund *= d; return 0.0; }
+    vec3 p = kegelOrt(); vec4 q = vec4(p, 1.0); vec2 xz = vec2(dot(uKegel[10], q), dot(uKegel[12], q));
+    float d = 1.0 - ${CONFIG.wetter.nasserBoden.dunkler.toFixed(2)} * w * (art > 2.5 ? 1.25 : 1.0); farbe *= d; grund *= d;
+    float flach = 1.0 - clamp(dot(-normalize(p), n), 0.0, 1.0), stark = art < 1.5 ? ${CONFIG.wetter.nasserBoden.glanz[0].toFixed(2)} : art < 2.5 ? ${CONFIG.wetter.nasserBoden.glanz[1].toFixed(2)} : ${CONFIG.wetter.nasserBoden.glanz[2].toFixed(2)};
+    float m = fleck(xz * ${CONFIG.wetter.nasserBoden.muster.toFixed(2)}) * 0.65 + fleck(xz * ${(CONFIG.wetter.nasserBoden.muster * 3.7).toFixed(2)}) * 0.35;
+    m = mix(m, 0.56, smoothstep(35.0, 110.0, -p.z)); // (weit weg ruhig statt flimmernd)
+    float g = (art > 2.5 ? 1.0 : smoothstep(0.38, 0.72, m)) * stark * w, ra = kegelRaster();
+    // Tropfen schlagen auf: kurze helle Punkte in der Nähe
+    if (-p.z < 26.0) { vec2 z = floor(xz * 5.0); float h = fract(sin(dot(z, vec2(41.3, 289.1))) * 9731.7), t = fract(uKegel[17].w * (0.9 + h) + h * 17.0); if (t < 0.07 && h > 0.45) g += 0.55 * (1.0 - -p.z / 26.0); }
+    g = floor(min(g, 1.0) * 4.0 + ra) / 4.0;
+    grund += uKegel[20].rgb * g * (0.12 + 0.88 * flach * flach * flach); return g;
+  }
   // für eigene Shader: nach gl_FragColor = …, vor colorspace_fragment. farbe = Eigenfarbe, tag = Farbe am Tag, bezug wie oben
-  #define KEGEL_DAZU(farbe, tag, bezug) if (KEGEL_AN) gl_FragColor.rgb = kegelAuf(gl_FragColor.rgb, farbe, tag, bezug, vec3(0.0), 0.0, 0.0);
+  #define KEGEL_DAZU(farbe, tag, bezug) if (KEGEL_AN) gl_FragColor.rgb = kegelAuf(gl_FragColor.rgb, farbe, tag, bezug, vec3(0.0), 0.0, 0.0, 0.0);
 #else
   #define KEGEL_DAZU(farbe, tag, bezug)
 #endif
@@ -117,12 +141,13 @@ const OPAK = /* glsl */ `
         #ifdef USE_EMISSIVEMAP
           vec3 selbst = totalEmissiveRadiance; outgoingLight -= selbst; // (leuchtende Fenster)
         #endif
-        outgoingLight = kegelAuf(outgoingLight, diffuseColor.rgb, diffuseColor.rgb * (uKegel[14].rgb * KONTRAST.y + uKegel[15].rgb * KONTRAST.x * max(0.0, dot(normal, uKegel[16].xyz))), uKegel[19].x, normal, 1.0, marke);
+        vec3 eigen = diffuseColor.rgb; float glanz = uKegel[15].w > 0.0 && gl_FragCoord.w > 0.0011 ? nasserBoden(clamp(floor((1.0 - diffuseColor.a) * 1000.0 + 0.5), 0.0, 3.0), normal, eigen, outgoingLight) : 0.0;
+        outgoingLight = kegelAuf(outgoingLight, eigen, diffuseColor.rgb * (uKegel[14].rgb * KONTRAST.y + uKegel[15].rgb * KONTRAST.x * max(0.0, dot(normal, uKegel[16].xyz))), uKegel[19].x, normal, 1.0, marke, glanz);
         #ifdef USE_EMISSIVEMAP
           outgoingLight += selbst;
         #endif
       #else
-        vec3 eigen = diffuseColor.rgb * uKegel[6].rgb; outgoingLight = kegelAuf(outgoingLight, eigen, eigen * uKegel[18].rgb, uKegel[19].z, vec3(0.0), 0.0, marke);
+        vec3 eigen = diffuseColor.rgb * uKegel[6].rgb; outgoingLight = kegelAuf(outgoingLight, eigen, eigen * uKegel[18].rgb, uKegel[19].z, vec3(0.0), 0.0, marke, 0.0);
       #endif
     }
   }
@@ -141,7 +166,7 @@ export const LICHTER = ['abblend', 'fern', 'aus'];
 
 // teile: { kamera, auto() (gefahrenes Auto), zeit() (Tageszeit), batterie() (Einstellung 'auto', 'an', 'aus') }
 export function baueLampen({ kamera, auto, zeit, batterie, nass = () => false }) {
-  const K = CONFIG.scheinwerfer, V = new THREE.Vector3(), zurSonne = new THREE.Vector3(0, 1, 0), LUM = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722, farbe = new THREE.Color(K.farbe), rot = new THREE.Color(K.ruecklicht.farbe), weiss = new THREE.Color(K.ruecklicht.rueckfahrFarbe);
+  const K = CONFIG.scheinwerfer, KN = CONFIG.wetter.lichtStaerke, V = new THREE.Vector3(), zurSonne = new THREE.Vector3(0, 1, 0), LUM = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722, farbe = new THREE.Color(K.farbe), rot = new THREE.Color(K.ruecklicht.farbe), weiss = new THREE.Color(K.ruecklicht.rueckfahrFarbe);
   const orte = new WeakMap(); // Auto -> Lage der Lampen am Modell
   function ortVon(a) {
     let o = orte.get(a); if (o) return o;
@@ -157,6 +182,7 @@ export function baueLampen({ kamera, auto, zeit, batterie, nass = () => false })
   const hellLinear = (h) => Math.pow(h, 2.2) / LUM(farbe);
   const S = {
     werte: KEGEL, // (Tests)
+    naesse: 0, blitz: 0, // (M13c, js/regen.js: so nass ist der Boden, so hell ist gerade ein Blitz)
     licht: 'aus', karte: false, // (karte: js/nachtwelt.js hat die Lichtkarte gemalt)
     montiert() { const b = batterie(); return b === 'an' || (b === 'auto' && zeit() === 'nacht'); }, // Lampenbatterie am Auto?
     // Start einer Fahrt, neue Tageszeit oder neues Wetter: nachts und bei Regen Abblendlicht, sonst Licht aus
@@ -174,7 +200,7 @@ export function baueLampen({ kamera, auto, zeit, batterie, nass = () => false })
     },
     // jedes Bild vor dem Zeichnen; breite, hoehe = Bild in Pixeln, innen = Sicht aus dem Cockpit
     bild(breite, hoehe, innen = false) {
-      const z = zeit(), an = S.licht !== 'aus', hell = an ? K.staerke[z] || 0 : 0, nachts = z === 'nacht', a = auto(), dran = S.montiert(), N = K.lampen, bremse = a.bremst, rueck = a.rueckwaerts;
+      const z = zeit(), an = S.licht !== 'aus', nassJetzt = nass(), hell = an ? (nassJetzt ? KN : K.staerke)[z] || 0 : 0, nachts = z === 'nacht', a = auto(), dran = S.montiert(), N = K.lampen, bremse = a.bremst, rueck = a.rueckwaerts;
       a.batterie(dran && !innen); a.lampen(nachts ? (an ? 3 : 2) : an ? 1 : 0);
       // (Leuchten der Lampen nur neu setzen, wenn sich etwas ändert: so entsteht je Bild nichts Neues)
       const stand = (an ? 1 : 0) + (nachts ? 2 : 0) + (S.licht === 'fern' ? 4 : 0) + (dran ? 8 : 0) + (bremse ? 16 : 0) + (rueck ? 32 : 0) + (innen ? 64 : 0);
@@ -182,12 +208,13 @@ export function baueLampen({ kamera, auto, zeit, batterie, nass = () => false })
       else { const g = nachts ? N.glut.nacht : N.glut.tag, h = nachts ? N.hof.nacht : N.hof.tag, f = S.licht === 'fern' ? 1.25 : 1; a.glut.setze(an ? g[0] : 0, an && dran ? g[1] : 0, bremse ? g[3] : an ? g[2] : 0, rueck ? g[4] : 0, h[0] * f, h[1] * f, h[bremse ? 3 : 2], h[4]); }
       a.glut.stand = stand;
       KEGEL[3] = 0; KEGEL[31] = 0; KEGEL[27] = 0; KEGEL[36] = nachts && S.karte ? 1 : 0; KEGEL[59] = nachts ? CONFIG.tageszeit.nachtHell : 0;
-      if (!hell && !nachts) return;
+      KEGEL[63] = S.naesse; KEGEL[67] = S.blitz;
+      if (!hell && !nachts && !nassJetzt && !S.blitz) return;
       const o = ortVon(a), e = o.mesh.matrixWorld; o.mesh.updateWorldMatrix(true, false); kamera.updateMatrixWorld();
       richtung(e, 2, 4); richtung(e, 0, 8); richtung(e, 1, 12);
       V.copy(zurSonne).transformDirection(kamera.matrixWorldInverse); KEGEL[64] = V.x; KEGEL[65] = V.y; KEGEL[66] = V.z;
       const f = Math.tan(kamera.fov * Math.PI / 360) / kamera.zoom;
-      if (KEGEL[36]) { // Kamera-Raum -> Welt (Zeilen der Kamera-Matrix)
+      if (KEGEL[36] || nassJetzt) { // Kamera-Raum -> Welt (Zeilen der Kamera-Matrix)
         const w = kamera.matrixWorld.elements; for (let r = 0; r < 3; r++) { KEGEL[40 + r * 4] = w[r]; KEGEL[41 + r * 4] = w[r + 4]; KEGEL[42 + r * 4] = w[r + 8]; KEGEL[43 + r * 4] = w[r + 12]; }
       }
       KEGEL[20] = 2 / breite; KEGEL[21] = 2 / hoehe; KEGEL[22] = f * kamera.aspect; KEGEL[23] = f;
