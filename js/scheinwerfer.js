@@ -104,6 +104,7 @@ const PARS = /* glsl */ `
     if (marke > 0.0 && uKegel[0].w > 0.0) grund += farbe * kegelBlitz(p, n, eben, marke, ra);
     return grund;
   }
+#ifdef LAMBERT
   // M13c: nasser Boden. art = 0 Wiese und alles andere, 1 Asphalt, 2 Schotter und Erde, 3 Pfütze. Macht die Farben dunkler und gibt zurück, wie stark
   // die Stelle glänzt: gerasterte Flecken, die fest in der Welt liegen, von flach gesehen stärker
   float fleck(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1.0, 0.0), vec2(12.99, 78.23)), dot(i + vec2(0.0, 1.0), vec2(12.99, 78.23)), dot(i + 1.0, vec2(12.99, 78.23)))) * 43758.55); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
@@ -122,6 +123,7 @@ const PARS = /* glsl */ `
     g = floor(min(g, 1.0) * 4.0 + ra) / 4.0;
     grund += uKegel[20].rgb * g * (0.12 + 0.88 * flach * flach * flach); return g;
   }
+#endif
   // für eigene Shader: nach gl_FragColor = …, vor colorspace_fragment. farbe = Eigenfarbe, tag = Farbe am Tag, bezug wie oben
   #define KEGEL_DAZU(farbe, tag, bezug) if (KEGEL_AN) gl_FragColor.rgb = kegelAuf(gl_FragColor.rgb, farbe, tag, bezug, vec3(0.0), 0.0, 0.0, 0.0);
 #else

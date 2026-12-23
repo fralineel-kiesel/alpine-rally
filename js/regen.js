@@ -72,18 +72,20 @@ function bauePfuetzen({ strecke: S, netz, welt }) {
 export function baueRegen(szene, { lampen, sturm, strecke, netz, welt, himmel }) {
   const W = CONFIG.wetter, K = sturm ? W.flocken : W.tropfen, tropfen = baueTropfen(K, sturm ? 'schneesturm-flocken' : 'regen-tropfen'), u = tropfen.material.uniforms; szene.add(tropfen);
   const pfuetzen = sturm ? null : bauePfuetzen({ strecke, netz, welt }); if (pfuetzen) szene.add(pfuetzen.mesh);
-  let boeRest = 0, boeZiel = 0; let naechster = 30, blitzT = 99, donner = -1, nachts = false; // (Sekunden bis zum nächsten Blitz, seit dem letzten, bis zum Donner)
-  const alt = new Float64Array(3), tempo = new Float64Array(3); let da = false, zeit = 0; // (Lage und Tempo der Kamera)
+  // Laufende Werte in einem Zahlenfeld (so legt der Browser je Bild nichts Neues an): 0 Rest dieser Böe, 1 Ziel, 2 Böe jetzt, 3 Sekunden bis zum
+  // nächsten Blitz, 4 seit dem letzten, 5 bis zum Donner, 6 Zeit
+  const Z = new Float64Array([0, 0, 0, 30, 99, -1, 0]); let nachts = false;
+  const alt = new Float64Array(3), tempo = new Float64Array(3); let da = false; // (Lage und Tempo der Kamera)
   const S = {
-    an: false, tropfen, pfuetzen, blitze: 0, boe: 0, // (boe: so stark weht es gerade, 0..1)
+    an: false, tropfen, pfuetzen, blitze: 0, get boe() { return Z[2]; }, // (boe: so stark weht es gerade, 0..1)
     // Neue Fahrt: der erste Blitz kommt frühestens nach gewitter.ruhe Sekunden
-    start() { const G = W.gewitter; naechster = G.ruhe + Math.random() * (G.alle[1] - G.ruhe); blitzT = 99; donner = -1; lampen.blitz = 0; himmel().blitz(0); },
+    start() { const G = W.gewitter; Z[3] = G.ruhe + Math.random() * (G.alle[1] - G.ruhe); Z[4] = 99; Z[5] = -1; lampen.blitz = 0; himmel().blitz(0); },
     // Gewitter, jedes Bild (dt = 0 in der Pause). Ein Aufleuchten, das weich ausklingt, kein Flackern. Ergebnis: true = jetzt donnert es
     gewitter(dt) {
       const G = W.gewitter; if (!S.an || sturm || !G.an) return false;
-      naechster -= dt; if (naechster <= 0) { naechster = G.alle[0] + Math.random() * (G.alle[1] - G.alle[0]); blitzT = 0; donner = G.donner[0] + Math.random() * (G.donner[1] - G.donner[0]); S.blitze++; }
-      if (blitzT < 9) { const [an, aus] = G.dauer, h = blitzT < an ? blitzT / an : Math.exp(-(blitzT - an) * 3 / aus), n = nachts ? 'nacht' : 'sonst'; blitzT += dt; const x = h < 0.02 ? 0 : h; if (!x && blitzT > an) blitzT = 99; lampen.blitz = x * G.land[n]; himmel().blitz(x * G.himmel[n]); }
-      if (donner < 0) return false; donner -= dt; return donner < 0;
+      Z[3] -= dt; if (Z[3] <= 0) { Z[3] = G.alle[0] + Math.random() * (G.alle[1] - G.alle[0]); Z[4] = 0; Z[5] = G.donner[0] + Math.random() * (G.donner[1] - G.donner[0]); S.blitze++; }
+      if (Z[4] < 9) { const [an, aus] = G.dauer, h = Z[4] < an ? Z[4] / an : Math.exp(-(Z[4] - an) * 3 / aus), n = nachts ? 'nacht' : 'sonst'; Z[4] += dt; const x = h < 0.02 ? 0 : h; if (!x && Z[4] > an) Z[4] = 99; lampen.blitz = x * G.land[n]; himmel().blitz(x * G.himmel[n]); }
+      if (Z[5] < 0) return false; Z[5] -= dt; return Z[5] < 0;
     },
     // Fährt ein Vorderrad gerade in eine Pfütze hinein? Ergebnis: die Pfütze oder null (jede nur einmal je Durchfahrt)
     inPfuetze(x, z, richtung, s) {
@@ -96,7 +98,7 @@ export function baueRegen(szene, { lampen, sturm, strecke, netz, welt, himmel })
     },
     // neue Tageszeit oder neues Wetter: satz = Look (js/tageszeit.js)
     setze(satz, z) {
-      S.an = !!satz.nass; tropfen.visible = S.an; if (pfuetzen) pfuetzen.mesh.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0; himmel().blitz(0); blitzT = 99; donner = -1; nachts = z === 'nacht';
+      S.an = !!satz.nass; tropfen.visible = S.an; if (pfuetzen) pfuetzen.mesh.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0; himmel().blitz(0); Z[4] = 99; Z[5] = -1; nachts = z === 'nacht';
       if (!S.an) return;
       const d = new THREE.Color(satz.himmel.hell), l = d.r * 0.2126 + d.g * 0.7152 + d.b * 0.0722;
       u.uFarbe.value.set(K.farbe).multiplyScalar(z === 'nacht' ? 0.25 : Math.min(1, 0.35 + l * 2.2)); u.uTag.value = z === 'nacht' ? 0.06 : K.hell;
@@ -105,13 +107,13 @@ export function baueRegen(szene, { lampen, sturm, strecke, netz, welt, himmel })
     // jedes Bild: dt = 0 in der Pause; innen = Sicht aus dem Cockpit, aussen = Kamera hinter oder über dem Auto
     aktualisiere(dt, kamera, breite, hoehe, innen, aussen = true) {
       if (!S.an) return;
-      zeit += dt; KEGEL[71] = zeit % 1000;
+      Z[6] += dt; KEGEL[71] = Z[6] % 1000;
       const p = kamera.position, k = Math.min(1, dt * 8);
       if (da && dt > 0) { let weit = 0; for (let i = 0; i < 3; i++) { const v = (p.getComponent(i) - alt[i]) / dt; weit = Math.max(weit, Math.abs(v)); tempo[i] += (v - tempo[i]) * k; } if (weit > 120) tempo.fill(0); } // (umgesetzt: kein Strich quer durchs Bild)
       alt[0] = p.x; alt[1] = p.y; alt[2] = p.z; da = true;
       const w = u.uWeg.value, s = u.uStrich.value, F = K.fall, B = u.uBox.value;
-      if (K.boe && dt > 0) { boeRest -= dt; if (boeRest <= 0) { boeRest = K.boe.alle[0] + Math.random() * (K.boe.alle[1] - K.boe.alle[0]); boeZiel = boeZiel > 0.5 ? Math.random() * 0.35 : 0.6 + Math.random() * 0.4; } S.boe += (boeZiel - S.boe) * Math.min(1, dt * 1.6); }
-      const wind = K.boe ? K.boe.wind[0] + (K.boe.wind[1] - K.boe.wind[0]) * S.boe : 1;
+      if (K.boe && dt > 0) { Z[0] -= dt; if (Z[0] <= 0) { Z[0] = K.boe.alle[0] + Math.random() * (K.boe.alle[1] - K.boe.alle[0]); Z[1] = Z[1] > 0.5 ? Math.random() * 0.35 : 0.6 + Math.random() * 0.4; } Z[2] += (Z[1] - Z[2]) * Math.min(1, dt * 1.6); }
+      const wind = K.boe ? K.boe.wind[0] + (K.boe.wind[1] - K.boe.wind[0]) * Z[2] : 1;
       // (nur bis zu einer Grenze zählen, sonst werden die Zahlen ungenau)
       w.x = (w.x + F[0] * wind * dt) % (B.x * 40); w.y = (w.y + F[1] * dt) % (B.y * 40); w.z = (w.z + F[2] * wind * dt) % (B.z * 40);
       s.x = (F[0] * wind - tempo[0]) * K.dauer; s.y = (F[1] - tempo[1]) * K.dauer; s.z = (F[2] * wind - tempo[2]) * K.dauer;

@@ -46,6 +46,22 @@ if (teil('a')) {
   await parallel(jobs, async ([strecke, z, fern]) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180${z ? `&zeit=${z}` : ''}`, { wurzel: z ? WURZEL : ALT, einst: fern ? { batterie: 'aus' } : null }); if (fern) await s.page.evaluate(() => window.__alpineRally.lampen.setze('fern')); erg[`${strecke}/${z}${fern ? ' fern' : ''}`] = JSON.stringify(await s.page.evaluate(F, { stile: ['flott', 'wand'] })); await s.schliessen(); });
   for (const st of STRECKEN) { const soll = erg[`${st}/null`], L4 = [...ZEITEN, 'nacht fern'], anders = L4.filter((z) => erg[`${st}/${z}`] !== soll); melde(!anders.length, `${st}: ${L4.length} Läufe ${anders.length ? `ANDERS: ${anders.join(', ')}` : `gleich (${soll.replace(/["{}]/g, '')})`}`); }
 }
+if (teil('d')) {
+  titel('(d) Der Deckel: nachts mit Licht ist nichts heller als dieselbe Stelle am Tag (alle vier Kameras, mit und ohne Batterie); ohne Licht ist die Strasse nur zu ahnen');
+  const ORTE = { alpen: [700, 2600], finnland: [850, 2700], skigebiet: [290, 2880] };
+  await parallel(STRECKEN, async (strecke) => {
+    const s = await oeffne(`strecke=${strecke}&aufloesung=640x360&zeit=nacht`), r = await s.ruf('DECKEL', { stellen: ORTE[strecke] }), n = await s.ruf('DUNKEL', { stellen: ORTE[strecke] }); await s.schliessen();
+    const F = [['aus', 'abblend', 0.7], ['aus', 'fern', 0.85], ['an', 'abblend', 0.85], ['an', 'fern', 0.93]].map(([b, l, max]) => { const x = r.filter((q) => q.b === b && q.l === l), a = x.map((q) => q.anteil); return { n: `${l}${b === 'an' ? ' + Batterie' : ''}`, von: Math.min(...a), bis: Math.max(...a), max, st: Math.min(...x.map((q) => q.streuung)) }; });
+    const mehr = r.reduce((a, q) => a + q.drueber, 0), alle = r.reduce((a, q) => a + q.punkte, 0), st = Math.max(...n.flatMap((q) => [q.nacht.strasse, q.nacht.rand]));
+    melde(F.every((f) => f.bis <= f.max && f.von > 0.35 && f.st > 6) && mehr / alle < 0.001 && st < 14, `${strecke}: hellste Stelle gegen Tag ${F.map((f) => `${f.n} ${Math.round(f.von * 100)}–${Math.round(f.bis * 100)} %`).join(', ')}; heller als am Tag ${mehr} von ${alle} Punkten; ohne Licht Strasse/Rand ${n.map((q) => `${f1(q.nacht.strasse)}/${f1(q.nacht.rand)}`).join(', ')} von 255`);
+  }, 3);
+  // auch mit nasser Strasse und in der Dämmerung: das Licht macht nichts heller, als es am trockenen Tag ist
+  await parallel(STRECKEN, async (strecke) => {
+    const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=nacht`), o = []; let mehr = 0, alle = 0;
+    for (const [zeit, nass] of [['nacht', true], ['tag', true], ['morgen', false], ['abend', false], ['abend', true]]) { const r = await s.ruf('DECKEL', { stellen: ORTE[strecke].slice(0, 1), kameras: ['heck', 'haube'], faelle: [['aus', 'abblend'], ['an', 'fern']], zeit, nass }), m = r.reduce((a, q) => a + q.drueber, 0), n = r.reduce((a, q) => a + q.punkte, 0); mehr += m; alle += n; o.push(`${zeit}${nass ? ' nass' : ''} ${Math.round(Math.max(...r.filter((q) => q.punkte > 50).map((q) => q.anteil), 0) * 100)} % (${m} von ${n})`); }
+    await s.schliessen(); melde(alle > 1000 && mehr / alle < 0.002, `${strecke}: hellste Stelle gegen den trockenen Tag und Punkte darüber: ${o.join(', ')}`);
+  }, 3);
+}
 if (teil('n')) {
   titel('(n) Nass fahren: Bremsweg aus 100 km/h (ohne Browser), alle Etappen mit allen fünf Autos trocken und nass, aus der Wiese herausfahren');
   const { spawnSync } = await import('node:child_process'), AUTOS = ['rt4', 'delto', 'escorta', 'l073', 'imprexa'];
@@ -124,15 +140,15 @@ if (teil('e')) {
     const alt = { zeit: 170.5, cps: [40, 80], datum: '2026-12-01T10:00:00.000Z', auto: 'rt4', aufpralle: 1, resets: 0, hoechstTempo: 40, spur: null, tageszeit: 'nacht' }, uralt = { zeit: 175, cps: [], datum: '2026-10-01T10:00:00.000Z', auto: 'rt4' }; localStorage.setItem(S, JSON.stringify({ [id]: { rt4: [alt, uralt] } }));
     const vor = B.ladeBestzeiten(id, 'rt4'); const e = (zeit, wetter) => B.speichereBestzeit(id, { zeit, cps: [], auto: 'rt4', aufpralle: 0, resets: 0, hoechstTempo: 30, spur: null, tageszeit: 'tag', wetter }); const p = [e(172, 'regen').platz, e(180, 'schneesturm').platz, e(169, null).platz, e(181, 'quatsch').platz];
     const nach = B.ladeBestzeiten(id, 'rt4'), roh = JSON.parse(localStorage.getItem(S))[id].rt4; A.zumMenue(); await w(300); A.menue.oeffne(A.seiten.bestzeiten); await w(500); const z = A.seiten.bestzeiten.eintraege().filter((x) => x.wetter).map((x) => String(x.wetter()));
-    A.start({ countdown: false }); A.wetterSetzen('regen'); A.rennen.zustand = 'laeuft'; A.rennen.zeit = 160; A.setzeAuf(A.strecke.zielS - 3); A.anhalten = true; for (let i = 0; i < 600 && !A.lauf.zielErledigt; i++) A.rennSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: 0, handbremse: false }); await w(100); const lauf = B.ladeBestzeiten(id, 'rt4').find((x) => x.zeit > 159 && x.zeit < 169); A.wetterSetzen('trocken');
+    A.start({ countdown: false }); A.wetterSetzen('regen'); A.setzeAuf(A.strecke.zielS - 3); A.rennen.zustand = 'laeuft'; A.rennen.zeit = 160; A.rennen.naechsterCp = A.checkpoints.length; A.rennen.zwischenzeiten = A.checkpoints.map((_, i) => 20 * (i + 1)); A.anhalten = true; for (let i = 0; i < 600 && !A.lauf.zielErledigt; i++) A.rennSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: 0, handbremse: false }); await w(100); const lauf = B.ladeBestzeiten(id, 'rt4').find((x) => x.zeit > 159 && x.zeit < 169); A.wetterSetzen('trocken');
     return { vor: vor.map((x) => x.wetter), p, nach: nach.map((x) => `${x.zeit}:${x.wetter}`), altGleich: ['zeit', 'cps', 'datum', 'auto', 'aufpralle', 'tageszeit'].every((k) => JSON.stringify(roh.find((x) => x.zeit === 170.5)[k]) === JSON.stringify(alt[k])), z, lauf: lauf ? lauf.wetter : A.rennen.zustand }; }); await s.schliessen();
-  melde(r.vor.every((x) => x === null) && r.p.join() === '3,5,1,6' && r.altGleich && r.nach.join() === '169:null,170.5:null,172:regen,175:null,180:schneesturm,181:null' && r.z.includes('regen') && r.z.includes('schneesturm') && !s.fehler.length, `alte Einträge ${r.vor.join('/')} = trocken, unverändert; gemeinsame Liste ${r.nach.join(', ')}; die Seite zeigt ${[...new Set(r.z)].join(', ')}`);
+  melde(r.vor.every((x) => x === null) && r.p.join() === '2,4,1,6' && r.altGleich && r.nach.join() === '169:null,170.5:null,172:regen,175:null,180:schneesturm,181:null' && r.z.includes('regen') && r.z.includes('schneesturm') && !s.fehler.length, `alte Einträge ${r.vor.join('/')} = trocken, unverändert; gemeinsame Liste ${r.nach.join(', ')}; die Seite zeigt ${[...new Set(r.z)].join(', ')}`);
   melde(r.lauf === 'regen', `ein Regenlauf ins Ziel trägt "${r.lauf}" ein`);
 }
 if (teil('o')) {
   titel('(o) Kein Garbage pro Bild: Regen nachts im Cockpit mit Gewitter, Schneesturm; der Speicher wächst nach dem Aufwärmen nicht');
   await parallel(STRECKEN, async (strecke) => { const s = await oeffne(`strecke=${strecke}&aufloesung=320x180&zeit=nacht&wetter=regen`, { uhr: true }), cdp = await s.page.context().newCDPSession(s.page), raeume = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
-    await s.page.evaluate(() => { const A = window.__alpineRally; A.renderer.render = () => {}; A.start({ countdown: false }); A.kams.setze('cockpit', false); A.testEingabe = { gas: 0.5 }; window.__bild(900); }); const d = []; let l = await raeume(); for (let k = 0; k < 3; k++) { await s.page.evaluate(() => window.__bild(600)); const n = await raeume(); d.push((n - l) / 1000); l = n; }
+    await s.page.evaluate(() => { const A = window.__alpineRally; A.renderer.render = () => {}; A.start({ countdown: false }); A.kams.setze('cockpit', false); A.testEingabe = { gas: 0.5 }; window.__bild(2100); }); const d = []; let l = await raeume(); for (let k = 0; k < 3; k++) { await s.page.evaluate(() => window.__bild(600)); const n = await raeume(); d.push((n - l) / 1000); l = n; }
     // nur das Wetter, ohne aufzuräumen: jedes neue Objekt pro Bild wäre hier zu sehen
     const F = (n) => { const A = window.__alpineRally, S = A.autoModell.innenraum.scheibe; for (let i = 0; i < n; i++) { A.regen.gewitter(0.016); S.bild(0.016); A.regen.aktualisiere(0.016, A.kamera, 320, 180, true, false); A.regen.inPfuetze(A.physik.x, A.physik.z, A.physik.richtung, 500); A.lampen.bild(320, 180, true); } }; await s.page.evaluate(F, 3000); const h0 = await raeume(); await s.page.evaluate(F, 3000); const roh = ((await cdp.send('Runtime.getHeapUsage')).usedSize - h0) / 3000; await s.schliessen();
     melde(d[2] < 60 && d[1] < 120 && roh < 200, `${strecke}: Zuwachs je 600 Bilder ${d.map((x) => x.toFixed(0)).join(', ')} kB; Wetter ${roh.toFixed(0)} Byte je Bild`); }, 3);
@@ -140,11 +156,53 @@ if (teil('o')) {
 if (teil('v')) {
   titel('(v) Version, unveränderte Dateien, Streckenprüfer'); const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')); melde(VERSION === '0.13c', `Version ${VERSION}`);
   const anders = ['js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/track.js', 'js/netz.js', 'strecken/alpen.js', 'strecken/finnland.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d)); melde(!anders.length, `Strecken Alpen und Finnland, Getriebe, Kollision, Sprünge, Kameras, HUD, Pace-Notes: ${anders.length ? `ANDERS: ${anders}` : 'Zeichen für Zeichen gleich'}`);
-  const { pruefeStrecke } = await import(path.join(WURZEL, 'js/streckenpruefung.js')); for (const st of STRECKEN) { const d = (await import(path.join(WURZEL, `strecken/${st}.js`))).default, a = (await import(path.join(ALT, `strecken/${st}.js`))).default, f = pruefeStrecke(d, { voll: true }), ohne = (x) => { const c = JSON.parse(JSON.stringify(x)); delete c.wetter; delete c.tageszeiten.nacht.berge; return JSON.stringify(c); }; melde(!f.length && ohne(d) === ohne(a), `${st}: Streckenprüfer ${f.length ? f.join(' | ') : 'ok'}, revision ${d.revision || 1}, ausser Wetter-Feld und Bergen bei Nacht jede Zahl gleich`); }
+  const { pruefeStrecke } = await import(path.join(WURZEL, 'js/streckenpruefung.js')); for (const st of STRECKEN) { const d = (await import(`${path.join(WURZEL, `strecken/${st}.js`)}?frisch`)).default, a = (await import(`${path.join(ALT, `strecken/${st}.js`)}?frisch`)).default, ohne = (x) => { const c = JSON.parse(JSON.stringify(x)); delete c.wetter; delete c.tageszeiten.nacht.berge; return JSON.stringify(c); }, gleich = ohne(d) === ohne(a), f = pruefeStrecke(d, { voll: true }); melde(!f.length && gleich, `${st}: Streckenprüfer ${f.length ? f.join(' | ') : 'ok'}, revision ${d.revision || 1}, ausser Wetter-Feld und Bergen bei Nacht jede Zahl gleich`); }
   const fremd = fs.readdirSync(path.join(WURZEL, 'js')).filter((d) => /https?:\/\//.test(lies(WURZEL, `js/${d}`).replace(/https?:\/\/(x|www\.w3\.org)[^'"`\s]*/g, ''))); melde(!fremd.length, `keine fremden Adressen im Spiel ${fremd}`);
 }
-//@@MEHR
+if (teil('l')) {
+  titel('(l) Ladezeit bis zum zweiten gezeichneten Bild (Median aus 5, abwechselnd) höchstens rund 0.5 s länger als 0.13b');
+  for (const strecke of STRECKEN) { const z = [[], []]; for (let r = 0; r < 5; r++) for (const [k, wurzel] of [ALT, WURZEL].entries()) { const s = await starteSpiel({ wurzel, breite: 640, hoehe: 360, auto: 'rt4' }); await s.page.addInitScript(() => { let n = 0; const alt = window.requestAnimationFrame.bind(window), f = () => { if (window.__alpineRally && ++n === 3) window.__fertig = performance.now(); alt(f); }; alt(f); }); await s.page.goto(`${s.url}/index.html?menue=aus&ton=aus&strecke=${strecke}&aufloesung=320x180`); await s.page.waitForFunction(() => window.__fertig, null, { timeout: 120000, polling: 50 }); z[k].push(await s.page.evaluate(() => window.__fertig)); await s.schliessen(); } const [a, b] = z.map(median); melde(b - a < 600, `${strecke}: ${(a / 1000).toFixed(2)} s → ${(b / 1000).toFixed(2)} s (${Math.round(b - a)} ms länger)`); }
+}
+if (teil('t')) {
+  titel('(t) Bildzeit und Zeichenaufrufe (640x360, Median aus 5, abwechselnd, allein laufen lassen): trocken gegen 0.13b, Regen gegen trocken, Nacht mit Regen als teuerster Fall; Software-Grafik');
+  const ST = { alpen: [[60, 'heck'], [810, 'heck'], [2600, 'cockpit']], finnland: [[850, 'heck'], [1400, 'heck'], [2630, 'cockpit']], skigebiet: [[60, 'heck'], [810, 'heck'], [2890, 'cockpit']] }, F = [[ALT, 'tag', ''], [WURZEL, 'tag', ''], [WURZEL, 'tag', '&wetter=regen'], [ALT, 'nacht', ''], [WURZEL, 'nacht', ''], [WURZEL, 'nacht', '&wetter=regen']];
+  for (const strecke of STRECKEN) { const s = await Promise.all(F.map(([wurzel, z, w]) => oeffne(`strecke=${strecke}&aufloesung=640x360&zeit=${z}${w}`, { wurzel }))), z = F.map(() => []); let c;
+    for (let r = 0; r < 5; r++) { c = []; for (let k = 0; k < F.length; k++) { const x = await s[k].ruf('BILDZEIT', { stellen: ST[strecke] }); z[k].push(x.map((q) => q.ms)); c.push(x.map((q) => q.aufrufe)); } } for (const x of s) await x.schliessen();
+    const g = z.map((l) => ST[strecke].map((_, i) => median(l.map((x) => x[i]))).reduce((a, b) => a + b, 0) / 3), p = (a, b) => `${b >= a ? '+' : ''}${f1((b / a - 1) * 100)} %`;
+    melde(g[1] / g[0] < 1.06 && g[4] / g[3] < 1.15 && g[2] / g[1] < 1.4 && g[5] / g[1] < 1.6 && c[1].every((x, i) => x <= c[0][i]), `${strecke}: Tag 0.13b ${f1(g[0])} ms, neu ${f1(g[1])} ms (${p(g[0], g[1])}), Regen ${f1(g[2])} ms (${p(g[1], g[2])}); Nacht 0.13b ${f1(g[3])} ms, neu ${f1(g[4])} ms (${p(g[3], g[4])}), Nacht mit Regen ${f1(g[5])} ms (${p(g[1], g[5])} gegen Tag trocken); Aufrufe ${ST[strecke].map(([q, w], i) => `${q} ${w} ${c.map((x) => x[i]).join('/')}`).join(', ')}`); }
+}
+// ===================================================================== Regression
+if (teil('zz') && process.argv.includes('--lang')) {
+  // Volle Regression: drei Tests gleichzeitig, je eine Log-Datei; alte Stände (git worktree) neben --alt: alt-0.13a.1 (67b68c2), alt-0.13a (4ecd1ac), alt-0.12b (df9b30c), alt-0.12a.2 (1b74cf9),
+  // alt-0.12a1 (213e548), alt-0.12a (d39edf2), altB111 (b15aaa3), alt-0.11c (89e3424), alt-0.11c1 (6eacf88), alt-0.11d (32f9268)
+  titel('(zz) volle Regression (--lang)');
+  const d = path.dirname(ALT || '.'), a = (n) => path.join(d, n), laeufe = [
+    ['m13b-test.mjs', ['--alt', a('alt-0.13a.1'), '--nur', 'a,b,y']], ['m13b-test.mjs', ['--alt', a('alt-0.13a.1'), '--nur', 'p,pg']], ['m13b-test.mjs', ['--alt', a('alt-0.13a.1'), '--nur', 'l,k,w,o,u,m,s,v']],
+    ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'a,b,c,d,e,f,g']], ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'h,h2,i,j,k,l']], ['m12b-test.mjs', ['--alt', a('alt-0.12a.2'), '--nur', 'm,n,o']],
+    ['m12a2-test.mjs', ['--alt', a('alt-0.12a1'), '--alt12a', a('alt-0.12a'), '--nur', 'a,a2,b,c,d,e,f,g,h,i,j,k,l,m,n,o,e2']],
+    ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'a,b,c,d,e,f,g,h,i,j,j2']], ['m12a1-test.mjs', ['--alt', a('alt-0.12a'), '--nur', 'k,l,m,n,o,p,q,r,s,u1,e2']],
+    ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 'a,b,j,k,l,m,n,o,p,q,e2']], ['m12a-test.mjs', ['--alt', a('alt-0.11d'), '--nur', 's,t,u,v,w,x,y,ab,ac']],
+    ['m11c1-test.mjs', ['--alt', a('alt-0.11c'), '--nur', 'a,b,c,d,e,f,h,i,j,k,n,o,p,q,r,s,t,v,w,x,y,ab,ac,ad,ae,e2,h2']], ['m11c-test.mjs', ['--alt', a('altB111'), '--nur', 'a,b,c,d,f,g,k,m,n,o,s,v,w,x,e2']],
+    ['m11d-test.mjs', ['--alt', a('alt-0.11c1'), '--nur', 'a,b,c,d,e,g,h,i,p,r,s,t,x,z,e2']],
+    ['pacenotes-test.mjs', []], ['pacenotes-test.mjs', ['--strecke', 'finnland']], ['pacenotes-test.mjs', ['--strecke', 'skigebiet']],
+    ['leben-test.mjs', []], ['kuh-test.mjs', []], ['startziel-test.mjs', []], ['strassenrand-test.mjs', []], ['nebenweg-test.mjs', []],
+    ['felswand-test.mjs', []], ['belag-test.mjs', []], ['rennablauf-test.mjs', []], ['menue-test.mjs', []], ['overlay-test.mjs', []],
+    ['m9a2-test.mjs', ['--nur', 'a,c,e,f,g,h,k,l,m']], ['m9a1-test.mjs', ['--nur', 'a,b,c,e,f,g,h,i,j,k,m,n,o,p,r']], ['m8h-test.mjs', []],
+    ['m10d-test.mjs', ['--nur', 'a,a3,b,c,g,h,i,j,k,l,m,n,s,t,u,w']],
+    ['m11a-test.mjs', ['--nur', 'a,b,d,e,f,h,j,r,t,u,v']], ['m11a1-test.mjs', ['--nur', 'a,d,i,j,p,q,aa']], ['m11b-test.mjs', ['--nur', 'a,b,c']],
+    ['m11b1-test.mjs', ['--nur', 'a,b,c,e,f,h,i,j,k,l,o,q,s,t,u,v,x,z,aa']], ['kommentar-waechter.mjs', []],
+    ['m13a1-test.mjs', ['--alt', a('alt-0.13a'), '--nur', 's,b,f,d,w,k']], ['m13a1-test.mjs', ['--alt', a('alt-0.13a'), '--nur', 'l,p,a,m,v']],
+    ['m13a-test.mjs', ['--alt', a('alt-0.12b'), '--nur', 'a,b,d,m,n']], ['m13a-test.mjs', ['--alt', a('alt-0.12b'), '--nur', 'k,z,o,p,s,w,v,l']], ['m13a-test.mjs', ['--alt', a('alt-0.12b'), '--nur', 't,t2']],
+  ];
+  await parallel(laeufe, async ([datei, arg2]) => {
+    const t0 = Date.now(), log = path.join(LOG, `zz-${datei.replace('.mjs', '')}-${arg2.filter((x) => !x.includes('/')).join('').replace(/[^a-z0-9]/gi, '').slice(0, 24)}.log`);
+    const r = await new Promise((ok) => { const k = spawn(process.execPath, [path.join(WURZEL, 'tools', datei), ...arg2], { cwd: WURZEL }); let text = ''; k.stdout.on('data', (x) => { text += x; }); k.stderr.on('data', (x) => { text += x; }); k.on('close', (code) => ok({ code, text })); });
+    fs.writeFileSync(log, r.text); const z = r.text.split('\n').filter((x) => /^\s*(ok|OK|FEHLER)\s/.test(x)), rot = z.filter((x) => /^\s*FEHLER/.test(x)).map((x) => x.trim().slice(0, 170));
+    melde(rot.length === 0 && r.code === 0, `${datei} ${arg2.filter((x) => !x.includes('/')).join(' ').slice(0, 50)}: ${z.length - rot.length} ok${rot.length ? `, ${rot.length} rot: ${rot.join(' | ')}` : ''}${r.code ? ` (Rückgabe ${r.code})` : ''}, ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+  }, 3);
+}
 // --- Schluss
+if (NUR) { const da = fs.readFileSync(path.join(WURZEL, 'tools/m13c-test.mjs'), 'utf8'), fehlt = NUR.filter((k) => !da.includes(`if (teil('${k}')`)); if (fehlt.length) { titel('(?) Buchstaben'); melde(false, `diese Prüfung gibt es nicht: ${fehlt.join(', ')}`); } }
 console.log('\nZusammenfassung');
 for (const e of ergebnisse) console.log(`  ${e.rot ? 'ROT ' : 'grün'} ${e.titel.slice(0, 110)} (${e.ok} ok${e.rot ? `, ${e.rot} rot` : ''})`);
 console.log(fehler ? `${fehler} FEHLER` : 'alles ok');

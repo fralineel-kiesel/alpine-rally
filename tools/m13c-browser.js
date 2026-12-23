@@ -5,21 +5,21 @@ export const lies = (A) => { const g = A.renderer.getContext(), w = g.drawingBuf
 const hell = (p, i) => p[i] * 0.2126 + p[i + 1] * 0.7152 + p[i + 2] * 0.0722;
 // Der Deckel: dasselbe Bild am Tag und nachts mit Licht (ohne Reflektoren, Flocken, Kunst-Schatten). Je Stelle und Kamera: höchste Helligkeit im
 // Kegel (99.5-%-Wert, 0..255) nachts und an denselben Punkten am Tag, wie viele Punkte heller als am Tag sind, und die Strasse ohne Licht
-export const DECKEL = ({ stellen, kameras = ['heck', 'vogel', 'haube', 'cockpit'], faelle = [['aus', 'abblend'], ['aus', 'fern'], ['an', 'abblend'], ['an', 'fern']], alt = false }) => {
+export const DECKEL = ({ stellen, kameras = ['heck', 'vogel', 'haube', 'cockpit'], faelle = [['aus', 'abblend'], ['aus', 'fern'], ['an', 'abblend'], ['an', 'fern']], zeit = 'nacht', nass = false }) => {
   const A = window.__alpineRally, W = A.lampen.werte, out = []; if (A.hudSchalter.an) A.hudUmschalten(); A.schatten.setzeAn(false);
   const E = A.einstellungen, alteB = E.batterie, bild = (blitz = false) => { const C = A.kamera, c = A.renderer.domElement; zeichne(A); A.nachtwelt.gruppe.visible = false; A.autoModell.objekt.visible = false; A.lampen.bild(c.width, c.height); if (!blitz) W[27] = 0; A.renderer.render(A.szene, C); const p = lies(A); A.autoModell.objekt.visible = true; A.nachtwelt.gruppe.visible = A.nachtwelt.an; return p; };
   for (const s of stellen) for (const k of kameras) {
-    A.tageszeit.setze('tag'); A.lampen.setze('aus'); hin(A, s, k); if (A.autoModell.cockpitSicht) A.autoModell.cockpitSicht(false); zeichne(A); const tag = bild();
-    A.tageszeit.setze('nacht'); A.lampen.setze('aus'); const dunkel = bild();
+    A.tageszeit.setze('tag', false); A.lampen.setze('aus'); hin(A, s, k); if (A.autoModell.cockpitSicht) A.autoModell.cockpitSicht(false); zeichne(A); const tag = bild();
+    A.wetter.jetzt = nass ? 'regen' : 'trocken'; A.tageszeit.setze(zeit, nass); if (A.regen) A.regen.tropfen.visible = false; A.lampen.setze('aus'); const dunkel = bild();
     for (const [b, l] of faelle) {
       E.batterie = b; A.lampen.setze(l); const n = bild(), L = [], T = []; let drueber = 0, max = 0;
-      for (let i = 0; i < n.length; i += 4) { if (hell(n, i) - hell(dunkel, i) < 10) continue; const h = hell(n, i), t = hell(tag, i); L.push(h); T.push(t); if (h > t + 2) { drueber++; max = Math.max(max, h - t); } }
+      for (let i = 0; i < n.length; i += 4) { if (hell(n, i) - hell(dunkel, i) < 10) continue; const h = hell(n, i), t = hell(tag, i); L.push(h); T.push(t); if (h > t + 2 && hell(dunkel, i) <= t) { /* (sonst ist es der Dunst, nicht das Licht) */ drueber++; max = Math.max(max, h - t); } }
       L.sort((x, y) => x - y); T.sort((x, y) => x - y); const q = (a) => (a.length ? a[Math.floor(a.length * 0.995)] : 0);
       let sd = 0, m = 0; for (const x of L) m += x; m /= L.length || 1; for (const x of L) sd += (x - m) ** 2;
       out.push({ s, k, b, l, punkte: L.length, nacht: Math.round(q(L)), tag: Math.round(q(T)), anteil: q(L) / Math.max(1, q(T)), drueber, max: Math.round(max), streuung: Math.sqrt(sd / (L.length || 1)) });
     }
   }
-  E.batterie = alteB; A.lampen.setze('aus'); A.schatten.setzeAn(true);
+  E.batterie = alteB; A.wetter.jetzt = 'trocken'; A.lampen.setze('aus'); A.schatten.setzeAn(true);
   return out;
 };
 // Nacht ohne Licht: mittlere Helligkeit der Strasse und des Randes daneben (0..255), 12 bis 30 m vor dem Auto, dazu dieselben Punkte am Tag
@@ -110,4 +110,11 @@ export const SICHT = ({ stellen, zeit = 'tag', weit = [40, 80, 120] }) => {
       if (M[0].length && M[1].length) { const m = M.map((l) => [0, 1, 2].map((q) => l.reduce((a, x) => a + x[q], 0) / l.length)); z[k].push(Math.hypot(...[0, 1, 2].map((q) => m[0][q] - m[1][q]))); } }); }
     o[w] = z.map((l) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length)); }
   A.wetterSetzen('trocken'); A.schatten.setzeAn(true); return o;
+};
+// Bildzeit (ms je Bild) und Zeichenaufrufe an festen Stellen, wie im Spiel mit laufendem Wetter. Läuft auch in 0.13b (dort ohne Wetter)
+export const BILDZEIT = ({ stellen, bloecke = 3 }) => {
+  const A = window.__alpineRally, gl = A.renderer.getContext(), p = new Uint8Array(4), c = A.renderer.domElement; A.anhalten = true;
+  return stellen.map(([s, k]) => { hin(A, s, k); if (A.tageszeit.zeit === 'nacht') A.lampen.setze('fern'); const innen = k === 'cockpit'; A.autoModell.cockpitSicht(innen); if (A.regen) for (let i = 0; i < 20; i++) A.regen.aktualisiere(0.016, A.kamera, c.width, c.height, innen, k === 'heck' || k === 'vogel'); zeichne(A); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); const aufrufe = A.renderer.info.render.calls;
+    const t = performance.now(); for (let i = 0; i < bloecke; i++) { if (A.regen) A.regen.aktualisiere(0, A.kamera, c.width, c.height, innen, !innen); A.lampen.bild(c.width, c.height, innen); A.renderer.render(A.szene, A.kamera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); }
+    return { ms: (performance.now() - t) / bloecke, aufrufe }; });
 };

@@ -261,9 +261,9 @@ if (teil('u1')) {
 if (teil('e2')) {
   titel('(e2) Version 0.12a.2, keine neue revision, Bestzeiten unangetastet');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1], rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1], lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8');
-  melde(['0.12a.2', '0.12b', '0.13a', '0.13a.1', '0.13b'].includes(v) /* (M12b) */ && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
-  const ohneZeiten = (t) => t.replace(/\n  \/\/ --- Tageszeiten \(M13a[\s\S]*?\n  tageszeiten: \{[\s\S]*?\n  \},\n/, ''); // („Erwartung alt“, M13a: neues Feld tageszeiten, nur Aussehen; Bestzeiten mit Tageszeit prüft m13a z)
-  if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/physics.js', 'js/querung.js'].every((d) => ohneZeiten(lies(WURZEL, d)) === lies(ALT, d)), 'Strecken (ohne Tageszeiten), Fahrphysik und Querungen: Dateien Zeichen für Zeichen wie in 0.12a.1');
+  melde(['0.12a.2', '0.12b', '0.13a', '0.13a.1', '0.13b', '0.13c'].includes(v) /* (M12b) */ && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
+  const ohneZeiten = (t) => t.replace(/\n  \/\/ --- Tageszeiten \(M13a[\s\S]*?\n  tageszeiten: \{[\s\S]*?\n  \},\n/, '').replace(/\n  wetter: [^\n]*/, ''); // („Erwartung alt“, M13a: neues Feld tageszeiten, nur Aussehen; Bestzeiten mit Tageszeit prüft m13a z)
+  if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/querung.js'].every((d) => ohneZeiten(lies(WURZEL, d)) === lies(ALT, d)), 'Strecken (ohne Tageszeiten), Fahrphysik und Querungen: Dateien Zeichen für Zeichen wie in 0.12a.1'); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   // Volle Regression: zwei Tests gleichzeitig, je eine Log-Datei. Alte Stände (git worktree) neben --alt: alt-0.12a (d39edf2), altB111 (b15aaa3),

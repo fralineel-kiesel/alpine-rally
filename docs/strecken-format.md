@@ -129,6 +129,7 @@ Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bi
 | Feld | Inhalt |
 |---|---|
 | `untergrund` | `{ schnee: {…}, tiefschnee: {…} }`: überschreibt einzelne Werte aus `CONFIG.untergrund` nur für diese Strecke (`grip`, `rollen`, `rollenTempo`, `heck`, `traktion`, …). Neu beim Tiefschnee: `rollenQuadrat` (Widerstand mal Tempo², `js/physics.js`): langsam kommt man voran, schnell bremst er sehr stark. Skigebiet: Piste `grip 0.6, traktion 0.8, heck 1.0` (Bremsweg 1.2× Schotter), Tiefschnee `grip 0.65, rollen 0.8, rollenTempo 0.1, rollenQuadrat 0.03` |
+| `wetter` | (M13c, freiwillig) `'schneesturm'` = statt Regen kommt auf dieser Strecke ein Schneesturm; fehlt = Regen |
 | `kameraGefaelle` | Stärke der Gefälle-Kamera (`CONFIG.kamera.gefaelle`), fehlt = 0 (Kamera wie bisher). Bergab hebt sich die Kamera und schaut weiter voraus (gedämpft, in der Luft eingefroren), bergauf und eben unverändert. Skigebiet 1 |
 | `umgebung.farben.pisteWeg`, `.pisteRille` | präparierte Piste statt Schneestrasse (`js/pixel.js` `pisteTextur`: Cord-Rillen, zwei Raupen-Bahnen) |
 | `strassenBreite` (M11b.1) | aneinanderliegende Einträge gehen über die Rampe weich ineinander über (gewichtetes Mittel) |

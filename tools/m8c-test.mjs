@@ -442,7 +442,7 @@ if (teil('g')) {
   // M8h: Live-Vergleich gegen die Bestzeit des gefahrenen Autos (bis 0.8g: gemeinsame Bestzeit aller Autos)
   melde(Number.isNaN(laeufe.escorta.refZeit) && Math.abs(laeufe.escorta.bestVorher - Math.min(laeufe.delto.zeit, 200.11)) < 0.02 && Math.abs(laeufe.rt4.refZeit - 201.22) < 0.02 && laeufe.rt4.quelle === 'best',
     `Live-Vergleich je Auto (M8h): vor dem Escorta-Lauf keine Referenz (Escorta ohne Zeit, gesamtbeste ${laeufe.escorta.bestVorher.toFixed(2)} s vom Delto zählt nicht), vor dem Audan-Lauf die alte Audan-Zeit (${laeufe.rt4.refZeit.toFixed(2)} s)`);
-  melde(JSON.stringify(liste.schluessel) === JSON.stringify(['aufpralle', 'auto', 'cps', 'datum', 'hoechstTempo', 'resets', 'spur', 'tageszeit' /* (M13a) */, 'zeit']),
+  melde(JSON.stringify(liste.schluessel) === JSON.stringify(['aufpralle', 'auto', 'cps', 'datum', 'hoechstTempo', 'resets', 'spur', 'tageszeit' /* (M13a) */, 'wetter' /* (M13c) */, 'zeit']),
     `Format unverändert (Felder der Einträge: ${liste.schluessel.join(', ')})`);
   melde(s.fehler.length === 0, `keine Konsolenfehler (${s.fehler.length})`);
   await s.schliessen();

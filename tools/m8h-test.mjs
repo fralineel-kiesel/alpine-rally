@@ -665,7 +665,7 @@ if (teil('l')) {
       c: Math.max(tb(TX.t('bestzeiten.datum')), tb(BZ.formatDatum('2026-12-31T12:00:00Z', TX.aktuelleSprache()))),
       d: Math.max(tb(TX.t('bestzeiten.auto')), tb('PROTO'), ...Object.values((await import('/js/autos.js')).AUTO_MODELLE).map((mo) => tb(mo.kurz))) };
     // („Erwartung alt“, M13a: hinter der Zeit steht mit 6 Pixeln Abstand das Kürzel der Tageszeit)
-    const LZ = 6, sz = Math.max(...['morgen', 'tag', 'abend'].map((z) => tb(TX.t(`zeit.kurz.${z}`))));
+    const LZ = 6, sz = Math.max(...['morgen', 'tag', 'abend'].map((z) => tb(TX.t(`zeit.kurz.${z}`)))) + 8; // (+ 8: M13c, daneben ist Platz für Tropfen oder Flocke)
     const breiteZ = sp.a + sp.b + sp.c + sp.d + 3 * L + LZ + sz;
     const xi = x0 + 1 + M.innen, xr = x0 + B - 1 - M.innen, xt = xi + Math.round((xr - xi - breiteZ) / 2);
     const xb = xt + sp.a + L + sp.b, xz = xb + LZ + sz;

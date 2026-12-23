@@ -102,7 +102,7 @@ export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
-  mesh.name = name;
+  mesh.name = name; mesh.visible = false; // (bis das erste Wölkchen da ist: kein Zeichenaufruf)
   szene.add(mesh);
 
   // Ein Wölkchen an einem Hinterrad starten. wx, wz: zusätzlicher Wurf zur Seite (beim Driften)
