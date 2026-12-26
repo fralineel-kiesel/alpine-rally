@@ -418,11 +418,11 @@ export const CONFIG = {
     fuelle: 4,                 // wie rasch das Licht vom Rand zur Mitte voll wird (mehr = gleichmässiger und weiter sichtbar, weniger = heller Fleck in der Mitte)
     ohneBatterie: {
       abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 0.68, reflektor: 0.8 },
-      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 0.86, reflektor: 1 },
+      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 0.69, reflektor: 1 },   // (M13d: Fernlicht ca. 15 % dunkler; das Abblendlicht ist immer die Untergrenze)
     },
     mitBatterie: {
       abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 0.76, reflektor: 1 },
-      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 1.0, reflektor: 1.2 },
+      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 0.78, reflektor: 1.2 },
     },
     staerke: { nacht: 1, morgen: 0.4, abend: 0.6, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
     farbe: '#ffd27a',          // gelblich wie alte Halogenlampen (M13c; das Mondlicht ist kühl)

@@ -1592,7 +1592,8 @@ const cockpitTacho = (() => {
       if (zahl === z.zahl && nt === z.nt && nd === z.nd && gang === z.gang && werte.schaltet === z.schaltet && warn === z.warn && lade === z.lade && !licht) return false;
       z.zahl = zahl; z.nt = nt; z.nd = nd; z.gang = gang; z.schaltet = werte.schaltet; z.warn = warn; z.lade = lade;
       tachos.setzeEinheit(einstellungen.einheit); tachos.setzeModus(einstellungen.tacho); tachos.setzeSkala(aktivesProfil());
-      ctx.fillStyle = tageszeit.zeit === 'nacht' ? CONFIG.innenraum.tachoGrundNacht : KI.grund || CONFIG.innenraum.tachoGrund; // (M13b: nachts leuchten nur die Uhren) ctx.fillRect(0, 0, leinwand.width, leinwand.height);
+      ctx.fillStyle = tageszeit.zeit === 'nacht' ? CONFIG.innenraum.tachoGrundNacht : KI.grund || CONFIG.innenraum.tachoGrund; // (M13b: nachts leuchten nur die Uhren)
+      ctx.fillRect(0, 0, leinwand.width, leinwand.height); // (M13d: dieser Aufruf steckte seit 0.13b im Kommentar darüber)
       tachos.zeichne(z.seit, kmh, dz, gang, werte);
       z.seit = 0; z.gemalt++;
       textur.needsUpdate = true;
