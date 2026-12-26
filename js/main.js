@@ -1864,7 +1864,8 @@ function schleife(jetzt) {
       maxS: vergleich.spur.maxS, cpNaechster: rennen.naechsterCp, vergleich: vgl, vergleichQuelle: vergleich.ref.quelle,
       autoX: physik.x, autoZ: physik.z, richtung: physik.richtung, // M6.1: Minimap fährt mit dem Auto mit
       ohneTacho: kams.modus === 'cockpit', // M12a.1
-      hudAus: !hudSchalter.an, hudHinweis: hudSchalter.hinweis,
+      // (M13d: hinter Zwischenstand, Service-Park und Siegerehrung kein HUD)
+      hudAus: !hudSchalter.an || (rallyF.aktiv && ablauf.zustand === 'ziel' && menue.seite !== rallyF.seiten.ziel), hudHinweis: hudSchalter.hinweis,
       naechsterCp: rennen.naechsterCp < checkpoints.length
         ? { nummer: rennen.naechsterCp + 1, abstand: checkpoints[rennen.naechsterCp].s - rennen.letztesS }
         : { nummer: 0, abstand: strecke.zielS - rennen.letztesS },

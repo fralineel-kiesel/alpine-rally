@@ -36,8 +36,8 @@ export async function oeffne({ wurzel = WURZEL, strecke, zeit, auto = 'rt4', bat
   await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 180000, polling: 100 });
   return s;
 }
-export async function blattBauen(dateien, spalten, breit, ziel, titel = null) {
-  const g = breit, h = g * 9 / 16, z = Math.ceil(dateien.length / spalten), th = titel ? 18 : 0;
+export async function blattBauen(dateien, spalten, breit, ziel, titel = null, hoch = breit * 9 / 16) { // (hoch: M13d, Handy-Bilder)
+  const g = breit, h = hoch, z = Math.ceil(dateien.length / spalten), th = titel ? 18 : 0;
   const s = await starteSpiel({ breite: g * spalten, hoehe: Math.round((h + th) * z) });
   await s.page.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap;background:#111;color:#eee;font:13px sans-serif">${dateien.map((d, i) => `<div style="width:${g}px">${titel ? `<div style="height:${th}px;line-height:${th}px;padding-left:6px">${titel[i]}</div>` : ''}<img style="display:block;image-rendering:pixelated" width="${g}" height="${h}" src="data:image/png;base64,${fs.readFileSync(d).toString('base64')}"></div>`).join('')}</body>`);
   await s.page.waitForTimeout(300);

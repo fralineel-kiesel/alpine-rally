@@ -73,7 +73,7 @@ const PARS = /* glsl */ `
     if (uKegel[0].w > 0.0 && -p.z < uKegel[1].w + 16.0) {
       float nl = dot(n, normalize(uKegel[0].xyz - p));
       float st = uKegel[0].w * voll(kegelStufe(kegelForm(p, 1.0, 1.0), ra));
-      if (uKegel[21].w > 0.0) st = max(st, uKegel[21].w * voll(kegelStufe(kegelFormH(p, uKegel[21].x, uKegel[21].y, uKegel[21].z), ra))); // (M13d: Fernlicht ist nirgends dunkler als Abblendlicht)
+      if (uKegel[21].w > st && -p.z < uKegel[1].w * uKegel[21].x + 16.0) st = max(st, uKegel[21].w * voll(kegelStufe(kegelFormH(p, uKegel[21].x, uKegel[21].y, uKegel[21].z), ra))); // (M13d: Fernlicht ist nirgends dunkler als Abblendlicht)
       licht = uKegel[4].rgb * (st * mix(0.9, clamp(0.62 + 0.9 * nl, 0.08, 1.0), eben));
     }
     if (uKegel[7].w > 0.0 && -p.z < 28.0) { // Rücklicht: Schein hinter dem Auto

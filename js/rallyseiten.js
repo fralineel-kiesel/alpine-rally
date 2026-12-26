@@ -46,7 +46,8 @@ export function baueRallySeiten(api) {
       return [
         ...ohneSpeicher(),
         textZeile(() => [t(`auto.${r.auto}.name`), t(`rally.stufe.${r.stufe}`)].join(' · '), M.farbeGruppe, true), leer(3),
-        knopf('rally.fortsetzen', () => { F.fortsetzen(); }, { wert: () => [t('rally.etappeVon', { n: nr, von: r.laenge }), rangText(r)].filter(Boolean).join(' · ') }),
+        knopf('rally.fortsetzen', () => { if (!F.fortsetzen() && !F.laedt) { menue.schliesse(); menue.oeffne(menueSeite); } }, // (Stand inzwischen weg, z. B. in einem anderen Tab beendet: Seite neu)
+          { wert: () => [t('rally.etappeVon', { n: nr, von: r.laenge }), rangText(r)].filter(Boolean).join(' · ') }),
         knopf('rally.neu', () => menue.oeffne(neuFrage)),
         ...(r.begonnen ? [leer(3), textZeile(r.neustart ? 'rally.kostetNeustart' : 'rally.kostetStrafe', C.dreher, true)] : []),
         leer(2), ZURUECK,

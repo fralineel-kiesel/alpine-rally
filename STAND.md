@@ -2,11 +2,12 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 13c fertig** (Version 0.13c) – **Dunklere Nacht und Regen:** gelbliches, schwächeres Scheinwerferlicht, das nie heller ist als der Tag.
-Neu in der Etappenwahl: **WETTER** (TROCKEN / REGEN / ZUFALL, im Skigebiet SCHNEESTURM), mit nassem Fahrgefühl, Pfützen, Gischt, Wischern und Gewitter.
-Schrauben in `js/config.js`: `tageszeit.nachtHell` (Nacht), `scheinwerfer.helligkeit` (Licht), `wetter` (alles zum Regen). **Nur Chromium mit
-Software-Grafik geprüft, kein Handy, Ton nur gemessen.** Bitte die Test-Anleitung in `docs/meilensteine/m13c.md`, vor allem Dunkelheit, Bildrate bei
-Regen und Lautstärken. Nächster Schritt: 13d Rally-Modus.
+Aktuell: **Meilenstein 13d fertig** (Version 0.13d) – **Rally-Modus:** Im Hauptmenü neu **RALLY**: 3 oder 6 Etappen gegen sieben erfundene Gegner,
+Tageszeit und Wetter gewürfelt, Zwischenstand, Service-Park, ein Neustart, Siegerehrung, Rally-Bestenliste, später fortsetzen.
+Dazu dunkleres Fernlicht und der Grund der Cockpit-Uhren wieder in Autofarbe. Schrauben in `js/config.js`: `rally.stufen` (Stärke der Gegner),
+`rally.anker` (Linos Zeiten), `scheinwerfer` (`fern … hell`). Schnell ansehen ohne zu fahren: Adresse mit `?rallyprobe=1`, in der Pause ETAPPE ÜBERSPRINGEN.
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nicht gehört.** Test-Anleitung: `docs/meilensteine/m13d.md`, vor allem: Sind die Gegner
+auf MITTEL richtig schwer? Nächster Schritt: Linos Review, danach Schäden am Auto (eigener Meilenstein).
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -48,6 +49,8 @@ Alle Einstellungen (auch N) merkt sich der Browser. Nur H nicht: Bei jedem Start
 Spiel (`index.html` lädt `js/start.js`, das `js/main.js`; die Strecke steht in `strecken/alpen.js`, Format `docs/strecken-format.md`; Three.js liegt unter `lib/`). Hilfsseiten: `auto-labor.html`, `ton-labor.html`,
 Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 
+- `js/rally.js` – Rally (M13d): Plan würfeln, Spielstand prüfen und speichern, Tabelle, Bestenliste. `js/gegner.js` – Zeiten der Gegner aus dem Startwert;
+  `js/rallyfahrt.js` – führt von Etappe zu Etappe (Neuladen); `js/rallyseiten.js` – alle Seiten; `js/service.js` – Service-Park in 3D; `js/siegerehrung.js` – Podest.
 - `js/ablauf.js` – Ablauf des Spiels (seit M5a): eine kleine Zustandsmaschine.
 - `js/absperrungen.js` – Absperrungen (seit Meilenstein 3a, als Leitwand seit M3a.1): Wo die E…
 - `js/baeume3d.js` – zeichnet die Bäume (M13a, seit M13a.1 aus Klötzchen): Fern-Stufen, Zellen, Farben je Baum, wenige Zeichenaufrufe (`CONFIG.baeume3d`).
@@ -162,6 +165,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m13d-test.mjs --alt <0.13c = 16fe4f7> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13d (Liste in `docs/meilensteine/m13d.md`; t und l
+  allein laufen lassen); `node tools/m13d-bilder.mjs --alt <0.13c>` – Bilder; `node tools/m13d-eichung.mjs` – Testfahrer-Zeiten für `CONFIG.rally`.
+  Testschalter in der Adresse: `?rallyprobe=1`.
 - `node tools/m13c-test.mjs --alt <0.13b = fddf5e6> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13c (Liste in `docs/meilensteine/m13c.md`; t und l
   allein laufen lassen); `node tools/m13c-bilder.mjs --alt <0.13b>` – Bilder; `node tools/m13c-bremsweg.mjs [skigebiet]` – Bremsweg trocken/nass.
   Testschalter in der Adresse: `?wetter=regen`. `node tools/m13b-schnappschuss.mjs … --wetter regen` – einzelne Bilder.
@@ -305,8 +311,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
-- **Cockpit-Uhren (M13c gefunden, Fehler aus 0.13b):** Der Grund um die Uhren ist immer schwarz, weil in `js/main.js` (`cockpitTacho.malen`) das `ctx.fillRect` im
-  Kommentar steckt. Korrigieren ändert den Tag leicht (Imprexa: dunkelgrauer Grund), darum erst nach Linos Ja.
+- **Rally (M13d):** Gegner als Autos auf der Strasse oder Geisterauto, Schäden, die der Service repariert, mehr Fahrernamen, Rally mit eigener Reihenfolge,
+  Warnung des Browsers beim Schliessen mitten in einer Etappe.
 
 - **Offen aus M11d:** (1) **Skifahrer nah an der Strasse** (parallel/schräg, ≥ 6 m vom Rand, deterministisch) – nicht gebaut; sie
   wären am wirksamsten fürs Ziel „5–8 Skifahrer überall im Blick“ (die Pisten liegen quer zur Strasse und sind nur kurz voraus im
@@ -420,6 +426,12 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 - Während der Arbeit: `docs/meilensteine/<name>-arbeitsstand.md` (10 bis 20 Zeilen: erledigt, Werte, offene Fragen) nach jedem Teil nachführen.
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
+
+- **M13d** (0.13d) – **Rally-Modus.** 3 Etappen (jede Strecke einmal) oder 6 (jede zweimal, nie zur gleichen Zeit, einmal trocken, einmal nass), Plan gewürfelt
+  und gespeichert. Sieben erfundene Gegner, LEICHT / MITTEL / SCHWER, geeicht an Linos Zeiten; am Checkpoint Rang und Abstand, nach jeder Etappe die Tabelle.
+  Ein Neustart je Rally; Abbruch kostet ihn, danach +30 s. Schmutz bleibt bis zum Service-Park (3D-Zelt, Mechaniker waschen das Auto). Siegerehrung mit Podest,
+  Rally-Bestenliste Top 5. Fernlicht rund 15 % dunkler, nie dunkler als Abblendlicht. Physik bit-gleich, einzelne Etappe pixelgleich zu 0.13c.
+  Bericht: `docs/meilensteine/m13d.md`.
 
 - **M13c** (0.13c) – **Dunklere Nacht und Regen.** Scheinwerfer gelblich und mit Deckel (nie heller als dieselbe Stelle am Tag, gemessen 42 bis 86 %), Nacht ohne
   Licht fast schwarz, Cockpit-Uhren 60 %. WETTER in der Etappenwahl, mit jeder Zeit kombinierbar: Asphalt-Bremsweg nass +26 %, Heck kommt früher, Wiese sehr
