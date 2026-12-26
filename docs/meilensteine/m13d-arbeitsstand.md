@@ -10,4 +10,5 @@ Vergleichsstand 0.13c = 16fe4f7. Teile A bis G, je ein Commit.
   2 % langsamer gefahren meist Rang 2 bis 4. Test `--nur r,e,c`.
 - **D fertig:** Neustart, Abbruch, Strafe (+30 s je Abbruch, wenn der Neustart weg ist), kaputter Speicher, ohne Speicher (`window.name`). Test `--nur n`.
 - **E fertig:** Service-Park (`js/service.js`, gezeichnet mit `js/garage.js`, Bühne als Zusatz), Schmutz bleibt bis zum Service, Batterie nur für die Rally. Test `--nur s`.
-- Offen: F Siegerehrung, G Tests und Bericht.
+- **F fertig:** Siegerehrung (`js/siegerehrung.js`), Schlusstabelle, Rally-Bestenliste (von BESTZEITEN aus). Test `--nur b,i,x`.
+- Offen: G Restprüfungen, Regression, Bilder, Bericht, Version, PR.

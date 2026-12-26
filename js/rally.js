@@ -160,4 +160,6 @@ export function loescheBeste() { try { window.localStorage.removeItem(NAME_BESTE
 
 // Zeit als Text: 2:23.58 (ohne führende Null, für die schmale Tabelle), Abstand +3.42 / +1:03.42
 export function kurzZeit(h) { const s = Math.floor(h / 100); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.${String(h % 100).padStart(2, '0')}`; }
+// (in der Tabelle ab einer Minute nur Zehntel: +1:03.4, sonst wird die Spalte zu breit)
+export const abstandKurz = (h) => (h >= 6000 ? abstandText(h).slice(0, -1) : abstandText(h));
 export function abstandText(h) { const a = Math.abs(h), z = h < 0 ? '-' : '+'; return a >= 6000 ? z + kurzZeit(a) : `${z}${Math.floor(a / 100)}.${String(a % 100).padStart(2, '0')}`; }

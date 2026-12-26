@@ -2636,6 +2636,17 @@ export const CONFIG = {
       { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet' },
     ],
     farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
+    // Siegerehrung (js/siegerehrung.js): takt = Sekunden, nach denen der Dritte, Zweite und Sieger aufs Podest springen
+    ehrung: {
+      takt: 0.9, konfettiMenge: 70, konfettiSieg: 170,
+      konfetti: ['#ff5a46', '#ffd23c', '#5fe35a', '#6fb4ff', '#ff8ad0', '#f4f4ee'],
+      himmel: ['#2a3a78', '#3f4c90', '#6a5c9c', '#a0709c', '#d88a84', '#f0a874', '#f8c88a'],
+      berge: ['#5a5a8c', '#3e4470', '#f0d8dc'], wald: '#26343c', platz: '#6e6660', wand: '#1c3c70', wandSchrift: '#2a5090',
+      podest: ['#f0f0ea', '#c02c24', '#8a1c18'], zahl: ['#ffd23c', '#d8e0ea', '#e8a060'], // Oberkante, Front, Schatten; Ziffern Gold, Silber, Bronze
+      du: ['#ff9a2e', '#c86a14'], // Rennanzug von DU: hell, dunkel; darunter die Gegner je Auto
+      anzug: { rt4: ['#f0f0ea', '#b8bcc4'], delto: ['#d8d4c8', '#8a94b0'], l073: ['#3a8a4a', '#22602e'], escorta: ['#5a90c8', '#36609a'], imprexa: ['#2c4cb0', '#1c3078'] },
+      zuschauer: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c'], haar: ['#3a2618', '#6a4424', '#1c1a1c', '#b88a3c', '#8a8a90'],
+    },
     // Service-Park (js/service.js): das dreckige Auto im Zelt wird sauber
     service: {
       warten: 1.0, waschen: 3.6, // Sekunden: so lange steht das dreckige Auto da, so lange wird gewaschen (WEITER überspringt es)

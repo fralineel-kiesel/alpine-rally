@@ -10,6 +10,7 @@ import { tastenVon, tastenName, knopfName } from './input.js';
 import { zeichneKachel, kachelBreite } from './pacenotesbild.js';
 import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hundertstel, BESTZEITEN_ANZAHL, GESAMT_ANZAHL, ladeSprungRekord } from './bestzeiten.js';
 import { AUTOS, auswahl } from './inhalte.js';
+import { loescheBeste } from './rally.js'; // M13d
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
 import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
@@ -278,6 +279,7 @@ export function baueSeiten(api) {
     optionen: () => AUTOS.map((a, i) => ({ wert: i, text: a.name })),
     lesen: () => bestAuto, setzen: (w) => { bestAuto = w; },
   };
+  const top10Kopf = { typ: 'info', hoehe: 0, breite: 0, kopf: true, inhalt: () => t('bestzeiten.top10'), zeichne(c, x, y) { pixelText(c, t('bestzeiten.top10'), x + 10 + textBreite(t('bestzeiten.auto')) + LUECKE, y - 9, 1, M.farbeGruppe); } };
   const bestzeitenSeite = {
     id: 'bestzeiten', titel: 'bestzeiten.titel',
     // beim Öffnen (menue.oeffne liest start einmal): Auto = das eben gefahrene (markierter Lauf), sonst das der Garage.
@@ -311,8 +313,9 @@ export function baueSeiten(api) {
         ...block(gesamt.map((z, i) => zeitZeile(z, i + 1, neu(z), true)), 'bestzeiten.leer', GESAMT_ANZAHL),
         leer(2),
         autoWahlZeile,
-        kopfZeiten('bestzeiten.top10'),
+        top10Kopf, // (M13d: steht in der Zeile AUTO, so hat unten der Weg zur Rally-Bestenliste Platz)
         ...block(liste.map((z, i) => zeitZeile(z, i + 1, neu(z), false)), 'bestzeiten.leerAuto', BESTZEITEN_ANZAHL),
+        { typ: 'aktion', text: 'rally.bestenliste', aktion: () => menue.oeffne(api.rallySeiten().besten) }, // M13d
         ZURUECK,
       ];
     },
@@ -330,7 +333,7 @@ export function baueSeiten(api) {
   });
   // Bestzeiten löschen (Einstellungen, Gruppe DATEN): alle Etappen, danach kurze Meldung
   const loeschFrage = frageSeite('frage.loeschen', () => {
-    loescheBestzeiten();
+    loescheBestzeiten(); loescheBeste(); // (M13d: auch die Rally-Bestenliste)
     menue.schliesse();
     menue.zeigeMeldung(t('einst.geloescht'), M.farbeTitel);
   });

@@ -8,6 +8,7 @@ import { ETAPPEN_INFO, ladeAlleInfos, vorschauKarte } from './etappenwahl.js';
 import { formatZeit } from './hud.js';
 import { formatDatum } from './bestzeiten.js';
 import * as RL from './rally.js';
+import { zeichneEhrung } from './siegerehrung.js';
 
 // api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
 export function baueRallySeiten(api) {
@@ -169,7 +170,7 @@ export function baueRallySeiten(api) {
     pixelText(c, RL.kurzZeit(z.etappe), x + SP.etappe, ty, 1, z.dreher || z.strafe ? C.dreher : z.etappeRang === 1 ? C.fuehrt : f, 'rechts');
     if (z.dreher) kringel(c, x + SP.dreher, ty);
     pixelText(c, RL.kurzZeit(z.gesamt), x + SP.gesamt, ty, 1, f, 'rechts');
-    pixelText(c, z.rueck ? RL.abstandText(z.rueck) : '-', x + SP.rueck, ty, 1, z.rueck ? f : C.fuehrt, 'rechts');
+    pixelText(c, z.rueck ? RL.abstandKurz(z.rueck) : '-', x + SP.rueck, ty, 1, z.rueck ? f : C.fuehrt, 'rechts');
   }, () => [`${z.gesamtRang}.`, z.du ? t('rally.du') : z.name, z.land, kurzName(z.auto), RL.kurzZeit(z.etappe), z.dreher ? 'DREHER' : '', RL.kurzZeit(z.gesamt), z.rueck ? RL.abstandText(z.rueck) : '-'].filter(Boolean).join(' '));
   // Erklärung unter der Tabelle: grün = Etappensieg, Kringel = Dreher, bei Strafe die Sekunden
   const legende = (l) => zeile(11, (c, x, y, b) => {
@@ -207,11 +208,35 @@ export function baueRallySeiten(api) {
     },
   };
 
-  // --- Schluss ---
+  // --- Siegerehrung (eigenes Bild, js/siegerehrung.js), dann die Schlusstabelle ---
+  let seit = null, tab = null;
+  const ehrung = {
+    id: 'rallyEhrung', blinkt: true, takt: 0.06, get start() { seit = null; const r = F.rally; if (r) tab = RL.tabelle(r); if (r) api.fanfare(RL.meineZeile(r).gesamtRang <= 3); return undefined; },
+    zeichne(c, uhr, blinkAn) { const r = F.rally; if (!r) return; if (seit == null) seit = uhr; ehrung.uhr = uhr - seit; zeichneEhrung(c, tab, ehrung.uhr, blinkAn, true); },
+    // (die ersten Sekunden kann man nicht aus Versehen wegdrücken)
+    uhr: 0, taste: () => { if (ehrung.uhr > 1) menue.zeige(schluss); },
+  };
   const schluss = {
     id: 'rallySchluss', breite: BREITE, titel: 'rally.schluss', zurueck: () => false, get start() { return schluss.eintraege().findIndex((e) => e.text === 'rally.fertig'); },
-    eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), leer(1), knopf('rally.fertig', () => { F.fertig(); })] : [ZURUECK]; },
+    eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), ...(r.eingetragen && r.eingetragen.platz ? [textZeile(() => t('rally.eingetragen', { n: r.eingetragen.platz }), M.farbeTitel, true)] : []), leer(1), knopf('rally.fertig', () => { F.fertig(); })] : [ZURUECK]; },
   };
 
-  return { menue: menueSeite, neu: neuSeite, neuFrage, plan, planBlick, vorschau, pause, abbruchFrage, ziel, stand: standSeite, service, ehrung: schluss, schluss };
+  // --- Rally-Bestenliste: Top 5 je Länge und Stufe (von der Bestzeiten-Seite) ---
+  const bestWahl = { laenge: RC.laengen[0], stufe: 'mittel' };
+  const besten = {
+    id: 'rallyBesten', titel: 'rally.bestenliste', breite: 252, get start() { Object.assign(bestWahl, RL.ladeWahl()); return undefined; },
+    eintraege: () => {
+      const l = RL.ladeBeste(bestWahl.laenge, bestWahl.stufe), platz = (c, x, y, w, f) => { [[10, w[0], 'rechts', f[0]], [84, w[1], 'rechts', f[1]], [104, w[2], 'links', f[2]], [140, w[3], 'links', f[3]], [186, w[4], 'links', f[4]]].forEach(([dx, text, art, farbe]) => pixelText(c, text, x + dx, y + 2, 1, farbe, art)); };
+      return [
+        { typ: 'auswahl', text: 'rally.laenge', optionen: () => optionen(RC.laengen, (n) => t('rally.etappen', { n })), lesen: () => bestWahl.laenge, setzen: (w) => { bestWahl.laenge = w; } },
+        { typ: 'auswahl', text: 'rally.stufe', optionen: () => optionen(RL.STUFEN, (s) => t(`rally.stufe.${s}`)), lesen: () => bestWahl.stufe, setzen: (w) => { bestWahl.stufe = w; } }, leer(3),
+        zeile(11, (c, x, y) => platz(c, x, y, ['', t('rally.gesamt'), t('rally.rangKurz'), t('bestzeiten.auto'), t('bestzeiten.datum')], Array(5).fill(M.farbeGruppe))),
+        ...Array.from({ length: RL.BESTEN_ANZAHL }, (_, i) => { const e = l[i]; return zeile(11, (c, x, y, b) => { if (e) platz(c, x, y, [`${i + 1}.`, RL.kurzZeit(e.gesamt), `${e.rang}.`, kurzName(e.auto), formatDatum(e.datum, aktuelleSprache())], [M.farbeWert, M.farbeText, e.rang === 1 ? C.fuehrt : M.farbeText, M.farbeText, M.farbeHinweis]); else if (!l.length && i === 1) pixelText(c, t('rally.keineBesten'), x + b / 2, y + 2, 1, M.farbeHinweis, 'mitte'); },
+          () => (e ? `${i + 1}. ${RL.kurzZeit(e.gesamt)} ${e.rang}. ${kurzName(e.auto)}` : '')); }),
+        leer(3), ZURUECK,
+      ];
+    },
+  };
+
+  return { menue: menueSeite, neu: neuSeite, neuFrage, plan, planBlick, vorschau, pause, abbruchFrage, ziel, stand: standSeite, service, ehrung, schluss, besten };
 }

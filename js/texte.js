@@ -351,7 +351,7 @@ export const TEXTE = {
   'frage.text': { de: 'DIE FAHRT WIRD ABGEBROCHEN.', en: 'THE CURRENT RUN WILL BE LOST.' },
   'frage.ja': { de: 'JA', en: 'YES' },
   'frage.nein': { de: 'NEIN', en: 'NO' },
-  'frage.loeschen': { de: 'ALLE BESTZEITEN ALLER AUTOS WERDEN GELÖSCHT.', en: 'ALL BEST TIMES OF ALL CARS WILL BE DELETED.' }, // (M8h: aller Autos)
+  'frage.loeschen': { de: 'ALLE BESTZEITEN (AUCH RALLY) WERDEN GELÖSCHT.', en: 'ALL BEST TIMES (ALSO RALLY) WILL BE DELETED.' }, // (M8h: aller Autos)
 
   // --- Zielbildschirm (M5b) ---
   'ziel.titel': { de: 'ZIEL!', en: 'FINISH!' },
@@ -463,6 +463,14 @@ export const TEXTE = {
   'rally.dreher': { de: 'DREHER', en: 'SPIN' },
   'rally.duStrafe': { de: 'DU: +{s} S STRAFE', en: 'YOU: +{s} S PENALTY' },
   'rally.cp': { de: 'RANG {rang}  {abstand}', en: 'RANK {rang}  {abstand}' },
+  'rally.ehrung': { de: 'SIEGEREHRUNG', en: 'PODIUM CEREMONY' },
+  'rally.gewonnen': { de: 'DU HAST GEWONNEN!', en: 'YOU WON THE RALLY!' },
+  'rally.podest': { de: 'PLATZ {n}: PODEST!', en: 'PLACE {n}: PODIUM!' },
+  'rally.platz': { de: 'DU WIRST {n}. VON 8. NÄCHSTES MAL!', en: 'YOU FINISH {n}. OF 8. NEXT TIME!' },
+  'rally.bestenliste': { de: 'RALLY-BESTENLISTE', en: 'RALLY HALL OF FAME' },
+  'rally.keineBesten': { de: 'NOCH KEINE RALLY BEENDET', en: 'NO RALLY FINISHED YET' },
+  'rally.eingetragen': { de: 'PLATZ {n} DER RALLY-BESTENLISTE!', en: 'NO. {n} IN THE HALL OF FAME!' },
+  'rally.rangKurz': { de: 'RANG', en: 'RANK' },
   'rally.schluss': { de: 'SCHLUSSSTAND', en: 'FINAL RESULTS' },
   'rally.fertig': { de: 'FERTIG', en: 'DONE' },
 
