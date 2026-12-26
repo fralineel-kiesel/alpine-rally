@@ -21,6 +21,7 @@ import { testTick, haptikMoeglich } from './haptik.js'; // M9a.1
 // api: { menue, zumMenue, starten, weiter, neustartEtappe, zumHauptmenue, zumTitel, paceNotes, vollbild(b),
 //        M5b: neuStarten, ergebnis() (Zielbildschirm), markiert() (gerade eingetragener Lauf),
 //        M8c: autoWechseln(id, lack), autoWahl() ({ auto, modell, profil }), autoModell() (das gebaute Modell, js/car.js),
+//        M13d: rallySeiten() (Seiten der Rally, js/rallyseiten.js),
 //        M9a: vollbildGeht() (kann der Browser Vollbild? iPhone-Safari nicht) }
 export function baueSeiten(api) {
   const M = CONFIG.menue;
@@ -645,6 +646,7 @@ export function baueSeiten(api) {
     zurueck: () => api.zumTitel(),
     eintraege: [
       { typ: 'aktion', text: 'menue.starten', aktion: () => api.starten() },
+      { typ: 'aktion', text: 'menue.rally', aktion: () => menue.oeffne(api.rallySeiten().menue) }, // M13d
       { typ: 'aktion', text: 'menue.auto', aktion: () => menue.oeffne(autoSeite) },
       { typ: 'aktion', text: 'menue.etappe', wert: () => t(aktuelleInfo().name), aktion: () => menue.oeffne(etappeSeite) }, // M10b: mit Namen der gewählten Strecke
       { typ: 'aktion', text: 'menue.bestzeiten', aktion: () => menue.oeffne(bestzeitenSeite) },
@@ -856,6 +858,7 @@ export function baueSeiten(api) {
   };
 
   return {
+    teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)
     titel, haupt, auto: autoSeite, etappe: etappeSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite,

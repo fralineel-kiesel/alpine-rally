@@ -2592,6 +2592,53 @@ export const CONFIG = {
     farbe: '#ffd23c',          // Farbe von Zeichen und Zahl
   },
 
+  // --- Rally (M13d): mehrere Etappen gegen erfundene Gegner (js/rally.js Plan und Speicher, js/gegner.js Zeiten) ---
+  rally: {
+    laengen: [3, 6],           // Etappen je Rally (6 = jede Strecke zweimal)
+    strafe: 30,                // Sekunden Strafe, wenn eine Etappe abgebrochen wird und der Neustart schon weg ist
+    serviceNach: 2,            // Service-Park nach jeder so vielten Etappe (nie nach der letzten)
+    // DIE Schraube für die Stärke der Gegner: mal alle Gegnerzeiten (1.08 = 8 % langsamer, 0.94 = 6 % schneller)
+    stufen: { leicht: 1.08, mittel: 1, schwer: 0.94 },
+    // Linos Zeit je Strecke (Sekunden, trocken, mit diesem Auto): Der schnellste Gegner auf MITTEL fährt etwa so schnell.
+    // Neue Bestzeit von Lino? Hier eintragen, der Rest rechnet sich von selbst.
+    anker: {
+      alpen: { zeit: 143.58, auto: 'delto' },      // 2:23.58
+      finnland: { zeit: 175.98, auto: 'delto' },   // 2:55.98
+      skigebiet: { zeit: 204.41, auto: 'rt4' },    // 3:24.41
+    },
+    // So schnell ist der Testfahrer mit jedem Auto (Sekunden, tools/m13d-eichung.mjs): Es zählt nur das Verhältnis der Autos zueinander,
+    // damit eine Stufe mit jedem Auto etwa gleich schwer ist. (Lanza 073 in Finnland: aus dem vorsichtigen Stil, schneller rutscht er hinaus)
+    autoZeiten: {
+      alpen: { rt4: 162.7, delto: 162.6, escorta: 164.0, l073: 162.1, imprexa: 162.6 },
+      finnland: { rt4: 160.5, delto: 160.6, escorta: 161.3, l073: 162.0, imprexa: 160.2 },
+      skigebiet: { rt4: 199.1, delto: 200.0, escorta: 212.0, l073: 213.7, imprexa: 199.5 },
+    },
+    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042 }, // so viel langsamer sind alle bei Regen bzw. Schneesturm (Testfahrer)
+    nacht: 1.015,              // ... und in der Nacht
+    // Anteil der Etappenzeit bis zu jedem Checkpoint (Testfahrer): daraus kommen die Zwischenzeiten der Gegner
+    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774] },
+    feld: {
+      vorne: 0.01,             // der schnellste Gegner einer Etappe liegt höchstens so weit neben dem Anker (0.01 = 1 %)
+      hinten: [0.09, 0.11],    // der langsamste liegt so weit hinter dem Anker
+      form: 0.015,             // Tagesform: jede Etappe bis zu so viel schneller oder langsamer
+      lieblings: -0.012, schwach: 0.016, // auf der Lieblingsstrecke schneller, auf der schwächeren langsamer
+      dreher: 0.05,            // so oft passiert einem Gegner ein Dreher (0.05 = jede zwanzigste Fahrt) ...
+      dreherZeit: [5, 12],     // ... und so viele Sekunden kostet er
+    },
+    // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
+    fahrer: [
+      { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen' },
+      { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet' },
+      { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland' },
+      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen' },
+      { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland' },
+      { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet' },
+      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet' },
+    ],
+    farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
+    karteHoehe: 74,            // Karte im Vorschau-Bild vor der Etappe (Pixel)
+  },
+
   // --- Menüs, Pause, Einstellungen (Meilenstein 5a) ---------------------------------
   // Masse in Pixeln des 320x180-Bildes (Menüs bleiben immer in diesem Raster).
   menue: {

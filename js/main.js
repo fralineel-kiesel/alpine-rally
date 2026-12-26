@@ -84,6 +84,7 @@ import { baueRegen } from './regen.js'; // M13c
 import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN, REGEN, SCHNEESTURM
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
+import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
 // Einstellungen laden (fehlt der Browser-Speicher: Standardwerte) und Sprache setzen
@@ -274,6 +275,7 @@ function masseSetzen(m) {
   staubAuto.hinten = m.staub.hinten; staubAuto.seite = m.staub.seite;
 }
 masseSetzen(auto.modell);
+let rallyF = null; // M13d: Rally (js/rallyfahrt.js, gebaut nach dem Menü); rallyF.aktiv = man ist gerade in einer Rally
 const qDemo = {}; // (Streckenmeter in der Demofahrt)
 // M13a: Tageszeit (js/tageszeit.js), live umgeschaltet. ?zeit=abend (nur Werkzeuge/Tests): gilt für diese Sitzung, nicht gespeichert.
 const nebelbaenke = baueNebelbaenke(szene, strecke, welt, netz);
@@ -294,7 +296,7 @@ const reflektoren = baueReflektoren({
   ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
   schwach: fangnetze.meshes.map((m) => m.material), schneewall, felder: skigebietDeko.an ? { meshes: skigebietDeko.meshes, anzahl: 11 } : null,
 });
-const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), nass: () => wetter.nass, batterie: () => einstellungen.batterie });
+const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), nass: () => wetter.nass, batterie: () => (rallyF && rallyF.batterie) || einstellungen.batterie }); // (M13d: in der Rally gilt deren Wahl)
 // M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
 const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
@@ -515,7 +517,8 @@ function neustart() {
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
   ton.allesAus();
   // M8a: Auto wieder sauber
-  dreck.menge = 0;
+  dreck.menge = 0; dreck.hoch = false;
+  if (rallyF && rallyF.aktiv) Object.assign(dreck, rallyF.schmutz); // M13d: in der Rally bleibt der Schmutz bis zum Service
   auto.dreck(dreck);
   tonInfo.wucht = 0; tonInfo.kontaktArt = -1; tonEingabe.gas = 0; tonEingabe.bremse = 0; tonEingabe.handbremse = false;
   pnStand = paceNotes.anzeige.erschienen;
@@ -548,6 +551,7 @@ const rueck = { rest: 0, anzahl: 0 }; // rest = verbleibende Wartezeit (s, 0 = k
 function rTaste() {
   if (ablauf.zustand === 'countdown') return 'gesperrt';
   if (wasserBad.aktiv) return 'gesperrt'; // M10b.2: im Schwarzbild nach dem Wasser setzt das Spiel selbst zurück
+  if (rennen.zustand === 'ziel' && rallyF && rallyF.aktiv) return 'gesperrt'; // M13d: Neustart nur über das Menü (es gibt nur einen)
   if (rennen.zustand === 'ziel') { neuStarten(); return 'neustart'; }
   if (rennen.zustand !== 'laeuft' || !(CONFIG.zurueck.wartezeit > 0)) { aufStrasse(); return 'sofort'; }
   if (rueck.rest > 0) return 'laeuft schon';
@@ -1069,14 +1073,16 @@ function pfuetze(p, mitTon) {
 function dreckSchritt(dt) {
   const D = CONFIG.autoOptik.dreck, N = CONFIG.wetter.dreck, nass = wetter.regen; // (M13c: nass wird das Auto schneller, stärker und höher hinauf schmutzig)
   const b = D.an ? D.belaege[untergrund] || (nass && untergrund === 'asphalt' ? N.asphalt : null) : null, voll = nass ? N.max : D.max;
-  if (auto.uniforms.hoehe.value.y !== (nass ? N.hoehe : D.hoeheAus)) auto.uniforms.hoehe.value.y = nass ? N.hoehe : D.hoeheAus;
+  const inRally = !!rallyF && rallyF.aktiv, hoch = nass || (inRally && dreck.hoch) ? N.hoehe : D.hoeheAus; // (M13d: Dreck aus einer Regen-Etappe bleibt oben am Auto)
+  if (nass && dreck.menge > 0) dreck.hoch = true;
+  if (auto.uniforms.hoehe.value.y !== hoch) auto.uniforms.hoehe.value.y = hoch;
   if (b && dt > 0) {
     const zuwachs = b.aufbau * physik.tempo * dt * (nass ? N.mal : 1);
     if (zuwachs > 0) {
       const c = dreckFarben[untergrund], h = nass ? N.dunkler : 1;
       const anteil = Math.min(1, zuwachs / Math.max(1e-6, Math.min(voll, dreck.menge + zuwachs)));
       dreck.r += (c.r * h - dreck.r) * anteil; dreck.g += (c.g * h - dreck.g) * anteil; dreck.b += (c.b * h - dreck.b) * anteil;
-      dreck.menge = Math.max(Math.min(voll, dreck.menge + zuwachs), Math.min(D.max, dreck.menge)); // (nie ruckartig sauberer)
+      dreck.menge = Math.max(Math.min(voll, dreck.menge + zuwachs), inRally ? dreck.menge : Math.min(D.max, dreck.menge)); // (nie ruckartig sauberer)
     }
   }
   auto.dreck(dreck, D.an);
@@ -1345,8 +1351,9 @@ function zielErreicht() {
     zeit: rennen.endZeit, cps, auto: laufAuto(),
     aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, wetter: wetter.eintrag, // (M13a, M13c)
   };
-  const erg = speichereBestzeit(etappe.id, eintrag);
-  speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
+  const probe = !!rallyF && rallyF.aktiv && rallyF.probe; // M13d: Proberally (?rallyprobe=1) schreibt nichts
+  const erg = probe ? { platz: 0, bisher: null, anzahl: 0, gespeichert: true, datum: null, gesamtPlatz: 0, gesamtBisher: null } : speichereBestzeit(etappe.id, eintrag);
+  if (!probe) speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
   lauf.ergebnis = {
     ...eintrag, platz: erg.platz, anzahl: erg.anzahl, bisher: erg.bisher, gespeichert: erg.gespeichert,
     neueBest: !!erg.bisher && hundertstel(eintrag.zeit) < hundertstel(erg.bisher.zeit), // nur echte Verbesserung (dieses Autos)
@@ -1356,13 +1363,14 @@ function zielErreicht() {
   };
   lauf.markiert = erg.platz > 0 ? { etappe: etappe.id, datum: erg.datum, auto: eintrag.auto } : null; // (M8h: mit Auto)
   // M10c: Sprünge (nur Strecken mit Sprungzonen; Alpen: kein Eintrag, Zielbildschirm wie bisher) und Sprungrekord der Etappe
-  if (strecke.sprungZonen.length) {
+  if (strecke.sprungZonen.length && !probe) {
     const r = speichereSprungRekord(STRECKE.etappe, stat.weitester, eintrag.auto);
     lauf.ergebnis.spruenge = { anzahl: stat.spruenge, weitester: stat.weitester, hoechster: stat.hoechster, laengste: stat.laengste,
       rekord: r.neu && !!r.bisher, ersterRekord: r.neu && !r.bisher, rekordBisher: r.bisher ? r.bisher.weite : null };
   }
   // M11c: Gefahren im Skigebiet (nur Strecken mit Absturzkanten oder querenden Skifahrern; sonst kein Eintrag, Zielbildschirm wie bisher)
   if (welt.absturz || querungen.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit };
+  if (rallyF && rallyF.aktiv) rallyF.imZiel(rennen.endZeit); // M13d: sofort speichern
   ton.fanfare(false); // M7a: kurze Fanfare beim Überfahren der Ziellinie (neue Bestzeit: die lange zum Zielbildschirm)
   if (ablauf.zustand === 'rennen') spielTick('ziel'); // M9a.1
 }
@@ -1410,6 +1418,24 @@ const seiten = baueSeiten({
   autoWechseln: (id, lack) => autoWechseln(id, lack), autoWahl: () => autoWahl, autoModell: () => auto, // M8c: Garage
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
   vollbildGeht: () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen), // M9a (iPhone: nein)
+  rallySeiten: () => rallyF.seiten, // M13d
+});
+// M13d: Rally. Zeit, Wetter, Auto und Batterie stellt sie nur für sich ein, die gemerkte Wahl der einzelnen Etappe bleibt
+rallyF = baueRallyFahrt({
+  ablauf, menue, seiten, starten: () => { cockpitTacho.neu(); starten(); }, weiter, zumHauptmenue, autoWechseln: (...a) => autoWechseln(...a),
+  auto: () => ({ auto: autoWahl.modell, lack: auto.lackName }), autoModell: () => auto, batterie: () => einstellungen.batterie, ergebnis: () => lauf.ergebnis,
+  setzeUmwelt: (zeit, w) => { tageszeit.setze(zeit); wetterSetzen(w); },
+  normaleUmwelt: () => { tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE); wetterSetzen(wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl); },
+  dreck: () => ({ menge: dreck.menge, r: dreck.r, g: dreck.g, b: dreck.b, hoch: !!dreck.hoch }),
+  tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang) => ton.fanfare(lang),
+  // Probeschalter: Auto hinter die Ziellinie stellen, Zeit eintragen; der Zielbildschirm kommt danach wie nach einer echten Fahrt
+  ueberspringen: (zeit, cps) => {
+    if (ablauf.zustand !== 'pause') return;
+    setzeAuf(Math.min(strecke.laenge - 5, strecke.zielS + 6)); rennen.zustand = 'ziel'; rennen.zeit = rennen.endZeit = zeit; rennen.zwischenzeiten = cps; rennen.naechsterCp = checkpoints.length;
+    const f = dreckFarben[CONFIG.wetter.boden[NASS_ART].schotter && STRECKE.id !== 'alpen' ? 'schotter' : 'wiesenweg'], n = wetter.regen ? CONFIG.wetter.dreck.dunkler : 1;
+    dreck.r = f.r * n; dreck.g = f.g * n; dreck.b = f.b * n; dreck.menge = CONFIG.autoOptik.dreck.max; dreck.hoch = dreck.hoch || wetter.regen; auto.dreck(dreck);
+    lauf.zielWarte = RA.zielSchirmNach - 1; ablauf.wechsle('rennen');
+  },
 });
 // M9a: Touch-Knöpfe (nur auf Touch-Geräten oder mit TOUCH = AN). Ton: auf dem iPhone zählt erst das Loslassen
 // eines Fingers als Geste, darum dort noch einmal fortsetzen (js/audio.js weckt beim Aufsetzen)
@@ -1436,7 +1462,8 @@ function aufheulenStarten() {
 // id: Auto (rt4, delto, escorta, prototyp), lack: Lackierung (null = die gemerkte bzw. erste des Autos).
 // Ein anderes Modell wird neu gebaut (das alte freigegeben), das Fahrprofil umgeschaltet, Getriebe, Federung und Dreck
 // zurück, die Demo-Fahrt beginnt mit dem neuen Auto von vorn. Gemerkt in den Einstellungen. Ergebnis: true = gewechselt.
-function autoWechseln(id, lack = null) {
+// merken = false (M13d, Rally): nur für diese Fahrt, die Wahl der Garage bleibt
+function autoWechseln(id, lack = null, merken = true) {
   if (ablauf.ist('rennen', 'countdown', 'pause', 'ziel')) return false;
   const w = autoZuordnung(id);
   const lackName = lack ?? lackFuer(w.modell);
@@ -1465,8 +1492,8 @@ function autoWechseln(id, lack = null) {
     if (fahrlabor && fahrlabor.alleZeigen) fahrlabor.alleZeigen();
   }
   // merken (das Auto der Adresse ?auto= nur, wenn im Menü gewählt; prototyp gibt es in der Garage nicht)
-  if (w.auto !== 'prototyp') setze('auto', w.auto);
-  if (einstellungen.lacke[w.modell] !== auto.lackName) { einstellungen.lacke[w.modell] = auto.lackName; setze('lacke', einstellungen.lacke); }
+  if (merken && w.auto !== 'prototyp') setze('auto', w.auto);
+  if (merken && einstellungen.lacke[w.modell] !== auto.lackName) { einstellungen.lacke[w.modell] = auto.lackName; setze('lacke', einstellungen.lacke); }
   menue.neuZeichnen();
   return true;
 }
@@ -1476,13 +1503,17 @@ ablauf.registriere('titel', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln,
 ablauf.registriere('menue', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: () => menue.zeige(seiten.haupt) });
 // (nach GO kommt 'rennen' mitten in der Spielschleife: dann nichts leeren, die Schritte laufen nahtlos weiter)
 ablauf.registriere('rennen', { welt: 'rennen', hud: true, betreten: (alt) => { if (alt !== 'countdown') { eingabeLeeren(); akku = 0; } } });
-ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.abdunkelnPause, betreten: () => menue.zeige(seiten.pause) });
+ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.abdunkelnPause, betreten: () => menue.zeige(rallyF.aktiv ? rallyF.seiten.pause : seiten.pause) });
+// M13d: Rally-Seiten ausserhalb der Fahrt (Fahrplan, Vorschau ...), dahinter die Demo-Fahrt auf der nächsten Etappe
+ablauf.registriere('rally', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => { if (alt !== 'menue') { neustart(); demo.start(); } menue.zeige(seite); } });
 // M5b: Countdown (Welt läuft, Auto gesperrt, HUD ohne Menü) und Zielbildschirm (Welt läuft weiter, abgedunkelt)
 ablauf.registriere('countdown', { welt: 'rennen', hud: true, betreten: () => { eingabeLeeren(); akku = 0; } });
 ablauf.registriere('ziel', {
   welt: 'rennen', hud: true, menue: true, abdunkeln: RA.abdunkeln,
   // M7a: lange Fanfare bei neuer Bestzeit (M8h: dieselbe beim Gesamtrekord)
-  betreten: () => { menue.zeige(seiten.ziel); if (lauf.ergebnis && (lauf.ergebnis.neueBest || lauf.ergebnis.gesamtRekord)) ton.fanfare(true); },
+  betreten: () => {
+    if (rallyF.aktiv) { menue.zeige(rallyF.seiten.ziel); if (rallyF.etappensieg || (lauf.ergebnis && lauf.ergebnis.neueBest)) ton.fanfare(true); return; } // M13d
+    menue.zeige(seiten.ziel); if (lauf.ergebnis && (lauf.ergebnis.neueBest || lauf.ergebnis.gesamtRekord)) ton.fanfare(true); },
 });
 
 // Einstellungen wirken sofort
@@ -1506,6 +1537,7 @@ beiAenderung((name, wert) => {
   menue.neuZeichnen();
 });
 document.addEventListener('fullscreenchange', () => {
+  if (rallyF.laedt) return; // M13d: das Neuladen zwischen zwei Etappen beendet das Vollbild, die Einstellung bleibt
   const an = !!document.fullscreenElement;
   if (an !== einstellungen.vollbild) setze('vollbild', an);
   if (!an) pausieren();
@@ -1871,7 +1903,7 @@ function paceSignal(notes, imRennen) {
 // --- Ton (M7a): einmal pro Bild die Zahlen aus dem Spiel an js/audio.js (keine neuen Objekte) ---
 const TON_MODUS = { rennen: 'rennen', countdown: 'countdown', pause: 'pause', ziel: 'ziel' };
 // M7b: Musik auf Titel und Menü (auch mit der Demo-Fahrt dahinter), leise in der Pause und auf dem Zielbildschirm
-const MUSIK_MODUS = { titel: 'menue', menue: 'menue', pause: 'pause', ziel: 'ziel' };
+const MUSIK_MODUS = { titel: 'menue', menue: 'menue', rally: 'menue', pause: 'pause', ziel: 'ziel' };
 const tonZ = {
   musikModus: 'aus', hx: 0, hz: 0, hyaw: 0, s: 0, // M7b: Hörer = Kamera (Ort, Blickrichtung), Streckenmeter
   modus: 'aus', drehzahl: 0, gang: 0, zielGang: 0, schaltet: false, gas: 0, bremse: 0, tempo: 0, vVor: 0, untergrund: 'asphalt', drift: 0,
@@ -1950,12 +1982,16 @@ neustart();
 lade.style.display = 'none';
 if (menueAn) {
   demo.start();
-  if (nachEtappenwahl()) {
-    // M10b: nach der Etappenwahl (Seite neu geladen) direkt ins Hauptmenü, Zeiger auf ETAPPE. Ton erst nach der
-    // nächsten Eingabe (der Browser erlaubt Ton nur nach einem Tastendruck/Klick auf dieser Seite).
+  // Ton nach einem Neuladen erst nach der nächsten Eingabe (der Browser erlaubt ihn nur nach einem Tastendruck/Klick auf dieser Seite)
+  const tonNachEingabe = () => {
     const entsperren = () => { ton.entsperren(); for (const n of ['keydown', 'pointerdown', 'touchstart']) window.removeEventListener(n, entsperren, true); };
     for (const n of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(n, entsperren, true);
-    seiten.haupt.start = 2;
+  };
+  if (rallyF.nachLaden()) tonNachEingabe(); // M13d: mitten in der Rally: direkt ins Vorschau-Bild der nächsten Etappe
+  else if (nachEtappenwahl()) {
+    // M10b: nach der Etappenwahl (Seite neu geladen) direkt ins Hauptmenü, Zeiger auf ETAPPE
+    tonNachEingabe();
+    seiten.haupt.start = seiten.haupt.eintraege.findIndex((e) => e.text === 'menue.etappe'); // (M13d: gesucht statt gezählt)
     ablauf.wechsle('menue');
     delete seiten.haupt.start;
   } else ablauf.wechsle('titel');
@@ -1995,6 +2031,7 @@ window.__alpineRally = {
   lampen, reflektoren, nachtwelt, // M13b (Tests): Scheinwerfer, Reflektoren
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
+  get rallyF() { return rallyF; }, // M13d (Tests): Rally
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

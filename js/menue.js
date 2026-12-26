@@ -24,6 +24,8 @@
 //      mindestens so hoch, zeichneRechts(ctx, x, y, b, h) = eigener Inhalt rechts neben der Spalte;
 //      Eintrag beimWaehlen() = wird gerufen, sobald der Zeiger auf den Eintrag kommt (Tastatur, Gamepad, Maus);
 //      (seit M8d benutzt keine Seite mehr beimWaehlen: die Garage wählt erst beim Bestätigen)
+//      gesperrt?() (M13d) = Eintrag steht grau da und ist gerade nicht wählbar; seite.takt (M13d) = Sekunden, nach denen sich die Seite
+//      von selbst neu zeichnet (bewegte Seiten: Service-Park, Siegerehrung);
 //      auswahl mit probe(wert) -> [Farbe, ...] = kleine Farbprobe vor dem Wert; farbeText() = Textfarbe, wenn nicht gewählt.
 // Seiten werden nur bei Änderung neu gezeichnet (auf ein eigenes Bild), sonst nur kopiert.
 // M7a: klang(art, wert) = Menü-Ton (tick, bestaetigen, zurueck, regler mit Wert 0..1, fehler); hängt an denselben
@@ -51,7 +53,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   const stapel = [];          // offene Seiten: { seite, wahl, scroll, platz }
   let schmutzig = true;       // neu zeichnen?
   let blende = 1;             // Übergang zwischen Seiten: 0 = gerade gewechselt, 1 = fertig
-  let uhr = 0, blinkAn = true;
+  let uhr = 0, blinkAn = true, gemalt = 0;
   let warten = null;          // Tastenbelegung: wartet auf eine Taste { aktion, platz }
   let meldung = null;         // Warnung unten { text, farbe, bis }
   let ziehen = null;          // Maus zieht gerade einen Regler { nr }
@@ -65,7 +67,8 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   const txt = (x) => (typeof x === 'function' ? x() : t(x));
   const oben = () => stapel[stapel.length - 1];
   const liste = (s) => (typeof s.eintraege === 'function' ? s.eintraege() : s.eintraege || []);
-  const waehlbar = (e) => e && e.typ !== 'gruppe' && !(e.typ === 'info' && !e.waehlbar);
+  const gesperrt = (e) => !!(e.gesperrt && e.gesperrt()); // M13d
+  const waehlbar = (e) => e && !gesperrt(e) && e.typ !== 'gruppe' && !(e.typ === 'info' && !e.waehlbar);
 
   function erster(s, ab = 0) {
     const l = liste(s);
@@ -431,14 +434,14 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       if (e.waehlbar) treffer.push({ nr: i, x: x0, y, b: breite, h });
       return;
     }
-    const farbe = gewaehlt ? M.farbeAuswahl : e.farbeText ? e.farbeText() : M.farbeText; // (M8c: farbeText = eigene Farbe, z. B. gewähltes Auto)
+    const farbe = gesperrt(e) ? M.farbeRegler : gewaehlt ? M.farbeAuswahl : e.farbeText ? e.farbeText() : M.farbeText; // (M8c: farbeText = eigene Farbe, z. B. gewähltes Auto)
     if (gewaehlt) {
       c.fillStyle = M.farbeAuswahlGrund;
       c.fillRect(x0 + 2, y, breite - 4, h);
       pixelText(c, ZEIGER, xi, ty, 1, M.farbeAuswahl);
     }
     const h0 = { nr: i, x: x0, y, b: breite, h };
-    treffer.push(h0);
+    if (!gesperrt(e)) treffer.push(h0);
     const label = e.typ === 'zurueck' ? t('menue.zurueck') : e.typ === 'taste' ? aktionName(e.aktion) : txt(e.text);
     pixelText(c, label, xi + 10, ty, 1, farbe);
     const wf = gewaehlt ? M.farbeAuswahl : M.farbeWert;
@@ -511,7 +514,8 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       const s = oben() && oben().seite;
       if (blink !== blinkAn) { blinkAn = blink; if (warten || (s && s.blinkt)) schmutzig = true; }
       if (meldung && uhr > meldung.bis) { meldung = null; schmutzig = true; }
-      if (schmutzig) { render(); schmutzig = false; }
+      if (s && s.takt && uhr - gemalt >= s.takt) schmutzig = true; // M13d
+      if (schmutzig) { render(); schmutzig = false; gemalt = uhr; }
       if (blende < 1) blende = Math.min(1, blende + dt / M.blende);
       if (alpha <= 0) return;
       if (blende < 0.5) {

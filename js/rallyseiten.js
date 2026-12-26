@@ -1,0 +1,202 @@
+// Die Menüseiten der Rally (M13d): Rally-Menü, Fahrplan, Vorschau vor der Etappe, Pause, Etappen-Ziel, Zwischenstand,
+// Service-Park, Siegerehrung, Rally-Bestenliste. Gebaut mit dem Menü-Baustein (js/menue.js): Tastatur, Gamepad, Maus und Touch gehen von selbst.
+import { CONFIG } from './config.js';
+import { pixelText, textBreite } from './pixel.js';
+import { t, aktuelleSprache } from './texte.js';
+import { kurzName } from './autos.js';
+import { ETAPPEN_INFO, ladeAlleInfos, vorschauKarte } from './etappenwahl.js';
+import { formatZeit } from './hud.js';
+import { formatDatum } from './bestzeiten.js';
+import * as RL from './rally.js';
+
+// api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
+export function baueRallySeiten(api) {
+  const { menue, F } = api, M = CONFIG.menue, RC = CONFIG.rally, C = RC.farben, { textZeile, leer, frageSeite, zeichneWetter, ZURUECK } = api.seiten.teile;
+  const BREITE = 312, knopf = (text, aktion, mehr = {}) => ({ typ: 'aktion', text, aktion, ...mehr });
+  const info = (id) => ETAPPEN_INFO.find((i) => i.id === id), streckenName = (id) => (info(id).status === 'da' ? t(info(id).name) : id.toUpperCase());
+  const nass = (e) => (e.strecke === 'skigebiet' ? 'schneesturm' : 'regen'), wetterText = (e) => t(`wetter.${e.wetter === 'regen' ? nass(e) : 'trocken'}`);
+  const holeInfos = () => { ladeAlleInfos().then(() => menue.neuZeichnen()); }; // (Namen und Karten der anderen Strecken)
+  // freie Zeile, die über die ganze Tafel zeichnet
+  const zeile = (hoehe, zeichne, inhalt = () => '') => ({ typ: 'info', hoehe, breite: 0, zeichne, inhalt });
+
+  // --- Rally-Menü ---------------------------------------------------------------------------------
+  let wahl = null, stand = null; // Vorwahl für eine neue Rally; gespeicherter Stand beim Öffnen
+  const optionen = (l, text) => l.map((w) => ({ wert: w, text: () => text(w) }));
+  const neuEintraege = () => [
+    { typ: 'auswahl', text: 'rally.laenge', optionen: () => optionen(RC.laengen, (n) => t('rally.etappen', { n })), lesen: () => wahl.laenge, setzen: (w) => { wahl.laenge = w; RL.merkeWahl(wahl); } },
+    { typ: 'auswahl', text: 'rally.stufe', optionen: () => optionen(RL.STUFEN, (s) => t(`rally.stufe.${s}`)), lesen: () => wahl.stufe, setzen: (w) => { wahl.stufe = w; RL.merkeWahl(wahl); } },
+    knopf('menue.auto', () => menue.oeffne(api.seiten.auto), { wert: () => { const a = api.auto(); return `${t(`auto.${a.auto}.name`)} (${t(`lack.${a.lack}`)})`; } }),
+    leer(3),
+    knopf('rally.starten', () => F.neu(wahl.laenge, wahl.stufe)),
+  ];
+  const ohneSpeicher = () => (F.probe ? [textZeile('rally.probe', C.dreher, true), leer(3)] : F.speicher.geht() ? [] : [textZeile('rally.ohneSpeicher', C.dreher, true), leer(3)]);
+  const neuSeite = { id: 'rallyNeu', titel: 'rally.neu', eintraege: () => [...ohneSpeicher(), ...neuEintraege(), leer(2), ZURUECK] };
+  const neuFrage = frageSeite('rally.neuFrage', () => { menue.schliesse(); menue.oeffne(neuSeite); });
+  const rangText = (r) => (r.zeiten.length ? t('rally.rang', { n: RL.meineZeile(r).gesamtRang }) : null);
+  const menueSeite = {
+    id: 'rally', titel: 'rally.titel',
+    // beim Öffnen: gespeicherte Rally lesen (kaputt: freundlich verwerfen)
+    get start() { const s = F.lies(); wahl = RL.ladeWahl(); stand = s.rally; menueSeite.kaputt = s.kaputt; return undefined; },
+    kaputt: false,
+    eintraege: () => {
+      if (!wahl) wahl = RL.ladeWahl();
+      if (!stand) return [...(menueSeite.kaputt ? [textZeile('rally.kaputt', C.dreher, true), textZeile('rally.kaputt2', C.dreher, true), leer(3)] : []), ...ohneSpeicher(), ...neuEintraege(), leer(2), ZURUECK];
+      const r = stand, nr = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr + 1 : Math.min(r.laenge, r.nr + 2);
+      return [
+        ...ohneSpeicher(),
+        textZeile(() => [t(`auto.${r.auto}.name`), t(`rally.stufe.${r.stufe}`)].join(' · '), M.farbeGruppe, true), leer(3),
+        knopf('rally.fortsetzen', () => { F.fortsetzen(); }, { wert: () => [t('rally.etappeVon', { n: nr, von: r.laenge }), rangText(r)].filter(Boolean).join(' · ') }),
+        knopf('rally.neu', () => menue.oeffne(neuFrage)),
+        ...(r.begonnen ? [leer(3), textZeile(r.neustart ? 'rally.kostetNeustart' : 'rally.kostetStrafe', C.dreher, true)] : []),
+        leer(2), ZURUECK,
+      ];
+    },
+  };
+
+  // --- Fahrplan: alle Etappen mit Zeit und Wetter -----------------------------------------------------
+  const planZeile = (r, i, y0 = 0) => zeile(13, (c, x, y, b) => {
+    const e = r.etappen[i], jetzt = i === r.nr && r.phase !== 'plan', fertig = i < r.nr || (i === r.nr && r.zeiten.length > i), farbe = fertig ? M.farbeHinweis : M.farbeText, xm = x + 126, ty = y + 3 + y0;
+    if (jetzt) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(x - 4, y, b + 8, 13); }
+    pixelText(c, `${i + 1}`, x + 4, ty, 1, jetzt ? M.farbeAuswahl : M.farbeWert);
+    pixelText(c, streckenName(e.strecke), x + 18, ty, 1, jetzt ? M.farbeAuswahl : farbe);
+    pixelText(c, t(`zeit.${e.zeit}`), xm, ty, 1, CONFIG.tageszeit.zeichen[e.zeit]);
+    if (e.wetter === 'regen') zeichneWetter(c, nass(e), xm + 56, ty);
+    pixelText(c, wetterText(e), xm + 66, ty, 1, e.wetter === 'regen' ? CONFIG.wetter.zeichen[nass(e)] : farbe);
+  }, () => { const e = r.etappen[i]; return `${i + 1} ${streckenName(e.strecke)} ${t(`zeit.${e.zeit}`)} ${wetterText(e)}`; });
+  const serviceZeile = () => zeile(9, (c, x, y, b) => {
+    const w = textBreite(t('rally.service')), xm = x + b / 2; c.fillStyle = M.farbeRegler; c.fillRect(x + 18, y + 4, b / 2 - 26 - w / 2, 1); c.fillRect(xm + w / 2 + 8, y + 4, b / 2 - 26 - w / 2, 1);
+    pixelText(c, t('rally.service'), xm, y + 1, 1, M.farbeGruppe, 'mitte');
+  }, () => t('rally.service'));
+  const planListe = (r) => r.etappen.flatMap((_, i) => [planZeile(r, i), ...((i + 1) % RC.serviceNach === 0 && i < r.laenge - 1 ? [serviceZeile()] : [])]);
+  const kopfText = (r) => `${t('rally.etappen', { n: r.laenge })} · ${t(`rally.stufe.${r.stufe}`)} · ${t(`auto.${r.auto}.name`)}`;
+  const plan = {
+    id: 'rallyPlan', titel: 'rally.plan', breite: 280, get start() { holeInfos(); return undefined; },
+    zurueck: () => F.hinaus(),
+    eintraege: () => { const r = F.rally; return r ? [textZeile(() => kopfText(r), M.farbeGruppe, true), leer(4), ...planListe(r), leer(5), knopf('rally.weiter', () => F.planGesehen())] : [ZURUECK]; },
+  };
+  const planBlick = { id: 'rallyPlanBlick', titel: 'rally.plan', breite: 280, get start() { holeInfos(); return undefined; }, eintraege: () => { const r = F.rally; return r ? [textZeile(() => kopfText(r), M.farbeGruppe, true), leer(4), ...planListe(r), leer(5), ZURUECK] : [ZURUECK]; } };
+
+  // --- Vorschau vor der Etappe ------------------------------------------------------------------------
+  const wert = (titel, text, farbe = () => M.farbeText, bild = null) => zeile(11, (c, x, y) => {
+    pixelText(c, t(titel), x, y + 2, 1, M.farbeGruppe); if (bild && bild()) zeichneWetter(c, bild(), x + 62, y + 2);
+    pixelText(c, text(), x + 62 + (bild && bild() ? 9 : 0), y + 2, 1, farbe());
+  }, () => `${t(titel)} ${text()}`);
+  const vorschau = {
+    id: 'rallyVorschau', titel: () => t('rally.etappeVon', { n: F.rally ? F.rally.nr + 1 : 1, von: F.rally ? F.rally.laenge : 3 }), breite: BREITE, spalte: 214,
+    zurueck: () => F.hinaus(),
+    get start() { holeInfos(); return vorschau.eintraege().findIndex((e) => e.text === 'rally.start'); },
+    eintraege: () => {
+      const r = F.rally; if (!r) return [ZURUECK];
+      const e = r.etappen[r.nr], i = info(e.strecke), ich = r.zeiten.length ? RL.meineZeile(r) : null;
+      return [
+        zeile(20, (c, x, y) => pixelText(c, streckenName(e.strecke), x, y + 1, 2, M.farbeTitel), () => streckenName(e.strecke)),
+        ...(i.status === 'da' ? [textZeile(() => `${t(i.untergrund)} · ${i.laengeKm.toFixed(1)} KM`, M.farbeHinweis), leer(3)] : [leer(13)]),
+        wert('etappe.zeit', () => t(`zeit.${e.zeit}`), () => CONFIG.tageszeit.zeichen[e.zeit]),
+        wert('etappe.wetter', () => wetterText(e), () => (e.wetter === 'regen' ? CONFIG.wetter.zeichen[nass(e)] : M.farbeText), () => (e.wetter === 'regen' ? nass(e) : null)),
+        wert('rally.neustart', () => t(r.neustart ? 'rally.neustartDa' : 'rally.neustartWeg'), () => (r.neustart ? M.farbeText : M.farbeHinweis)),
+        ...(ich ? [wert('rally.gesamt', () => `${t('rally.rang', { n: ich.gesamtRang })} · ${ich.rueck ? RL.abstandText(ich.rueck) : t('rally.fuehrt')}`, () => (ich.rueck ? M.farbeText : C.fuehrt))] : []),
+        ...(r.strafe ? [wert('rally.strafe', () => t('rally.strafeWert', { s: r.strafe / 100 }), () => C.strafe)] : []),
+        ...(r.hinweis ? [leer(3), textZeile(r.hinweis === 'strafe' ? 'rally.warStrafe' : 'rally.warNeustart', C.dreher)] : []),
+        leer(5),
+        knopf('rally.start', () => { F.start(); }), knopf('rally.plan', () => menue.oeffne(planBlick)), knopf('ziel.hauptmenue', () => F.hinaus()),
+      ];
+    },
+    zeichneRechts(c, x, y, b) {
+      const r = F.rally; if (!r) return;
+      const kb = (b - M.innen - 4) & ~1, kh = RC.karteHoehe, karte = vorschauKarte(info(r.etappen[r.nr].strecke), kb, kh);
+      c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(x + 1, y - 1, kb + 2, kh + 2); c.globalAlpha = 1;
+      if (karte) c.drawImage(karte, x + 2, y); else { c.fillStyle = M.etappenKarte.grund; c.fillRect(x + 2, y, kb, kh); }
+    },
+  };
+
+  // --- Pause in der Rally -----------------------------------------------------------------------------
+  const abbruchText = () => { const r = F.rally; return t(!r || !r.begonnen ? 'rally.abbruchFertig' : r.neustart ? 'rally.abbruchNeustart' : 'rally.abbruchStrafe'); };
+  const abbruchFrage = frageSeite(abbruchText, () => F.hinaus());
+  const neustartWeg = () => !F.rally || F.rally.neustart <= 0;
+  const pause = {
+    id: 'rallyPause', titel: () => (F.rally ? t('rally.pause', { n: F.rally.nr + 1, von: F.rally.laenge }) : t('pause.titel')),
+    zurueck: () => api.weiter(), startKnopf: () => api.weiter(),
+    eintraege: () => [
+      knopf('pause.weiter', () => api.weiter()),
+      knopf('rally.etappeNeu', () => { F.nochmals(); }, { gesperrt: neustartWeg }),
+      knopf('pause.einstellungen', () => menue.oeffne(api.seiten.einstellungen)),
+      ...(F.probe && F.rally && F.rally.begonnen ? [knopf('rally.ueberspringen', () => F.ueberspringen())] : []),
+      knopf('pause.hauptmenue', () => menue.oeffne(abbruchFrage)),
+    ],
+  };
+
+  // --- Etappen-Ziel --------------------------------------------------------------------------------------
+  const dreiWerte = (werte) => zeile(34, (c, x, y, b) => werte().forEach(([titel, text, farbe], i) => {
+    const xm = x + Math.round(b * (i + 0.5) / 3); pixelText(c, t(titel), xm, y + 2, 1, M.farbeGruppe, 'mitte'); pixelText(c, text, xm, y + 13, 2, farbe, 'mitte');
+  }), () => werte().map(([a, b]) => `${t(a)} ${b}`).join(' · '));
+  const rangFarbe = (n) => (n === 1 ? C.fuehrt : n <= 3 ? M.farbeTitel : M.farbeText);
+  const ziel = {
+    id: 'rallyZiel', breite: 264, titel: () => (F.rally ? t('rally.ziel', { n: F.rally.nr + 1, von: F.rally.laenge }) : t('ziel.titel')),
+    zurueck: () => false,
+    get start() { return ziel.eintraege().findIndex((e) => e.text === 'rally.weiter'); },
+    eintraege: () => {
+      const r = F.rally; if (!r || !r.zeiten.length) return [ZURUECK];
+      const ich = RL.meineZeile(r), z = r.zeiten[r.zeiten.length - 1], e = api.ergebnis();
+      return [
+        zeile(26, (c, x, y, b) => pixelText(c, formatZeit((z.zeit + z.strafe) / 100), x + b / 2, y + 2, 3, M.farbeText, 'mitte'), () => formatZeit((z.zeit + z.strafe) / 100)),
+        ...(z.strafe ? [textZeile(() => t('rally.mitStrafe', { zeit: RL.kurzZeit(z.zeit), s: z.strafe / 100 }), C.strafe, true)] : []),
+        ...(e && (e.neueBest || e.gesamtRekord) ? [textZeile(e.gesamtRekord ? 'ziel.gesamtRekord' : 'ziel.neueBestzeit', C.fuehrt, true)] : []),
+        leer(4),
+        dreiWerte(() => [['rally.etappenRang', String(ich.etappeRang), rangFarbe(ich.etappeRang)], ['rally.gesamtRang', String(ich.gesamtRang), rangFarbe(ich.gesamtRang)],
+          ['rally.rueckstand', ich.rueck ? RL.abstandText(ich.rueck) : '-', ich.rueck ? M.farbeText : C.fuehrt]]),
+        leer(3),
+        knopf('rally.weiter', () => { F.weiterNachZiel(); }),
+        knopf('rally.nochmals', () => { F.nochmals(); }, { gesperrt: neustartWeg }),
+      ];
+    },
+  };
+
+  // --- Zwischenstand und Schlusstabelle ---------------------------------------------------------------------
+  // Spalten (Pixel ab links, rechtsbündig mit r): passt genau in die Tafel von 312 Pixeln
+  const T_ZEILE = 11, SP = { rang: 12, name: 18, land: 76, auto: 99, etappe: 190, dreher: 194, gesamt: 247, rueck: 296 };
+  const DREHER = ['.####..', '#....#.', '#.##..#', '#.#.#.#', '#.....#', '.#...#.', '..###..']; // kleiner Kringel
+  const kringel = (c, x, y) => { c.fillStyle = C.dreher; DREHER.forEach((z, j) => { for (let i = 0; i < z.length; i++) if (z[i] === '#') c.fillRect(x + i, y + j, 1, 1); }); };
+  const kopf = () => zeile(11, (c, x, y) => {
+    for (const [k, text, art] of [['name', 'rally.fahrer', 'links'], ['auto', 'bestzeiten.auto', 'links'], ['etappe', 'rally.etappeKurz', 'rechts'], ['gesamt', 'rally.gesamt', 'rechts'], ['rueck', 'rally.abstand', 'rechts']]) pixelText(c, t(text), x + SP[k], y + 1, 1, M.farbeGruppe, art);
+  });
+  const tabellenZeile = (z) => zeile(T_ZEILE, (c, x, y, b) => {
+    const f = z.du ? M.farbeAuswahl : M.farbeText, ty = y + 2;
+    if (z.du) { c.fillStyle = 'rgba(255, 154, 46, 0.24)'; c.fillRect(x - 4, y, b + 8, T_ZEILE); }
+    pixelText(c, `${z.gesamtRang}.`, x + SP.rang, ty, 1, z.du ? f : M.farbeWert, 'rechts');
+    pixelText(c, z.du ? t('rally.du') : z.name, x + SP.name, ty, 1, f);
+    if (z.land) pixelText(c, z.land, x + SP.land, ty, 1, M.farbeHinweis);
+    pixelText(c, kurzName(z.auto), x + SP.auto, ty, 1, z.du ? f : M.farbeHinweis);
+    pixelText(c, RL.kurzZeit(z.etappe), x + SP.etappe, ty, 1, z.dreher || z.strafe ? C.dreher : z.etappeRang === 1 ? C.fuehrt : f, 'rechts');
+    if (z.dreher) kringel(c, x + SP.dreher, ty);
+    pixelText(c, RL.kurzZeit(z.gesamt), x + SP.gesamt, ty, 1, f, 'rechts');
+    pixelText(c, z.rueck ? RL.abstandText(z.rueck) : '-', x + SP.rueck, ty, 1, z.rueck ? f : C.fuehrt, 'rechts');
+  }, () => [`${z.gesamtRang}.`, z.du ? t('rally.du') : z.name, z.land, kurzName(z.auto), RL.kurzZeit(z.etappe), z.dreher ? 'DREHER' : '', RL.kurzZeit(z.gesamt), z.rueck ? RL.abstandText(z.rueck) : '-'].filter(Boolean).join(' '));
+  // Erklärung unter der Tabelle: grün = Etappensieg, Kringel = Dreher, bei Strafe die Sekunden
+  const legende = (l) => zeile(11, (c, x, y, b) => {
+    const teile = [{ text: t('rally.etappensieg'), farbe: C.fuehrt }], d = l.some((z) => z.dreher), ich = l.find((z) => z.du);
+    if (d) teile.push({ text: t('rally.dreher'), farbe: C.dreher, kringel: true });
+    if (ich.strafe) teile.push({ text: t('rally.duStrafe', { s: ich.strafe / 100 }), farbe: C.dreher });
+    const w = teile.reduce((a, q) => a + textBreite(q.text) + (q.kringel ? 10 : 0) + 14, -14); let xl = x + Math.round((b - w) / 2);
+    for (const q of teile) { if (q.kringel) { kringel(c, xl, y + 3); xl += 10; } pixelText(c, q.text, xl, y + 3, 1, q.farbe); xl += textBreite(q.text) + 14; }
+  });
+  const tabellenEintraege = (r) => { const l = RL.tabelle(r); return [kopf(), ...l.map(tabellenZeile), legende(l)]; };
+  const standSeite = {
+    id: 'rallyStand', breite: BREITE, titel: () => (F.rally ? t('rally.stand', { n: F.rally.nr + 1, von: F.rally.laenge }) : ''),
+    zurueck: () => false, get start() { return standSeite.eintraege().findIndex((e) => e.text === 'rally.weiter'); },
+    eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), leer(1), knopf('rally.weiter', () => { F.weiterNachStand(); }), knopf('ziel.hauptmenue', () => F.hinaus())] : [ZURUECK]; },
+  };
+
+  // --- Service-Park (nach jeder zweiten Etappe) ---
+  const service = {
+    id: 'rallyService', titel: 'rally.service', breite: BREITE, zurueck: () => false,
+    eintraege: () => { const r = F.rally; return r ? [planZeile(r, r.nr + 1), ...(r.etappen[r.nr + 2] ? [planZeile(r, r.nr + 2)] : []), leer(4), knopf('rally.weiter', () => { F.naechste(); })] : [ZURUECK]; },
+  };
+
+  // --- Schluss ---
+  const schluss = {
+    id: 'rallySchluss', breite: BREITE, titel: 'rally.schluss', zurueck: () => false, get start() { return schluss.eintraege().findIndex((e) => e.text === 'rally.fertig'); },
+    eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), leer(1), knopf('rally.fertig', () => { F.fertig(); })] : [ZURUECK]; },
+  };
+
+  return { menue: menueSeite, neu: neuSeite, neuFrage, plan, planBlick, vorschau, pause, abbruchFrage, ziel, stand: standSeite, service, ehrung: schluss, schluss };
+}
