@@ -603,10 +603,11 @@ if (teil('k')) {
     `Auto ohne Zeiten: "${st9.texte.join(' / ')}", Gesamt bleibt`);
   const hoehen = [st0, st1, st2, st3, st4, st5, st6, st7, st8, st9].map((x) => x.hoehe);
   melde(hoehen.every((h) => h === hoehen[0]), `Tafel bleibt beim Umschalten gleich hoch (${[...new Set(hoehen)].join(', ')} Pixel): AUTO und ZURÜCK springen nicht`);
-  // Zeiger: runter = ZURÜCK, Enter verlässt die Seite
+  // Zeiger: runter = RALLY-BESTENLISTE (seit M13d), nochmals runter = ZURÜCK, Enter verlässt die Seite
+  await p.keyboard.press('ArrowDown'); const aufRally = await p.evaluate(() => (window.__alpineRally.menue.seite.eintraege()[window.__alpineRally.menue.wahl] || {}).text);
   await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await warteBild(p);
   const zurueck = await p.evaluate(() => window.__alpineRally.menue.seite.id);
-  melde(zurueck === 'haupt', `runter + Enter = ZURÜCK (Seite danach: ${zurueck})`);
+  melde(zurueck === 'haupt' && aufRally === 'rally.bestenliste', `runter (Rally-Bestenliste), runter + Enter = ZURÜCK (Seite danach: ${zurueck})`);
   // Markierung: Lauf mit dem Audan (Gesamtplatz 3, Audan Platz 1), danach in der Garage ein anderes Auto gewählt
   await p.evaluate(() => { window.__T.insZiel(149.9, [30, 82, 135]); window.__T.bisZielschirm(); window.__alpineRally.zumHauptmenue(); window.__alpineRally.autoWechseln('delto'); });
   await bestzeitenAuf(p);
@@ -673,7 +674,7 @@ if (teil('l')) {
     const l = A.menue.seite.eintraege();
     let y = y0 + 18, zeilen = 0, ueberlapp = 0, leerZeile = 0, zurueckSicht = false;
     for (const e of l) {
-      const h = e.hoehe || (e.typ === 'gruppe' ? 10 : M.zeile);
+      const h = e.hoehe ?? (e.typ === 'gruppe' ? 10 : M.zeile);
       if ('neu' in e) {
         zeilen++;
         for (const [a, b] of luecken) for (let x = a; x <= b; x++) for (let yy = y; yy < y + h; yy++) if (hell(x, yy)) ueberlapp++;
@@ -736,7 +737,7 @@ if (teil('m')) {
   await p.waitForFunction(() => window.__alpineRally, null, { timeout: 120000 });
   const neuGeladen = await p.evaluate(async () => { const B = await import('/js/bestzeiten.js'); return { n: B.ladeBestzeiten('passstrasse-r2').length, rt4: B.ladeBestzeiten('passstrasse-r2', 'rt4').length, alt: localStorage.getItem('alpineRally.bestzeiten'), neu: localStorage.getItem('alpineRally.bestzeiten2') }; });
   melde(vor.alt && vor.neu && vor.n === 10, 'vorher: alter und neuer Schlüssel da, Zeiten sichtbar');
-  melde(text === 'ALLE BESTZEITEN ALLER AUTOS WERDEN GELÖSCHT.', `Rückfrage: "${text}"`);
+  melde(text === 'ALLE BESTZEITEN (AUCH RALLY) WERDEN GELÖSCHT.', `Rückfrage: "${text}"`);
   melde(nach.alt === null && nach.neu === null && nach.n === 0 && nach.seite === 'einstellungen', 'JA: beide Schlüssel gelöscht, keine Zeiten mehr');
   melde(neuGeladen.n === 0 && neuGeladen.rt4 === 0 && neuGeladen.alt === null && neuGeladen.neu === null, 'nach dem Neuladen: bleibt leer (die alten Zeiten tauchen nicht wieder auf)');
   melde(s.fehler.length === 0, `keine Fehler in der Konsole ${s.fehler.join(' | ')}`);

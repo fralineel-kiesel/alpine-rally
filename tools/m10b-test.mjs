@@ -758,8 +758,8 @@ if (teil('k') || teil('p') || teil('r')) {
   await s.page.waitForFunction(() => window.__alpineRally.ablauf.zustand === 'menue');
   const haupt = await zeilenText(s);
   melde(haupt.includes('menue.etappe=PASSSTRASSE'), `Hauptmenü: Zeile ETAPPE zeigt den Namen der gewählten Strecke (${haupt.find((x) => x.startsWith('menue.etappe'))})`);
-  // ETAPPE öffnen (Pfeil runter zweimal, Enter)
-  await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('Enter');
+  // ETAPPE öffnen (Pfeil runter dreimal, seit M13d steht RALLY darüber, Enter)
+  await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('Enter');
   await s.page.waitForFunction(() => window.__alpineRally.menue.seite.id === 'etappe');
   await s.page.waitForFunction(() => window.__alpineRally.menue.seite.eintraege().filter((e) => e.etappeId).every((e) => !/^[a-z]+$/.test(e.inhalt())), null, { timeout: 30000 });
   const liste = await zeilenText(s);
@@ -778,7 +778,7 @@ if (teil('k') || teil('p') || teil('r')) {
   await warteNeuladen(s);
   const z2 = await zustand(s);
   const haupt2 = await zeilenText(s);
-  melde(z2.id === 'finnland' && z2.speicher === 'finnland' && z2.ablauf === 'menue' && z2.seite === 'haupt' && z2.wahl === 2, `nach Enter: Seite neu geladen mit Finnland (${z2.strecke.toFixed(1)} m), Speicher "${z2.speicher}", direkt im Hauptmenü auf ETAPPE (Zeile ${z2.wahl})`);
+  melde(z2.id === 'finnland' && z2.speicher === 'finnland' && z2.ablauf === 'menue' && z2.seite === 'haupt' && z2.wahl === 3 /* (M13d: RALLY steht darüber) */, `nach Enter: Seite neu geladen mit Finnland (${z2.strecke.toFixed(1)} m), Speicher "${z2.speicher}", direkt im Hauptmenü auf ETAPPE (Zeile ${z2.wahl})`);
   melde(haupt2.includes('menue.etappe=FINNLAND-SCHOTTER'), `Hauptmenü zeigt ${haupt2.find((x) => x.startsWith('menue.etappe'))}`);
   // (p) nach Neuladen (ohne Merker) bleibt die Etappe
   await s.page.reload();

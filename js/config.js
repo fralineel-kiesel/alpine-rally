@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13c';
+export const VERSION = '0.13d';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -418,11 +418,11 @@ export const CONFIG = {
     fuelle: 4,                 // wie rasch das Licht vom Rand zur Mitte voll wird (mehr = gleichmässiger und weiter sichtbar, weniger = heller Fleck in der Mitte)
     ohneBatterie: {
       abblend: { weit: 60, breit: 1.0, hoch: 0.24, hell: 0.68, reflektor: 0.8 },
-      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 0.86, reflektor: 1 },
+      fern: { weit: 104, breit: 0.85, hoch: 0.5, hell: 0.69, reflektor: 1 },   // (M13d: Fernlicht ca. 15 % dunkler; das Abblendlicht ist immer die Untergrenze)
     },
     mitBatterie: {
       abblend: { weit: 90, breit: 1.7, hoch: 0.36, hell: 0.76, reflektor: 1 },
-      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 1.0, reflektor: 1.2 },
+      fern: { weit: 190, breit: 1.5, hoch: 0.7, hell: 0.78, reflektor: 1.2 },
     },
     staerke: { nacht: 1, morgen: 0.4, abend: 0.6, tag: 0 }, // so stark sieht man den Kegel je Tageszeit (0 = nur die Lampen leuchten)
     farbe: '#ffd27a',          // gelblich wie alte Halogenlampen (M13c; das Mondlicht ist kühl)
@@ -2590,6 +2590,80 @@ export const CONFIG = {
     bremse: 0.7,               // so stark bremst das gesperrte Auto (0..1, wie das Bremspedal)
     oben: 3,                   // Anzeige "Zeichen + Zahl" so viele Pixel unter der Pace-Notes-Tafel (mittig)
     farbe: '#ffd23c',          // Farbe von Zeichen und Zahl
+  },
+
+  // --- Rally (M13d): mehrere Etappen gegen erfundene Gegner (js/rally.js Plan und Speicher, js/gegner.js Zeiten) ---
+  rally: {
+    laengen: [3, 6],           // Etappen je Rally (6 = jede Strecke zweimal)
+    strafe: 30,                // Sekunden Strafe, wenn eine Etappe abgebrochen wird und der Neustart schon weg ist
+    serviceNach: 2,            // Service-Park nach jeder so vielten Etappe (nie nach der letzten)
+    // DIE Schraube für die Stärke der Gegner: mal alle Gegnerzeiten (1.08 = 8 % langsamer, 0.94 = 6 % schneller)
+    stufen: { leicht: 1.08, mittel: 1, schwer: 0.94 },
+    // Linos Zeit je Strecke (Sekunden, trocken, mit diesem Auto): Der schnellste Gegner auf MITTEL fährt etwa so schnell.
+    // Neue Bestzeit von Lino? Hier eintragen, der Rest rechnet sich von selbst.
+    anker: {
+      alpen: { zeit: 143.58, auto: 'delto' },      // 2:23.58
+      finnland: { zeit: 175.98, auto: 'delto' },   // 2:55.98
+      skigebiet: { zeit: 204.41, auto: 'rt4' },    // 3:24.41
+    },
+    // So schnell ist der Testfahrer mit jedem Auto (Sekunden, tools/m13d-eichung.mjs): Es zählt nur das Verhältnis der Autos zueinander,
+    // damit eine Stufe mit jedem Auto etwa gleich schwer ist. (Lanza 073 in Finnland: aus dem vorsichtigen Stil, schneller rutscht er hinaus)
+    autoZeiten: {
+      alpen: { rt4: 162.7, delto: 162.6, escorta: 164.0, l073: 162.1, imprexa: 162.6 },
+      finnland: { rt4: 160.5, delto: 160.6, escorta: 161.3, l073: 162.0, imprexa: 160.2 },
+      skigebiet: { rt4: 199.1, delto: 200.0, escorta: 212.0, l073: 213.7, imprexa: 199.5 },
+    },
+    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042 }, // so viel langsamer sind alle bei Regen bzw. Schneesturm (Testfahrer)
+    nacht: 1.015,              // ... und in der Nacht
+    // Anteil der Etappenzeit bis zu jedem Checkpoint (Testfahrer): daraus kommen die Zwischenzeiten der Gegner
+    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774] },
+    feld: {
+      vorne: 0.01,             // der schnellste Gegner einer Etappe liegt höchstens so weit neben dem Anker (0.01 = 1 %)
+      hinten: [0.09, 0.11],    // der langsamste liegt so weit hinter dem Anker
+      form: 0.015,             // Tagesform: jede Etappe bis zu so viel schneller oder langsamer
+      lieblings: -0.012, schwach: 0.016, // auf der Lieblingsstrecke schneller, auf der schwächeren langsamer
+      dreher: 0.05,            // so oft passiert einem Gegner ein Dreher (0.05 = jede zwanzigste Fahrt) ...
+      dreherZeit: [5, 12],     // ... und so viele Sekunden kostet er
+    },
+    // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
+    fahrer: [
+      { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen' },
+      { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet' },
+      { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland' },
+      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen' },
+      { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland' },
+      { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet' },
+      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet' },
+    ],
+    farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
+    // Siegerehrung (js/siegerehrung.js): takt = Sekunden, nach denen der Dritte, Zweite und Sieger aufs Podest springen
+    ehrung: {
+      takt: 0.9, konfettiMenge: 70, konfettiSieg: 170,
+      konfetti: ['#ff5a46', '#ffd23c', '#5fe35a', '#6fb4ff', '#ff8ad0', '#f4f4ee'],
+      himmel: ['#2a3a78', '#3f4c90', '#6a5c9c', '#a0709c', '#d88a84', '#f0a874', '#f8c88a'],
+      berge: ['#5a5a8c', '#3e4470', '#f0d8dc'], wald: '#26343c', platz: '#6e6660', wand: '#1c3c70', wandSchrift: '#2a5090',
+      podest: ['#f0f0ea', '#c02c24', '#8a1c18'], zahl: ['#ffd23c', '#d8e0ea', '#e8a060'], // Oberkante, Front, Schatten; Ziffern Gold, Silber, Bronze
+      du: ['#ff9a2e', '#c86a14'], // Rennanzug von DU: hell, dunkel; darunter die Gegner je Auto
+      anzug: { rt4: ['#f0f0ea', '#b8bcc4'], delto: ['#d8d4c8', '#8a94b0'], l073: ['#3a8a4a', '#22602e'], escorta: ['#5a90c8', '#36609a'], imprexa: ['#2c4cb0', '#1c3078'] },
+      zuschauer: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c'], haar: ['#3a2618', '#6a4424', '#1c1a1c', '#b88a3c', '#8a8a90'],
+    },
+    // Service-Park (js/service.js): das dreckige Auto im Zelt wird sauber
+    service: {
+      warten: 1.0, waschen: 3.6, // Sekunden: so lange steht das dreckige Auto da, so lange wird gewaschen (WEITER überspringt es)
+      hoehe: 86,               // Höhe des Bildes (Pixel)
+      sichtfeld: 21, kamera: [1.4, 2.1, 10.2], ziel: [0, 1.22, 0], winkel: 58, // Kamera (Meter) und Drehung des Autos (Grad)
+      schaum: 46,              // so viele Schaumflocken
+      leute: [[-3.0, 0.9, 0, false], [3.5, 0.7, 1, true], [-1.1, -1.7, 0, false], [2.0, -1.5, 0, true]], // Mechaniker: x, z, Haltung (0 Schwamm, 1 Schlauch, 2 Rad), gespiegelt
+      mechaniker: { anzug: '#d8402c', dunkel: '#a02a1c', streifen: '#f0f2e8', haut: '#e8ba94', hautDunkel: '#c8966f', kappe: '#24406e', schuh: '#1d1e22' },
+      dach: ['#2458a8', '#f0f0ea'], wand: ['#d8dce2', '#b4bac4'], plane: ['#3a5a7c', '#4a6c90'],
+      zeiten: {                // Himmel, Berge, Wald, Boden, Licht [Farbe, Stärke rundum, Stärke von vorn] je Tageszeit der letzten Etappe
+        morgen: { himmel: '#bcd4e0', berg: '#93a6b8', wald: '#3a6440', boden: '#8f8878', licht: ['#e8eef4', 1.5, 1.7] },
+        tag: { himmel: '#6fb0e4', berg: '#8a9cb0', wald: '#2f6a38', boden: '#968c78', licht: ['#ffffff', 1.6, 2.0] },
+        abend: { himmel: '#e09a6c', berg: '#7a6480', wald: '#38482c', boden: '#8a7258', licht: ['#ffd8b0', 1.5, 1.6] },
+        nacht: { himmel: '#10182c', berg: '#1c2844', wald: '#101c1c', boden: '#3c3a38', licht: ['#ffe0a8', 1.35, 1.3] },
+      },
+    },
+    karteHoehe: 74,            // Karte im Vorschau-Bild vor der Etappe (Pixel)
   },
 
   // --- Menüs, Pause, Einstellungen (Meilenstein 5a) ---------------------------------

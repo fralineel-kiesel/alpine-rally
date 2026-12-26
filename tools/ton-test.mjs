@@ -500,7 +500,7 @@ console.log('(e) Signale');
   const m0 = await A(p, () => ({ ...window.__alpineRally.ton.werk.zaehler }));
   await p.keyboard.press('ArrowDown'); await bilderAbwarten(p, 2);
   const tick = await Z('menue-tick');
-  await A(p, () => { const m = window.__alpineRally.menue; while (m.wahl !== 4) m.runter(); });
+  await A(p, () => { const m = window.__alpineRally.menue; while (m.wahl !== 5) m.runter(); }); // (M13d: RALLY steht darüber)
   await warte(80);
   await p.keyboard.press('Enter'); await bilderAbwarten(p, 2);
   const seiteE = await A(p, () => window.__alpineRally.menue.seite.id);

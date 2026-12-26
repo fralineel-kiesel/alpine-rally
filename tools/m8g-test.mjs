@@ -471,7 +471,7 @@ async function spielMitMenue({ aufl = 1, sprache = 'de', tacho = 'auto', args = 
 }
 // Garage öffnen (Titel -> Hauptmenü -> AUTO), runter = Zeiger so viele Autos tiefer (vom gewählten Audan aus)
 async function garageOeffnen(p, runter = 0) {
-  for (const k of ['Enter', 'ArrowDown', 'Enter']) { await p.keyboard.press(k); await p.waitForTimeout(150); }
+  for (const k of ['Enter', 'ArrowDown', 'ArrowDown', 'Enter']) { await p.keyboard.press(k); await p.waitForTimeout(150); }
   for (let i = 0; i < runter; i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(120); }
   await p.waitForFunction(() => window.__alpineRally.menue.einblendung >= 1, null, { timeout: 30000 });
   await p.waitForTimeout(800);
@@ -547,7 +547,7 @@ if (teil('f')) {
     const p = s.page;
     await p.keyboard.press('Enter');
     await p.waitForFunction(() => window.__alpineRally.ton.werk && window.__alpineRally.ton.werk.aufbau.fertig, null, { timeout: 60000 });
-    await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter');
+    await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); // (M13d: RALLY steht über AUTO)
     await p.waitForFunction(() => window.__alpineRally.menue.einblendung >= 1, null, { timeout: 30000 });
     await p.waitForFunction(() => Math.abs(window.__alpineRally.garageTacho.anzeige.drehzahl - 1000) < 1, null, { timeout: 30000 }).catch(() => {});
     const r = await p.evaluate(async () => {

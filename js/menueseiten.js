@@ -10,6 +10,7 @@ import { tastenVon, tastenName, knopfName } from './input.js';
 import { zeichneKachel, kachelBreite } from './pacenotesbild.js';
 import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hundertstel, BESTZEITEN_ANZAHL, GESAMT_ANZAHL, ladeSprungRekord } from './bestzeiten.js';
 import { AUTOS, auswahl } from './inhalte.js';
+import { loescheBeste } from './rally.js'; // M13d
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
 import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
@@ -21,6 +22,7 @@ import { testTick, haptikMoeglich } from './haptik.js'; // M9a.1
 // api: { menue, zumMenue, starten, weiter, neustartEtappe, zumHauptmenue, zumTitel, paceNotes, vollbild(b),
 //        M5b: neuStarten, ergebnis() (Zielbildschirm), markiert() (gerade eingetragener Lauf),
 //        M8c: autoWechseln(id, lack), autoWahl() ({ auto, modell, profil }), autoModell() (das gebaute Modell, js/car.js),
+//        M13d: rallySeiten() (Seiten der Rally, js/rallyseiten.js),
 //        M9a: vollbildGeht() (kann der Browser Vollbild? iPhone-Safari nicht) }
 export function baueSeiten(api) {
   const M = CONFIG.menue;
@@ -277,6 +279,7 @@ export function baueSeiten(api) {
     optionen: () => AUTOS.map((a, i) => ({ wert: i, text: a.name })),
     lesen: () => bestAuto, setzen: (w) => { bestAuto = w; },
   };
+  const top10Kopf = { typ: 'info', hoehe: 0, breite: 0, kopf: true, inhalt: () => t('bestzeiten.top10'), zeichne(c, x, y) { pixelText(c, t('bestzeiten.top10'), x + 10 + textBreite(t('bestzeiten.auto')) + LUECKE, y - 9, 1, M.farbeGruppe); } };
   const bestzeitenSeite = {
     id: 'bestzeiten', titel: 'bestzeiten.titel',
     // beim Öffnen (menue.oeffne liest start einmal): Auto = das eben gefahrene (markierter Lauf), sonst das der Garage.
@@ -310,25 +313,27 @@ export function baueSeiten(api) {
         ...block(gesamt.map((z, i) => zeitZeile(z, i + 1, neu(z), true)), 'bestzeiten.leer', GESAMT_ANZAHL),
         leer(2),
         autoWahlZeile,
-        kopfZeiten('bestzeiten.top10'),
+        top10Kopf, // (M13d: steht in der Zeile AUTO, so hat unten der Weg zur Rally-Bestenliste Platz)
         ...block(liste.map((z, i) => zeitZeile(z, i + 1, neu(z), false)), 'bestzeiten.leerAuto', BESTZEITEN_ANZAHL),
+        { typ: 'aktion', text: 'rally.bestenliste', aktion: () => menue.oeffne(api.rallySeiten().besten) }, // M13d
         ZURUECK,
       ];
     },
   };
 
   // --- Rückfrage "SICHER?" (M5a, seit M5b für mehrere Fragen): text = Erklärung, ja = was JA tut. NEIN ist vorgewählt
-  const frageSeite = (text, ja) => ({
-    id: 'frage', titel: 'frage.titel', start: 3,
+  // (zusatz, M13d: zweite Zeile, z. B. „der Spielstand bleibt“; farbe = Farbe der ersten Zeile)
+  const frageSeite = (text, ja, zusatz = null, farbe = M.farbeHinweis) => ({
+    id: 'frage', titel: 'frage.titel', start: zusatz ? 4 : 3,
     eintraege: [
-      textZeile(text, M.farbeHinweis, true), leer(3),
+      textZeile(text, farbe, true), ...(zusatz ? [textZeile(zusatz, M.farbeHinweis, true)] : []), leer(3),
       { typ: 'aktion', text: 'frage.ja', aktion: ja },
       { typ: 'aktion', text: 'frage.nein', aktion: () => menue.schliesse() },
     ],
   });
   // Bestzeiten löschen (Einstellungen, Gruppe DATEN): alle Etappen, danach kurze Meldung
   const loeschFrage = frageSeite('frage.loeschen', () => {
-    loescheBestzeiten();
+    loescheBestzeiten(); loescheBeste(); // (M13d: auch die Rally-Bestenliste)
     menue.schliesse();
     menue.zeigeMeldung(t('einst.geloescht'), M.farbeTitel);
   });
@@ -645,6 +650,7 @@ export function baueSeiten(api) {
     zurueck: () => api.zumTitel(),
     eintraege: [
       { typ: 'aktion', text: 'menue.starten', aktion: () => api.starten() },
+      { typ: 'aktion', text: 'menue.rally', aktion: () => menue.oeffne(api.rallySeiten().menue) }, // M13d
       { typ: 'aktion', text: 'menue.auto', aktion: () => menue.oeffne(autoSeite) },
       { typ: 'aktion', text: 'menue.etappe', wert: () => t(aktuelleInfo().name), aktion: () => menue.oeffne(etappeSeite) }, // M10b: mit Namen der gewählten Strecke
       { typ: 'aktion', text: 'menue.bestzeiten', aktion: () => menue.oeffne(bestzeitenSeite) },
@@ -856,6 +862,7 @@ export function baueSeiten(api) {
   };
 
   return {
+    teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)
     titel, haupt, auto: autoSeite, etappe: etappeSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite,

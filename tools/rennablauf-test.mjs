@@ -389,7 +389,7 @@ console.log('(f) ohne Browser-Speicher');
   await taste(p, 'Escape'); await bilderAbwarten(p, 2);
   await zu(p, 3); await taste(p, 'Enter'); await zu(p, 2); await taste(p, 'Enter'); // Hauptmenü (JA)
   await bilderAbwarten(p, 3);
-  await zu(p, 3); await taste(p, 'Enter');
+  await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
   // (M8h: Zeit-Zeilen der Gesamt-Top-3)
   const z = await A(p, () => { const se = window.__alpineRally.menue.seite; return se.eintraege().filter((e) => e.autoKurz).map((e) => e.inhalt()); });
   pruefe((await seite(p)) === 'bestzeiten' && z.length === 2, 'BESTZEITEN-Seite ohne Speicher: zeigt die Zeiten dieser Sitzung', z.join(' | '));
@@ -575,7 +575,7 @@ console.log('(i) BESTZEITEN-Seite und Löschen, (k) altes Format');
   const alt = { 'passstrasse-r2': [{ zeit: 170.25, cps: [35, 97, 150], datum: '2026-10-01T10:00:00.000Z' }, { zeit: 165.5, cps: [34, 95, 147], datum: '2026-10-02T10:00:00.000Z' }] };
   await A(p, (alt) => localStorage.setItem('alpineRally.bestzeiten', JSON.stringify(alt)), alt);
   await taste(p, 'Enter');
-  await zu(p, 3); await taste(p, 'Enter');
+  await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
   // (M8h: Zeit-Zeilen der Gesamt-Top-3; Zeiten ohne Auto-Id stehen nur dort, nicht in den Listen je Auto)
   const zeilen = () => A(p, () => window.__alpineRally.menue.seite.eintraege().filter((e) => e.autoKurz).map((e) => ({ t: e.inhalt(), neu: !!e.neu })));
   const z1 = await zeilen();
@@ -591,7 +591,7 @@ console.log('(i) BESTZEITEN-Seite und Löschen, (k) altes Format');
   '(k) neuer Lauf wird neben alten Einträgen eingetragen und verglichen', `Auto ${r.auto}, Platz ${r.platz}, Gesamtplatz ${r.gesamtPlatz}`);
   await bilderAbwarten(p, 4);
   await zu(p, await nrVon(p, 'ziel.hauptmenue')); await taste(p, 'Enter'); await bilderAbwarten(p, 2);
-  await zu(p, 3); await taste(p, 'Enter');
+  await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
   const z2 = await zeilen();
   const en = await A(p, async () => {
     const T = await import('/js/texte.js'); T.setzeSprache('en');
@@ -604,12 +604,12 @@ console.log('(i) BESTZEITEN-Seite und Löschen, (k) altes Format');
   // nach einem neuen Start ist nichts mehr hervorgehoben
   await taste(p, 'Escape'); await zu(p, 0); await taste(p, 'Enter'); await bilderAbwarten(p, 2);
   await taste(p, 'Escape'); await bilderAbwarten(p, 2); await zu(p, 3); await taste(p, 'Enter'); await zu(p, 2); await taste(p, 'Enter'); await bilderAbwarten(p, 2);
-  await zu(p, 3); await taste(p, 'Enter');
+  await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
   const z3 = await zeilen();
   pruefe(z3.length === 3 && !z3.some((z) => z.neu), '(i) nach dem nächsten Start ist nichts mehr hervorgehoben');
   await taste(p, 'Escape');
   // Löschen: Einstellungen -> DATEN -> BESTZEITEN LÖSCHEN -> SICHER? (NEIN vorgewählt)
-  await zu(p, 4); await taste(p, 'Enter');
+  await zu(p, await nrVon(p, 'menue.einstellungen')); await taste(p, 'Enter');
   const gruppe = await A(p, () => window.__alpineRally.menue.seite.eintraege.some((e) => e.typ === 'gruppe' && e.text === 'einst.daten'));
   await zu(p, await nrVon(p, 'einst.bestzeitenLoeschen')); await taste(p, 'Enter');
   const frage = { s: await seite(p), w: await wahl(p), text: await A(p, () => window.__alpineRally.menue.seite.eintraege[0].inhalt()) };
@@ -619,10 +619,10 @@ console.log('(i) BESTZEITEN-Seite und Löschen, (k) altes Format');
   await zu(p, 2); await taste(p, 'Enter'); // JA
   await bilderAbwarten(p, 3);
   const nachJa = { s: await seite(p), sp: await A(p, () => window.__T.speicher()) };
-  pruefe(gruppe && frage.s === 'frage' && frage.w === 3 && frage.text === 'ALLE BESTZEITEN ALLER AUTOS WERDEN GELÖSCHT.', '(i) Einstellungen: Gruppe DATEN, Rückfrage SICHER? mit NEIN vorgewählt', frage.text);
+  pruefe(gruppe && frage.s === 'frage' && frage.w === 3 && frage.text === 'ALLE BESTZEITEN (AUCH RALLY) WERDEN GELÖSCHT.', '(i) Einstellungen: Gruppe DATEN, Rückfrage SICHER? mit NEIN vorgewählt', frage.text);
   pruefe(nachNein.s === 'einstellungen' && nachNein.n === 3, '(i) NEIN löscht nichts');
   pruefe(nachJa.s === 'einstellungen' && nachJa.sp === null, '(i) JA löscht alle Bestzeiten (alle Etappen)');
-  await taste(p, 'Escape'); await zu(p, 3); await taste(p, 'Enter');
+  await taste(p, 'Escape'); await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
   const leer = await A(p, () => window.__alpineRally.menue.seite.eintraege().filter((e) => e.inhalt).map((e) => e.inhalt()));
   pruefe(leer.includes('NOCH KEINE ZEITEN'), '(i) danach: "NOCH KEINE ZEITEN"');
   pruefe(spiel.fehler.length === 0, 'keine Fehler in der Konsole', spiel.fehler.join(' | '));
