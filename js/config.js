@@ -2636,6 +2636,22 @@ export const CONFIG = {
       { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet' },
     ],
     farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
+    // Service-Park (js/service.js): das dreckige Auto im Zelt wird sauber
+    service: {
+      warten: 1.0, waschen: 3.6, // Sekunden: so lange steht das dreckige Auto da, so lange wird gewaschen (WEITER überspringt es)
+      hoehe: 86,               // Höhe des Bildes (Pixel)
+      sichtfeld: 21, kamera: [1.4, 2.1, 10.2], ziel: [0, 1.22, 0], winkel: 58, // Kamera (Meter) und Drehung des Autos (Grad)
+      schaum: 46,              // so viele Schaumflocken
+      leute: [[-3.0, 0.9, 0, false], [3.5, 0.7, 1, true], [-1.1, -1.7, 0, false], [2.0, -1.5, 0, true]], // Mechaniker: x, z, Haltung (0 Schwamm, 1 Schlauch, 2 Rad), gespiegelt
+      mechaniker: { anzug: '#d8402c', dunkel: '#a02a1c', streifen: '#f0f2e8', haut: '#e8ba94', hautDunkel: '#c8966f', kappe: '#24406e', schuh: '#1d1e22' },
+      dach: ['#2458a8', '#f0f0ea'], wand: ['#d8dce2', '#b4bac4'], plane: ['#3a5a7c', '#4a6c90'],
+      zeiten: {                // Himmel, Berge, Wald, Boden, Licht [Farbe, Stärke rundum, Stärke von vorn] je Tageszeit der letzten Etappe
+        morgen: { himmel: '#bcd4e0', berg: '#93a6b8', wald: '#3a6440', boden: '#8f8878', licht: ['#e8eef4', 1.5, 1.7] },
+        tag: { himmel: '#6fb0e4', berg: '#8a9cb0', wald: '#2f6a38', boden: '#968c78', licht: ['#ffffff', 1.6, 2.0] },
+        abend: { himmel: '#e09a6c', berg: '#7a6480', wald: '#38482c', boden: '#8a7258', licht: ['#ffd8b0', 1.5, 1.6] },
+        nacht: { himmel: '#10182c', berg: '#1c2844', wald: '#101c1c', boden: '#3c3a38', licht: ['#ffe0a8', 1.35, 1.3] },
+      },
+    },
     karteHoehe: 74,            // Karte im Vorschau-Bild vor der Etappe (Pixel)
   },
 

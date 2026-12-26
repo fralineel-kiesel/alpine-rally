@@ -128,6 +128,17 @@ if (teil('n')) REIHE.push(async () => {
     }
   }, 4);
 });
+if (teil('s')) REIHE.push(async () => {
+  titel('(s) Schmutz und Service: Dreck bleibt bis zum Service, Neustart stellt den Stand vom Etappenstart her, Batterie nur für die Rally, Waschen überspringbar');
+  const s = await oeffne(); await s.laden(); await s.neu(6, 0.61); await s.start(); const D = () => s.A(() => ({ ...window.__alpineRally.dreck, farbe: window.__alpineRally.autoModell.uniforms.dreck.value })); const d0 = await D();
+  // echte Fahrt über Schotter: das Auto wird dreckig (Testfahrer mit Bildern: dreckSchritt läuft mit)
+  const gefahren = await s.A(async () => { const A = window.__alpineRally, f = await import('/tools/testfahrer-browser.js'); A.anhalten = true; let n = 0; f.fahreEtappe(A, 'mittel', () => { if (n++ % 4 === 0) A.dreckSchritt(4 * A.SCHRITT); }); const d = { ...A.dreck }; A.anhalten = false; return d; });
+  await s.warte('rallyZiel'); const a = await s.stand(); await s.waehle('rally.nochmals'); await s.warte('rennen'); const d1 = await D(); await s.insZiel(); const b = await s.stand(); await s.waehle('rally.weiter'); await s.warte('rallyStand'); await s.waehle('rally.weiter'); await s.page.waitForTimeout(400); await s.warte('rallyVorschau'); await s.start(); const d2 = await D();
+  melde(d0.menge === 0 && gefahren.menge > 0.3 && Math.abs(a.schmutzZiel.menge - gefahren.menge) < 0.05 && d1.menge < 0.02 && b.schmutzZiel.menge > 0.5 && Math.abs(d2.menge - b.schmutzZiel.menge) < 0.03 && Math.abs(d2.r - b.schmutzZiel.r) < 0.03 && d2.farbe > 0.5, `Start sauber, im Ziel ${gefahren.menge.toFixed(2)}, nach dem Neustart wieder ${d1.menge.toFixed(2)}, Etappe 2 beginnt mit ${d2.menge.toFixed(2)} (gespeichert ${b.schmutzZiel.menge.toFixed(2)})`);
+  await s.insZiel(); await s.waehle('rally.weiter'); await s.warte('rallyStand'); await s.waehle('rally.weiter'); await s.page.waitForTimeout(500); const w0 = await s.A(() => { const b2 = window.__alpineRally.serviceBuehne; return [b2.dreck.menge, b2.fertig, window.__alpineRally.menue.seite.id]; });
+  await s.taste('Enter'); const w1 = await s.A(() => { const b2 = window.__alpineRally.serviceBuehne; return [b2.dreck.menge, b2.fertig, window.__alpineRally.menue.seite.id]; }); await s.taste('ArrowUp'); await s.taste('ArrowRight'); const bat = (await s.stand()).batterie, einst = await s.A(() => window.__alpineRally.einstellungen.batterie); await s.waehle('rally.weiter'); await s.page.waitForTimeout(500); await s.warte('rallyVorschau'); const n = await s.stand(); await s.start(); const d3 = await D(), dran = await s.A(() => window.__alpineRally.lampen.montiert()); await s.schliessen();
+  melde(w0[0] > 0.5 && !w0[1] && w1[0] === 0 && w1[1] && w1[2] === 'rallyService' && n.nr === 2 && d3.menge < 0.02 && bat === 'an' && n.batterie === 'an' && dran && einst === 'auto' && !s.fehler.length, `Service nach Etappe 2: dreckig (${w0[0].toFixed(2)}), ein Druck überspringt das Waschen, Etappe 3 sauber; Batterie AN gilt für die Rally, die gemerkte bleibt ${einst.toUpperCase()}`);
+});
 // (weitere Teile hier)
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(WURZEL, 'tools/m13d-test.mjs')) {
 for (const f of REIHE) await f();

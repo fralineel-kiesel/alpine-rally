@@ -9,4 +9,5 @@ Vergleichsstand 0.13c = 16fe4f7. Teile A bis G, je ein Commit.
 - **C fertig:** Checkpoint-Meldung Rang und Abstand, Zwischenstand; geeicht: mit Linos Bestzeiten auf MITTEL in 98 % der Etappen Rang 1 bis 3,
   2 % langsamer gefahren meist Rang 2 bis 4. Test `--nur r,e,c`.
 - **D fertig:** Neustart, Abbruch, Strafe (+30 s je Abbruch, wenn der Neustart weg ist), kaputter Speicher, ohne Speicher (`window.name`). Test `--nur n`.
-- Offen: E Service-Park, F Siegerehrung, G Tests und Bericht.
+- **E fertig:** Service-Park (`js/service.js`, gezeichnet mit `js/garage.js`, Bühne als Zusatz), Schmutz bleibt bis zum Service, Batterie nur für die Rally. Test `--nur s`.
+- Offen: F Siegerehrung, G Tests und Bericht.

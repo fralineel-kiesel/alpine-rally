@@ -186,10 +186,25 @@ export function baueRallySeiten(api) {
     eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), leer(1), knopf('rally.weiter', () => { F.weiterNachStand(); }), knopf('ziel.hauptmenue', () => F.hinaus())] : [ZURUECK]; },
   };
 
-  // --- Service-Park (nach jeder zweiten Etappe) ---
+  // --- Service-Park (nach jeder zweiten Etappe): oben das 3D-Bild (js/service.js, main.js zeichnet es in service.rahmen) ---
+  const naechste = (r) => r.etappen.slice(r.nr + 1, r.nr + 1 + RC.serviceNach);
+  const sauber = () => api.service().fertig;
   const service = {
-    id: 'rallyService', titel: 'rally.service', breite: BREITE, zurueck: () => false,
-    eintraege: () => { const r = F.rally; return r ? [planZeile(r, r.nr + 1), ...(r.etappen[r.nr + 2] ? [planZeile(r, r.nr + 2)] : []), leer(4), knopf('rally.weiter', () => { F.naechste(); })] : [ZURUECK]; },
+    id: 'rallyService', breite: BREITE, rahmen: null, titel: () => t(sauber() ? 'rally.serviceFertig' : 'rally.serviceLaeuft'), takt: 0.25,
+    titelFarbe: () => (sauber() ? C.fuehrt : M.farbeTitel), zurueck: () => false,
+    get start() { holeInfos(); const r = F.rally; service.rahmen = null; if (r) api.service().start(r.schmutzZiel, r.etappen[r.nr].zeit); return service.eintraege().findIndex((e) => e.text === 'rally.weiter'); },
+    // Lampen am Auto: AN, oder AUTO und eine der nächsten Etappen ist in der Nacht
+    lampen: () => { const r = F.rally; return !!r && (r.batterie === 'an' || (r.batterie === 'auto' && naechste(r).some((e) => e.zeit === 'nacht'))); },
+    eintraege: () => {
+      const r = F.rally; if (!r) return [ZURUECK];
+      return [
+        zeile(RC.service.hoehe + 4, (c, x, y, b) => { service.rahmen = { x: x - 1, y: y + 1, b: b + 2, h: RC.service.hoehe }; c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(x - 2, y, b + 4, RC.service.hoehe + 2); c.globalAlpha = 1; c.fillStyle = CONFIG.garage.hintergrund; c.fillRect(x - 1, y + 1, b + 2, RC.service.hoehe); }),
+        ...naechste(r).map((_, i) => planZeile(r, r.nr + 1 + i)), leer(2),
+        { typ: 'auswahl', text: 'rally.batterie', optionen: () => ['auto', 'an', 'aus'].map((w) => ({ wert: w, text: `wert.${w}` })), lesen: () => r.batterie, setzen: (w) => F.setzeBatterie(w) },
+        // (wird noch gewaschen: der erste Druck überspringt das, erst der nächste fährt weiter)
+        knopf('rally.weiter', () => { if (sauber()) F.naechste(); else { api.service().ende(); menue.neuZeichnen(); } }),
+      ];
+    },
   };
 
   // --- Schluss ---

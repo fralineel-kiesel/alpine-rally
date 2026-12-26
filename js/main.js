@@ -85,6 +85,7 @@ import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN,
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
+import { baueService } from './service.js'; // M13d: Service-Park
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
 // Einstellungen laden (fehlt der Browser-Speicher: Standardwerte) und Sprache setzen
@@ -1429,6 +1430,7 @@ rallyF = baueRallyFahrt({
   setzeUmwelt: (zeit, w) => { tageszeit.setze(zeit); wetterSetzen(w); },
   normaleUmwelt: () => { tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE); wetterSetzen(wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl); },
   dreck: () => ({ menge: dreck.menge, r: dreck.r, g: dreck.g, b: dreck.b, hoch: !!dreck.hoch }),
+  service: () => serviceBuehne || (serviceBuehne = baueService()),
   tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang) => ton.fanfare(lang),
   // Probeschalter: Auto hinter die Ziellinie stellen, Zeit eintragen; der Zielbildschirm kommt danach wie nach einer echten Fahrt
   ueberspringen: (zeit, cps) => {
@@ -1567,6 +1569,12 @@ let sicht = 0, dunkel = 0; // Menü sichtbar (0..1), Abdunkeln der Szene (0..1)
 // M8c: Garage (Menüseite AUTO): zweite kleine Szene im selben Renderer, gezeichnet nur, solange die Seite zu sehen ist
 const garage = baueGarage(renderer);
 const szeneInfo = { calls: 0, dreiecke: 0 }; // Zeichenaufrufe der Spielszene im letzten Bild (ohne Garage)
+let serviceBuehne = null; // M13d: js/service.js
+// M13d: im HUD ein Loch über einem 3D-Bild im Menü, so weit wie die Seite eingeblendet ist
+function loch(r) {
+  hudCtx.globalCompositeOperation = 'destination-out'; hudCtx.globalAlpha = Math.min(1, sicht * menue.einblendung);
+  hudCtx.fillRect(r.x, r.y, r.b, r.h); hudCtx.globalAlpha = 1; hudCtx.globalCompositeOperation = 'source-over';
+}
 function garageSichtbar() {
   if (!ablauf.def || !ablauf.def.menue || sicht <= 0 || menue.seite !== seiten.auto) return null;
   return menue.einblendung > 0 ? seiten.garage.rahmen : null;
@@ -1820,6 +1828,12 @@ function schleife(jetzt) {
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite AUTO zu sehen ist)
   const gRahmen = garageSichtbar();
+  // M13d: Service-Park der Rally: dreckiges Auto im Zelt (gebaut beim ersten Mal, gezeichnet nur, solange die Seite zu sehen ist)
+  const sRahmen = rallyF.aktiv && def.menue && sicht > 0 && menue.seite === rallyF.seiten.service && menue.einblendung > 0 ? rallyF.seiten.service.rahmen : null;
+  if (sRahmen) {
+    const f = renderer.domElement.width / B; auto.batterie(rallyF.seiten.service.lampen()); serviceBuehne.schritt(dt);
+    garage.zeichne(dt, auto, Math.round(sRahmen.x * f), Math.round((H - sRahmen.y - sRahmen.h) * f), Math.round(sRahmen.b * f), Math.round(sRahmen.h * f), serviceBuehne);
+  }
   const vId = gRahmen ? seiten.garage.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
   if (gRahmen) {
     const f = renderer.domElement.width / B;
@@ -1881,6 +1895,7 @@ function schleife(jetzt) {
     hudCtx.globalAlpha = 1;
   }
   if (sicht > 0) menue.zeichne(hudCtx, dt, sicht);
+  if (sRahmen) loch(sRahmen); // M13d
   // M8c: im HUD ein Loch über der Garage-Vorschau (das 3D-Bild liegt darunter), so weit wie die Seite eingeblendet ist
   if (gRahmen) {
     hudCtx.globalCompositeOperation = 'destination-out';
@@ -2033,7 +2048,7 @@ window.__alpineRally = {
   lampen, reflektoren, nachtwelt, // M13b (Tests): Scheinwerfer, Reflektoren
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
-  get rallyF() { return rallyF; }, // M13d (Tests): Rally
+  get rallyF() { return rallyF; }, get serviceBuehne() { return serviceBuehne; }, // M13d (Tests): Rally
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
