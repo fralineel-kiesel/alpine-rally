@@ -111,7 +111,7 @@ export function baueRallySeiten(api) {
 
   // --- Pause in der Rally -----------------------------------------------------------------------------
   const abbruchText = () => { const r = F.rally; return t(!r || !r.begonnen ? 'rally.abbruchFertig' : r.neustart ? 'rally.abbruchNeustart' : 'rally.abbruchStrafe'); };
-  const abbruchFrage = frageSeite(abbruchText, () => F.hinaus());
+  const abbruchFrage = frageSeite(abbruchText, () => F.hinaus(), 'rally.abbruchSpaeter', C.dreher);
   const neustartWeg = () => !F.rally || F.rally.neustart <= 0;
   const pause = {
     id: 'rallyPause', titel: () => (F.rally ? t('rally.pause', { n: F.rally.nr + 1, von: F.rally.laenge }) : t('pause.titel')),

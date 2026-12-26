@@ -445,6 +445,7 @@ export const TEXTE = {
   'rally.abbruchNeustart': { de: 'ABBRECHEN KOSTET DEN EINZIGEN NEUSTART!', en: 'LEAVING NOW COSTS YOUR ONLY RESTART!' },
   'rally.abbruchStrafe': { de: 'ABBRECHEN KOSTET +30 S STRAFE!', en: 'LEAVING NOW COSTS A +30 S PENALTY!' },
   'rally.abbruchFertig': { de: 'DEINE ZEIT IST SCHON GESPEICHERT.', en: 'YOUR TIME IS ALREADY SAVED.' },
+  'rally.abbruchSpaeter': { de: 'DIE RALLY BLEIBT GESPEICHERT.', en: 'THE RALLY STAYS SAVED.' },
   'rally.ziel': { de: 'ZIEL! ETAPPE {n} VON {von}', en: 'FINISH! STAGE {n} OF {von}' },
   'rally.mitStrafe': { de: 'GEFAHREN {zeit}, STRAFE +{s} S', en: 'DRIVEN {zeit}, PENALTY +{s} S' },
   'rally.etappenRang': { de: 'ETAPPENRANG', en: 'STAGE RANK' },

@@ -129,9 +129,11 @@ if (teil('n')) REIHE.push(async () => {
   }, 4);
 });
 // (weitere Teile hier)
+if (process.argv[1] && path.resolve(process.argv[1]) === path.join(WURZEL, 'tools/m13d-test.mjs')) {
 for (const f of REIHE) await f();
 // --- Schluss
 console.log('\nZusammenfassung');
 for (const e of ergebnisse) console.log(`  ${e.rot ? 'ROT ' : 'grün'} ${e.titel.slice(0, 110)} (${e.ok} ok${e.rot ? `, ${e.rot} rot` : ''})`);
 console.log(fehler ? `${fehler} FEHLER` : 'alles ok');
 process.exit(fehler ? 1 : 0);
+}

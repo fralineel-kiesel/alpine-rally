@@ -8,4 +8,5 @@ Vergleichsstand 0.13c = 16fe4f7. Teile A bis G, je ein Commit.
 - Test: `node tools/m13d-test.mjs --alt <0.13c> --nur r,e,f`.
 - **C fertig:** Checkpoint-Meldung Rang und Abstand, Zwischenstand; geeicht: mit Linos Bestzeiten auf MITTEL in 98 % der Etappen Rang 1 bis 3,
   2 % langsamer gefahren meist Rang 2 bis 4. Test `--nur r,e,c`.
-- Offen: D Abbruch prüfen, E Service-Park, F Siegerehrung, G Tests und Bericht.
+- **D fertig:** Neustart, Abbruch, Strafe (+30 s je Abbruch, wenn der Neustart weg ist), kaputter Speicher, ohne Speicher (`window.name`). Test `--nur n`.
+- Offen: E Service-Park, F Siegerehrung, G Tests und Bericht.

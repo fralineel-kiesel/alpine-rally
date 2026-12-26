@@ -319,10 +319,11 @@ export function baueSeiten(api) {
   };
 
   // --- Rückfrage "SICHER?" (M5a, seit M5b für mehrere Fragen): text = Erklärung, ja = was JA tut. NEIN ist vorgewählt
-  const frageSeite = (text, ja) => ({
-    id: 'frage', titel: 'frage.titel', start: 3,
+  // (zusatz, M13d: zweite Zeile, z. B. „der Spielstand bleibt“; farbe = Farbe der ersten Zeile)
+  const frageSeite = (text, ja, zusatz = null, farbe = M.farbeHinweis) => ({
+    id: 'frage', titel: 'frage.titel', start: zusatz ? 4 : 3,
     eintraege: [
-      textZeile(text, M.farbeHinweis, true), leer(3),
+      textZeile(text, farbe, true), ...(zusatz ? [textZeile(zusatz, M.farbeHinweis, true)] : []), leer(3),
       { typ: 'aktion', text: 'frage.ja', aktion: ja },
       { typ: 'aktion', text: 'frage.nein', aktion: () => menue.schliesse() },
     ],
