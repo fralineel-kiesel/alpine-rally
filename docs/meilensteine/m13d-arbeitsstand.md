@@ -6,4 +6,6 @@ Vergleichsstand 0.13c = 16fe4f7. Teile A bis G, je ein Commit.
   `js/rallyseiten.js` (Seiten), Grundlage `js/gegner.js`. `menue.js` neu: `gesperrt` (grau), `takt` (bewegte Seiten). Zustand `rally` in main.js.
 - Eichfahrten: `node tools/m13d-eichung.mjs`; nass +6.2 / +4.8 / +4.2 %, Lanza 073 in Finnland aus dem vorsichtigen Stil.
 - Test: `node tools/m13d-test.mjs --alt <0.13c> --nur r,e,f`.
-- Offen: C Checkpoint-Rang prüfen, D Abbruch prüfen, E Service-Park, F Siegerehrung, G Tests und Bericht.
+- **C fertig:** Checkpoint-Meldung Rang und Abstand, Zwischenstand; geeicht: mit Linos Bestzeiten auf MITTEL in 98 % der Etappen Rang 1 bis 3,
+  2 % langsamer gefahren meist Rang 2 bis 4. Test `--nur r,e,c`.
+- Offen: D Abbruch prüfen, E Service-Park, F Siegerehrung, G Tests und Bericht.

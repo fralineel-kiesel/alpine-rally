@@ -786,9 +786,11 @@ function physikSchritt(dt, e, nurFahren = false) {
         // M6.1: grün = schneller als die Referenz an diesem Checkpoint, rot = langsamer, gelb = gleich / keine Referenz
         const u = vergleich.zwischenVergleich(n, rennen.zeit);
         const V = CONFIG.hud.vergleich;
-        zeigeMeldung(t('hud.cp', { n: n + 1, zeit: formatZeit(rennen.zeit) }), u < 0 ? V.farbeSchneller : u > 0 ? V.farbeLangsamer : 'gelb');
+        const rm = rallyF && rallyF.aktiv ? rallyF.cpMeldung(n, rennen.zeit) : null; // M13d: in der Rally Rang der Etappe und Abstand zum Schnellsten
+        if (rm) zeigeMeldung(rm.text, rm.vorn ? V.farbeSchneller : V.farbeLangsamer);
+        else zeigeMeldung(t('hud.cp', { n: n + 1, zeit: formatZeit(rennen.zeit) }), u < 0 ? V.farbeSchneller : u > 0 ? V.farbeLangsamer : 'gelb');
         // M7a: dieselbe Entscheidung für den Punkt unter der Zeit (bleibt den ganzen Lauf) und den Checkpoint-Ton
-        rennen.cpVergleich[n] = u < 0 ? -1 : u > 0 ? 1 : 0;
+        rennen.cpVergleich[n] = rm ? (rm.vorn ? -1 : 1) : u < 0 ? -1 : u > 0 ? 1 : 0;
         ton.checkpoint(rennen.cpVergleich[n]);
         if (ablauf.zustand === 'rennen') spielTick('checkpoint'); // M9a.1 (nicht in der Demo-Fahrt)
       } else if (s > cpS + 5) {

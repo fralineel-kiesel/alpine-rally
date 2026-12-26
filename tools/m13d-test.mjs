@@ -65,6 +65,7 @@ if (teil('r')) {
       straf = 0; if (RL.letzte(r)) { r.phase = 'ende'; pruefe(); break; } const s = RL.serviceFaellig(r); if (s) { r.phase = 'service'; pruefe(); } RL.naechsteEtappe(r); if ((r.schmutz.menge === 0) !== s) regeln++; pruefe(); } }
   melde(!kaputt && !regeln, `2000 zufällige Rallys mit Abbrüchen und Neustarts: ${kaputt} ungültige Stände, ${regeln} Regelverstösse`);
   const gut = RL.neueRally({ laenge: 6, stufe: 'mittel', auto: 'rt4', seed: 9 }), schlecht = [null, 5, [], {}, 'x', { ...gut, v: 0 }, { ...gut, nr: 7 }, { ...gut, auto: 'prototyp' }, { ...gut, zeiten: [{ zeit: 'x' }] }, { ...gut, etappen: gut.etappen.slice(1) }, { ...gut, etappen: gut.etappen.map((e) => ({ ...e, strecke: 'mond' })) }, { ...gut, schmutz: null }, { ...gut, phase: 'ende' }, { ...gut, neustart: 3 }, { ...gut, strafe: -1 }];
+  const vorn = RL.cpStand(gut, 0, 1), hinten = RL.cpStand(gut, 0, 500); melde(vorn.rang === 1 && vorn.abstand < 0 && hinten.rang === 8 && hinten.abstand > 0, `Checkpoint: wer führt, hat Rang 1 und einen Abstand mit Minus (${RL.abstandText(vorn.abstand)}), der Letzte Rang 8`);
   melde(RL.gueltig(gut) && schlecht.every((x) => !RL.gueltig(x)), `${schlecht.length} kaputte Spielstände werden erkannt`);
 }
 if (teil('e')) {
@@ -87,6 +88,45 @@ if (teil('f')) REIHE.push(async () => {
     melde(!o.length && zeilen === laenge && service.join() === (laenge === 3 ? '2' : '2,4') && schluss === 8 && weg === null && seite === 'haupt', `${laenge} Etappen: ${r0.etappen.map((e) => `${e.strecke} ${e.zeit} ${e.wetter}`).join(', ')}; Service nach ${service.join(' und ')}; danach Seite ${seite}, Spielstand ${weg === null ? 'gelöscht' : 'NOCH DA'}, Fahrplan ${zeilen} Zeilen, Schlusstabelle ${schluss}${o.length ? `; ABWEICHUNG ${o.join(' | ')}` : ''}`);
     const n = Object.values(best).reduce((a, je) => a + Object.values(je).reduce((x, l) => x + l.length, 0), 0); melde(n === laenge && JSON.stringify(einst0) === JSON.stringify(einst1) && !s.fehler.length, `${laenge} Etappen: ${n} Zeiten in den Bestzeiten, gemerkte Wahl der einzelnen Etappe unverändert, ${s.fehler.length} Fehler im Browser`);
   }, 2);
+});
+if (teil('c')) REIHE.push(async () => {
+  titel('(c) Checkpoints und Ziel mit einer echten Fahrt (Testfahrer): Rang und Abstand stimmen mit der Rechnung, grün nur wer führt; Dreher-Vermerk; Fortsetzen gibt dieselben Zeiten');
+  await parallel(['schwer', 'leicht'], async (stufe) => {
+    const s = await oeffne(); await s.laden(); await s.A((x) => localStorage.setItem('alpineRally.rallyWahl', JSON.stringify({ laenge: 3, stufe: x })), stufe); await s.neu(3, 0.37); await s.start();
+    const r = await s.A(async () => { const A = window.__alpineRally, f = await import('/tools/testfahrer-browser.js'), H = await import('/js/bestzeiten.js'); A.anhalten = true; const l = []; let n = 0; A.neustart(); if (A.ablauf.zustand !== 'rennen') A.ablauf.wechsle('rennen');
+      const z = f.fahreEtappe(A, 'mittel', () => { if (A.rennen.naechsterCp > n) { n = A.rennen.naechsterCp; l.push({ text: A.rennen.meldung.text, farbe: A.rennen.meldung.farbe, zeit: A.rennen.zwischenzeiten[n - 1], punkt: A.rennen.cpVergleich[n - 1] }); } }); A.anhalten = false; return { l, zeit: z.zeit, ziel: z.ziel, hell: A.CONFIG.hud.vergleich.farbeSchneller, zustand: A.rennen.zustand }; });
+    await s.warte('rallyZiel'); const st = await s.stand(), G = RL.gegner(st)[0], soll = r.l.map((q, i) => { const ich = Math.floor(q.zeit * 100), c = G.map((g) => g.cps[i]), d = ich - Math.min(...c); return [`RANG ${1 + c.filter((x) => x < ich).length}  ${RL.abstandText(d)}`, d <= 0]; });
+    const text = (await s.texte()).join(' | '), ich = RL.meineZeile(st); melde(r.ziel && r.l.length === 3 && r.l.every((q, i) => q.text === soll[i][0] && (q.farbe === r.hell) === soll[i][1] && (q.punkt === -1) === soll[i][1]) && Math.abs(st.zeiten[0].zeit / 100 - r.zeit) < 0.02 && text.includes(`ETAPPENRANG ${ich.etappeRang}`), `${stufe}: ${r.l.map((q) => `${mss(q.zeit)} ${q.text}${q.farbe === r.hell ? ' (grün)' : ''}`).join(', ')}; Ziel ${mss(st.zeiten[0].zeit / 100)}, ${text.slice(0, 90)}`);
+    await s.waehle('rally.weiter'); await s.warte('rallyStand'); const t1 = (await s.texte()).filter((x) => /^\d\. /.test(x)); await s.laden(); await s.insRallyMenue(); await s.waehle('rally.fortsetzen'); await s.warte('rallyStand'); const t2 = (await s.texte()).filter((x) => /^\d\. /.test(x)); await s.schliessen();
+    melde(t1.length === 8 && t1.join() === t2.join() && !s.fehler.length, `${stufe}: Seite geschlossen und RALLY FORTSETZEN: Tabelle Zeichen für Zeichen gleich (${t1[0]})`);
+  }, 2);
+});
+if (teil('n')) REIHE.push(async () => {
+  titel('(n) Neustart, Abbruch, Strafe: ein Neustart (Pause oder Ziel), Abbruch kostet ihn, danach +30 s; Rückfrage und Vorschau sagen es; R kostet nichts; kaputter Speicher');
+  await parallel([0, 1, 2, 3], async (fall) => {
+    if (fall === 0) { // Pause: Neustart, danach grau; Hauptmenü mit Rückfrage; Fortsetzen: +30 s, nochmals +30 s, Zeit samt Strafe
+      const s = await oeffne(); await s.laden(); await s.neu(3, 0.37); await s.start(); const plan = JSON.stringify((await s.stand()).etappen);
+      await s.A(() => { const A = window.__alpineRally; for (let i = 0; i < 300; i++) A.rennSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: 0 }); A.aufStrasse(); }); const nachR = (await s.stand()).neustart;
+      await s.taste('Escape'); await s.warte('rallyPause'); await s.waehle('rally.etappeNeu'); await s.warte('rennen'); const a = await s.stand(), uhr = await s.A(() => window.__alpineRally.rennen.zeit);
+      await s.taste('Escape'); await s.warte('rallyPause'); const grau = (await s.texte()).join(' | '); await s.waehle('pause.hauptmenue'); await s.warte('frage'); const frage = (await s.texte())[0]; await s.waehle('frage.ja'); await s.warte('haupt'); await s.waehle('menue.rally'); await s.warte('rally'); const hinweis = (await s.texte()).join(' | ');
+      await s.waehle('rally.fortsetzen'); await s.warte('rallyVorschau'); const v = (await s.texte()).join(' | '), b = await s.stand(); await s.start(); await s.laden(); await s.insRallyMenue(); await s.waehle('rally.fortsetzen'); await s.warte('rallyVorschau'); const c = await s.stand();
+      await s.start(); await s.insZiel(); const z = await s.stand(), zt = (await s.texte()).join(' | '); await s.schliessen();
+      melde(nachR === 1 && a.neustart === 0 && a.begonnen && uhr < 3 && grau.includes('rally.etappeNeu (grau)') && frage.includes('+30 S') && hinweis.includes('KOSTET +30 S'), `Pause: Neustart geht einmal, dann grau; Rückfrage „${frage}“; Rally-Menü warnt; R auf die Strasse kostet nichts`);
+      melde(b.strafe === 3000 && v.includes('+30 S STRAFE') && c.strafe === 6000 && z.zeiten[0].strafe === 6000 && RL.meineZeile(z).gesamt === z.zeiten[0].zeit + 6000 && zt.includes('STRAFE +60 S') && JSON.stringify(c.etappen) === plan && !s.fehler.length, `Hauptmenü +30 s, danach Seite neu geladen nochmals +30 s: Strafe ${z.zeiten[0].strafe / 100} s in der Etappenzeit, Plan unverändert`);
+    } else if (fall === 1) { // erster Abbruch (Seite zu) kostet nur den Neustart
+      const s = await oeffne(); await s.laden(); await s.neu(6, 0.61); await s.start(); await s.taste('Escape'); await s.warte('rallyPause'); await s.waehle('pause.hauptmenue'); await s.warte('frage'); const frage = (await s.texte())[0]; await s.laden(); await s.insRallyMenue(); const m = (await s.texte()).join(' | '); await s.waehle('rally.fortsetzen'); await s.warte('rallyVorschau'); const r = await s.stand(), v = (await s.texte()).join(' | ');
+      await s.laden(); await s.insRallyMenue(); await s.waehle('rally.fortsetzen'); await s.warte('rallyVorschau'); const r2 = await s.stand(); await s.schliessen();
+      melde(frage.includes('EINZIGEN NEUSTART') && m.includes('KOSTET DEN NEUSTART') && r.neustart === 0 && r.strafe === 0 && v.includes('NEUSTART VERBRAUCHT') && r2.strafe === 0 && !s.fehler.length, `erster Abbruch: „${frage}“, danach Neustart weg, keine Strafe; Neuladen im Vorschau-Bild kostet nichts`);
+    } else if (fall === 2) { // im Ziel nochmals fahren: nur die neue Zeit zählt; R im Ziel tut nichts
+      const s = await oeffne(); await s.laden(); await s.neu(3, 0.37); await s.start(); await s.insZiel(); const a = await s.stand(); await s.taste('KeyR'); const nochZiel = await s.seite(); await s.waehle('rally.nochmals'); await s.warte('rennen'); const b = await s.stand(); await s.A(() => { Math.random = () => 0.99; }); await s.insZiel(); const c = await s.stand(), t = (await s.texte()).join(' | '); await s.schliessen();
+      melde(nochZiel === 'rallyZiel' && a.neustart === 1 && b.neustart === 0 && b.zeiten.length === 0 && b.begonnen && c.zeiten.length === 1 && c.zeiten[0].zeit !== a.zeiten[0].zeit && t.includes('rally.nochmals (grau)') && !s.fehler.length, `Ziel: ${RL.kurzZeit(a.zeiten[0].zeit)}, nochmals gefahren ${RL.kurzZeit(c.zeiten[0].zeit)}, nur die neue Zeit zählt, Knopf danach grau`);
+    } else { // kaputter Stand: freundlich verworfen; ohne Browser-Speicher: Rally geht trotzdem, auch über das Neuladen
+      const s = await oeffne(); await s.laden(); let gut = 0; for (const x of ['{', '{"v":1}', '[]', '"x"']) { await s.A((q) => localStorage.setItem('alpineRally.rally', q), x); await s.laden(); await s.insRallyMenue(); const t = (await s.texte()).join(' | '); if (t.includes('PASST NICHT MEHR') && t.includes('rally.starten') && await s.stand() === null) gut++; } const f1 = s.fehler.length; await s.schliessen();
+      melde(gut === 4 && !f1, `kaputter Spielstand: ${gut} von 4 freundlich verworfen, kein Fehlerbild`);
+      const o = await oeffne('', { vor: () => { for (const n of ['localStorage', 'sessionStorage']) Object.defineProperty(window, n, { get() { throw new Error('gesperrt'); } }); } }); await o.laden(); await o.insRallyMenue(); const h = (await o.texte()).join(' | '); await o.A(() => { Math.random = () => 0.37; }); await o.waehle('rally.starten'); await o.start(); await o.insZiel(); await o.waehle('rally.weiter'); await o.warte('rallyStand'); await o.waehle('rally.weiter'); await o.page.waitForTimeout(500); await o.warte('rallyVorschau'); const v = (await o.texte()).join(' | '); await o.schliessen();
+      melde(h.includes('SPEICHERT NICHTS') && v.includes('RANG') && !o.fehler.length, `ohne Browser-Speicher: Hinweis im Rally-Menü, Etappe 2 kennt den Stand trotzdem (${v.slice(0, 40)} …)`);
+    }
+  }, 4);
 });
 // (weitere Teile hier)
 for (const f of REIHE) await f();
