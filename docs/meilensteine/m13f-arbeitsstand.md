@@ -3,3 +3,4 @@ Vergleichsstand 0.13e = 343f1fa. Teile A bis G, je ein Commit. Bericht am Ende: 
 - **A fertig:** Hauptmenü mit 5 Zeilen, FAHREN mit zwei Kacheln (`js/kachelbild.js`, Eintrag-Typ `kacheln` in `js/menue.js`), Seite EINZELETAPPE (`seiten.einzel`, ersetzt STARTEN und ETAPPE),
   AUTO und LACK direkt in der Zeile (`autoWahlZeilen`), 3D-Vorschau je Seite über `seite.bild3d` (main.js). Neue Einstellung `modus` (zuletzt benutzte Kachel).
   Andere Strecke: `sessionStorage` `nachEtappenwahl` = `einzel` führt nach dem Neuladen genau dorthin zurück. Arbeitsbilder: `tools/m13f-schnappschuss.mjs`.
+- **B fertig:** EINSTELLUNGEN mit GRAFIK (rollt), STEUERUNG, TON, PROFIL, SONSTIGES (`seiten.einstGrafik` usw.). `seiten.alleEinstellungen` = flache Liste für Tests. Die alte Seite STEUERUNG heisst dort BELEGUNG UND SYMBOLE.

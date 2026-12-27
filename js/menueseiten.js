@@ -11,7 +11,7 @@ import { zeichneKachel, kachelBreite } from './pacenotesbild.js';
 import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hundertstel, BESTZEITEN_ANZAHL, GESAMT_ANZAHL, ladeSprungRekord } from './bestzeiten.js';
 import { AUTOS, auswahl } from './inhalte.js';
 import { loescheBeste } from './rally.js'; // M13d
-import { baueProfilSeiten, profil } from './profil.js'; // M13e
+import { baueProfilSeiten } from './profil.js'; // M13e
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
 import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
@@ -441,8 +441,9 @@ export function baueSeiten(api) {
     { typ: 'umschalter', text: 'einst.autoGas', hinweis: 'einst.autoGasHinweis', lesen: () => einstellungen.touchAutoGas, setzen: (b) => setze('touchAutoGas', b) },
     ...(haptikMoeglich() ? haptikEintraege : []),
   ];
-  const einstellungenListe = [
-      { typ: 'gruppe', text: 'einst.grafik' },
+  // M13f: EINSTELLUNGEN in fünf Untermenüs (auch aus der Pause genau gleich). Nur GRAFIK ist zu lang für eine Tafel und rollt
+  const grafikListe = [
+      { typ: 'gruppe', text: 'einst.bild' },
       vollbildEintrag,
       {
         typ: 'auswahl', text: 'einst.aufloesung', hinweis: 'einst.aufloesungHinweis',
@@ -451,15 +452,15 @@ export function baueSeiten(api) {
         lesen: () => (einstellungen.aufloesungAuto !== false ? 'auto' : einstellungen.aufloesung),
         setzen: (w) => { if (w === 'auto') { setze('autoStufe', R.length - 1); setze('aufloesungAuto', true); } else setze('aufloesung', w); },
       },
+      // M10b.2: Kunst-Schatten an/aus (wirkt nur auf Strecken mit Schatten; schwächere Handys schalten ihn ab)
+      { typ: 'umschalter', text: 'einst.schatten', hinweis: 'einst.schattenHinweis', lesen: () => einstellungen.schatten, setzen: (b) => setze('schatten', b) },
+      { typ: 'umschalter', text: 'einst.fps', lesen: () => einstellungen.fps, setzen: (b) => setze('fps', b) },
+      { typ: 'gruppe', text: 'einst.hud' },
+      // M9a.2: HUD-GRÖSSE (alle Geräte, sofort, auch in der Pause)
       {
-        typ: 'umschalter', text: 'einst.paceNotes',
-        hinweis: () => (touchAn() ? t('einst.paceNotesHinweisTouch') : t('einst.paceNotesHinweis', { taste: tastenName(einstellungen.tasten.notes[0]) })),
-        lesen: () => api.paceNotes.anzeige.an, setzen: (b) => { if (b !== api.paceNotes.anzeige.an) api.paceNotes.umschalten(); },
-      },
-      {
-        typ: 'auswahl', text: 'einst.einheiten',
-        optionen: () => [{ wert: 'kmh', text: 'einheit.kmh' }, { wert: 'mph', text: 'einheit.mph' }],
-        lesen: () => einstellungen.einheit, setzen: (w) => setze('einheit', w),
+        typ: 'auswahl', text: 'einst.hudGroesse', hinweis: 'einst.hudGroesseHinweis',
+        optionen: () => [{ wert: 'klein', text: 'wert.klein' }, { wert: 'mittel', text: 'wert.mittel' }, { wert: 'gross', text: 'wert.gross' }],
+        lesen: () => einstellungen.hudGroesse, setzen: (w) => setze('hudGroesse', w),
       },
       // M8g: TACHO = AUTO-STIL (jedes Auto sein eigener Tacho) oder KLASSISCH (der Tacho bis 0.8f für alle), sofort
       {
@@ -467,27 +468,10 @@ export function baueSeiten(api) {
         optionen: () => [{ wert: 'auto', text: 'wert.tachoAuto' }, { wert: 'klassisch', text: 'wert.tachoKlassisch' }],
         lesen: () => einstellungen.tacho, setzen: (w) => setze('tacho', w),
       },
-      // M10b.2: Kunst-Schatten an/aus (wirkt nur auf Strecken mit Schatten; schwächere Handys schalten ihn ab)
-      { typ: 'umschalter', text: 'einst.schatten', hinweis: 'einst.schattenHinweis', lesen: () => einstellungen.schatten, setzen: (b) => setze('schatten', b) },
-      // M10c: filmische Kamera bei Sprüngen an/aus
-      { typ: 'auswahl', text: 'einst.sprungkamera', hinweis: 'einst.sprungkameraHinweis', // M10c.2: drei Stufen
-        optionen: () => [{ wert: 'aus', text: 'wert.aus' }, { wert: 'ruhig', text: 'wert.ruhig' }, { wert: 'normal', text: 'wert.normal' }],
-        lesen: () => einstellungen.sprungkamera, setzen: (w) => setze('sprungkamera', w) },
-      // M11d: STANDARD-KAMERA (neues Rennen und Neustart beginnen damit; im Rennen wechselt Taste C / KAM / Gamepad)
       {
-        typ: 'auswahl', text: 'einst.kamera',
-        hinweis: () => (touchAn() ? t('einst.kameraHinweisTouch') : t('einst.kameraHinweis', { taste: tastenName(einstellungen.tasten.kamera[0]) })),
-        optionen: () => [{ wert: 'heck', text: 'kamera.heck' }, { wert: 'vogel', text: 'kamera.vogel' }, { wert: 'haube', text: 'kamera.haube' }, { wert: 'cockpit', text: 'kamera.cockpit' }], // (M12a: COCKPIT; Autos ohne Innenraum starten mit HAUBE)
-        lesen: () => einstellungen.kamera, setzen: (w) => setze('kamera', w),
-      },
-      { typ: 'umschalter', text: 'einst.fps', lesen: () => einstellungen.fps, setzen: (b) => setze('fps', b) },
-      // M6: Minimap und Live-Vergleich (sofort wirksam)
-      { typ: 'gruppe', text: 'einst.anzeige' },
-      // M9a.2: HUD-GRÖSSE (alle Geräte, sofort, auch in der Pause)
-      {
-        typ: 'auswahl', text: 'einst.hudGroesse', hinweis: 'einst.hudGroesseHinweis',
-        optionen: () => [{ wert: 'klein', text: 'wert.klein' }, { wert: 'mittel', text: 'wert.mittel' }, { wert: 'gross', text: 'wert.gross' }],
-        lesen: () => einstellungen.hudGroesse, setzen: (w) => setze('hudGroesse', w),
+        typ: 'auswahl', text: 'einst.einheiten',
+        optionen: () => [{ wert: 'kmh', text: 'einheit.kmh' }, { wert: 'mph', text: 'einheit.mph' }],
+        lesen: () => einstellungen.einheit, setzen: (w) => setze('einheit', w),
       },
       { typ: 'umschalter', text: 'einst.minimap', lesen: () => einstellungen.minimap, setzen: (b) => setze('minimap', b) },
       { typ: 'umschalter', text: 'einst.vergleich', hinweis: 'einst.vergleichHinweis', lesen: () => einstellungen.vergleich, setzen: (b) => setze('vergleich', b) },
@@ -496,7 +480,27 @@ export function baueSeiten(api) {
         optionen: () => [{ wert: 'best', text: 'wert.bestzeit' }, { wert: 'letzter', text: 'wert.letzterLauf' }],
         lesen: () => einstellungen.vergleichMit, setzen: (w) => setze('vergleichMit', w),
       },
-      { typ: 'gruppe', text: 'einst.steuerung' },
+      {
+        typ: 'umschalter', text: 'einst.paceNotes',
+        hinweis: () => (touchAn() ? t('einst.paceNotesHinweisTouch') : t('einst.paceNotesHinweis', { taste: tastenName(einstellungen.tasten.notes[0]) })),
+        lesen: () => api.paceNotes.anzeige.an, setzen: (b) => { if (b !== api.paceNotes.anzeige.an) api.paceNotes.umschalten(); },
+      },
+      { typ: 'gruppe', text: 'einst.kameraGruppe' },
+      // M11d: STANDARD-KAMERA (neues Rennen und Neustart beginnen damit; im Rennen wechselt Taste C / KAM / Gamepad)
+      {
+        typ: 'auswahl', text: 'einst.kamera',
+        hinweis: () => (touchAn() ? t('einst.kameraHinweisTouch') : t('einst.kameraHinweis', { taste: tastenName(einstellungen.tasten.kamera[0]) })),
+        optionen: () => [{ wert: 'heck', text: 'kamera.heck' }, { wert: 'vogel', text: 'kamera.vogel' }, { wert: 'haube', text: 'kamera.haube' }, { wert: 'cockpit', text: 'kamera.cockpit' }], // (M12a: COCKPIT; Autos ohne Innenraum starten mit HAUBE)
+        lesen: () => einstellungen.kamera, setzen: (w) => setze('kamera', w),
+      },
+      // M10c: filmische Kamera bei Sprüngen an/aus
+      { typ: 'auswahl', text: 'einst.sprungkamera', hinweis: 'einst.sprungkameraHinweis', // M10c.2: drei Stufen
+        optionen: () => [{ wert: 'aus', text: 'wert.aus' }, { wert: 'ruhig', text: 'wert.ruhig' }, { wert: 'normal', text: 'wert.normal' }],
+        lesen: () => einstellungen.sprungkamera, setzen: (w) => setze('sprungkamera', w) },
+      ZURUECK,
+  ];
+  const steuerungTouchListe = [
+      { typ: 'aktion', text: 'einst.belegung', hinweis: 'einst.belegungHinweis', aktion: () => menue.oeffne(steuerungSeite) },
       { typ: 'aktion', text: 'einst.tasten', aktion: () => menue.oeffne(tastenSeite) },
       {
         typ: 'regler', text: 'einst.lenk', hinweis: 'einst.mitteHinweis', min: 0, max: M.lenkStufen.length - 1, schritt: 1,
@@ -513,7 +517,10 @@ export function baueSeiten(api) {
         lesen: () => einstellungen.touch, setzen: (w) => setze('touch', w),
       },
       ...nurTouch,
-      { typ: 'gruppe', text: 'einst.ton' },
+      ZURUECK,
+  ];
+  const steuerungOhneTouch = steuerungTouchListe.filter((e) => !nurTouch.includes(e));
+  const tonListe = [
       {
         typ: 'regler', text: 'einst.lautstaerke', hinweis: 'einst.lautHinweis', min: 0, max: 100, schritt: M.lautSchritt,
         lesen: () => einstellungen.lautstaerke, setzen: (w) => setze('lautstaerke', w), anzeige: (w) => `${w}%`,
@@ -528,23 +535,36 @@ export function baueSeiten(api) {
         typ: 'regler', text: 'einst.musik', hinweis: 'einst.musikHinweis', min: 0, max: 100, schritt: M.lautSchritt,
         lesen: () => einstellungen.musik, setzen: (w) => setze('musik', w), anzeige: (w) => `${w}%`,
       },
-      { typ: 'gruppe', text: 'einst.sprache' },
+      ZURUECK,
+  ];
+  const sonstigesListe = [
       {
         typ: 'auswahl', text: 'einst.sprache',
         optionen: () => [{ wert: 'de', text: 'sprache.de' }, { wert: 'en', text: 'sprache.en' }],
         lesen: () => einstellungen.sprache, setzen: (w) => { setze('sprache', w); setzeSprache(w); },
       },
-      // M5b: Daten (alle Bestzeiten löschen, mit Rückfrage)
-      { typ: 'gruppe', text: 'einst.daten' },
+      // M5b: alle Bestzeiten löschen, mit Rückfrage
       { typ: 'aktion', text: 'einst.bestzeitenLoeschen', hinweis: 'einst.loeschenHinweis', aktion: () => menue.oeffne(loeschFrage) },
-      { typ: 'aktion', text: 'menue.steuerung', aktion: () => menue.oeffne(steuerungSeite) }, { typ: 'aktion', text: 'menue.profil', wert: () => profil.name, aktion: () => menue.oeffne(profilSeiten.profil) },
       ZURUECK,
   ];
-  const einstellungenDesktop = einstellungenListe.filter((e) => !nurTouch.includes(e));
+  const einstGrafik = { id: 'einstGrafik', titel: 'einst.grafik', eintraege: grafikListe };
+  const einstSteuerung = { id: 'einstSteuerung', titel: 'einst.steuerung', get eintraege() { return touchAn() ? steuerungTouchListe : steuerungOhneTouch; } }; // (Touch-Optionen nur im Touch-Modus)
+  const einstTon = { id: 'einstTon', titel: 'einst.ton', eintraege: tonListe };
+  const einstSonstiges = { id: 'einstSonstiges', titel: 'einst.sonstiges', eintraege: sonstigesListe };
+  const profilSeiten = baueProfilSeiten({ menue, teile: { textZeile, leer, ZURUECK } }); // Profil (M13e, js/profil.js)
   const einstellungenSeite = {
     id: 'einstellungen', titel: 'einst.titel',
-    get eintraege() { return touchAn() ? einstellungenListe : einstellungenDesktop; }, // (eine Liste, wie bis 0.9a)
+    eintraege: [
+      { typ: 'aktion', text: 'einst.grafik', hinweis: 'einst.grafikHinweis', aktion: () => menue.oeffne(einstGrafik) },
+      { typ: 'aktion', text: 'einst.steuerung', hinweis: () => t(touchAn() ? 'einst.steuerungHinweisTouch' : 'einst.steuerungHinweis'), aktion: () => menue.oeffne(einstSteuerung) },
+      { typ: 'aktion', text: 'einst.ton', hinweis: 'einst.tonHinweis', aktion: () => menue.oeffne(einstTon) },
+      { typ: 'aktion', text: 'menue.profil', hinweis: 'einst.profilHinweis', aktion: () => menue.oeffne(profilSeiten.profil) },
+      { typ: 'aktion', text: 'einst.sonstiges', hinweis: 'einst.sonstigesHinweis', aktion: () => menue.oeffne(einstSonstiges) },
+      ZURUECK,
+    ],
   };
+  // (für Tests: jede einzelne Einstellung, egal auf welcher Unterseite)
+  const alleEinstellungen = () => [einstGrafik, einstSteuerung, einstTon, einstSonstiges].flatMap((x) => x.eintraege).filter((e) => e !== ZURUECK);
 
   // --- Steuerung: aktuelle Belegung (aus den Einstellungen) und Symbol-Legende ---
   const G = M.gamepad;
@@ -679,9 +699,6 @@ export function baueSeiten(api) {
       ZURUECK,
     ],
   };
-
-  // --- Profil (M13e, js/profil.js) ---
-  const profilSeiten = baueProfilSeiten({ menue, teile: { textZeile, leer, ZURUECK } });
 
   // --- Hauptmenü ---
   const haupt = {
@@ -901,7 +918,7 @@ export function baueSeiten(api) {
     teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)
-    titel, haupt, profil: profilSeiten.profil, profilName: profilSeiten.name, fahren: fahrenSeite, einzel: einzelSeite, auto: autoSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite,
+    titel, haupt, profil: profilSeiten.profil, profilName: profilSeiten.name, fahren: fahrenSeite, einzel: einzelSeite, auto: autoSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite, einstGrafik, einstSteuerung, einstTon, einstSonstiges, get alleEinstellungen() { return alleEinstellungen(); },
     tasten: tastenSeite, steuerung: steuerungSeite, symbole: legendeSeite, credits: creditsSeite, pause, frage,
   };
 }

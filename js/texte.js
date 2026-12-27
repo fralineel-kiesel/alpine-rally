@@ -144,6 +144,19 @@ export const TEXTE = {
   // --- Einstellungen ---
   'einst.titel': { de: 'EINSTELLUNGEN', en: 'SETTINGS' },
   'einst.grafik': { de: 'GRAFIK', en: 'GRAPHICS' },
+  // M13f: Untermenüs und Zwischenüberschriften
+  'einst.grafikHinweis': { de: 'BILD, HUD, KAMERA', en: 'PICTURE, HUD, CAMERA' },
+  'einst.steuerungHinweis': { de: 'TASTEN, SYMBOLE, LENKUNG, TOUCH', en: 'KEYS, SYMBOLS, STEERING, TOUCH' },
+  'einst.steuerungHinweisTouch': { de: 'TOUCH-KNÖPFE, SYMBOLE, LENKUNG', en: 'TOUCH BUTTONS, SYMBOLS, STEERING' },
+  'einst.tonHinweis': { de: 'LAUTSTÄRKE, SIGNALE, MUSIK', en: 'VOLUME, SIGNALS, MUSIC' },
+  'einst.profilHinweis': { de: 'DEIN NAME, LAND UND LOOK', en: 'YOUR NAME, COUNTRY AND LOOK' },
+  'einst.sonstiges': { de: 'SONSTIGES', en: 'OTHER' },
+  'einst.sonstigesHinweis': { de: 'SPRACHE (LANGUAGE), DATEN', en: 'LANGUAGE (SPRACHE), DATA' },
+  'einst.bild': { de: 'BILD', en: 'PICTURE' },
+  'einst.hud': { de: 'HUD', en: 'HUD' },
+  'einst.kameraGruppe': { de: 'KAMERA', en: 'CAMERA' },
+  'einst.belegung': { de: 'BELEGUNG UND SYMBOLE', en: 'CONTROLS AND SYMBOLS' },
+  'einst.belegungHinweis': { de: 'WELCHE TASTE MACHT WAS? PACE-NOTES ERKLÄRT', en: 'WHICH KEY DOES WHAT? PACE NOTES EXPLAINED' },
   'einst.vollbild': { de: 'VOLLBILD', en: 'FULLSCREEN' },
   'einst.aufloesung': { de: 'PIXELGRÖSSE', en: 'PIXEL SIZE' },
   'meldung.aufloesung': { de: 'AUFLÖSUNG AUTOMATISCH GESENKT', en: 'RESOLUTION LOWERED AUTOMATICALLY' }, // M10c.1
