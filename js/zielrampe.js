@@ -76,9 +76,9 @@ export function baueZielrampe(opt) {
   // --- Autos und Fahrer. Der Reihe nach: Dritter, Zweiter, Sieger ---
   const pokalB = bausatz(); pokalTeile(pokalB); const pokal = pokalB.netz('pokal'); pokal.visible = false; szene.add(pokal);
   const FAHRT = K.fahrt, faehrt = (p) => K.start + (2 - p) * K.takt, oben = (p) => faehrt(p) + FAHRT + K.aufsDach, JUBEL = oben(0) + 0.5, SPRUDEL = JUBEL + K.pokalZeit, ALLES = SPRUDEL + 1.6;
-  const schmutz = opt.schmutz || { menge: 0, r: 0, g: 0, b: 0 }, autos = [], belegt = new Set();
-  const bau = (z, dreckig) => { // eigenes Auto: gewählter Lack und echter Dreck; Gegner: ihr Werkslack (zweimal dasselbe Auto: das zweite in einer anderen Farbe)
-    const lacke = AUTO_MODELLE[z.auto].lackierungen, lack = z.du ? opt.lack : lacke[belegt.has(z.auto) ? 1 : 0]; belegt.add(z.auto); const a = baueAuto(z.auto, lack, opt.breite || 640); a.batterie(z.du && !!opt.batterie);
+  const schmutz = opt.schmutz || { menge: 0, r: 0, g: 0, b: 0 }, autos = [], belegt = new Set([T[ich].auto + (opt.lack || AUTO_MODELLE[T[ich].auto].lackierungen[0])]);
+  const bau = (z, dreckig) => { // eigenes Auto: gewählter Lack und echter Dreck; Gegner: ihr Werkslack (steht dasselbe Auto schon da: eine andere Farbe)
+    const lacke = AUTO_MODELLE[z.auto].lackierungen, lack = z.du ? opt.lack : lacke.find((l) => !belegt.has(z.auto + l)) || lacke[0]; belegt.add(z.auto + lack); const a = baueAuto(z.auto, lack, opt.breite || 640); a.batterie(z.du && !!opt.batterie);
     if (z.du && schmutz.hoch) a.uniforms.hoehe.value.y = CONFIG.wetter.dreck.hoehe; a.dreck(dreckig ? schmutz : { menge: Math.min(0.45, schmutz.menge * 0.6), r: schmutz.r, g: schmutz.g, b: schmutz.b }); szene.add(a.objekt); a.objekt.rotation.order = 'YXZ'; return a;
   };
   const fahrer = (z) => feld.neu(z.du ? { look: opt.look || 'fahrer', dinge: ['pokal', 'flasche'] } : { gegner: gegnerFigur(z.name), dinge: ['pokal', 'flasche'] });

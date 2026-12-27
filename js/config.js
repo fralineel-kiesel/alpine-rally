@@ -2699,6 +2699,9 @@ export const CONFIG = {
     karteHoehe: 74,            // Karte im Vorschau-Bild vor der Etappe (Pixel)
   },
 
+  // --- Profil des Fahrers (M13e, js/profil.js): drehende Vorschau des Looks ---
+  profil: { hintergrund: '#24303c', sichtfeld: 26, abstand: 4.9, drehDauer: 7 }, // Farbe, Sichtfeld (Grad), Abstand (Meter), Sekunden je Umdrehung
+
   // --- Menüs, Pause, Einstellungen (Meilenstein 5a) ---------------------------------
   // Masse in Pixeln des 320x180-Bildes (Menüs bleiben immer in diesem Raster).
   menue: {

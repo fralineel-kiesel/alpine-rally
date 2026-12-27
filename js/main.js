@@ -85,6 +85,7 @@ import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN,
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
+import { profil, baueLookVorschau } from './profil.js'; // M13e: Name, Land, Look
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
 // Einstellungen laden (fehlt der Browser-Speicher: Standardwerte) und Sprache setzen
@@ -1584,6 +1585,18 @@ function buehnenBild(dt) {
   const b = buehneSeite.buehne; b.schritt(dt); renderer.render(b.szene, b.kamera);
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles;
 }
+// M13e: Seite PROFIL: der gewählte Look auf der Drehscheibe (gebaut beim ersten Öffnen)
+let lookVorschau = null;
+const profilRahmen = () => (ablauf.def.menue && sicht > 0 && menue.seite === seiten.profil && menue.einblendung > 0 ? seiten.profil.rahmen : null);
+function lookZeichnen(dt, r) {
+  if (!lookVorschau) lookVorschau = baueLookVorschau(renderer);
+  const f = renderer.domElement.width / B; lookVorschau.zeichne(dt, profil.look, Math.round(r.x * f), Math.round((H - r.y - r.h) * f), Math.round(r.b * f), Math.round(r.h * f));
+}
+// im HUD ein Loch über einem 3D-Bild im Menü, so weit wie die Seite eingeblendet ist
+function loch(r) {
+  hudCtx.globalCompositeOperation = 'destination-out'; hudCtx.globalAlpha = Math.min(1, sicht * menue.einblendung);
+  hudCtx.fillRect(r.x, r.y, r.b, r.h); hudCtx.globalAlpha = 1; hudCtx.globalCompositeOperation = 'source-over';
+}
 function garageSichtbar() {
   if (!ablauf.def || !ablauf.def.menue || sicht <= 0 || menue.seite !== seiten.auto) return null;
   return menue.einblendung > 0 ? seiten.garage.rahmen : null;
@@ -1841,6 +1854,7 @@ function schleife(jetzt) {
   }
   // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite AUTO zu sehen ist)
   const gRahmen = garageSichtbar();
+  const pRahmen = profilRahmen(); if (pRahmen) lookZeichnen(dt, pRahmen); // M13e
   const vId = gRahmen ? seiten.garage.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
   if (gRahmen) {
     const f = renderer.domElement.width / B;
@@ -1904,6 +1918,7 @@ function schleife(jetzt) {
     hudCtx.globalAlpha = 1;
   }
   if (sicht > 0) menue.zeichne(hudCtx, dt, sicht);
+  if (pRahmen) loch(pRahmen); // M13e
   // M8c: im HUD ein Loch über der Garage-Vorschau (das 3D-Bild liegt darunter), so weit wie die Seite eingeblendet ist
   if (gRahmen) {
     hudCtx.globalCompositeOperation = 'destination-out';

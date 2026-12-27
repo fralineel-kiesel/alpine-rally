@@ -13,7 +13,8 @@
 //   { typ: 'zurueck' }                                     "ZURÜCK" (immer der letzte Punkt)
 // text: Schlüssel aus js/texte.js oder eine Funktion, die den Text liefert. hinweis: ebenso (unten in der Tafel).
 // Eine Seite: { id, titel, eintraege (Liste oder Funktion), start?, oben?, logo?, zurueck?(), hinweis?, startKnopf?(), rollen?,
-//               zeichne?(ctx, uhr, blinkAn) + taste?() + blinkt für ganz eigene Seiten (Titelbildschirm) }
+//               zeichne?(ctx, uhr, blinkAn) + taste?() + blinkt für ganz eigene Seiten (Titelbildschirm),
+//               eingabe?(art) + maus?(x, y) dazu (M13e) = eigene Seite, die jede Richtung selbst auswertet (Name im Profil) }
 // rollen (M5a.1): Textseite (z. B. Credits) mit kaum wählbaren Einträgen: hoch/runter (und Mausrad) rollen die Seite,
 //               statt die Auswahl zu wechseln (die Auswahl bleibt auf ZURÜCK). Passt sie ganz, ist alles wie sonst.
 // rollenWahl (M9a): lange Seite mit Tabellen und wenigen Knöpfen (Steuerung): hoch/runter wählen den nächsten Knopf,
@@ -107,6 +108,8 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   }
 
   // --- Bedienung (für alle Eingabearten gleich) ---
+  // M13e: Seite mit eigener Eingabe (z. B. Name): eingabe('hoch' | 'runter' | 'links' | 'rechts' | 'ok' | 'zurueck') gibt den Ton zurück (null = keiner)
+  function eigene(art) { const ton = oben().seite.eingabe(art); schmutzig = true; if (ton) klang(ton); }
   function waehle(nr) {
     const o = oben();
     if (!o || nr === o.wahl) return;
@@ -119,6 +122,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   }
   function schritt(r) {
     const o = oben();
+    if (o && o.seite.eingabe) { eigene(r < 0 ? 'hoch' : 'runter'); return; }
     if (!o || o.seite.zeichne) return;
     // Textseite, die nicht ganz passt: rollen statt wählen (maxScroll merkt sich render)
     if (o.seite.rollen && o.maxScroll > 0) {
@@ -147,6 +151,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   const eintrag = () => { const o = oben(); return o && o.wahl >= 0 ? liste(o.seite)[o.wahl] : null; };
 
   function aendern(e, r) {
+    if (oben() && oben().seite.eingabe) { eigene(r > 0 ? 'rechts' : 'links'); return; }
     if (!e) return;
     if (e.typ === 'umschalter') { e.setzen(!e.lesen()); klang('bestaetigen'); }
     else if (e.typ === 'auswahl') {
@@ -168,6 +173,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   function bestaetigen() {
     const o = oben();
     if (!o) return;
+    if (o.seite.eingabe) { eigene('ok'); return; }
     if (o.seite.zeichne) { if (o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return; }
     const e = eintrag();
     if (!e) return;
@@ -184,6 +190,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     if (warten) { warten = null; schmutzig = true; klang('zurueck'); return; }
     const o = oben();
     if (!o) return;
+    if (o.seite.eingabe) { eigene('zurueck'); return; }
     if (o.seite.zurueck) { if (o.seite.zurueck() !== false) klang('zurueck'); }
     else if (schliesse()) klang('zurueck');
   }
@@ -213,7 +220,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       schmutzig = true;
       return true;
     }
-    if (o.seite.zeichne) { if (!wiederholt && o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return true; }
+    if (o.seite.zeichne && !o.seite.eingabe) { if (!wiederholt && o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return true; }
     switch (code) {
       case 'ArrowUp': case 'KeyW': schritt(-1); return true;
       case 'ArrowDown': case 'KeyS': schritt(1); return true;
@@ -234,7 +241,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     if (pad.irgendeinNeu || Math.abs(pad.achseX) > M.stickSchwelle || Math.abs(pad.achseY) > M.stickSchwelle) eingabe('gamepad');
     const G = M.gamepad;
     if (warten) { if (pad.neu[G.abbrechen]) { warten = null; schmutzig = true; klang('zurueck'); } return; }
-    if (o.seite.zeichne) { if (pad.irgendeinNeu && o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return; }
+    if (o.seite.zeichne && !o.seite.eingabe) { if (pad.irgendeinNeu && o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return; }
     if (pad.neu[G.bestaetigen]) { bestaetigen(); return; }
     if (pad.neu[G.abbrechen]) { zurueck(); return; }
     if (pad.neu[G.pause] && o.seite.startKnopf) { o.seite.startKnopf(); return; }
@@ -266,6 +273,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   function maus(x, y, art, dy = 0) {
     const o = oben();
     if (!o) return;
+    if (o.seite.eingabe) { if (art === 'rad') eigene(dy > 0 ? 'runter' : 'hoch'); else if (art === 'druecken') { const ton = o.seite.maus(x, y); schmutzig = true; if (ton) klang(ton); } return; }
     if (o.seite.zeichne) { if (art === 'druecken' && o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return; }
     if (art === 'rad') { if (!warten) schritt(dy > 0 ? 1 : -1); return; }
     const h = trefferBei(x, y);
