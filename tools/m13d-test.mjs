@@ -82,7 +82,7 @@ if (teil('r')) {
 if (teil('e')) {
   titel('(e) Eichung: Gegner je Strecke und Stufe (Mittel aus 400 Rallys, trocken am Tag mit Linos Auto, ohne Dreher) neben Linos Zeit');
   const med = (l) => l.sort((a, b) => a - b)[l.length >> 1];
-  for (const st of STRECKEN) for (const stufe of RL.STUFEN) { const b = [], m = [], l = [], rang = []; for (let i = 0; i < 400; i++) { const r = { seed: (i * 7368787 + 11) >>> 0, stufe, auto: R.anker[st].auto, etappen: [{ strecke: st, zeit: 'tag', wetter: 'trocken' }] }, z = etappenZeiten(r, 0).map((g) => (g.zeit - g.dreher) / 100).sort((x, y) => x - y); b.push(z[0]); m.push(z[3]); l.push(z[6]); rang.push(1 + z.filter((x) => x < R.anker[st].zeit).length); }
+  for (const st of STRECKEN) for (const stufe of RL.STUFEN) { const b = [], m = [], l = [], rang = []; for (let i = 0; i < 400; i++) { const r = { seed: (i * 7368787 + 11) >>> 0, stufe, faktor: R.stufen[stufe], auto: R.anker[st].auto, etappen: [{ strecke: st, zeit: 'tag', wetter: 'trocken' }] }, z = etappenZeiten(r, 0).map((g) => (g.zeit - g.dreher) / 100).sort((x, y) => x - y); b.push(z[0]); m.push(z[3]); l.push(z[6]); rang.push(1 + z.filter((x) => x < R.anker[st].zeit).length); }
     const s = R.anker[st].zeit * R.stufen[stufe]; melde(Math.abs(med(b) / s - 1) < 0.01 && Math.abs(med(l) / s - 1.1) < 0.015, `${st.padEnd(9)} ${stufe.padEnd(6)} bester ${mss(med(b))}, mittlerer ${mss(med(m))}, langsamster ${mss(med(l))} | Lino ${mss(R.anker[st].zeit)} = Rang ${Math.min(...rang)} bis ${Math.max(...rang)}`); }
 }
 const REIHE = [];

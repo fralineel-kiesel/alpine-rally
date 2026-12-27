@@ -217,9 +217,11 @@ export function baueRallySeiten(api) {
     // (die ersten Sekunden kann man nicht aus Versehen wegdrücken)
     uhr: 0, taste: () => { if (ehrung.uhr > 1) menue.zeige(schluss); },
   };
+  // Die Bestenliste vergleicht nur die eigenen Rallys: so schreiben, dass es niemand mit dem Rang in dieser Rally verwechselt
+  const eintragText = (r) => { const e = r.eingetragen, was = `${t('rally.etappen', { n: r.laenge })}, ${t(`rally.stufe.${r.stufe}`)}`; return t(e.platz > 1 ? 'rally.eintragPlatz' : (e.erste ?? RL.ladeBeste(r.laenge, r.stufe).length < 2) ? 'rally.eintragErster' : 'rally.eintragBest', { n: e.platz, was }); };
   const schluss = {
     id: 'rallySchluss', breite: BREITE, titel: 'rally.schluss', zurueck: () => false, get start() { return schluss.eintraege().findIndex((e) => e.text === 'rally.fertig'); },
-    eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), ...(r.eingetragen && r.eingetragen.platz ? [textZeile(() => t('rally.eingetragen', { n: r.eingetragen.platz }), M.farbeTitel, true)] : []), leer(1), knopf('rally.fertig', () => { F.fertig(); })] : [ZURUECK]; },
+    eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), ...(r.eingetragen && r.eingetragen.platz ? [textZeile(() => eintragText(r), M.farbeTitel, true)] : []), leer(1), knopf('rally.fertig', () => { F.fertig(); })] : [ZURUECK]; },
   };
 
   // --- Rally-Bestenliste: Top 5 je Länge und Stufe (von der Bestzeiten-Seite) ---

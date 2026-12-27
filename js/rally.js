@@ -1,7 +1,7 @@
 // Rally (M13d): Plan würfeln, Spielstand prüfen und speichern, Zwischenstand rechnen. Keine Anzeige, kein Spiel:
 // js/rallyfahrt.js führt durch die Rally, js/rallyseiten.js zeichnet die Seiten, js/gegner.js rechnet die Gegner.
 //
-// Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
+// Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, faktor (Stärke der Gegner beim Start, M13e), auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
 //   nr (laufende Etappe ab 0), phase, zeiten: [{ zeit, strafe }] (Hundertstel), neustart (1 = noch da), begonnen, strafe (für die laufende
 //   Etappe, Hundertstel), hinweis ('neustart' | 'strafe' nach einem Abbruch), schmutz (am Etappenstart), schmutzZiel }
 //   phase: 'plan' (Fahrplan), 'fahrt' (Vorschau und Etappe), 'stand' (Etappe fertig, Zwischenstand), 'service', 'ende' (Siegerehrung)
@@ -35,7 +35,7 @@ export function wuerflePlan(seed, laenge) {
 }
 
 export function neueRally({ laenge, stufe, auto, lack = null, batterie = 'auto', seed = Math.floor(Math.random() * 0xffffffff) }) {
-  return { v: VERSION, seed: seed >>> 0, laenge, stufe, auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
+  return { v: VERSION, seed: seed >>> 0, laenge, stufe, faktor: R.stufen[stufe], auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
     neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, eingetragen: null };
 }
 
@@ -44,6 +44,7 @@ export function gueltig(r) {
   try {
     const ganz = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis, dreck = (d) => ['menge', 'r', 'g', 'b'].every((k) => Number.isFinite(d[k]) && d[k] >= 0 && d[k] <= 1);
     if (r.v !== VERSION || !ganz(r.seed, 0, 0xffffffff) || !R.laengen.includes(r.laenge) || !STUFEN.includes(r.stufe) || !Object.keys(AUTO_MODELLE).includes(r.auto)) return false;
+    if (r.faktor !== undefined && !(Number.isFinite(r.faktor) && r.faktor > 0.5 && r.faktor < 2)) return false;
     if (!(r.lack === null || typeof r.lack === 'string') || !['auto', 'an', 'aus'].includes(r.batterie) || !PHASEN.includes(r.phase)) return false;
     if (r.etappen.length !== r.laenge || !r.etappen.every((e) => STRECKEN.some((s) => s.id === e.strecke) && ZEITEN.includes(e.zeit) && ['trocken', 'regen'].includes(e.wetter))) return false;
     const fertig = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr : r.nr + 1;
@@ -117,7 +118,7 @@ export function naechsteEtappe(r) {
 // --- Zwischenstand (Hundertstel) -----------------------------------------------------------------
 let merk = { seed: null };
 export function gegner(r) { // je Etappe die Liste aus js/gegner.js (einmal gerechnet)
-  if (merk.seed !== r.seed || merk.auto !== r.auto || merk.stufe !== r.stufe || merk.laenge !== r.laenge || merk.plan !== r.etappen) merk = { seed: r.seed, auto: r.auto, stufe: r.stufe, laenge: r.laenge, plan: r.etappen, l: r.etappen.map((_, i) => etappenZeiten(r, i)) };
+  if (merk.seed !== r.seed || merk.auto !== r.auto || merk.stufe !== r.stufe || merk.faktor !== r.faktor || merk.laenge !== r.laenge || merk.plan !== r.etappen) merk = { seed: r.seed, auto: r.auto, stufe: r.stufe, faktor: r.faktor, laenge: r.laenge, plan: r.etappen, l: r.etappen.map((_, i) => etappenZeiten(r, i)) };
   return merk.l;
 }
 const summe = (l) => l.reduce((a, b) => a + b, 0);

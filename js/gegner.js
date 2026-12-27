@@ -13,10 +13,13 @@ export function ankerZeit(etappe, auto) {
   return A.zeit * ((T[auto] || T[A.auto]) / T[A.auto]) * (etappe.wetter === 'regen' ? R.nass[etappe.strecke] : 1) * (etappe.zeit === 'nacht' ? R.nacht : 1);
 }
 
+// Stärke der Gegner in dieser Rally: beim Start gemerkt (M13e). Ein Stand aus 0.13d kennt den Wert nicht: dann gelten die Werte von damals
+export const stufenFaktor = (rally) => rally.faktor ?? R.stufenAlt[rally.stufe];
+
 // Alle Gegner auf der Etappe nr: Liste wie FAHRER, je { zeit, cps, dreher } (dreher = verlorene Hundertstel, meistens 0)
 export function etappenZeiten(rally, nr) {
   const e = rally.etappen[nr], F = R.feld, rnd = zufall((Math.imul(rally.seed ^ 0x5bd1e995, 31) + Math.imul(nr + 1, 0x9e3779b1)) >>> 0);
-  const basis = ankerZeit(e, rally.auto) * R.stufen[rally.stufe], spanne = (a, b) => a + (b - a) * rnd();
+  const basis = ankerZeit(e, rally.auto) * stufenFaktor(rally), spanne = (a, b) => a + (b - a) * rnd();
   // Rohwert je Fahrer: Grundstärke, Strecke, Tagesform. Danach auf das Feld gestreckt: vorne etwa der Anker, hinten ca. 10 % dahinter
   const roh = FAHRER.map((f) => f.staerke + (f.lieblings === e.strecke ? F.lieblings : f.schwach === e.strecke ? F.schwach : 0) + spanne(-F.form, F.form));
   const min = Math.min(...roh), max = Math.max(...roh), vorne = spanne(-F.vorne, F.vorne), hinten = spanne(...F.hinten);

@@ -469,7 +469,9 @@ export const TEXTE = {
   'rally.platz': { de: 'DU WIRST {n}. VON 8. NÄCHSTES MAL!', en: 'YOU FINISH {n}. OF 8. NEXT TIME!' },
   'rally.bestenliste': { de: 'RALLY-BESTENLISTE', en: 'RALLY HALL OF FAME' },
   'rally.keineBesten': { de: 'NOCH KEINE RALLY BEENDET', en: 'NO RALLY FINISHED YET' },
-  'rally.eingetragen': { de: 'PLATZ {n} DER RALLY-BESTENLISTE!', en: 'NO. {n} IN THE HALL OF FAME!' },
+  'rally.eintragErster': { de: 'DEIN ERSTES ERGEBNIS ({was})', en: 'YOUR FIRST RESULT ({was})' }, // M13e: vergleicht nur eigene Rallys
+  'rally.eintragBest': { de: 'NEUE EIGENE BESTZEIT ({was})!', en: 'NEW PERSONAL BEST ({was})!' },
+  'rally.eintragPlatz': { de: 'DEINE {n}.-BESTE RALLY ({was})', en: 'YOUR NO. {n} RALLY SO FAR ({was})' },
   'rally.rangKurz': { de: 'RANG', en: 'RANK' },
   'rally.schluss': { de: 'SCHLUSSSTAND', en: 'FINAL RESULTS' },
   'rally.fertig': { de: 'FERTIG', en: 'DONE' },

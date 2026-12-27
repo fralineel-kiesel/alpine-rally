@@ -2598,7 +2598,9 @@ export const CONFIG = {
     strafe: 30,                // Sekunden Strafe, wenn eine Etappe abgebrochen wird und der Neustart schon weg ist
     serviceNach: 2,            // Service-Park nach jeder so vielten Etappe (nie nach der letzten)
     // DIE Schraube für die Stärke der Gegner: mal alle Gegnerzeiten (1.08 = 8 % langsamer, 0.94 = 6 % schneller)
-    stufen: { leicht: 1.08, mittel: 1, schwer: 0.94 },
+    // (M13e: LEICHT und MITTEL 3 % schneller, SCHWER 5 %. Gilt für neue Rallys: Eine angefangene behält den Wert vom Start)
+    stufen: { leicht: 1.048, mittel: 0.97, schwer: 0.893 },
+    stufenAlt: { leicht: 1.08, mittel: 1, schwer: 0.94 }, // nicht ändern: Werte aus 0.13d, für Rallys, die damals begonnen haben
     // Linos Zeit je Strecke (Sekunden, trocken, mit diesem Auto): Der schnellste Gegner auf MITTEL fährt etwa so schnell.
     // Neue Bestzeit von Lino? Hier eintragen, der Rest rechnet sich von selbst.
     anker: {
