@@ -5,3 +5,4 @@ Vergleichsstand 0.13e = 343f1fa. Teile A bis G, je ein Commit. Bericht am Ende: 
   Andere Strecke: `sessionStorage` `nachEtappenwahl` = `einzel` führt nach dem Neuladen genau dorthin zurück. Arbeitsbilder: `tools/m13f-schnappschuss.mjs`.
 - **B fertig:** EINSTELLUNGEN mit GRAFIK (rollt), STEUERUNG, TON, PROFIL, SONSTIGES (`seiten.einstGrafik` usw.). `seiten.alleEinstellungen` = flache Liste für Tests. Die alte Seite STEUERUNG heisst dort BELEGUNG UND SYMBOLE.
 - **C fertig:** Erster Start: Name → Land → Look (`js/profil.js`, `erststartNoetig()`, `seiten.erststart()`), gemerkt in `alpineRally.erststart`, notfalls je Tab. Nie mit einem Probe-Schalter in der Adresse (darum merken die Tests nichts davon).
+- **D fertig:** Seiten gleiten (`menue.gleiten`, `versatz` in `js/menue.js`, 3D-Vorschauen gleiten mit), Titel und 3D-Bühnen blenden wie bisher. Zielflagge `js/flagge.js` (0.58 s), `losfahren()` in main.js, eigene Leinwand über allem.

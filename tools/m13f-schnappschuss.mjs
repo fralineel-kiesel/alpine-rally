@@ -14,6 +14,10 @@ await s.laden(); if (pur) { await p.evaluate(() => { location.href = '/index.htm
 for (const x of a) {
   const [k, ...r] = x.split(':'), w = r.join(':');
   if (k === 'zeile') { await s.waehle(w); await p.waitForTimeout(450); } else if (k === 'warte') await p.waitForTimeout(+w); else if (k === 'js') console.log(JSON.stringify(await p.evaluate(w)));
+  // "folge:<name>:<Taste>:<Anzahl>": Taste drücken und gleich danach so viele Bilder machen, je 40 ms Spielzeit (Übergänge, Flagge)
+  else if (k === 'folge') { const [name, taste, n] = r; await p.evaluate(() => { const A = window.__alpineRally; window.__mal = 1; window.__raf = window.requestAnimationFrame; const l = []; window.requestAnimationFrame = (f) => { l.push(f); return 0; }; window.__weiter = () => { window.__uhr = (window.__uhr || performance.now()) + 40; for (const f of l.splice(0)) f(window.__uhr); }; });
+    await p.waitForTimeout(300); await p.evaluate(() => { window.__uhr = performance.now(); window.__weiter(); window.__weiter(); }); await p.keyboard.press(taste); for (let i = 0; i < +n; i++) { await p.evaluate(() => window.__weiter()); await p.screenshot({ path: path.join(ordner, `${name}${i}.png`) }); }
+    await p.evaluate(() => { window.requestAnimationFrame = window.__raf; window.__weiter(); }); }
   else if (k === 'bild') { await p.evaluate(() => { window.__mal = 1; }); await p.waitForTimeout(500); await p.screenshot({ path: path.join(ordner, `${w}.png`) }); await p.evaluate(() => { window.__mal = 0; }); } else await s.taste(k);
 }
 if (s.fehler.length) console.log('FEHLER', s.fehler); await s.schliessen(); process.exit(0);

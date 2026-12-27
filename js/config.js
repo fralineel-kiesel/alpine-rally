@@ -2818,7 +2818,10 @@ export const CONFIG = {
     innen: 6,                  // Rand innen links/rechts
     abdunkeln: 0.32,           // Szene hinter Titel/Hauptmenü so stark abdunkeln (0..1)
     abdunkelnPause: 0.45,      // ... hinter der Pause (eingefrorenes Bild)
-    blende: 0.2,               // Übergang zwischen Seiten (Sekunden, aus- und einblenden zusammen)
+    blende: 0.2,               // Titel und 3D-Bühnen: aus- und einblenden zusammen (Sekunden)
+    gleiten: 0.18,             // M13f: Übergang zwischen Menüseiten: so lange gleiten sie (Sekunden), vorwärts von rechts, zurück von links
+    // M13f: Zielflaggen-Wischer beim Losfahren (LOS! und START der Rally-Etappe): zudecken, kurz ganz zu, aufdecken (Sekunden, zusammen höchstens 0.6)
+    flagge: { zu: 0.24, halten: 0.05, auf: 0.29, feld: 20, welle: 7 }, // feld = Grösse der Karos, welle = Ausschlag der Kante (Pixel)
     blinken: 0.55,             // "TASTE DRÜCKEN" blinkt so schnell (Sekunden an / aus)
     meldungDauer: 2.2,         // Warnung in der Tastenbelegung bleibt so lange stehen (Sekunden)
     rollenSchritt: 10,         // Textseiten (Credits): so viele Pixel rollt die Seite pro Tastendruck (M5a.1)

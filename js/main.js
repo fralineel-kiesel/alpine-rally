@@ -38,6 +38,7 @@ import { bauePflanzen, baueDeko } from './sprites.js';
 import { baueAuto } from './car.js';
 import { baueKameras } from './kameras.js'; // M11d: Vogelperspektive und Motorhaube
 import { baueGarage } from './garage.js';
+import { baueFlagge } from './flagge.js'; // M13f
 import { autoZuordnung, gibtAuto, STANDARD_AUTO, AUTO_MODELLE } from './autos.js';
 import { baueFederung } from './federung.js';
 import { Fahrphysik } from './physics.js';
@@ -1416,7 +1417,7 @@ const seiten = baueSeiten({
   menue, zumMenue, tageszeit,
   // M13a: ZUFALL würfelt bei jedem STARTEN aus dem Menü; Neustart (Pause, Zielbildschirm) behält die Zeit
   // (M13c: das Wetter genauso)
-  starten: () => { if (zeitWahl === 'zufall') tageszeit.setze(wuerfleZeit()); if (wetterWahl === 'zufall') wetterSetzen(wuerfleWetter()); cockpitTacho.neu(); starten(); }, weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
+  starten: () => losfahren(() => { if (zeitWahl === 'zufall') tageszeit.setze(wuerfleZeit()); if (wetterWahl === 'zufall') wetterSetzen(wuerfleWetter()); cockpitTacho.neu(); starten(); }), weiter, neustartEtappe: neuStarten, zumHauptmenue, zumTitel, paceNotes, vollbild,
   neuStarten, ergebnis: () => lauf.ergebnis, markiert: () => lauf.markiert,
   autoWechseln: (id, lack) => autoWechseln(id, lack), autoWahl: () => autoWahl, autoModell: () => auto, // M8c: Garage
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
@@ -1425,7 +1426,7 @@ const seiten = baueSeiten({
 });
 // M13d: Rally. Zeit, Wetter, Auto und Batterie stellt sie nur für sich ein, die gemerkte Wahl der einzelnen Etappe bleibt
 rallyF = baueRallyFahrt({
-  ablauf, menue, seiten, starten: () => { cockpitTacho.neu(); starten(); }, weiter, zumHauptmenue, autoWechseln: (...a) => autoWechseln(...a),
+  ablauf, menue, seiten, starten: () => { cockpitTacho.neu(); starten(); }, losfahren: (f) => losfahren(f), weiter, zumHauptmenue, autoWechseln: (...a) => autoWechseln(...a),
   auto: () => ({ auto: autoWahl.modell, lack: auto.lackName }), autoModell: () => auto, batterie: () => einstellungen.batterie, ergebnis: () => lauf.ergebnis,
   setzeUmwelt: (zeit, w) => { tageszeit.setze(zeit); wetterSetzen(w); },
   normaleUmwelt: () => { tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE); wetterSetzen(wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl); },
@@ -1503,10 +1504,10 @@ function autoWechseln(id, lack = null, merken = true) {
 auswahl.auto = Math.max(0, AUTOS.findIndex((a) => a.id === autoWahl.modell));
 
 ablauf.registriere('titel', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: () => menue.zeige(seiten.titel) });
-ablauf.registriere('menue', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => menue.zeige(seite || seiten.haupt) });
+ablauf.registriere('menue', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => menue.zeige(seite || seiten.haupt, false, seite ? 1 : -1) });
 // (nach GO kommt 'rennen' mitten in der Spielschleife: dann nichts leeren, die Schritte laufen nahtlos weiter)
 ablauf.registriere('rennen', { welt: 'rennen', hud: true, betreten: (alt) => { if (alt !== 'countdown') { eingabeLeeren(); akku = 0; } } });
-ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.abdunkelnPause, betreten: () => menue.zeige(rallyF.aktiv ? rallyF.seiten.pause : seiten.pause) });
+ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.abdunkelnPause, betreten: () => menue.zeige(rallyF.aktiv ? rallyF.seiten.pause : seiten.pause, true) }); // (M13f: vorher war kein Menü zu sehen: nur einblenden)
 // M13d: Rally-Seiten ausserhalb der Fahrt (Fahrplan, Vorschau ...), dahinter die Demo-Fahrt auf der nächsten Etappe
 ablauf.registriere('rally', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => { if (alt !== 'menue') { neustart(); demo.start(); } menue.zeige(seite); } });
 // M5b: Countdown (Welt läuft, Auto gesperrt, HUD ohne Menü) und Zielbildschirm (Welt läuft weiter, abgedunkelt)
@@ -1515,8 +1516,8 @@ ablauf.registriere('ziel', {
   welt: 'rennen', hud: true, menue: true, abdunkeln: RA.abdunkeln,
   // M7a: lange Fanfare bei neuer Bestzeit (M8h: dieselbe beim Gesamtrekord)
   betreten: () => {
-    if (rallyF.aktiv) { menue.zeige(rallyF.seiten.ziel); if (rallyF.etappensieg || (lauf.ergebnis && lauf.ergebnis.neueBest)) ton.fanfare(true); return; } // M13d
-    menue.zeige(seiten.ziel); if (lauf.ergebnis && (lauf.ergebnis.neueBest || lauf.ergebnis.gesamtRekord)) ton.fanfare(true); },
+    if (rallyF.aktiv) { menue.zeige(rallyF.seiten.ziel, true); if (rallyF.etappensieg || (lauf.ergebnis && lauf.ergebnis.neueBest)) ton.fanfare(true); return; } // M13d
+    menue.zeige(seiten.ziel, true); if (lauf.ergebnis && (lauf.ergebnis.neueBest || lauf.ergebnis.gesamtRekord)) ton.fanfare(true); },
 });
 
 // Einstellungen wirken sofort
@@ -1564,6 +1565,10 @@ window.addEventListener('wheel', (ev) => { if (ablauf.def && ablauf.def.menue &&
 window.addEventListener('blur', pausieren);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausieren(); });
 
+// M13f: Losfahren (LOS! und START der Rally-Etappe): die Zielflagge wischt übers Bild, dahinter beginnt der Countdown. Bis dahin nimmt das Menü nichts mehr an
+const flagge = baueFlagge(buehne);
+function losfahren(f) { if (flagge.los(() => { menue.gesperrt = false; f(); })) menue.gesperrt = true; }
+
 let sicht = 0, dunkel = 0; // Menü sichtbar (0..1), Abdunkeln der Szene (0..1)
 // M8c: Garage (Menüseite AUTO): zweite kleine Szene im selben Renderer, gezeichnet nur, solange die Seite zu sehen ist
 const garage = baueGarage(renderer);
@@ -1588,15 +1593,24 @@ function buehnenBild(dt) {
 // M13e: Seite PROFIL: der gewählte Look auf der Drehscheibe (gebaut beim ersten Öffnen)
 // M13f: jede Menüseite mit bild3d = { art: 'auto' | 'look', rahmen } bekommt ihr 3D-Bild in den Rahmen (Garage, Einzeletappe, Rally, Profil)
 let lookVorschau = null;
-const bild3d = () => { const b = ablauf.def && ablauf.def.menue && sicht > 0 && menue.einblendung > 0 && menue.seite ? menue.seite.bild3d : null; return b && b.rahmen ? b : null; };
-function lookZeichnen(dt, r, look) {
+const bild3d = (seite) => { const b = seite && ablauf.def && ablauf.def.menue && sicht > 0 && menue.deckung > 0 ? seite.bild3d : null; return b && b.rahmen ? b : null; };
+function look3d(dt, look, x, y, b, h) {
   if (!lookVorschau) lookVorschau = baueLookVorschau(renderer);
-  const f = renderer.domElement.width / B; lookVorschau.zeichne(dt, look, Math.round(r.x * f), Math.round((H - r.y - r.h) * f), Math.round(r.b * f), Math.round(r.h * f));
+  lookVorschau.zeichne(dt, look, x, y, b, h);
 }
-// im HUD ein Loch über einem 3D-Bild im Menü, so weit wie die Seite eingeblendet ist
-function loch(r) {
-  hudCtx.globalCompositeOperation = 'destination-out'; hudCtx.globalAlpha = Math.min(1, sicht * menue.einblendung);
-  hudCtx.fillRect(r.x, r.y, r.b, r.h); hudCtx.globalAlpha = 1; hudCtx.globalCompositeOperation = 'source-over';
+function auto3d(dt, id, lack, x, y, b, h) { const a = vorschauAuto(id, lack); a.batterie(lampen.montiert()); garage.zeichne(dt, a, x, y, b, h); } // (M13b: mit Lampenbatterie)
+// 3D-Bild v einer Seite zeichnen, um vx Pixel verschoben (die Seite gleitet). neu = die offene Seite, sonst die, die gerade hinausgleitet (zeigt weiter, was sie zeigte)
+function zeichne3d(dt, v, vx, neu) {
+  const r = v.rahmen, f = renderer.domElement.width / B;
+  if (neu) { if (v.art === 'look') v.zuletztId = v.look(); else { v.zuletztId = v.vorschauId(); v.zuletztLack = v.lack(); } }
+  if (r.x + vx >= B || r.x + r.b + vx <= 0 || v.zuletztId === undefined) return;
+  const x = Math.round((r.x + vx) * f), y = Math.round((H - r.y - r.h) * f), b = Math.round(r.b * f), h = Math.round(r.h * f);
+  if (v.art === 'look') look3d(neu ? dt : 0, v.zuletztId, x, y, b, h); else auto3d(neu ? dt : 0, v.zuletztId, v.zuletztLack, x, y, b, h);
+}
+// im HUD ein Loch über einem 3D-Bild im Menü, so weit wie die Seite zu sehen ist
+function loch(r, vx) {
+  hudCtx.globalCompositeOperation = 'destination-out'; hudCtx.globalAlpha = Math.min(1, sicht * menue.deckung);
+  hudCtx.fillRect(r.x + vx, r.y, r.b, r.h); hudCtx.globalAlpha = 1; hudCtx.globalCompositeOperation = 'source-over';
 }
 // M8d: Vorschau-Modelle für Autos, die in der Garage nur markiert (noch nicht bestätigt) sind: erst beim Markieren
 // gebaut (mit der gemerkten Lackierung), nicht in der Spielszene, freigegeben, sobald die Garage zu ist
@@ -1746,6 +1760,7 @@ function schleife(jetzt) {
   touch.schritt(); // M9a: D-Pad-Wiederholung im Menü, Seitenwechsel lösen die Finger
   const zustandVorher = ablauf.zustand;
   if (ablauf.def.menue) menue.gamepad(dt, pad);
+  menue.uebergang(dt); // M13f: Seiten gleiten
 
   // Eingabe nur, wenn gefahren wird (Rennen, Countdown, Zielbildschirm; im Menü gehen Tasten an das Menü).
   // Hat sich der Zustand in diesem Bild erst geändert (Gamepad im Menü), gilt eine leere Eingabe.
@@ -1851,15 +1866,11 @@ function schleife(jetzt) {
     renderer.render(szene, kamera);
     szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   }
-  // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite zu sehen ist; M13f: auch Einzeletappe und Rally)
-  const v3d = bild3d(), gRahmen = v3d && v3d.art === 'auto' ? v3d.rahmen : null;
-  if (v3d && v3d.art === 'look') lookZeichnen(dt, v3d.rahmen, v3d.look()); // M13e
-  const vId = gRahmen ? v3d.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
-  if (gRahmen) {
-    const f = renderer.domElement.width / B;
-    const gAuto = vorschauAuto(vId, v3d.lack()); gAuto.batterie(lampen.montiert()); // M13b
-    garage.zeichne(dt, gAuto, Math.round(gRahmen.x * f), Math.round((H - gRahmen.y - gRahmen.h) * f), Math.round(gRahmen.b * f), Math.round(gRahmen.h * f));
-  } else if (vorschauModelle.size) vorschauFreigeben();
+  // M8c: 3D-Bild im Rahmen der Menüseite (Garage; M13e: Profil; M13f: auch Einzeletappe, Rally und beim Gleiten die Seite, die hinausgeht)
+  const v3d = bild3d(menue.seite), v3dAlt = bild3d(menue.seiteAlt), vx = menue.versatz, vxAlt = menue.versatzAlt;
+  if (v3dAlt && v3dAlt !== v3d) zeichne3d(dt, v3dAlt, vxAlt, false);
+  if (v3d) zeichne3d(dt, v3d, vx, true);
+  if (!v3d && !v3dAlt && vorschauModelle.size) vorschauFreigeben();
 
   // HUD (im Rennen und eingefroren in der Pause), darüber Abdunkeln und Menü
   if (hudSchalter.hinweis > 0) hudSchalter.hinweis = Math.max(0, hudSchalter.hinweis - dt);
@@ -1917,10 +1928,12 @@ function schleife(jetzt) {
     hudCtx.globalAlpha = 1;
   }
   if (sicht > 0) menue.zeichne(hudCtx, dt, sicht);
-  // M8c: im HUD ein Loch über dem 3D-Bild (es liegt darunter), so weit wie die Seite eingeblendet ist
-  if (v3d) loch(v3d.rahmen);
-  // M8g: Tacho-Vorschau (nur Garage; über dem Menü, so weit eingeblendet wie die Seite)
-  if (gRahmen && v3d.tacho) garageTachoZeichnen(dt, vId, v3d.tacho, Math.min(1, sicht * menue.einblendung));
+  // M8c: im HUD ein Loch über dem 3D-Bild (es liegt darunter), genau dort, wo es gezeichnet ist
+  if (v3dAlt && v3dAlt !== v3d) loch(v3dAlt.rahmen, vxAlt);
+  if (v3d) loch(v3d.rahmen, vx);
+  // M8g: Tacho-Vorschau (nur Garage), sobald die Seite steht
+  if (v3d && v3d.tacho && vx === 0) garageTachoZeichnen(dt, v3d.zuletztId, v3d.tacho, Math.min(1, sicht * menue.deckung));
+  flagge.schritt(dt); // M13f
   tonBild(dt);
   if (fahrlabor) fahrlabor.aktualisiere(dt); // M8a
 }
@@ -2051,6 +2064,7 @@ window.__alpineRally = {
   rennSchritt, lauf, stat, statResets, neuStarten,
   hud, vergleich, referenzLaden, hudSchalter, hudUmschalten, minimapMs, // M6
   ton, tonZ, tonInfo, tonEingabe, zumMenue, tonBild, paceSignal, // M7a
+  flagge, // M13f (Tests)
   aufheulenStarten, get aufheulen() { return aufheulen; }, // M8e: Aufheulen in der Garage
   get tonQuellen() { return tonQuellen(); }, kam, // M7b
   get blenden() { return { sicht, dunkel }; },
