@@ -57,6 +57,8 @@ export const POSEN = {
   strahlt(a, t, p) { const s = S(t * 1.9 + p * 5), c = C(t * 3.1 + p); setz(a, RUMPF, 7, s * 15); setz(a, ARM_R, -30 + c * 5, 6, -10); setz(a, HAND_R, -62); setz(a, ARM_L, -52 + c * 5, -24, 4); setz(a, HAND_L, -34); setz(a, KOPF, 7, s * 5); setz(a, BEIN_L, -13, 0, 7); setz(a, BEIN_R, 12, 0, -7); setz(a, FUSS_L, 13); setz(a, FUSS_R, 3); a[TIEF] = 0.015; },
   // Wagenheber: pumpt am langen Hebel
   pumpt(a, t) { const s = S(t * 8); setz(a, RUMPF, 34 + s * 11); setz(a, ARM_L, -58 + s * 11, -8, 0); setz(a, ARM_R, -58 + s * 11, 8, 0); setz(a, HAND_L, -14); setz(a, HAND_R, -14); setz(a, KOPF, -16); setz(a, BEIN_L, -15, 0, 6); setz(a, BEIN_R, 13, 0, -6); setz(a, FUSS_L, 16); setz(a, FUSS_R, 3); a[TIEF] = 0.02; },
+  // springt (aufs Dach): Arme hoch, Knie angezogen
+  springt(a) { setz(a, ARM_L, -30, 0, 120); setz(a, ARM_R, -30, 0, -120); setz(a, BEIN_L, -52, 0, 6); setz(a, FUSS_L, 74); setz(a, BEIN_R, -24, 0, -6); setz(a, FUSS_R, 58); setz(a, RUMPF, 14); setz(a, KOPF, -12); },
   // Daumen hoch
   daumen(a, t, p) { const s = S(t * 6 + p * 4); setz(a, ARM_R, -42 + s * 4, 0, -16); setz(a, HAND_R, -56); setz(a, ARM_L, 12, 30, 44); setz(a, HAND_L, -20, 0, -92); setz(a, KOPF, -3, S(t * 0.8 + p) * 9, 3); setz(a, RUMPF, -2, 4); setz(a, BEIN_L, 0, 0, 6); setz(a, BEIN_R, 0, 0, -6); a[SPRUNG] = Math.max(0, s) * 0.012; },
 };
@@ -220,6 +222,11 @@ export function baueFigurenFeld(platz = 1200) {
         welt[o + i] = a * r0 + b * r4 + c * r8; welt[o + i + 1] = a * r1 + b * r5 + c * r9; welt[o + i + 2] = a * r2 + b * r6 + c * r10; welt[o + i + 3] = a * x + b * y + c * z + welt[e + i + 3];
       }
     }
+    // Füsse auf den Boden stellen: die tiefste Stelle der beiden Sohlen kommt genau auf f.y (plus Sprung). Beim Knien trägt das Knie
+    if (w[TIEF] < 0.3) {
+      let tief = 1e9; for (let g = FUSS_L; g <= FUSS_R; g += FUSS_R - FUSS_L) { const o = g * 12 + 4; for (let s = -0.09; s < 0.2; s += 0.25) tief = Math.min(tief, -welt[o + 1] * 0.44 + welt[o + 2] * s + welt[o + 3]); }
+      const d = f.y + w[SPRUNG] * f.gross - tief; for (let g = 0; g < J; g++) welt[g * 12 + 7] += d;
+    }
     const m = f.masse;
     for (let i = 0; i < f.n; i++) {
       const o = f.gelenk[i] * 12, q = i * 6, d = f.ding[i], an = f.sichtbar && (d < 0 || d === f.haelt || d === f.haelt2) ? 1 : 0, b = m[q + 3] * an, h = m[q + 4] * an, t = m[q + 5] * an; let k = (f.von + i) * 16;
@@ -238,6 +245,8 @@ export function baueFigurenFeld(platz = 1200) {
     dispose() { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose(); },
   };
 }
+// Der Pokal allein (steht neben den Füssen, wenn der Sieger die Flasche nimmt): legt seine Quader in einen Bausatz, Fuss auf y = 0
+export const pokalTeile = (B) => { for (const [, x, y, z, b, h, t, f] of DING_TEILE.pokal) B.kiste(x, y + 0.1, z, b, h, t, f); };
 export const gegnerFigur = (name) => { const g = CONFIG.rally.fahrer.find((f) => f.name === name); return g && AUTO_MODELLE[g.auto] ? g : CONFIG.rally.fahrer[0]; };
 
 // --- Drehbuch: eine Figur geht zu Orten und nimmt dort eine Haltung ein -------------------------------

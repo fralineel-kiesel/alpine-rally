@@ -2650,16 +2650,23 @@ export const CONFIG = {
       zuschauer: { jacken: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c', '#2a9a94', '#e0709c', '#34405c'], hosen: ['#3c5a8c', '#2c3440', '#5a4a38', '#6a6e74', '#24406e'], haut: ['#e8ba94', '#f0cba8', '#c89468', '#8a5a3a', '#e0a87c'], haare: ['#3a2618', '#6a4424', '#1c1a1c', '#d8b060', '#8a8a90', '#a04c24'] },
     },
     farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
-    // Siegerehrung (js/siegerehrung.js): takt = Sekunden, nach denen der Dritte, Zweite und Sieger aufs Podest springen
+    // Siegerehrung auf der Zielrampe (M13e, js/zielrampe.js), alle Zeiten in Sekunden
     ehrung: {
-      takt: 0.9, konfettiMenge: 70, konfettiSieg: 170,
+      start: 0.6, takt: 2.7,   // so lange nach dem Öffnen kommt das erste Auto, so viel später je das nächste
+      fahrt: 2.5,              // so lange fährt ein Auto auf die Bühne
+      aufsDach: 1.35,          // so lange braucht der Fahrer bis aufs Dach
+      pokalZeit: 4.5, sprudelZeit: 5, // Pokal hochhalten und Sprudeldusche wechseln sich ab
+      konfettiMenge: 160, konfettiSieg: 420, // so viele Schnipsel, wenn du dabei bist / wenn du gewinnst
+      sprudel: 150, feuerwerk: 6, // Tropfen der Sprudeldusche, Raketen (nur bei deinem Sieg)
       konfetti: ['#ff5a46', '#ffd23c', '#5fe35a', '#6fb4ff', '#ff8ad0', '#f4f4ee'],
-      himmel: ['#2a3a78', '#3f4c90', '#6a5c9c', '#a0709c', '#d88a84', '#f0a874', '#f8c88a'],
-      berge: ['#5a5a8c', '#3e4470', '#f0d8dc'], wald: '#26343c', platz: '#6e6660', wand: '#1c3c70', wandSchrift: '#2a5090',
-      podest: ['#f0f0ea', '#c02c24', '#8a1c18'], zahl: ['#ffd23c', '#d8e0ea', '#e8a060'], // Oberkante, Front, Schatten; Ziffern Gold, Silber, Bronze
-      du: ['#ff9a2e', '#c86a14'], // Rennanzug von DU: hell, dunkel; darunter die Gegner je Auto
-      anzug: { rt4: ['#f0f0ea', '#b8bcc4'], delto: ['#d8d4c8', '#8a94b0'], l073: ['#3a8a4a', '#22602e'], escorta: ['#5a90c8', '#36609a'], imprexa: ['#2c4cb0', '#1c3078'] },
-      zuschauer: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c'], haar: ['#3a2618', '#6a4424', '#1c1a1c', '#b88a3c', '#8a8a90'],
+      front: ['#1c4a90', '#c8281e'], // Bühne und Zielbogen
+      // Kamerafahrt: [Zeit, x, y, z, Blick auf x, y, z, Sichtfeld]; Zeit 0 bis 3 = ein Schritt je Auto, ab 10 = Sekunden nach dem Pokal (plus 10)
+      kamera: [
+        [0, -5.5, 3.0, 13.5, 0.6, 2.1, -4, 38], [1, 2.4, 2.9, 11.6, 2.2, 1.9, -1, 36], [2, -2.6, 2.9, 11.4, -2.0, 1.9, -1, 36], [3, 0.6, 3.0, 11.0, 0, 2.0, 0, 36],
+        [10.4, 1.9, 3.6, 8.8, 0.1, 3.2, 0.6, 38], [12.4, 0.8, 3.6, 9.2, 0, 3.25, 0.6, 38], [16, 0, 3.7, 14.4, 0, 2.55, 0, 38],
+      ],
+      kameraDaneben: [16, 3.4, 3.5, 15.2, 2.9, 2.2, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
+      du: ['#ff9a2e', '#c86a14'],
     },
     // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {

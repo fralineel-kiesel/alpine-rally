@@ -119,9 +119,10 @@ export function baueService(opt) {
   const M1 = mech(4, ['schrauber'], [{ ab: 0, x: -1.6, z: 3.3, blick: -100, pose: 'haelt' }, { ab: q(0.1), ...am(RX, -rz, 90), pose: 'kniet', ding: 'schrauber', traegt: true }, { ab: q(7.5), x: -4.4, z: 1.7, blick: -70, pose: 'haelt', traegt: true }, gut(q(10.8), { x: -4.3, z: 1.65, blick: 60 })]);
   mech(1, ['schluessel'], [{ ab: 0, x: 3.3, z: -1.9, blick: -80, pose: 'hueften' }, ...(HM > 0 ? [] : [{ ab: q(0), ...am(1.7, 0.9, 180), pose: 'steht' }]), { ab: q(HM > 0 ? 0 : 0.8), ...am(0.32, HM * (ende + 0.42), HM > 0 ? 180 : 0), pose: 'schraubt', ding: 'schluessel' }, gut(q(10.7), am(0.5, HM * (ende + 0.75), HM > 0 ? 210 : -60))]);
   mech(2, ['schwamm'], [{ ab: 0, x: 1.7, z: -2.75, blick: -80, pose: 'steht' }, { ab: q(0.1), ...am(1.36, 0.05, -90), pose: 'wischt', ding: 'schwamm' }, gut(q(10.6), am(1.42, 0.05, -90))]);
-  const LANZE = mech(3, ['lanze'], [{ ab: 0, x: -4.2, z: -2.3, blick: -40, pose: 'hueften' }, { ab: q(0.1), ...am(-1.5, -4.3, 20), pose: 'strahlt', ding: 'lanze' }, gut(q(10.9), am(-1.5, -4.3, 60))]);
+  const LZ = HM > 0 ? [-1.5, -4.3, 20] : [2.6, 3.5, 230]; // (Motor hinten: der Strahl kommt von vorn, sonst träfe er den Kollegen am Motor)
+  const LANZE = mech(3, ['lanze'], [{ ab: 0, x: HM > 0 ? -4.2 : 4.3, z: -2.3, blick: HM > 0 ? -40 : -80, pose: 'hueften' }, { ab: q(0.1), ...am(...LZ), pose: 'strahlt', ding: 'lanze' }, gut(q(10.9), am(LZ[0], LZ[1], HM > 0 ? 60 : -100))]);
   mech(5, ['schrauber'], [{ ab: 0, x: HM > 0 ? -2.6 : 3.6, z: HM > 0 ? -2.6 : -0.6, blick: -60, pose: 'steht' }, { ab: q(0), ...am(0.1, -HM * (ende + 1.35), HM > 0 ? 0 : 180), pose: 'pumpt' }, { ab: q(2.4), ...am(1.62, -HM * (ende + 0.5), 0), pose: 'steht' }, { ab: q(3.1), ...am(-RX, -HM * rz, -90), pose: 'kniet', ding: 'schrauber' }, { ab: q(6), ...am(2.1, 0, -90), pose: 'steht' }, { ab: q(6.6), ...am(-RX, HM * rz, -90), pose: 'kniet', ding: 'schrauber' }, { ab: q(9.6), ...am(1.9, HM * (rz + 0.2), -90), pose: 'steht' }, gut(q(10.5), am(1.9, HM * (rz + 0.2), -100))]);
-  mech(1, ['klemmbrett'], [{ ab: 0, x: 4.0, z: -1.5, blick: -80, pose: 'steht', ding: 'klemmbrett' }]);
+  mech(1, ['klemmbrett'], [{ ab: 0, x: HM > 0 ? 4.0 : 2.6, z: HM > 0 ? -1.5 : -2.9, blick: HM > 0 ? -80 : -30, pose: 'steht', ding: 'klemmbrett' }]);
   leute.push([spieler, [{ ab: 0, ...am(1.0, 0.1, 0), pose: 'steht' }, { ab: T0 + 0.7, ...am(1.95, 1.7, 150), pose: 'steht' }, { ab: T0 + 2.4, x: 4.0, z: 0.1, blick: -80, pose: 'schaut' }, { ab: FERTIG - 0.8, x: 4.0, z: 0.1, blick: -60, pose: 'daumen', ding: 'daumen' }]]);
 
   // --- Zerlegen: Haube, Bremsen, Räder (alt und neu), Wagenheber, Böcke ---
@@ -181,7 +182,7 @@ export function baueService(opt) {
       for (const f of wanderer) { const [x0, z0, x1, z1, v, ab] = f.weg, l = Math.hypot(x1 - x0, z1 - z0), s = ((u + ab) * v) % (l + 6), q = Math.min(1, s / l); f.sichtbar = s < l; f.x = x0 + (x1 - x0) * q; f.z = z0 + (z1 - z0) * q; f.dreh = Math.atan2(x1 - x0, z1 - z0); f.haltung('geht', s / 0.62); }
       feld.aktualisiere();
       // Wasserstrahl aus der Lanze, Schaum am Auto
-      const L = LANZE, an = waescht && L.haelt >= 0 && u > wasch[0] + 0.2; duese.copy(feld.hand(L, 0.62)); const zl = am(-0.1 + Math.sin(u * 1.9) * 0.5, -1.75 + Math.sin(u * 1.1) * 0.3, 0); ziel.set(zl.x, 0.85 + Math.sin(u * 2.7) * 0.35, zl.z);
+      const L = LANZE, an = waescht && L.haelt >= 0 && u > wasch[0] + 0.2; duese.copy(feld.hand(L, 0.62)); const zl = am(-0.1 * HM + Math.sin(u * 1.9) * 0.5, HM * (-1.75 + Math.sin(u * 1.1) * 0.3), 0); ziel.set(zl.x, 0.85 + Math.sin(u * 2.7) * 0.35, zl.z);
       for (let i = 0; i < wasser.zahl; i++) {
         const t = (u * 2.2 + fest(i)) % 1, streu = 0.07 + t * 0.4, sp = t > 0.72 ? (t - 0.72) * 3.2 : 0;
         wasser.setze(i, duese.x + (ziel.x - duese.x) * Math.min(1, t / 0.72) + (fest(i + 90) - 0.5) * streu - sp * (0.5 + fest(i + 5)) * 0.6, duese.y + (ziel.y - duese.y) * Math.min(1, t / 0.72) + (fest(i + 190) - 0.5) * streu + sp * 0.7 * fest(i + 7) - sp * sp * 0.9, duese.z + (ziel.z - duese.z) * Math.min(1, t / 0.72) + (fest(i + 290) - 0.5) * streu, an ? 0.045 + t * 0.045 : 0);

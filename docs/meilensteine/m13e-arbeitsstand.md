@@ -7,3 +7,4 @@ Vergleichsstand 0.13d = c80b623. Teile A bis G, je ein Commit. Bericht am Ende: 
 - **C fertig:** `js/kulisse.js` (Bausatz für Bühnen: Himmel, Berge, Wald, Zuschauer, Fahnen, Kamerafahrt), `js/service.js` neu (Zelt-Garage, Einfahrt, Kamera). Bühnen sind reine Funktionen der Uhr.
   main.js zeichnet eine Seite mit `baueBuehne()` statt der Welt. Das Auto auf der Bühne ist ein eigenes Modell, das Spiel-Auto bleibt unberührt. Farben je Tageszeit: `rally.buehne`.
 - **D fertig:** `js/autoteile.js` schneidet aus dem Bühnen-Auto eine Haube (`HAUBEN` je Auto), Motorraum, lose Räder, Bremsen. Zeitplan in `js/service.js` (`q(Sekunde)`), Wagenheber, Böcke, Räderwechsel, Waschen, Daumen hoch.
+- **E fertig:** `js/zielrampe.js` (Bühne, Zielbogen, Autos, `dachPlatz()` misst die Dachhöhe, Pokal, Sprudel, Konfetti, Feuerwerk), `js/siegerehrung.js` malt nur noch Titel und Namensschilder.
