@@ -17,7 +17,15 @@ export const TEXTE = {
 
   // --- Hauptmenü ---
   'menue.haupt': { de: 'HAUPTMENÜ', en: 'MAIN MENU' },
-  'menue.starten': { de: 'STARTEN', en: 'START' },
+  // M13f: FAHREN mit den Kacheln EINZELETAPPE und RALLY
+  'menue.fahren': { de: 'FAHREN', en: 'DRIVE' },
+  'menue.garage': { de: 'GARAGE', en: 'GARAGE' },
+  'menue.lack': { de: 'LACK', en: 'PAINT' },
+  'menue.los': { de: 'LOS!', en: 'GO!' },
+  'fahren.einzel': { de: 'EINZELETAPPE', en: 'SINGLE STAGE' },
+  'fahren.einzelZeile': { de: 'DU GEGEN DIE UHR', en: 'YOU AGAINST THE CLOCK' },
+  'fahren.rally': { de: 'RALLY', en: 'RALLY' },
+  'fahren.rallyZeile': { de: 'ETAPPEN GEGEN 7 GEGNER', en: 'STAGES VS. 7 RIVALS' },
   'menue.rally': { de: 'RALLY', en: 'RALLY' }, // M13d
   'menue.auto': { de: 'AUTO', en: 'CAR' },
   'menue.etappe': { de: 'ETAPPE', en: 'STAGE' },
@@ -82,7 +90,7 @@ export const TEXTE = {
   'lack.imprexaPolar': { de: 'POLAR', en: 'POLAR' },
   'lack.imprexaDunkel': { de: 'DUNKEL', en: 'DARK' },
   'lack.imprexaRot': { de: 'ROT', en: 'RED' }, // M8f
-  'etappe.titel': { de: 'ETAPPE', en: 'STAGE' },
+  'etappe.titel': { de: 'EINZELETAPPE', en: 'SINGLE STAGE' },
   // (Name und Beschreibung der Etappe kommen seit M10a aus der Streckendatei: strecke.<id>.name / .beschreibung)
   'etappe.daten1': { de: '{km} KM · {cps} CHECKPOINTS', en: '{km} KM · {cps} CHECKPOINTS' },
   // Fehlerseite, wenn die Strecke nicht geladen werden kann (M10a, js/fehlerseite.js)
@@ -94,7 +102,6 @@ export const TEXTE = {
   'fehler.strecke.hinweis': { de: 'NEU LADEN. HILFT DAS NICHT: BITTE MELDEN.', en: 'RELOAD. IF THAT DOES NOT HELP: PLEASE REPORT.' },
   'etappe.spaeter': { de: 'WEITERE ETAPPEN FOLGEN', en: 'MORE STAGES TO COME' },
   // M10b: Etappenwahl (Liste mit Vorschau-Karte)
-  'etappe.zeile': { de: '{km} KM  BESTZEIT {zeit}', en: '{km} KM  BEST {zeit}' },
   'etappe.sprung': { de: 'SPRUNG {weite} M', en: 'JUMP {weite} M' }, // M10c.1: Sprungrekord in der Etappen-Liste
   'etappe.keineZeit': { de: '-:--.--', en: '-:--.--' },
   'etappe.laedt': { de: 'LÄDT ...', en: 'LOADING ...' },
@@ -118,7 +125,8 @@ export const TEXTE = {
   'zeit.kurz.tag': { de: 'T', en: 'D' },
   'zeit.kurz.abend': { de: 'A', en: 'E' },
   'zeit.kurz.nacht': { de: 'N', en: 'N' },
-  'etappe.hinweis': { de: 'BESTÄTIGEN = WÄHLEN (KURZ NEU LADEN)', en: 'CONFIRM = SELECT (SHORT RELOAD)' },
+  'etappe.hinweis': { de: 'BESTÄTIGEN = DIESE STRECKE LADEN', en: 'CONFIRM = LOAD THIS STAGE' },
+  'etappe.gewaehlt': { de: 'DIESE STRECKE IST GEWÄHLT', en: 'THIS STAGE IS SELECTED' }, // M13f
   'etappe.wechsel': { de: 'ETAPPE WIRD GELADEN ...', en: 'LOADING STAGE ...' },
 
   // --- Bestzeiten ---

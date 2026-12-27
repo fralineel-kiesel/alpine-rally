@@ -1,0 +1,5 @@
+# M13f Arbeitsstand (Neues Menü und Feinschliff an der Rally)
+Vergleichsstand 0.13e = 343f1fa. Teile A bis G, je ein Commit. Bericht am Ende: `docs/meilensteine/m13f.md`.
+- **A fertig:** Hauptmenü mit 5 Zeilen, FAHREN mit zwei Kacheln (`js/kachelbild.js`, Eintrag-Typ `kacheln` in `js/menue.js`), Seite EINZELETAPPE (`seiten.einzel`, ersetzt STARTEN und ETAPPE),
+  AUTO und LACK direkt in der Zeile (`autoWahlZeilen`), 3D-Vorschau je Seite über `seite.bild3d` (main.js). Neue Einstellung `modus` (zuletzt benutzte Kachel).
+  Andere Strecke: `sessionStorage` `nachEtappenwahl` = `einzel` führt nach dem Neuladen genau dorthin zurück. Arbeitsbilder: `tools/m13f-schnappschuss.mjs`.

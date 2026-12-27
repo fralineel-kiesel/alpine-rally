@@ -2709,10 +2709,10 @@ export const CONFIG = {
     bestzeitenName: 'alpineRally.bestzeiten',  // Bestzeiten bis 0.8g (eine Liste je Etappe; seit M8h nur gelesen, für die Übernahme)
     bestzeitenNameV2: 'alpineRally.bestzeiten2', // Bestzeiten seit M8h: Top 10 je Etappe und Auto (mit Fahrspur)
     letzterLaufName: 'alpineRally.letzterLauf', // der letzte fertige Lauf je Etappe (M6, für den Live-Vergleich)
-    // M10b: Etappenwahl (Seite ETAPPE): links die Liste, rechts die Vorschau-Karte (Draufsicht der Strecke)
-    // Tafel, Breite der Liste, Höhe der Karte (Pixel). M10c.1: Karte kleiner (Lino: „viel zu gross“): 74x62 statt 124x104
-    // (60 % der Kantenlänge); die Liste bekommt den Platz (spalte 228 statt 178)
-    etappenSeite: { breite: 312, spalte: 228, kartenHoehe: 62 },
+    // M13f: Seite EINZELETAPPE: links Strecken, Zeit, Wetter, Auto, Lack, LOS!, rechts die Karte und darunter das drehende Auto (Pixel)
+    etappenSeite: { breite: 312, spalte: 198, kartenHoehe: 62, autoHoehe: 68 },
+    rallySeite: { breite: 312, spalte: 190, autoHoehe: 78 }, // M13f: Rally-Menü: links die Zeilen, rechts das drehende Auto
+    kachelSeite: { breite: 316, hoehe: 122 }, // M13f: FAHREN: zwei grosse Kacheln (Breite der Tafel, Höhe der Kacheln)
     etappenKarte: { grund: '#141a20', rand: 6, strasse: '#e8d8a8', schatten: '#05080a', start: '#4cd060', ziel: '#f2f0e8' },
     // Standardwerte der Einstellungen (gelten beim ersten Start und mit "STANDARD")
     standard: {
@@ -2749,6 +2749,7 @@ export const CONFIG = {
       minimap: true,           // Minimap oben rechts an/aus
       vergleich: true,         // Live-Vergleich unter der Zeit an/aus
       vergleichMit: 'best',    // 'best' = Platz 1 der Bestzeiten, 'letzter' = der letzte fertige Lauf
+      modus: 'einzel',         // M13f: zuletzt benutzte Kachel unter FAHREN: 'einzel' oder 'rally'
       // Garage (M8c)
       tacho: 'auto',           // M8g: Tacho 'auto' (jedes Auto sein eigener) oder 'klassisch' (der Tacho bis 0.8f für alle)
       auto: 'rt4',             // gewähltes Auto (Id aus js/autos.js; unbekannt = Audan Quarto)
@@ -2812,6 +2813,8 @@ export const CONFIG = {
     farbeRegler: '#56606a',    // Regler: leerer Teil
     ecke: 2,                   // abgeschrägte Ecken der Tafeln (Pixel)
     zeile: 11,                 // Höhe einer Zeile (auch Trefferfläche für Maus/Touch)
+    knopfZeile: 17,            // M13f: Höhe eines grossen Knopfs (LOS!, RALLY STARTEN) ...
+    farbeKnopf: '#4a5664',     // ... und seine Farbe, wenn er nicht gewählt ist
     innen: 6,                  // Rand innen links/rechts
     abdunkeln: 0.32,           // Szene hinter Titel/Hauptmenü so stark abdunkeln (0..1)
     abdunkelnPause: 0.45,      // ... hinter der Pause (eingefrorenes Bild)

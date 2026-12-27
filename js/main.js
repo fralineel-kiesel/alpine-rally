@@ -1586,8 +1586,9 @@ function buehnenBild(dt) {
   szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles;
 }
 // M13e: Seite PROFIL: der gewählte Look auf der Drehscheibe (gebaut beim ersten Öffnen)
+// M13f: jede Menüseite mit bild3d = { art: 'auto' | 'look', rahmen } bekommt ihr 3D-Bild in den Rahmen (Garage, Einzeletappe, Rally, Profil)
 let lookVorschau = null;
-const profilRahmen = () => (ablauf.def.menue && sicht > 0 && menue.seite === seiten.profil && menue.einblendung > 0 ? seiten.profil.rahmen : null);
+const bild3d = () => { const b = ablauf.def && ablauf.def.menue && sicht > 0 && menue.einblendung > 0 && menue.seite ? menue.seite.bild3d : null; return b && b.rahmen ? b : null; };
 function lookZeichnen(dt, r) {
   if (!lookVorschau) lookVorschau = baueLookVorschau(renderer);
   const f = renderer.domElement.width / B; lookVorschau.zeichne(dt, profil.look, Math.round(r.x * f), Math.round((H - r.y - r.h) * f), Math.round(r.b * f), Math.round(r.h * f));
@@ -1597,17 +1598,15 @@ function loch(r) {
   hudCtx.globalCompositeOperation = 'destination-out'; hudCtx.globalAlpha = Math.min(1, sicht * menue.einblendung);
   hudCtx.fillRect(r.x, r.y, r.b, r.h); hudCtx.globalAlpha = 1; hudCtx.globalCompositeOperation = 'source-over';
 }
-function garageSichtbar() {
-  if (!ablauf.def || !ablauf.def.menue || sicht <= 0 || menue.seite !== seiten.auto) return null;
-  return menue.einblendung > 0 ? seiten.garage.rahmen : null;
-}
 // M8d: Vorschau-Modelle für Autos, die in der Garage nur markiert (noch nicht bestätigt) sind: erst beim Markieren
 // gebaut (mit der gemerkten Lackierung), nicht in der Spielszene, freigegeben, sobald die Garage zu ist
 const vorschauModelle = new Map();
-function vorschauAuto(id) {
-  if (id === auto.modell.id) return auto;
-  let v = vorschauModelle.get(id);
-  if (!v) { v = baueAuto(id, lackFuer(id), renderer.domElement.width); vorschauModelle.set(id, v); }
+// (M13f: lack = feste Lackierung, z. B. das Auto der laufenden Rally; null = die gemerkte)
+function vorschauAuto(id, lack = null) {
+  if (id === auto.modell.id && (!lack || lack === auto.lackName)) return auto;
+  const k = lack ? `${id}|${lack}` : id;
+  let v = vorschauModelle.get(k);
+  if (!v) { v = baueAuto(id, lack || lackFuer(id), renderer.domElement.width); vorschauModelle.set(k, v); }
   return v;
 }
 function vorschauFreigeben() {
@@ -1852,13 +1851,13 @@ function schleife(jetzt) {
     renderer.render(szene, kamera);
     szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   }
-  // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite AUTO zu sehen ist)
-  const gRahmen = garageSichtbar();
-  const pRahmen = profilRahmen(); if (pRahmen) lookZeichnen(dt, pRahmen); // M13e
-  const vId = gRahmen ? seiten.garage.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
+  // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite zu sehen ist; M13f: auch Einzeletappe und Rally)
+  const v3d = bild3d(), gRahmen = v3d && v3d.art === 'auto' ? v3d.rahmen : null;
+  if (v3d && v3d.art === 'look') lookZeichnen(dt, v3d.rahmen); // M13e
+  const vId = gRahmen ? v3d.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
   if (gRahmen) {
     const f = renderer.domElement.width / B;
-    const gAuto = vorschauAuto(vId); gAuto.batterie(lampen.montiert()); // M13b
+    const gAuto = vorschauAuto(vId, v3d.lack()); gAuto.batterie(lampen.montiert()); // M13b
     garage.zeichne(dt, gAuto, Math.round(gRahmen.x * f), Math.round((H - gRahmen.y - gRahmen.h) * f), Math.round(gRahmen.b * f), Math.round(gRahmen.h * f));
   } else if (vorschauModelle.size) vorschauFreigeben();
 
@@ -1918,17 +1917,10 @@ function schleife(jetzt) {
     hudCtx.globalAlpha = 1;
   }
   if (sicht > 0) menue.zeichne(hudCtx, dt, sicht);
-  if (pRahmen) loch(pRahmen); // M13e
-  // M8c: im HUD ein Loch über der Garage-Vorschau (das 3D-Bild liegt darunter), so weit wie die Seite eingeblendet ist
-  if (gRahmen) {
-    hudCtx.globalCompositeOperation = 'destination-out';
-    hudCtx.globalAlpha = Math.min(1, sicht * menue.einblendung);
-    hudCtx.fillRect(gRahmen.x, gRahmen.y, gRahmen.b, gRahmen.h);
-    hudCtx.globalAlpha = 1;
-    hudCtx.globalCompositeOperation = 'source-over';
-    // M8g: Tacho-Vorschau (über dem Menü, so weit eingeblendet wie die Seite)
-    if (seiten.garage.tacho) garageTachoZeichnen(dt, vId, seiten.garage.tacho, Math.min(1, sicht * menue.einblendung));
-  }
+  // M8c: im HUD ein Loch über dem 3D-Bild (es liegt darunter), so weit wie die Seite eingeblendet ist
+  if (v3d) loch(v3d.rahmen);
+  // M8g: Tacho-Vorschau (nur Garage; über dem Menü, so weit eingeblendet wie die Seite)
+  if (gRahmen && v3d.tacho) garageTachoZeichnen(dt, vId, v3d.tacho, Math.min(1, sicht * menue.einblendung));
   tonBild(dt);
   if (fahrlabor) fahrlabor.aktualisiere(dt); // M8a
 }
@@ -2028,13 +2020,14 @@ if (menueAn) {
     for (const n of ['keydown', 'pointerdown', 'touchstart']) window.addEventListener(n, entsperren, true);
   };
   if (rallyF.nachLaden()) tonNachEingabe(); // M13d: mitten in der Rally: direkt ins Vorschau-Bild der nächsten Etappe
-  else if (nachEtappenwahl()) {
-    // M10b: nach der Etappenwahl (Seite neu geladen) direkt ins Hauptmenü, Zeiger auf ETAPPE
-    tonNachEingabe();
-    seiten.haupt.start = seiten.haupt.eintraege.findIndex((e) => e.text === 'menue.etappe'); // (M13d: gesucht statt gezählt)
-    ablauf.wechsle('menue');
-    delete seiten.haupt.start;
-  } else ablauf.wechsle('titel');
+  else {
+    // M10b, M13f: nach einer anderen Strecke (Seite neu geladen) genau zurück auf EINZELETAPPE, aus der Rally ins Hauptmenü
+    const wohin = nachEtappenwahl();
+    if (wohin) {
+      tonNachEingabe(); ablauf.wechsle('menue');
+      if (wohin === 'einzel') { menue.oeffne(seiten.fahren, true); menue.oeffne(seiten.einzel, true); }
+    } else ablauf.wechsle('titel');
+  }
 } else ablauf.wechsle('rennen');
 requestAnimationFrame(schleife);
 // M8a: Fahr-Labor nur mit ?fahrlabor=1 nachladen (sonst weder Datei noch Aufwand)

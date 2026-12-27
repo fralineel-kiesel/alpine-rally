@@ -57,7 +57,7 @@ export const profilName = () => profil.name || t('rally.du');
 export function baueProfilSeiten({ menue, teile }) {
   const { textZeile, leer, ZURUECK } = teile;
   const seite = {
-    id: 'profil', titel: 'profil.titel', breite: 300, spalte: 176, minHoehe: 132, rahmen: null,
+    id: 'profil', titel: 'profil.titel', breite: 300, spalte: 176, minHoehe: 132, bild3d: { art: 'look', rahmen: null },
     eintraege: () => [
       ...(kaputt ? [textZeile('profil.kaputt', CONFIG.rally.farben.dreher), leer(4)] : [leer(8)]),
       { typ: 'aktion', text: 'profil.name', wert: () => profilName(), aktion: () => { eingabeNeu(); menue.oeffne(nameSeite); } }, leer(4),
@@ -66,7 +66,7 @@ export function baueProfilSeiten({ menue, teile }) {
     ],
     // rechts: drehende Figur (main.js zeichnet sie in den Rahmen), darunter Fahne und Name
     zeichneRechts(c, x, y, b, h) {
-      const bb = b - M.innen - 3, hh = h - 17; seite.rahmen = { x: x + 1, y: y + 1, b: bb, h: hh };
+      const bb = b - M.innen - 3, hh = h - 17; seite.bild3d.rahmen = { x: x + 1, y: y + 1, b: bb, h: hh };
       c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(x, y, bb + 2, hh + 2); c.globalAlpha = 1; c.fillStyle = P.hintergrund; c.fillRect(x + 1, y + 1, bb, hh);
       const n = profilName(), w = 11 + 6 + textBreite(n), x0 = Math.round(x + 1 + (bb - w) / 2); zeichneFahne(c, profil.land, x0, y + hh + 7); pixelText(c, n, x0 + 17, y + hh + 7, 1, M.farbeAuswahl);
     },

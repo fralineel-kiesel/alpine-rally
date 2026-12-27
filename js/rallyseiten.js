@@ -15,7 +15,7 @@ import { zeichneEhrung } from './siegerehrung.js';
 
 // api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
 export function baueRallySeiten(api) {
-  const { menue, F } = api, M = CONFIG.menue, RC = CONFIG.rally, C = RC.farben, { textZeile, leer, frageSeite, zeichneWetter, ZURUECK } = api.seiten.teile;
+  const { menue, F } = api, M = CONFIG.menue, RC = CONFIG.rally, C = RC.farben, { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen } = api.seiten.teile;
   const BREITE = 312, knopf = (text, aktion, mehr = {}) => ({ typ: 'aktion', text, aktion, ...mehr });
   const info = (id) => ETAPPEN_INFO.find((i) => i.id === id), streckenName = (id) => (info(id).status === 'da' ? t(info(id).name) : id.toUpperCase());
   const nass = (e) => (e.strecke === 'skigebiet' ? 'schneesturm' : 'regen'), wetterText = (e) => t(`wetter.${e.wetter === 'regen' ? nass(e) : 'trocken'}`);
@@ -27,38 +27,44 @@ export function baueRallySeiten(api) {
   // --- Rally-Menü ---------------------------------------------------------------------------------
   let wahl = null, stand = null; // Vorwahl für eine neue Rally; gespeicherter Stand beim Öffnen
   const optionen = (l, text) => l.map((w) => ({ wert: w, text: () => text(w) }));
-  const fahrerZeile = () => knopf('rally.fahrer', () => menue.oeffne(api.seiten.profil), { wert: () => `${profilName()} (${profil.land})` }); // M13e: zum Profil
   const neuEintraege = () => [
     { typ: 'auswahl', text: 'rally.laenge', optionen: () => optionen(RC.laengen, (n) => t('rally.etappen', { n })), lesen: () => wahl.laenge, setzen: (w) => { wahl.laenge = w; RL.merkeWahl(wahl); } },
     { typ: 'auswahl', text: 'rally.stufe', optionen: () => optionen(RL.STUFEN, (s) => t(`rally.stufe.${s}`)), lesen: () => wahl.stufe, setzen: (w) => { wahl.stufe = w; RL.merkeWahl(wahl); } },
-    knopf('menue.auto', () => menue.oeffne(api.seiten.auto), { wert: () => { const a = api.auto(); return `${t(`auto.${a.auto}.name`)} (${t(`lack.${a.lack}`)})`; } }),
-    fahrerZeile(), leer(3),
-    knopf('rally.starten', () => F.neu(wahl.laenge, wahl.stufe)),
+    leer(2), ...autoWahlZeilen, leer(4), // (M13f: Auto und Lack direkt hier)
+    knopf('rally.starten', () => F.neu(wahl.laenge, wahl.stufe), { knopf: true }),
   ];
-  const ohneSpeicher = () => (F.probe ? [textZeile('rally.probe', C.dreher, true), leer(3)] : F.speicher.geht() ? [] : [textZeile('rally.ohneSpeicher', C.dreher, true), leer(3)]);
-  const neuSeite = { id: 'rallyNeu', titel: 'rally.neu', eintraege: () => [...ohneSpeicher(), ...neuEintraege(), leer(2), ZURUECK] };
+  // M13f: links die Zeilen, rechts das drehende Auto. Meldungen stehen oben über die ganze Tafel, das Auto beginnt darunter
+  const RS = M.rallySeite, meldung = (text, farbe = C.dreher) => ({ ...textZeile(text, farbe, true), breit: true, zeichne(c, x, y) { pixelText(c, typeof text === 'function' ? text() : t(text), 160, y + 1, 1, farbe, 'mitte'); } });
+  const mitAuto = (seite) => Object.assign(seite, {
+    breite: RS.breite, spalte: RS.spalte,
+    zeichneRechts(c, x, y, b, h) {
+      let oben = 0; for (const e of seite.eintraege()) if (e.breit) oben += e.hoehe; const frei = h - oben, hoch = Math.min(RS.autoHoehe, frei - 4);
+      autoRahmen(c, seite.bild3d, x + 2, y + oben + 1 + Math.floor((frei - 2 - hoch) / 2), (b - M.innen - 4) & ~1, hoch);
+    },
+  });
+  const ohneSpeicher = () => (F.probe ? [meldung('rally.probe')] : F.speicher.geht() ? [] : [meldung('rally.ohneSpeicher')]);
+  const neuSeite = mitAuto({ id: 'rallyNeu', titel: 'rally.neu', bild3d: autoBild(), eintraege: () => [...ohneSpeicher(), leer(3), ...neuEintraege(), leer(2), ZURUECK] });
   const neuFrage = frageSeite('rally.neuFrage', () => { menue.schliesse(); menue.oeffne(neuSeite); });
   const rangText = (r) => (r.zeiten.length ? t('rally.rang', { n: RL.meineZeile(r).gesamtRang }) : null);
-  const menueSeite = {
-    id: 'rally', titel: 'rally.titel',
+  const menueSeite = mitAuto({
+    id: 'rally', titel: 'rally.titel', bild3d: autoBild(() => (stand ? stand.auto : api.auto().auto), () => (stand ? stand.lack : null)), // (laufende Rally: ihr Auto)
     // beim Öffnen: gespeicherte Rally lesen (kaputt: freundlich verwerfen)
     get start() { const s = F.lies(); wahl = RL.ladeWahl(); stand = s.rally; menueSeite.kaputt = s.kaputt; return undefined; },
     kaputt: false,
     eintraege: () => {
       if (!wahl) wahl = RL.ladeWahl();
-      if (!stand) return [...(menueSeite.kaputt ? [textZeile('rally.kaputt', C.dreher, true), textZeile('rally.kaputt2', C.dreher, true), leer(3)] : []), ...ohneSpeicher(), ...neuEintraege(), leer(2), ZURUECK];
+      if (!stand) return [...(menueSeite.kaputt ? [meldung('rally.kaputt'), meldung('rally.kaputt2')] : []), ...ohneSpeicher(), leer(3), ...neuEintraege(), leer(2), ZURUECK];
       const r = stand, nr = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr + 1 : Math.min(r.laenge, r.nr + 2);
       return [
-        ...ohneSpeicher(),
-        textZeile(() => [t(`auto.${r.auto}.name`), t(`rally.stufe.${r.stufe}`)].join(' · '), M.farbeGruppe, true), leer(3),
+        ...ohneSpeicher(), ...(r.begonnen ? [meldung(r.neustart ? 'rally.kostetNeustart' : 'rally.kostetStrafe')] : []), leer(3),
+        textZeile(() => [t('rally.etappeVon', { n: nr, von: r.laenge }), rangText(r)].filter(Boolean).join(' · '), M.farbeText),
+        textZeile(() => [t(`auto.${r.auto}.name`), t(`rally.stufe.${r.stufe}`)].join(' · '), M.farbeGruppe), leer(6),
         knopf('rally.fortsetzen', () => { if (!F.fortsetzen() && !F.laedt) { menue.schliesse(); menue.oeffne(menueSeite); } }, // (Stand inzwischen weg, z. B. in einem anderen Tab beendet: Seite neu)
-          { wert: () => [t('rally.etappeVon', { n: nr, von: r.laenge }), rangText(r)].filter(Boolean).join(' · ') }),
-        knopf('rally.neu', () => menue.oeffne(neuFrage)), fahrerZeile(),
-        ...(r.begonnen ? [leer(3), textZeile(r.neustart ? 'rally.kostetNeustart' : 'rally.kostetStrafe', C.dreher, true)] : []),
-        leer(2), ZURUECK,
+          { knopf: true }), leer(6),
+        knopf('rally.neu', () => menue.oeffne(neuFrage)), leer(8), ZURUECK,
       ];
     },
-  };
+  });
 
   // --- Fahrplan: alle Etappen mit Zeit und Wetter -----------------------------------------------------
   const planZeile = (r, i, y0 = 0) => zeile(13, (c, x, y, b) => {

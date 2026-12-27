@@ -1,4 +1,4 @@
-// Die Menüseiten (seit M5a): Titel, Hauptmenü, Auto, Etappe, Bestzeiten, Einstellungen,
+// Die Menüseiten (seit M5a): Titel, Hauptmenü, Fahren (Kacheln), Einzeletappe, Garage, Bestzeiten, Einstellungen,
 // Tastenbelegung, Steuerung, Symbol-Legende, Credits, Pause und Rückfrage; seit M5b der Zielbildschirm.
 // Was die Einträge tun, kommt von main.js (api). Texte: js/texte.js.
 
@@ -17,6 +17,7 @@ import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
 import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
 import { AUTO_MODELLE, kurzName } from './autos.js';
 import { formatZeit } from './hud.js';
+import { zeichneKachelBild } from './kachelbild.js'; // M13f
 import { touchAn, webAppModus } from './touch.js'; // M9a
 import { testTick, haptikMoeglich } from './haptik.js'; // M9a.1
 
@@ -83,6 +84,7 @@ export function baueSeiten(api) {
   };
   const vorschauModell = () => AUTO_MODELLE[markiertesAuto()] || modellJetzt();
   garage.vorschauId = () => vorschauModell().id; // (main.js: welches Modell dreht sich in der Vorschau)
+  garage.art = 'auto'; garage.lack = () => null; // (M13f: Seite.bild3d, siehe autoBild)
   function garageRechts(c, x, y, b, h, tafel) {
     // Vorschau: dunkle Tafel mit hellem Rand (die 3D-Szene kommt darüber, nur während die Seite offen ist)
     // M8g: rechts daneben der Tacho des markierten Autos (main.js zeichnet ihn jedes Bild an garage.tacho = Mitte)
@@ -135,7 +137,7 @@ export function baueSeiten(api) {
     lesen: () => einstellungen.batterie, setzen: (w) => setze('batterie', w),
   };
   const autoSeite = {
-    id: 'auto', titel: 'garage.titel', breite: GA.tafelBreite, spalte: GA.spalte, minHoehe: GA.tafelHoehe,
+    id: 'auto', bild3d: garage, titel: 'garage.titel', breite: GA.tafelBreite, spalte: GA.spalte, minHoehe: GA.tafelHoehe,
     // der Zeiger beginnt beim gewählten Auto
     get start() { return Math.max(0, AUTOS.findIndex((a) => a.id === (api.autoWahl ? api.autoWahl().modell : AUTOS[auswahl.auto].id))); },
     eintraege: () => [
@@ -147,46 +149,66 @@ export function baueSeiten(api) {
     // (M9a: nach Touch "A ODER ANTIPPEN")
     hinweis: () => t(menue.seite === autoSeite && (autoSeite.eintraege()[menue.wahl] || {}).batterie ? (einstellungen.batterie === 'auto' ? 'garage.batterieHinweisAuto' : 'garage.batterieHinweis') : menue.letzteEingabe === 'gamepad' ? 'garage.hinweisPad' : menue.letzteEingabe === 'touch' ? 'garage.hinweisTouch' : 'garage.hinweis'),
   };
-  // --- Etappe (M10b): Liste der Strecken (Name, Untergrund, Länge, Bestzeit), rechts die Vorschau-Karte der markierten.
-  // Bestätigen wählt die Etappe (Seite lädt kurz neu mit dieser Strecke), Zurück verlässt ohne Änderung.
+  // --- AUTO und LACK direkt in der Zeile (M13f, Seiten EINZELETAPPE und RALLY): links/rechts wechselt sofort, ohne Umweg über die Garage.
+  // Dazu eine kleine drehende Vorschau: seite.bild3d = { art: 'auto', rahmen (Pixel im 320x180-Raster), vorschauId(), lack() (null = der gemerkte) },
+  // main.js zeichnet das 3D-Bild in den Rahmen (wie in der Garage)
+  const autoWahlZeilen = [
+    {
+      typ: 'auswahl', text: 'menue.auto', hinweis: () => t(`auto.${modellJetzt().id}.daten2`),
+      optionen: () => AUTOS.map((a) => ({ wert: a.id, text: a.name })),
+      lesen: () => modellJetzt().id, setzen: (id) => { if (api.autoWechseln) api.autoWechseln(id); },
+    },
+    { ...lackZeile, text: 'menue.lack' },
+  ];
+  const autoBild = (id = () => modellJetzt().id, lack = () => null) => ({ art: 'auto', rahmen: null, vorschauId: id, lack });
+  // Rahmen für die Vorschau malen und merken
+  function autoRahmen(c, bild, x, y, b, h) {
+    bild.rahmen = { x, y, b, h };
+    c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(x - 1, y - 1, b + 2, h + 2); c.globalAlpha = 1;
+    c.fillStyle = GA.hintergrund; c.fillRect(x, y, b, h);
+  }
+
+  // --- EINZELETAPPE (M13f, ersetzt STARTEN und ETAPPE; Liste seit M10b): Strecke, Zeit, Wetter, Auto, Lack und LOS!, rechts die Karte
+  // der markierten Strecke und das Auto. Eine andere Strecke bestätigen lädt kurz neu und kommt genau hierher zurück.
   const ES = M.etappenSeite;
   const besteZeit = (info) => { const z = info.etappe ? ladeGesamtTop(info.etappe, 1)[0] : null; return z ? formatZeit(z.zeit) : t('etappe.keineZeit'); };
+  const sprungText = (info) => { const r = info.etappeName ? ladeSprungRekord(info.etappeName) : null; return r ? t('etappe.sprung', { weite: Math.round(r.weite) }) : ''; }; // M10c.1
   const etappenZeile = (info) => ({
-    typ: 'info', waehlbar: true, hoehe: 31, etappeId: info.id, // (etappeId: für Tests)
-    breite: () => ES.spalte - 16,
-    inhalt: () => (info.status === 'da' ? `${t(info.name)} ${t(info.untergrund)} ${t('etappe.zeile', { km: info.laengeKm.toFixed(1), zeit: besteZeit(info) })}${info.etappeName && ladeSprungRekord(info.etappeName) ? ` ${t('etappe.sprung', { weite: Math.round(ladeSprungRekord(info.etappeName).weite) })}` : ''}` : info.id),
+    typ: 'info', waehlbar: true, hoehe: 19, etappeId: info.id, // (etappeId: für Tests)
+    breite: () => ES.spalte - 16, hinweis: () => t(info.id === aktuelleInfo().id ? 'etappe.gewaehlt' : 'etappe.hinweis'),
+    inhalt: () => (info.status === 'da' ? `${t(info.name)} ${t(info.untergrund)} ${info.laengeKm.toFixed(1)} KM ${besteZeit(info)} ${sprungText(info)}`.trim() : info.id),
     zeichne(c, x, y, b, w) {
-      const gewaehlt = info.id === aktuelleInfo().id;
-      if (w) pixelText(c, '▶', x, y + 3, 1, M.farbeAuswahl);
+      const gewaehlt = info.id === aktuelleInfo().id, farbe = w ? M.farbeAuswahl : gewaehlt ? M.farbeWert : M.farbeText;
+      if (gewaehlt) { c.fillStyle = M.farbeWert; c.fillRect(x + 5 - 9, y + 1, 2, 17); } // gelber Balken = diese Strecke ist geladen
+      if (w) pixelText(c, '▶', x, y + 2, 1, M.farbeAuswahl);
       if (info.status !== 'da') {
-        pixelText(c, info.id.toUpperCase(), x + 10, y + 3, 1, w ? M.farbeAuswahl : M.farbeTitel);
-        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + 10, y + 13, 1, M.farbeHinweis);
+        pixelText(c, info.id.toUpperCase(), x + 10, y + 2, 1, farbe);
+        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + 10, y + 11, 1, M.farbeHinweis);
         return;
       }
-      pixelText(c, t(info.name), x + 10, y + 3, 1, w ? M.farbeAuswahl : gewaehlt ? M.farbeWert : M.farbeTitel);
-      pixelText(c, t(info.untergrund), x + 10, y + 12, 1, M.farbeText);
-      // M10c.1: Sprungrekord der Etappe (falls vorhanden) rechts in der zweiten Zeile (Platz von der kleineren Karte)
-      const rek = info.etappeName ? ladeSprungRekord(info.etappeName) : null;
-      if (rek) pixelText(c, t('etappe.sprung', { weite: Math.round(rek.weite) }), x + b - 6, y + 12, 1, M.farbeHinweis, 'rechts');
-      pixelText(c, t('etappe.zeile', { km: info.laengeKm.toFixed(1), zeit: besteZeit(info) }), x + 10, y + 21, 1, M.farbeHinweis);
+      pixelText(c, t(info.name), x + 10, y + 2, 1, farbe);
+      pixelText(c, besteZeit(info), x + b, y + 2, 1, farbe, 'rechts');
+      pixelText(c, `${t(info.untergrund)} · ${info.laengeKm.toFixed(1)} KM`, x + 10, y + 11, 1, M.farbeHinweis);
+      pixelText(c, sprungText(info), x + b, y + 11, 1, M.farbeHinweis, 'rechts');
     },
     aktion: () => {
       if (info.status !== 'da') return 'ohneTon';
-      if (info.id === aktuelleInfo().id) { menue.zurueck(); return undefined; } // schon gewählt: zurück ins Hauptmenü
+      if (info.id === aktuelleInfo().id) { menue.waehleZeile('menue.los'); return undefined; } // schon gewählt: weiter zu LOS!
       menue.zeigeMeldung(t('etappe.wechsel'), M.farbeTitel);
       waehleEtappe(info.id);
       return undefined;
     },
   });
-  // rechts: Vorschau-Karte der markierten Etappe (einmal gemalt, hier nur hineinkopiert)
-  function etappeRechts(c, x, y, b) {
-    const e = etappeSeite.eintraege()[menue.wahl];
+  // rechts: Karte der markierten Strecke (einmal gemalt, hier nur hineinkopiert), darunter das Auto
+  function einzelRechts(c, x, y, b, h) {
+    const e = einzelSeite.eintraege()[menue.wahl];
     const info = (e && e.etappeId && ETAPPEN_INFO.find((i) => i.id === e.etappeId)) || aktuelleInfo();
-    const kb = (b - M.innen - 4) & ~1, kh = ES.kartenHoehe, kx = x + 2, ky = y;
+    const kb = (b - M.innen - 4) & ~1, kh = ES.kartenHoehe, kx = x + 2, ky = y + 1;
     c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(kx - 1, ky - 1, kb + 2, kh + 2); c.globalAlpha = 1;
     const karte = vorschauKarte(info, kb, kh);
     if (karte) c.drawImage(karte, kx, ky);
     else { c.fillStyle = CONFIG.menue.etappenKarte.grund; c.fillRect(kx, ky, kb, kh); pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), kx + kb / 2, ky + kh / 2 - 3, 1, M.farbeHinweis, 'mitte'); }
+    autoRahmen(c, einzelSeite.bild3d, kx, ky + kh + 5, kb, ES.autoHoehe);
   }
   // M13a: Tageszeit für alle Etappen; die Welt dahinter färbt sich sofort um. Nie gewählt = heutiger Look der Strecke
   const zeitWahlZeile = {
@@ -200,16 +222,28 @@ export function baueSeiten(api) {
     optionen: () => WETTER_WAHL.map((w) => ({ wert: w, text: `wetter.${w === 'regen' ? NASS_ART : w}` })),
     lesen: () => einstellungen.wetter, setzen: (w) => setze('wetter', w),
   };
-  const etappeSeite = {
-    id: 'etappe', titel: 'etappe.titel', breite: ES.breite, spalte: ES.spalte,
-    // beim Öffnen: die anderen Strecken laden (nur Daten), Zeiger auf der gewählten
+  const einzelSeite = {
+    id: 'einzel', titel: 'etappe.titel', breite: ES.breite, spalte: ES.spalte, bild3d: autoBild(),
+    // beim Öffnen: die anderen Strecken laden (nur Daten), Zeiger auf LOS!
     get start() {
       ladeAlleInfos().then(() => menue.neuZeichnen());
-      return Math.max(0, ETAPPEN_INFO.findIndex((i) => i.id === aktuelleInfo().id));
+      return einzelSeite.eintraege().findIndex((e) => e.text === 'menue.los');
     },
-    eintraege: () => [...ETAPPEN_INFO.map(etappenZeile), leer(3), zeitWahlZeile, wetterWahlZeile, leer(2), ZURUECK],
-    zeichneRechts: etappeRechts,
-    hinweis: 'etappe.hinweis',
+    eintraege: () => [
+      ...ETAPPEN_INFO.map(etappenZeile), leer(2), zeitWahlZeile, wetterWahlZeile, leer(2), ...autoWahlZeilen, leer(3),
+      { typ: 'aktion', knopf: true, text: 'menue.los', aktion: () => api.starten() }, ZURUECK,
+    ],
+    zeichneRechts: einzelRechts,
+  };
+
+  // --- FAHREN (M13f): zwei grosse Kacheln, die zuletzt benutzte ist vorgewählt ---
+  const kachel = (modus, seite) => ({
+    text: `fahren.${modus}`, zeile: `fahren.${modus}Zeile`, bild: (c, x, y, b, h) => zeichneKachelBild(c, modus, x, y, b, h),
+    aktion: () => { setze('modus', modus); menue.oeffne(seite()); },
+  });
+  const fahrenSeite = {
+    id: 'fahren', titel: 'menue.fahren', breite: M.kachelSeite.breite, get startPlatz() { return einstellungen.modus === 'rally' ? 1 : 0; },
+    eintraege: [{ typ: 'kacheln', hoehe: M.kachelSeite.hoehe, kacheln: [kachel('einzel', () => einzelSeite), kachel('rally', () => api.rallySeiten().menue)] }, leer(4), ZURUECK],
   };
 
   // --- Bestzeiten (seit M5b gefüllt). M8h: eine Seite mit oben der GESAMT TOP 3 (alle Autos, je Zeile der Kurzname)
@@ -503,6 +537,7 @@ export function baueSeiten(api) {
       // M5b: Daten (alle Bestzeiten löschen, mit Rückfrage)
       { typ: 'gruppe', text: 'einst.daten' },
       { typ: 'aktion', text: 'einst.bestzeitenLoeschen', hinweis: 'einst.loeschenHinweis', aktion: () => menue.oeffne(loeschFrage) },
+      { typ: 'aktion', text: 'menue.steuerung', aktion: () => menue.oeffne(steuerungSeite) }, { typ: 'aktion', text: 'menue.profil', wert: () => profil.name, aktion: () => menue.oeffne(profilSeiten.profil) },
       ZURUECK,
   ];
   const einstellungenDesktop = einstellungenListe.filter((e) => !nurTouch.includes(e));
@@ -653,14 +688,10 @@ export function baueSeiten(api) {
     id: 'haupt', titel: 'menue.haupt', logo: true, oben: 30,
     zurueck: () => api.zumTitel(),
     eintraege: [
-      { typ: 'aktion', text: 'menue.starten', aktion: () => api.starten() },
-      { typ: 'aktion', text: 'menue.rally', aktion: () => menue.oeffne(api.rallySeiten().menue) }, // M13d
-      { typ: 'aktion', text: 'menue.profil', wert: () => profil.name, aktion: () => menue.oeffne(profilSeiten.profil) }, // M13e
-      { typ: 'aktion', text: 'menue.auto', aktion: () => menue.oeffne(autoSeite) },
-      { typ: 'aktion', text: 'menue.etappe', wert: () => t(aktuelleInfo().name), aktion: () => menue.oeffne(etappeSeite) }, // M10b: mit Namen der gewählten Strecke
+      { typ: 'aktion', text: 'menue.fahren', aktion: () => menue.oeffne(fahrenSeite) }, // M13f
+      { typ: 'aktion', text: 'menue.garage', aktion: () => menue.oeffne(autoSeite) },
       { typ: 'aktion', text: 'menue.bestzeiten', aktion: () => menue.oeffne(bestzeitenSeite) },
       { typ: 'aktion', text: 'menue.einstellungen', aktion: () => menue.oeffne(einstellungenSeite) },
-      { typ: 'aktion', text: 'menue.steuerung', aktion: () => menue.oeffne(steuerungSeite) },
       { typ: 'aktion', text: 'menue.credits', aktion: () => menue.oeffne(creditsSeite) },
     ],
   };
@@ -867,10 +898,10 @@ export function baueSeiten(api) {
   };
 
   return {
-    teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK }, // M13d: Bausteine für js/rallyseiten.js
+    teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)
-    titel, haupt, profil: profilSeiten.profil, profilName: profilSeiten.name, auto: autoSeite, etappe: etappeSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite,
+    titel, haupt, profil: profilSeiten.profil, profilName: profilSeiten.name, fahren: fahrenSeite, einzel: einzelSeite, auto: autoSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite,
     tasten: tastenSeite, steuerung: steuerungSeite, symbole: legendeSeite, credits: creditsSeite, pause, frage,
   };
 }
