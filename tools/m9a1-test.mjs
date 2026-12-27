@@ -484,7 +484,7 @@ if (teil('k')) {
   await autoGas(h, true);
   await h.page.reload();
   await h.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.touch, null, { timeout: 120000 });
-  const r = await h.ev(() => { const A = window.__alpineRally; const l = A.seiten.einstellungen.eintraege; const e = l.find((x) => x.text === 'einst.autoGas'); return { wert: A.einstellungen.touchAutoGas, da: !!e, lesen: e && e.lesen(), nach: l[l.indexOf(e) - 1] && l[l.indexOf(e) - 1].text, speicher: JSON.parse(localStorage.getItem('alpineRally.einstellungen')).touchAutoGas }; });
+  const r = await h.ev(() => { const A = window.__alpineRally; const l = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege); const e = l.find((x) => x.text === 'einst.autoGas'); return { wert: A.einstellungen.touchAutoGas, da: !!e, lesen: e && e.lesen(), nach: l[l.indexOf(e) - 1] && l[l.indexOf(e) - 1].text, speicher: JSON.parse(localStorage.getItem('alpineRally.einstellungen')).touchAutoGas }; });
   // (seit M9a.2 stehen KNOPFGRÖSSE und LAYOUT zwischen TOUCH-STEUERUNG und AUTO-GAS)
   melde(r.wert === true && r.speicher === true && r.da && r.lesen === true && (r.nach === 'einst.touch' || r.nach === 'einst.touchLayout'), `nach Neuladen: AUTO-GAS ${r.wert ? 'AN' : 'AUS'} (gespeichert ${r.speicher}), Eintrag nach ${r.nach}`);
   // Unsinn im Speicher = AUS
@@ -495,7 +495,7 @@ if (teil('k')) {
   melde(u === false, `gespeicherter Unsinn ("ja"): AUTO-GAS ${u}`);
   await h.zu();
   const d = await handy(640, 360, { geraet: {}, adresse: '?ton=aus', leicht: true });
-  const dd = await d.ev(() => ({ an: window.__alpineRally.touch.an, da: window.__alpineRally.seiten.einstellungen.eintraege.some((x) => x.text === 'einst.autoGas') }));
+  const dd = await d.ev(() => ({ an: window.__alpineRally.touch.an, da: (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).some((x) => x.text === 'einst.autoGas') }));
   melde(!dd.an && !dd.da, `Desktop ohne Touch: kein Eintrag AUTO-GAS (${dd.da})`);
   await d.zu();
 }
@@ -552,7 +552,7 @@ if (teil('m')) {
     const A = window.__alpineRally; window.__meldung = [];
     const alt = A.menue.zeigeMeldung; A.menue.zeigeMeldung = (tx, f) => { window.__meldung.push(tx); return alt(tx, f); };
     A.menue.oeffne(A.seiten.einstellungen, true);
-    const l = A.seiten.einstellungen.eintraege;
+    const l = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege);
     const e = l.find((x) => x.text === 'einst.haptikTesten'), hp = l.find((x) => x.text === 'einst.haptik');
     window.__vib = [];
     e.aktion();

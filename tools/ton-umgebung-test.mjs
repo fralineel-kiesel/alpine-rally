@@ -785,7 +785,7 @@ console.log('(l) Regler MUSIK');
     await new Promise((r) => setTimeout(r, 300));
     const g0 = w.busse.musikRegler.gain.value, sig0 = w.busse.signaleRegler.gain.value;
     setze('musik', 40);
-    const eintraege = A.seiten.einstellungen.eintraege.map((e) => e.text).filter((x) => typeof x === 'string');
+    const eintraege = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).map((e) => e.text).filter((x) => typeof x === 'string');
     const { TEXTE } = await import('/js/texte.js'), { SCHRIFT } = await import('/js/pixel.js');
     const zeichen = [];
     for (const k of ['einst.musik', 'einst.musikHinweis', 'einst.lautHinweis']) for (const s of ['de', 'en']) for (const c of TEXTE[k][s]) if (!SCHRIFT[c]) zeichen.push(c);

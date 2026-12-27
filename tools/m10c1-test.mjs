@@ -832,7 +832,7 @@ const ETAPPE_SEITE = async ({ sprache, ohneKarte, rekord }) => {
   if (rekord) localStorage.setItem('alpineRally.sprungRekorde', JSON.stringify({ finnland: { weite: 77.4, auto: 'l073', datum: '2026-11-01T10:00:00.000Z' } }));
   A.einstellungen.sprache = sprache;
   const tx = await import('/js/texte.js'); tx.setzeSprache && tx.setzeSprache(sprache);
-  const S = A.seiten.etappe, alt = S.zeichneRechts;
+  const S = (A.seiten.einzel || A.seiten.etappe), alt = S.zeichneRechts;
   let karte = null;
   S.zeichneRechts = ohneKarte ? () => {} : (c, x, y, b) => { karte = { x: x + 2, y, b: (b - M.innen - 4) & ~1, h: M.etappenSeite.kartenHoehe }; alt(c, x, y, b); };
   A.menue.zeige(S, true);
@@ -877,7 +877,7 @@ if (teil('y') || teil('z') || teil('aa')) {
   const s = await oeffne(WURZEL, '?menue=aus&ton=aus&aufloesung=auto', { uhr: true, speicher: {} });
   await bereit(s);
   const a0 = await AUF(s);
-  const menue = await s.page.evaluate(() => { const A = window.__alpineRally, e = A.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.aufloesung'); return { wert: e.lesen(), optionen: e.optionen().map((o) => (typeof o.text === 'function' ? o.text() : o.text)) }; });
+  const menue = await s.page.evaluate(() => { const A = window.__alpineRally, e = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.aufloesung'); return { wert: e.lesen(), optionen: e.optionen().map((o) => (typeof o.text === 'function' ? o.text() : o.text)) }; });
   melde(a0.auto === true && a0.stufe === 2 && a0.b === 640 && a0.h === 360 && menue.wert === 'auto', `ohne Speicher: AUTO ${a0.auto}, Stufe ${a0.stufe}, Zeichenfläche ${a0.b}x${a0.h}; Menü zeigt "${menue.wert}", Werte ${menue.optionen.join(' / ')}`);
   if (teil('z')) {
     console.log('(z) Runterschalten: 30 Bilder/s im Rennen = genau eine Stufe; kurzer Ruckler, Menü, Pause: nichts');
@@ -918,9 +918,9 @@ if (teil('y') || teil('z') || teil('aa')) {
     const s5 = await oeffne(WURZEL, '?menue=aus&ton=aus&aufloesung=auto', { uhr: true, speicher: { 'alpineRally.einstellungen': JSON.stringify({ aufloesungAuto: true, autoStufe: 1 }) } });
     await bereit(s5);
     const r5 = await AUF(s5);
-    await s5.page.evaluate(() => { const e = window.__alpineRally.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.aufloesung'); e.setzen('auto'); });
+    await s5.page.evaluate(() => { const e = (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.aufloesung'); e.setzen('auto'); });
     const r6 = await AUF(s5);
-    await s5.page.evaluate(() => { const e = window.__alpineRally.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.aufloesung'); e.setzen(0); });
+    await s5.page.evaluate(() => { const e = (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.aufloesung'); e.setzen(0); });
     const r7 = await AUF(s5);
     await s5.schliessen();
     melde(r5.b === 480 && r6.b === 640 && r6.stufe === 2 && r7.b === 320 && r7.auto === false, `gemerkte Stufe 1 beim Laden: ${r5.b}x${r5.h}; AUTO gewählt: ${r6.b}x${r6.h} (Stufe ${r6.stufe}); 320x180 fest gewählt: ${r7.b}x${r7.h}, AUTO ${r7.auto}`);

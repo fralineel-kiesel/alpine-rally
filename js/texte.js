@@ -28,15 +28,12 @@ export const TEXTE = {
   'fahren.rallyZeile': { de: 'ETAPPEN GEGEN 7 GEGNER', en: 'STAGES VS. 7 RIVALS' },
   'menue.rally': { de: 'RALLY', en: 'RALLY' }, // M13d
   'menue.auto': { de: 'AUTO', en: 'CAR' },
-  'menue.etappe': { de: 'ETAPPE', en: 'STAGE' },
   'menue.bestzeiten': { de: 'BESTZEITEN', en: 'BEST TIMES' },
   'menue.einstellungen': { de: 'EINSTELLUNGEN', en: 'SETTINGS' },
-  'menue.steuerung': { de: 'STEUERUNG', en: 'CONTROLS' },
   'menue.credits': { de: 'CREDITS', en: 'CREDITS' },
   'menue.zurueck': { de: 'ZURÜCK', en: 'BACK' },
 
   // --- Auto und Etappe ---
-  'auto.titel': { de: 'AUTO', en: 'CAR' },
   'auto.rt4.name': { de: 'AUDAN QUARTO', en: 'AUDAN QUARTO' }, // (Id rt4 bleibt: Bestzeiten)
   'auto.rt4.daten1': { de: 'ALLRAD · TURBO · 5 GÄNGE AUTOMATIK', en: 'AWD · TURBO · 5-SPEED AUTOMATIC' },
   'auto.rt4.daten2': { de: 'SCHWERES RALLYAUTO, VIEL TRAKTION', en: 'HEAVY RALLY CAR, LOTS OF TRACTION' },
@@ -92,7 +89,6 @@ export const TEXTE = {
   'lack.imprexaRot': { de: 'ROT', en: 'RED' }, // M8f
   'etappe.titel': { de: 'EINZELETAPPE', en: 'SINGLE STAGE' },
   // (Name und Beschreibung der Etappe kommen seit M10a aus der Streckendatei: strecke.<id>.name / .beschreibung)
-  'etappe.daten1': { de: '{km} KM · {cps} CHECKPOINTS', en: '{km} KM · {cps} CHECKPOINTS' },
   // Fehlerseite, wenn die Strecke nicht geladen werden kann (M10a, js/fehlerseite.js)
   'fehler.strecke.titel': { de: 'STRECKE KONNTE NICHT GELADEN WERDEN', en: 'THE STAGE COULD NOT BE LOADED' },
   'fehler.strecke.datei': { de: 'STRECKENDATEI FEHLT ODER IST KAPUTT', en: 'STAGE FILE MISSING OR BROKEN' },
@@ -100,7 +96,6 @@ export const TEXTE = {
   'fehler.strecke.laenge': { de: 'LÄNGE DER STRECKE PASST NICHT', en: 'STAGE LENGTH DOES NOT MATCH' },
   'fehler.strecke.zurueck': { de: 'TASTE ODER ANTIPPEN: ZUR STANDARD-ETAPPE', en: 'KEY OR TAP: BACK TO THE DEFAULT STAGE' }, // M10b
   'fehler.strecke.hinweis': { de: 'NEU LADEN. HILFT DAS NICHT: BITTE MELDEN.', en: 'RELOAD. IF THAT DOES NOT HELP: PLEASE REPORT.' },
-  'etappe.spaeter': { de: 'WEITERE ETAPPEN FOLGEN', en: 'MORE STAGES TO COME' },
   // M10b: Etappenwahl (Liste mit Vorschau-Karte)
   'etappe.sprung': { de: 'SPRUNG {weite} M', en: 'JUMP {weite} M' }, // M10c.1: Sprungrekord in der Etappen-Liste
   'etappe.keineZeit': { de: '-:--.--', en: '-:--.--' },
@@ -232,7 +227,6 @@ export const TEXTE = {
   'einheit.kmh': { de: 'KM/H', en: 'KM/H' },
   'einheit.mph': { de: 'MPH', en: 'MPH' },
   // M6: Gruppe ANZEIGE
-  'einst.anzeige': { de: 'ANZEIGE', en: 'DISPLAY' },
   'einst.minimap': { de: 'MINIMAP', en: 'MINIMAP' },
   'einst.hudGroesse': { de: 'HUD-GRÖSSE', en: 'HUD SIZE' }, // M9a.2
   'einst.hudGroesseHinweis': { de: 'ZEIT, ANSAGEN, KARTE UND TACHO IM RENNEN', en: 'TIME, NOTES, MAP AND GAUGES IN RACES' },
@@ -243,7 +237,6 @@ export const TEXTE = {
   'wert.bestzeit': { de: 'BESTZEIT AUTO', en: 'CAR BEST' }, // M8h: Bestzeit des gefahrenen Autos
   'wert.letzterLauf': { de: 'LETZTER LAUF', en: 'LAST RUN' },
   // M5b: Gruppe DATEN
-  'einst.daten': { de: 'DATEN', en: 'DATA' },
   'einst.bestzeitenLoeschen': { de: 'BESTZEITEN LÖSCHEN', en: 'DELETE BEST TIMES' },
   'einst.loeschenHinweis': { de: 'ALLE ETAPPEN, NUR AUF DIESEM GERÄT', en: 'ALL STAGES, ONLY ON THIS DEVICE' },
   'einst.geloescht': { de: 'BESTZEITEN GELÖSCHT', en: 'BEST TIMES DELETED' },

@@ -39,7 +39,7 @@ if (teil('etappe')) {
   const s = await starteSpiel({ breite: 402, hoehe: 874, geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } });
   await s.page.goto(`${s.url}/index.html?ton=aus`);
   await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 120000 });
-  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne(A.seiten.etappe); });
+  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); });
   await warte(2500);
   await s.page.evaluate(() => window.__alpineRally.menue.neuZeichnen());
   await warte(500);

@@ -898,7 +898,7 @@ if (teil('q')) {
   const ph = phasen(f);
   const normal = f.every((x) => x.e === 0 && x.ruck === 0 && x.view === 0 && Math.abs(x.zielY - (x.y + 2.5)) < 1e-9);
   melde(aus === false && ph.land > ph.ab && ph.ab > 0 && normal, `Einstellung gespeichert (AUS), Sprung im Film (Bild ${ph.ab}–${ph.land}), in allen ${f.length} Bildern: kein Zurückziehen, kein Ruck, Kamera-Ziel = Autohöhe + 2.5 m (wie bisher)`);
-  const menue = await s.page.evaluate(() => { const A = window.__alpineRally; const e = A.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.sprungkamera'); return { da: !!e, wert: e && e.lesen(), hinweis: e && e.hinweis }; });
+  const menue = await s.page.evaluate(() => { const A = window.__alpineRally; const e = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.sprungkamera'); return { da: !!e, wert: e && e.lesen(), hinweis: e && e.hinweis }; });
   const quelle = fs.readFileSync(path.join(WURZEL, 'js/texte.js'), 'utf8');
   const z = /'einst\.sprungkamera': \{ de: '([^']+)', en: '([^']+)' \}/.exec(quelle), h = /'einst\.sprungkameraHinweis': \{ de: '([^']+)', en: '([^']+)' \}/.exec(quelle);
   melde(menue.da && menue.wert === false && z && h, `EINSTELLUNGEN: Zeile "${z && z[1]}" / "${z && z[2]}" (Hinweis "${h && h[1]}" / "${h && h[2]}"), zeigt AUS`);

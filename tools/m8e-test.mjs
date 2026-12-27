@@ -24,7 +24,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { starteSpiel, WURZEL, zuZeile } from './spiel-browser.mjs';
+import { starteSpiel, WURZEL, zuZeile, losEinzel } from './spiel-browser.mjs';
 import * as Z from './m8e-ziele.js';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -418,7 +418,7 @@ if (teil('e')) {
     const pr = (b, t) => melde(b, `${art}: ${t}`);
     if (art === 'gamepad') await padKnopf(G.bestaetigen); else await p.keyboard.press('Enter');
     await bilder(p, 5);
-    const runter = async () => { await E.runter(); await bilder(p, 3); }; await zuZeile(p, 'menue.auto', runter); await E.ok(); await p.waitForTimeout(400); await bilder(p, 3);
+    const runter = async () => { await E.runter(); await bilder(p, 3); }; await zuZeile(p, 'menue.garage', runter); await E.ok(); await p.waitForTimeout(400); await bilder(p, 3);
     let x = await garageZustand(p);
     pr(x.seite === 'auto' && x.zeiger === 'rt4', `Garage offen, Zeiger auf ${x.zeiger}; Hinweis "${x.hinweis}" (Eingabe ${x.eingabe})`);
     pr(x.hinweis === (art === 'gamepad' ? 'A = WÄHLEN' : 'LEERTASTE ODER ENTER = WÄHLEN'), `Hinweiszeile passt zur Eingabe (${art}): "${x.hinweis}"`);
@@ -441,7 +441,7 @@ if (teil('e')) {
     pr(x.seite === 'haupt' && x.auto === 'l073' && x.vorschauModelle.length === 0, `Esc/B: Hauptmenü, Lanza bleibt, Vorschau-Modelle freigegeben (${x.vorschauModelle.length})`);
     await E.ok(); await p.waitForTimeout(400); await bilder(p, 3); x = await garageZustand(p);
     pr(x.seite === 'auto' && x.zeiger === 'l073', `erneut geöffnet: Zeiger auf ${x.zeiger}`);
-    await E.zurueck(); await p.waitForTimeout(400); await zuZeile(p, 'menue.starten', runter); await E.ok(); await p.waitForTimeout(1500); await bilder(p, 3); x = await garageZustand(p);
+    await E.zurueck(); await p.waitForTimeout(400); await losEinzel(p, { runter, ok: () => E.ok(), seite: (r) => (r > 0 ? E.rechts() : art === 'gamepad' ? padStick(0, -1) : p.keyboard.press('ArrowLeft')) }); await p.waitForTimeout(1500); await bilder(p, 3); x = await garageZustand(p);
     pr(['countdown', 'rennen'].includes(x.zustand) && x.modell === 'l073' && x.profil === 'l073' && x.lack === lackL, `Rennstart: ${x.modell} mit Profil ${x.profil} und Lackierung ${x.lack}`);
     pr(s.fehler.length === 0, `Konsole ohne Fehler (${s.fehler.length})`);
     await s.schliessen();
@@ -574,7 +574,7 @@ if (teil('f')) {
   const p = g.page;
   await p.keyboard.press('Enter');
   await p.waitForFunction(() => window.__alpineRally.ton.werk && window.__alpineRally.ton.werk.aufbau.fertig, null, { timeout: 60000 });
-  await zuZeile(p, 'menue.auto'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+  await zuZeile(p, 'menue.garage'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   for (let k = 0; k < 3; k++) await p.keyboard.press('ArrowDown'); // Zeiger auf Lanza 073
   await p.keyboard.press('Space'); await p.waitForTimeout(300);
   const stand = () => p.evaluate(() => { const w = window.__alpineRally.ton.werk; return { stimmen: w.stimmen, aktiv: w.zaehl.knotenAktiv, quellen: w.quellen.length, lader: (w.zaehl.laderGebaut || 0) - (w.zaehl.laderGetrennt || 0), bestaetigen: w.zaehler['menue-bestaetigen'] || 0, laeuft: !!window.__alpineRally.aufheulen }; });
@@ -609,7 +609,7 @@ if (teil('f')) {
   const o = await starteSpiel({ breite: 320, hoehe: 180, auto: '' });
   await o.page.goto(`${o.url}/index.html?ton=aus`);
   await o.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.menue, null, { timeout: 120000 });
-  await o.page.keyboard.press('Enter'); await zuZeile(o.page, 'menue.auto');
+  await o.page.keyboard.press('Enter'); await zuZeile(o.page, 'menue.garage');
   for (const k of ['Enter', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Space']) { await o.page.keyboard.press(k); await o.page.waitForTimeout(150); }
   const oz = await garageZustand(o.page);
   melde(oz.auto === 'imprexa' && o.fehler.length === 0, `ohne Ton: Subora gewählt (${oz.auto}), kein Aufheulen, keine Fehler (${o.fehler.length})`);

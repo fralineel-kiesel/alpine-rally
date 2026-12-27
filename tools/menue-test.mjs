@@ -13,7 +13,7 @@
 //  (j) Credits (M5a.1): Mitwirkende und Unterstützer in de/en, leere Liste = keine Gruppe, rollt mit vielen Namen
 // Dazu: keine Fehler in der Konsole.
 
-import { starteSpiel } from './spiel-browser.mjs';
+import { starteSpiel, losEinzel, zurKachel, EINST_SEITE } from './spiel-browser.mjs';
 
 let fehlerZahl = 0;
 const pruefe = (ok, text, info = '') => {
@@ -83,15 +83,15 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
   pruefe(await zustand(p) === 'titel' && await seite(p) === 'titel', 'Start auf dem Titelbildschirm');
   await taste(p, 'KeyX'); // beliebige Taste
   pruefe(await zustand(p) === 'menue' && await seite(p) === 'haupt', 'beliebige Taste -> Hauptmenü');
-  for (const id of ['rally', 'profil', 'auto', 'etappe', 'bestzeiten', 'einstellungen', 'steuerung', 'credits']) { // (M13e: Zeile über ihre Kennung gesucht, nicht über die Nummer)
-    await oeffne(p, await nrVon(p, `menue.${id}`));
+  for (const [id, ...weg] of [['fahren', 'menue.fahren'], ['auto', 'menue.garage'], ['bestzeiten', 'menue.bestzeiten'], ['einstGrafik', 'menue.einstellungen', 'einst.grafik'], ['einstSteuerung', 'menue.einstellungen', 'einst.steuerung'], ['einstTon', 'menue.einstellungen', 'einst.ton'], ['profil', 'menue.einstellungen', 'menue.profil'], ['einstSonstiges', 'menue.einstellungen', 'einst.sonstiges'], ['steuerung', 'menue.einstellungen', 'einst.steuerung', 'einst.belegung'], ['credits', 'menue.credits']]) { // (M13f: neue Wege, Zeile über ihre Kennung)
+    for (const k of weg) await oeffne(p, await nrVon(p, k));
     const s = await seite(p);
     // alle Einträge einmal ganz durch (auch Rollen)
     const n = await A(p, () => { const se = window.__alpineRally.menue.seite; return (typeof se.eintraege === 'function' ? se.eintraege() : se.eintraege).length; });
     await taste(p, 'ArrowDown', n + 1);
     await taste(p, 'ArrowUp', 2);
     let unter = '';
-    if (id === 'einstellungen') {
+    if (id === 'einstSteuerung') {
       await oeffne(p, await nrVon(p, 'einst.tasten'));
       unter = await seite(p);
       await taste(p, 'ArrowDown', 12);
@@ -104,7 +104,7 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
       await taste(p, 'Backspace'); // auch Rücktaste = zurück
     }
     const zurueck = await seite(p);
-    await taste(p, 'Escape');
+    for (let k = 0; k < weg.length; k++) await taste(p, 'Escape');
     pruefe(s === id && (await seite(p)) === 'haupt' && zurueck === id, `${id} öffnen und zurück`, unter ? `Unterseite ${unter}` : '');
   }
   // ZURÜCK als letzter Punkt (Enter darauf)
@@ -117,7 +117,7 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
   await taste(p, 'Escape');
   const t1 = await zustand(p);
   await taste(p, 'Enter');
-  await zu(p, 0); await taste(p, 'Enter');
+  await losEinzel(p);
   pruefe(t1 === 'titel' && (await zustand(p)) === 'countdown', 'Esc im Hauptmenü -> Titel; STARTEN -> Countdown (M5b)');
   // Pause, Einstellungen aus der Pause, Rückfrage NEIN / JA
   await pauseTaste(p);
@@ -142,7 +142,7 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
   await p.mouse.down(); await p.mouse.up();
   const nachKlick = await seite(p);
   await taste(p, 'Escape');
-  await oeffne(p, await nrVon(p, 'menue.einstellungen'));
+  await oeffne(p, await nrVon(p, 'menue.einstellungen')); await oeffne(p, await nrVon(p, 'einst.ton'));
   await zu(p, await nrVon(p, 'einst.lautstaerke'));
   await p.waitForFunction(() => { const A = window.__alpineRally; return A.menue.treffer.some((h) => h.nr === A.menue.wahl && h.reglerB); }, null, { timeout: 60000 });
   const regler = await A(p, () => { const A = window.__alpineRally; return A.menue.treffer.find((h) => h.nr === A.menue.wahl && h.reglerB); });
@@ -164,7 +164,7 @@ console.log('(b) Einstellungen speichern und nach Neuladen wiederfinden');
   const p = spiel.page;
   await taste(p, 'Enter');
   await oeffne(p, await nrVon(p, 'menue.einstellungen'));
-  const stelle = async (schluessel, r = 1, n = 1) => { await zu(p, await nrVon(p, schluessel)); await taste(p, r > 0 ? 'ArrowRight' : 'ArrowLeft', n); };
+  const stelle = async (schluessel, r = 1, n = 1) => { await oeffne(p, await nrVon(p, EINST_SEITE(schluessel))); await zu(p, await nrVon(p, schluessel)); await taste(p, r > 0 ? 'ArrowRight' : 'ArrowLeft', n); await taste(p, 'Escape'); }; // (M13f: je Einstellung ihre Unterseite)
   await stelle('einst.aufloesung', 1);       // (seit M10c.1 steht AUTO vorne: ein Schritt = 640x360 fest, AUTO aus)
   await stelle('einst.paceNotes', 1);        // aus
   await stelle('einst.einheiten', 1);        // mph
@@ -197,11 +197,11 @@ console.log('(c) ohne Browser-Speicher');
   const e = await A(p, () => JSON.stringify(window.__alpineRally.einstellungen));
   const std = await A(p, () => JSON.stringify(window.__alpineRally.CONFIG.menue.standard));
   pruefe(e === std, 'Standardwerte', e.slice(0, 80) + '…');
-  await taste(p, 'Enter'); await oeffne(p, await nrVon(p, 'menue.einstellungen'));
+  await taste(p, 'Enter'); await oeffne(p, await nrVon(p, 'menue.einstellungen')); await oeffne(p, await nrVon(p, 'einst.grafik'));
   await zu(p, await nrVon(p, 'einst.einheiten')); await taste(p, 'ArrowRight');
   await zu(p, await nrVon(p, 'einst.paceNotes')); await taste(p, 'ArrowRight');
   const ok = await A(p, () => window.__alpineRally.einstellungen.einheit === 'mph' && window.__alpineRally.paceNotes.anzeige.an === false);
-  await taste(p, 'Escape'); await zu(p, 0); await taste(p, 'Enter');
+  await taste(p, 'Escape', 2); await losEinzel(p);
   await bilderAbwarten(p);
   pruefe(ok && (await zustand(p)) === 'countdown', 'Einstellungen ändern geht trotzdem, Rennen startet (Countdown)');
   pruefe(spiel.fehler.length === 0, 'keine Fehler in der Konsole', spiel.fehler.join(' | '));
@@ -213,7 +213,7 @@ console.log('(d) Pause friert alles ein, (e) Fokusverlust = Pause, (h) Neustart'
 {
   const spiel = await lade();
   const p = spiel.page;
-  await taste(p, 'Enter'); await zu(p, 0); await taste(p, 'Enter');
+  await taste(p, 'Enter'); await losEinzel(p);
   // über die Startlinie fahren (echte Spielschleife, Gas von aussen)
   await A(p, () => { window.__alpineRally.testEingabe = { gas: 1 }; });
   await p.waitForFunction(() => window.__alpineRally.rennen.zustand === 'laeuft' && window.__alpineRally.rennen.zeit > 0.6, null, { timeout: 120000 });
@@ -307,7 +307,7 @@ console.log('(g) Tastenbelegung');
 {
   const spiel = await lade();
   const p = spiel.page;
-  await taste(p, 'Enter'); await oeffne(p, await nrVon(p, 'menue.einstellungen')); await oeffne(p, await nrVon(p, 'einst.tasten'));
+  await taste(p, 'Enter'); await oeffne(p, await nrVon(p, 'menue.einstellungen')); await oeffne(p, await nrVon(p, 'einst.steuerung')); await oeffne(p, await nrVon(p, 'einst.tasten'));
   // Gas, Taste 1 -> G
   await zu(p, 1); await taste(p, 'Enter');
   const wartet = await A(p, () => window.__alpineRally.menue.wartet);
@@ -335,7 +335,7 @@ console.log('(g) Tastenbelegung');
   // Gas zurück auf G (Tausch mit Bremse), dann fahren: G beschleunigt, Pfeil hoch nicht mehr
   await zu(p, 1); await taste(p, 'ArrowLeft'); await taste(p, 'Enter'); await taste(p, 'KeyG');
   t = await T();
-  await taste(p, 'Escape'); await taste(p, 'Escape'); await zu(p, 0); await taste(p, 'Enter');
+  await taste(p, 'Escape', 3); await losEinzel(p);
   await p.waitForFunction(() => window.__alpineRally.ablauf.zustand === 'rennen', null, { timeout: 120000 }); // nach dem Countdown (M5b)
   await bilderAbwarten(p, 2);
   const tempo = () => A(p, () => window.__alpineRally.physik.tempo);
@@ -346,7 +346,7 @@ console.log('(g) Tastenbelegung');
   await p.keyboard.up('KeyG');
   pruefe(t.gas[0] === 'KeyG' && vPfeil < 0.3 && vG > 2, 'neue Gas-Taste G beschleunigt das Auto, Pfeil hoch nicht mehr', `Pfeil hoch ${(vPfeil * 3.6).toFixed(1)} km/h, G ${(vG * 3.6).toFixed(1)} km/h`);
   // STANDARD stellt alles zurück
-  await pauseTaste(p); await oeffne(p, 2); await oeffne(p, await nrVon(p, 'einst.tasten'));
+  await pauseTaste(p); await oeffne(p, 2); await oeffne(p, await nrVon(p, 'einst.steuerung')); await oeffne(p, await nrVon(p, 'einst.tasten'));
   await oeffne(p, await nrVon(p, 'tasten.standard'));
   t = await T();
   const std = await A(p, () => JSON.stringify(window.__alpineRally.CONFIG.menue.standard.tasten));
@@ -397,7 +397,7 @@ console.log('(i) Demo-Fahrt und Starten');
   pruefe(best === null, 'keine Bestzeit gespeichert');
   // Hauptmenü -> Starten: Auto steht an der Startposition (seit M5b mit der Schnauze an der Startlinie), Zeit 0
   await bilderAbwarten(p, 10);
-  await taste(p, 'Enter'); await zu(p, 0); await taste(p, 'Enter');
+  await taste(p, 'Enter'); await losEinzel(p);
   const r = await A(p, () => {
     const A = window.__alpineRally, C = A.CONFIG, s = A.strecke.punktBei(A.strecke.startS - C.grenze.wandHuelle.laenge / 2 - C.rennablauf.schnauzeVorLinie);
     return { zust: A.ablauf.zustand, d: Math.hypot(A.physik.x - s.x, A.physik.z - s.z), v: A.physik.tempo, rennen: A.rennen, auf: A.kollision.letzterAufprall, gang: A.getriebe.anzeige };
@@ -425,7 +425,7 @@ console.log('(j) Credits: Mitwirkende und Unterstützer (M5a.1)');
     return l.map((e) => (e.inhalt ? { text: e.inhalt(), gruppe: e.farbe === M.farbeGruppe } : { text: '', leer: true }));
   });
   const neuOeffnen = () => A(p, () => { const A = window.__alpineRally; A.menue.schliesse(); A.menue.oeffne(A.seiten.credits); });
-  const sprache = (s) => A(p, (s) => window.__alpineRally.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.sprache' && x.typ === 'auswahl').setzen(s), s);
+  const sprache = (s) => A(p, (s) => (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.sprache' && x.typ === 'auswahl').setzen(s), s);
   // Überschrift und darunter die Namen (ein Name pro Zeile)
   const gruppe = (z, titel) => {
     const i = z.findIndex((x) => x.text === titel && x.gruppe);

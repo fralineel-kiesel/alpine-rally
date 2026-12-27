@@ -458,7 +458,7 @@ if (teil('i')) {
     const out = {};
     for (const sp of ['de', 'en']) {
       TX.setzeSprache(sp);
-      A.ablauf.wechsle('menue'); A.menue.zeige(A.seiten.einstellungen, true); A.menue.neuZeichnen();
+      A.ablauf.wechsle('menue'); A.menue.zeige(A.seiten.einstGrafik || A.seiten.einstellungen, true); A.menue.neuZeichnen();
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const l = A.menue.seite.eintraege, v = l.find((x) => x.text === 'einst.vergleichMit');
       out[sp] = { breite: A.menue.rollen.breite, inhalt: A.menue.rollen.inhalt, wert: TX.t('wert.bestzeit'), andere: TX.t('wert.letzterLauf'),
@@ -468,7 +468,7 @@ if (teil('i')) {
     return out;
   });
   melde(e.de.wert === 'BESTZEIT AUTO' && e.en.wert === 'CAR BEST' && e.de.zeichenOk && e.en.zeichenOk, `Einstellung VERGLEICH MIT: "${e.de.wert}" / "${e.en.wert}", alle Zeichen in der Pixelschrift`);
-  melde(e.de.breite === 283, `EINSTELLUNGEN nicht breiter als in 0.8g (de ${e.de.breite} Pixel, 0.8g 283; en ${e.en.breite})`);
+  melde(e.de.breite <= 283, `EINSTELLUNGEN nicht breiter als in 0.8g (de ${e.de.breite} Pixel, 0.8g 283; en ${e.en.breite})`);
   melde(s.fehler.length === 0, `keine Fehler in der Konsole ${s.fehler.join(' | ')}`);
   await s.schliessen();
 }
@@ -725,7 +725,7 @@ if (teil('m')) {
   // EINSTELLUNGEN -> BESTZEITEN LÖSCHEN -> SICHER? -> JA (mit der Tastatur)
   const frage = await p.evaluate(() => {
     const A = window.__alpineRally;
-    A.ablauf.wechsle('menue'); A.menue.zeige(A.seiten.haupt, true); A.menue.oeffne(A.seiten.einstellungen, true);
+    A.ablauf.wechsle('menue'); A.menue.zeige(A.seiten.haupt, true); A.menue.oeffne(A.seiten.einstSonstiges || A.seiten.einstellungen, true);
     return A.menue.seite.eintraege.findIndex((e) => e.text === 'einst.bestzeitenLoeschen');
   });
   for (let i = 0; i < 40 && (await p.evaluate(() => window.__alpineRally.menue.wahl)) !== frage; i++) await p.keyboard.press('ArrowDown');
@@ -738,7 +738,7 @@ if (teil('m')) {
   const neuGeladen = await p.evaluate(async () => { const B = await import('/js/bestzeiten.js'); return { n: B.ladeBestzeiten('passstrasse-r2').length, rt4: B.ladeBestzeiten('passstrasse-r2', 'rt4').length, alt: localStorage.getItem('alpineRally.bestzeiten'), neu: localStorage.getItem('alpineRally.bestzeiten2') }; });
   melde(vor.alt && vor.neu && vor.n === 10, 'vorher: alter und neuer Schlüssel da, Zeiten sichtbar');
   melde(text === 'ALLE BESTZEITEN (AUCH RALLY) WERDEN GELÖSCHT.', `Rückfrage: "${text}"`);
-  melde(nach.alt === null && nach.neu === null && nach.n === 0 && nach.seite === 'einstellungen', 'JA: beide Schlüssel gelöscht, keine Zeiten mehr');
+  melde(nach.alt === null && nach.neu === null && nach.n === 0 && nach.seite === 'einstSonstiges', 'JA: beide Schlüssel gelöscht, keine Zeiten mehr');
   melde(neuGeladen.n === 0 && neuGeladen.rt4 === 0 && neuGeladen.alt === null && neuGeladen.neu === null, 'nach dem Neuladen: bleibt leer (die alten Zeiten tauchen nicht wieder auf)');
   melde(s.fehler.length === 0, `keine Fehler in der Konsole ${s.fehler.join(' | ')}`);
   await s.schliessen();

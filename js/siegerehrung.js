@@ -16,9 +16,9 @@ export function zeichneEhrung(c, R, { name, land, fahne }, blinkAn) {
     s.b = 0; if (!s.da || s.x < 8 || s.x > B - 8 || (s.y > wLeiste + 8 && s.p)) continue; // (der Name des Siegers bleibt auch in der Nahaufnahme stehen)
     const l = land(s.z); s.b = textBreite(`${s.p + 1}.`) + 5 + textBreite(name(s.z)) + (l ? 16 : 0) + 8; s.sx = Math.round(klemme(s.x - s.b / 2, 3, B - s.b - 3)); s.sy = Math.round(s.p < 3 ? klemme(s.y, 40, wLeiste - 14) : klemme(s.y - 13, 24, wLeiste - 14)); if (s.p < 3) n++;
   }
-  if (n > 1) for (let lauf = 0; lauf < 6; lauf++) for (const a of R.schilder) for (const b of R.schilder) { // (zwei Schilder auf gleicher Höhe: jedes die Hälfte zur Seite)
+  if (n > 1) for (let lauf = 0; lauf < 6; lauf++) for (const a of R.schilder) for (const b of R.schilder) { // (zwei Schilder auf gleicher Höhe: jedes die Hälfte zur Seite, am Rand das andere mehr)
     if (a === b || !a.b || !b.b || Math.abs(a.sy - b.sy) > 13 || a.x > b.x) continue; const zuviel = a.sx + a.b + 2 - b.sx; if (zuviel <= 0) continue;
-    a.sx = Math.max(3, a.sx - Math.ceil(zuviel / 2)); b.sx = Math.min(B - b.b - 3, b.sx + Math.ceil(zuviel / 2));
+    const links = Math.min(Math.ceil(zuviel / 2), Math.max(0, a.sx - 3)); a.sx -= links; b.sx = Math.min(B - b.b - 3, b.sx + zuviel - links);
   }
   for (const s of R.schilder) {
     if (!s.b) continue; const l = land(s.z), platz = `${s.p + 1}.`, x = s.sx, y = s.sy, w = s.b;

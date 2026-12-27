@@ -116,7 +116,7 @@ if (wurzel === WURZEL) {
   });
   await page.addStyleTag({ content: '#hud { display: block !important; }' });
   const sprache = (s) => page.evaluate((s) => {
-    const e = window.__alpineRally.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.sprache' && x.typ === 'auswahl');
+    const e = (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.sprache' && x.typ === 'auswahl');
     e.setzen(s);
   }, s);
   for (const spr of ['de', 'en']) {

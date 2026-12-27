@@ -46,7 +46,7 @@ for (const [b, h] of [[402, 874], [874, 402]]) {
   await s.page.addInitScript((bz) => { localStorage.clear(); localStorage.setItem('alpineRally.bestzeiten2', bz); }, BZ);
   await s.page.goto(`${s.url}/index.html?ton=aus`);
   await s.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.menue, null, { timeout: 180000, polling: 200 });
-  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne(A.seiten.etappe); await new Promise((o) => setTimeout(o, 1500)); A.menue.runter(); A.menue.neuZeichnen(); });
+  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); await new Promise((o) => setTimeout(o, 1500)); A.menue.runter(); A.menue.neuZeichnen(); });
   await s.page.waitForTimeout(1500);
   etappen.push(`data:image/png;base64,${(await s.page.screenshot()).toString('base64')}`);
   if (etappen.length === 2) speichere('01-etappenwahl.png', await collage(s.page, etappen, 600));

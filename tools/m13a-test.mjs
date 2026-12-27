@@ -93,7 +93,7 @@ if (teil('m')) {
   titel('(m) Etappenwahl, Zeile ZEIT: nie gewählt = heutiger Look; Tastatur, Maus, Touch, Gamepad schalten um; gemerkt; ZUFALL würfelt bei jedem STARTEN, Neustart behält');
   await parallel(STRECKEN, async (strecke) => {
     const s = await oeffne(`strecke=${strecke}&aufloesung=320x180`, { menue: true, auto: 'rt4' }), p = s.page, st = () => p.evaluate(() => [window.__alpineRally.tageszeit.zeit, window.__alpineRally.einstellungen.zeit]);
-    const auf = () => p.evaluate(() => { const A = window.__alpineRally; A.ablauf.wechsle('menue'); A.menue.oeffne(A.seiten.etappe); }).then(async () => { for (let i = 0; i < 3 - STRECKEN_ALLE.indexOf(strecke); i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100); } });
+    const auf = () => p.evaluate(() => { const A = window.__alpineRally; A.ablauf.wechsle('menue'); A.menue.oeffne(A.seiten.einzel); A.menue.waehleZeile('etappe.zeit'); });
     const a = await st(); await auf(); await p.waitForTimeout(400);
     const folge = []; for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120); folge.push((await st())[1]); }
     await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(120); const links = (await st())[1];
@@ -101,7 +101,8 @@ if (teil('m')) {
     // jede Zeit anwenden, neu laden: gemerkt
     await p.evaluate(async () => (await import('/js/einstellungen.js')).setze('zeit', 'morgen')); await p.reload(); await p.waitForFunction(() => window.__alpineRally, null, { timeout: 120000 }); const g = await st();
     // ZUFALL: 24-mal STARTEN aus dem Menü, dazwischen Neustart
-    const w = await p.evaluate(async () => { const A = window.__alpineRally, E = await import('/js/einstellungen.js'), out = [], fehl = []; E.setze('zeit', 'zufall'); const starten = A.seiten.haupt.eintraege.find((e) => e.text === 'menue.starten').aktion;
+    const w = await p.evaluate(async () => { const A = window.__alpineRally, E = await import('/js/einstellungen.js'), out = [], fehl = []; E.setze('zeit', 'zufall'); const starten = (() => { const f = A.seiten.einzel.eintraege().find((e) => e.text === 'menue.los').aktion; return () => { f(); while (A.flagge.aktiv) A.flagge.schritt(0.05); }; })(); // (M13f: LOS! auf EINZELETAPPE, die Zielflagge gleich zu Ende gewischt)
+     
       for (let i = 0; i < 24; i++) { starten(); const z = A.tageszeit.zeit; out.push(z); A.neuStarten(); if (A.tageszeit.zeit !== z) fehl.push(i); A.pausieren(); A.weiter(); if (A.tageszeit.zeit !== z) fehl.push(i); A.zumHauptmenue(); } return { out, fehl }; });
     const n = {}; for (const z of w.out) n[z] = (n[z] || 0) + 1;
     melde(g[0] === 'morgen' && g[1] === 'morgen' && Object.keys(n).length === 4 /* (M13b: NACHT dazu) */ && !w.fehl.length, `${strecke}: nach Neuladen ${g[0]}; ZUFALL 24 Starts: ${JSON.stringify(n)}, Neustart und Pause behalten die Zeit ${!w.fehl.length}`);
@@ -111,9 +112,10 @@ if (teil('m')) {
   await parallel([['Maus', {}], ['Touch', { geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 }, breite: 874, hoehe: 402 }], ['Gamepad', {}]], async ([name, o]) => {
     const s = await oeffne('strecke=alpen&aufloesung=320x180', { menue: true, ...o }), p = s.page;
     if (name === 'Gamepad') await p.evaluate(() => { const k = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })); window.__pad = { id: 'test', index: 0, connected: true, mapping: 'standard', buttons: k, axes: [0, 0, 0, 0], timestamp: 1 }; navigator.getGamepads = () => [window.__pad]; });
-    await p.evaluate(() => { const A = window.__alpineRally; A.ablauf.wechsle('menue'); A.menue.oeffne(A.seiten.etappe); }); for (let i = 0; i < 3; i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100); } await p.waitForTimeout(500);
+    await p.evaluate(() => { const A = window.__alpineRally; A.ablauf.wechsle('menue'); A.menue.oeffne(A.seiten.einzel); A.menue.waehleZeile('etappe.zeit'); }); await p.waitForTimeout(500);
     if (name === 'Gamepad') { await p.evaluate(() => { window.__pad.buttons[15] = { pressed: true, value: 1 }; }); await p.waitForTimeout(250); await p.evaluate(() => { window.__pad.buttons[15] = { pressed: false, value: 0 }; }); } else {
-      const r = await p.evaluate(() => { const c = document.getElementById('hud').getBoundingClientRect(); return [c.left, c.top, c.width, c.height]; }), x = r[0] + r[2] * 0.7, y = r[1] + r[3] * (132 / 180); if (name === 'Maus') await p.mouse.click(x, y); else await p.touchscreen.tap(x, y); }
+      const r = await p.evaluate(() => { const c = document.getElementById('hud').getBoundingClientRect(); return [c.left, c.top, c.width, c.height]; }), x = r[0] + r[2] * (184 / 320), y = r[1] + r[3] * (87 / 180); // (M13f: Zeile ZEIT auf EINZELETAPPE)
+      if (name === 'Maus') await p.mouse.click(x, y); else await p.touchscreen.tap(x, y); }
     await p.waitForTimeout(500); const z = await p.evaluate(() => window.__alpineRally.einstellungen.zeit); melde(z === 'abend', `${name}: von TAG nach ${z}`); await s.schliessen();
   }, 3);
 }
@@ -136,7 +138,7 @@ if (teil('o')) {
   await parallel(['abend', 'zufall'], async (wahl) => {
     const s = await oeffne('strecke=alpen&aufloesung=320x180', { menue: true, ton: true }), p = s.page; await p.waitForTimeout(500); await p.evaluate(() => { window.__marke = 1; });
     await p.keyboard.press('Enter'); await p.waitForTimeout(600);
-    await p.evaluate(async (w) => { const A = window.__alpineRally; A.menue.oeffne(A.seiten.etappe); (await import('/js/einstellungen.js')).setze('zeit', w); A.menue.zurueck(); }, wahl); await p.waitForTimeout(400); await p.keyboard.press('Enter');
+    await p.evaluate(async (w) => { const A = window.__alpineRally; A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); (await import('/js/einstellungen.js')).setze('zeit', w); }, wahl); await p.waitForTimeout(400); await p.keyboard.press('Enter');
     const max = { signale: 0, fahrzeug: 0 }; let zu = ''; for (let i = 0; i < 60; i++) { const x = await p.evaluate(() => { const A = window.__alpineRally, k = A.ton.werk && A.ton.werk.spitzen ? A.ton.werk.spitzen({}) : null; return { k, zu: A.ton.zustand, ab: A.ablauf.zustand, m: window.__marke }; }); zu = `${x.zu}, ${x.ab}, neu geladen ${x.m !== 1}`; if (x.k) for (const n in max) max[n] = Math.max(max[n], x.k[n] || 0); await p.waitForTimeout(60); }
     await s.schliessen(); melde(/^running/.test(zu) && /false$/.test(zu) && max.signale > 0.02 && max.fahrzeug > 0.005, `${wahl}: Ton ${zu}; Spitze Signale ${max.signale.toFixed(3)}, Motor ${max.fahrzeug.toFixed(3)}`);
   }, 2);
@@ -205,7 +207,7 @@ if (teil('w')) {
 if (teil('v')) {
   titel('(v) Version, revision, Fahrphysik-Dateien, Streckenprüfer mit Tageszeiten');
   const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')), rev = (w, n) => /revision: (\d+)/.exec(lies(w, `strecken/${n}.js`))[1];
-  melde(['0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
+  melde(['0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e', '0.13f'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
   const gleich = ['js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/track.js', 'js/netz.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d)); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
   melde(!gleich.length, `Physik, Sprung, Getriebe, Kollision, Kameras, HUD, Pace-Notes, Ton: Dateien ${gleich.length ? `ANDERS: ${gleich}` : 'gleich'}`);
   // Prüfer: jede Strecke hat drei Zeiten; ein kaputter Satz wird gemeldet

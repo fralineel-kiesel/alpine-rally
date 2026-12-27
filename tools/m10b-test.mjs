@@ -473,11 +473,11 @@ if (teil('s')) {
     await s.page.goto(`${s.url}/index.html?ton=aus`);
     await s.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.menue, null, { timeout: 180000 });
     const r = await s.page.evaluate(async () => {
-      const A = window.__alpineRally; A.szene.visible = false; A.zumMenue(); A.menue.oeffne(A.seiten.etappe);
+      const A = window.__alpineRally; A.szene.visible = false; A.zumMenue(); A.menue.oeffne((A.seiten.einzel || A.seiten.etappe));
       await new Promise((o) => setTimeout(o, 1500));
       A.menue.runter(); A.menue.bestaetigen();
       await new Promise((o) => setTimeout(o, 500));
-      return { zeilen: A.seiten.etappe.eintraege().filter((e) => e.etappeId).map((e) => e.inhalt()), seite: A.menue.seite.id, speicher: localStorage.getItem('alpineRally.etappe'), laenge: A.strecke.laenge };
+      return { zeilen: (A.seiten.einzel || A.seiten.etappe).eintraege().filter((e) => e.etappeId).map((e) => e.inhalt()), seite: A.menue.seite.id, speicher: localStorage.getItem('alpineRally.etappe'), laenge: A.strecke.laenge };
     });
     melde(r.seite === 'etappe' && r.speicher === null && Math.abs(r.laenge - 3667.587) < 0.5, `Finnland-Datei kaputt, Alpen geladen: Etappenwahl zeigt Finnland nicht wählbar (Bestätigen tut nichts), Alpen laufen weiter (${r.laenge.toFixed(1)} m)`);
     await s.schliessen();
@@ -794,7 +794,7 @@ if (teil('k') || teil('p') || teil('r')) {
   melde(['countdown', 'rennen'].includes(z4.ablauf) && Math.abs(z4.laenge - 2795.7) < 1, `(k) STARTEN: ${z4.ablauf} auf Finnland (${z4.laenge.toFixed(1)} m)`);
   // (r) Maus: Hauptmenü -> ETAPPE -> Klick auf PASSSTRASSE
   await s.page.evaluate(() => window.__alpineRally.zumHauptmenue());
-  await s.page.evaluate(() => { const A = window.__alpineRally; A.menue.oeffne(A.seiten.etappe); });
+  await s.page.evaluate(() => { const A = window.__alpineRally; A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); });
   await s.page.waitForFunction(() => window.__alpineRally.menue.treffer.length > 2, null, { timeout: 30000 });
   const klick = await s.page.evaluate(() => {
     const A = window.__alpineRally, h = A.menue.treffer.find((t) => t.nr === 0), c = document.getElementById('menue') || document.getElementById('hud');
@@ -831,7 +831,7 @@ if (teil('k') || teil('p') || teil('r')) {
     const tippe = async (p) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] }); await h.page.waitForTimeout(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await h.page.waitForTimeout(200); };
     const punkt = (nr) => h.page.evaluate((nr) => { const A = window.__alpineRally, t = A.menue.treffer.find((x) => x.nr === nr); const c = document.getElementById('menue') || document.getElementById('hud'); const r = c.getBoundingClientRect(); return { x: r.left + (t.x + t.b / 2) * r.width / 320, y: r.top + (t.y + t.h / 2) * r.height / 180 }; }, nr);
     await h.page.evaluate(() => window.__alpineRally.zumMenue ? window.__alpineRally.zumMenue() : null);
-    await h.page.evaluate(() => { const A = window.__alpineRally; A.menue.oeffne(A.seiten.etappe); });
+    await h.page.evaluate(() => { const A = window.__alpineRally; A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); });
     await h.page.waitForFunction(() => window.__alpineRally.menue.treffer.some((t) => t.nr === 1), null, { timeout: 30000 });
     const p = await punkt(1);
     // Antippen: wählt die Zeile; lädt das nicht schon neu, bestätigt ein zweites Antippen (wie bei den anderen Seiten)

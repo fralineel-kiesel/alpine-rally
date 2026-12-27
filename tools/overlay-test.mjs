@@ -949,12 +949,10 @@ console.log('[M6 h, 6.1 h] Einstellungen ANZEIGE, Texte');
 {
   const spiel = await lade();
   const p = spiel.page;
-  const gruppen = await A(p, () => window.__alpineRally.seiten.einstellungen.eintraege.filter((e) => e.typ === 'gruppe').map((e) => e.text));
-  const anzeige = await A(p, () => { const l = window.__alpineRally.seiten.einstellungen.eintraege; const i = l.findIndex((e) => e.text === 'einst.anzeige'); return l.slice(i + 1, i + 4).map((e) => `${e.typ}:${e.text}`); });
-  pruefe(gruppen.indexOf('einst.anzeige') === gruppen.indexOf('einst.grafik') + 1 && gruppen.indexOf('einst.steuerung') === gruppen.indexOf('einst.anzeige') + 1,
-    'Gruppe ANZEIGE zwischen GRAFIK und STEUERUNG', gruppen.join(', '));
-  // (seit M9a.2 steht HUD-GRÖSSE als erster Eintrag unter ANZEIGE)
-  pruefe(anzeige.join() === 'auswahl:einst.hudGroesse,umschalter:einst.minimap,umschalter:einst.vergleich', 'darin: HUD-Grösse, Minimap, Live-Vergleich', anzeige.join(', '));
+  const gruppen = await A(p, () => (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).filter((e) => e.typ === 'gruppe').map((e) => e.text));
+  const anzeige = await A(p, () => { const l = (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege); const i = l.findIndex((e) => e.text === 'einst.hud'); return l.slice(i + 1, i + 8).map((e) => `${e.typ}:${e.text}`); });
+  pruefe(gruppen.join() === 'einst.bild,einst.hud,einst.kameraGruppe', 'GRAFIK mit den Gruppen BILD, HUD und KAMERA (M13f)', gruppen.join(', '));
+  pruefe(anzeige.join() === 'auswahl:einst.hudGroesse,auswahl:einst.tacho,auswahl:einst.einheiten,umschalter:einst.minimap,umschalter:einst.vergleich,auswahl:einst.vergleichMit,umschalter:einst.paceNotes', 'unter HUD: Grösse, Tacho, Einheiten, Minimap, Live-Vergleich, Vergleich mit, Pace-Notes', anzeige.join(', '));
   const std = await A(p, () => ({ m: window.__alpineRally.einstellungen.minimap, v: window.__alpineRally.einstellungen.vergleich, mit: window.__alpineRally.einstellungen.vergleichMit }));
   pruefe(std.m === true && std.v === true && std.mit === 'best', 'Standard: Minimap an, Live-Vergleich an, Vergleich mit Bestzeit');
   // sofort wirksam: Referenz fahren, dann aus- und einschalten
@@ -979,7 +977,7 @@ console.log('[M6 h, 6.1 h] Einstellungen ANZEIGE, Texte');
     const { SCHRIFT } = await import('/js/pixel.js');
     const { MINI } = await import('/js/tacho.js');
     // M6 und M6.1 (geändert: hud.hudAus / hudAn; Meldungen jetzt auf Tafel: hud.cp, hud.cpVerpasst, hud.ansagenAn/Aus)
-    const neu = ['einst.anzeige', 'einst.minimap', 'einst.vergleich', 'einst.vergleichHinweis', 'einst.vergleichMit', 'wert.bestzeit', 'wert.letzterLauf', 'aktion.hud', 'hud.vergleichBest', 'hud.vergleichLetzter', 'hud.hudAus', 'hud.hudAn', 'hud.cp', 'hud.cpVerpasst', 'hud.ansagenAn', 'hud.ansagenAus'];
+    const neu = ['einst.hud', 'einst.minimap', 'einst.vergleich', 'einst.vergleichHinweis', 'einst.vergleichMit', 'wert.bestzeit', 'wert.letzterLauf', 'aktion.hud', 'hud.vergleichBest', 'hud.vergleichLetzter', 'hud.hudAus', 'hud.hudAn', 'hud.cp', 'hud.cpVerpasst', 'hud.ansagenAn', 'hud.ansagenAus'];
     const fehlt = [], zeichen = new Set(), mini = new Set();
     for (const k of neu) for (const s of ['de', 'en']) {
       if (!TEXTE[k] || !TEXTE[k][s]) { fehlt.push(`${k}.${s}`); continue; }

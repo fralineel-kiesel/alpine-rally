@@ -2,12 +2,12 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 13e fertig** (Version 0.13e) – Rally-Modus schöner: **Service-Park** als Zelt-Garage auf dem ganzen Bild (Einfahrt, Räderwechsel,
-Motorhaube, Waschen), **Zielrampe in 3D** mit den drei besten Autos und den Fahrern auf dem Dach, **PROFIL** mit Name, Land und 5 Looks.
-Die Gegner sind schneller (LEICHT und MITTEL 3 %, SCHWER 5 %). Schrauben in `js/config.js`: `rally.stufen`, `rally.service`, `rally.ehrung`, `rally.figuren`.
-Schnell ansehen ohne zu fahren: Adresse mit `?rallyprobe=1`, in der Pause ETAPPE ÜBERSPRINGEN.
-**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nicht gehört.** Test-Anleitung und offene Punkte: `docs/meilensteine/m13e.md`,
-vor allem: Ist SCHWER jetzt zu schwer? Nächster Schritt: Linos Review, danach Schäden am Auto (eigener Meilenstein).
+Aktuell: **Meilenstein 13f fertig** (Version 0.13f) – **Neues Menü:** FAHREN mit zwei Kacheln (EINZELETAPPE, RALLY), Auto und Lack direkt in der Zeile mit
+drehender Vorschau, EINSTELLUNGEN in fünf Untermenüs (PROFIL ist jetzt dort), Name/Land/Look beim ersten Start, Seiten gleiten, Zielflagge beim Losfahren.
+**Rally:** Im Service-Park wartest du, bis das Team fertig ist (Balken), draussen Regen oder Schnee, auf der Rampe sieht man Podestzahlen und Bogen frei, beide Szenen haben Geräusche.
+Schrauben in `js/config.js`: `menue.gleiten`, `menue.flagge`, `rally.service`, `rally.buehne.wetter`, `audio.buehne.pegel`. Anhören: `ton-labor.html`, Bereich RALLY-BÜHNEN.
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nur gemessen, nicht gehört.** Test-Anleitung und offene Punkte: `docs/meilensteine/m13f.md`.
+Nächster Schritt: Linos Review, danach Schäden am Auto (eigener Meilenstein).
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -32,12 +32,12 @@ Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
 Im Menü: Pfeile oder WASD (bzw. Steuerkreuz/linker Stick) zum Wählen, **Enter/Leertaste** (A / Kreuz) zum
 Bestätigen, **Esc/Rücktaste** (B / Kreis) für zurück. Die Maus geht auch (zeigen = wählen, klicken = bestätigen,
 Regler ziehen). **Garage (seit M8d):** zeigen/Pfeile = Auto nur ansehen, **Leertaste/Enter** (A / Kreuz, Klick) = Auto wählen. Tastatur, Gamepad und Maus gehen gleichzeitig, nichts einzustellen. Geschaltet wird automatisch.
-Alle Tasten ausser Esc, Enter und F3 kann man unter EINSTELLUNGEN → TASTEN BELEGEN ändern.
+Alle Tasten ausser Esc, Enter und F3 kann man unter EINSTELLUNGEN → STEUERUNG → TASTEN BELEGEN ändern. Im Service-Park geht WEITER erst, wenn das Team fertig ist (M13f).
 **Handy (seit M9a, Belegung seit M9a.1):** D-Pad = lenken (↑ Gas, ↓ Bremse, Schrägen gehen), A = Gas, B = Bremse,
 **R = Handbremse**, **L = zurück auf die Strasse**, START = Pause, SELECT = HUD, NOTES = Pace-Notes, KAM = Kamera, **LICHT = Scheinwerfer (M13b)**; im Menü D-Pad, A = OK,
-B = zurück, L = wie Taste R (Zielbildschirm: NEU STARTEN), oder antippen. EINSTELLUNGEN → TOUCH-STEUERUNG = AUTO / AN / AUS,
+B = zurück, L = wie Taste R (Zielbildschirm: NEU STARTEN), oder antippen. EINSTELLUNGEN → STEUERUNG → TOUCH-STEUERUNG = AUTO / AN / AUS,
 AUTO-GAS = AN / AUS, KNOPFGRÖSSE, LAYOUT (GESPIEGELT: D-Pad rechts), HAPTIK = AUS / NUR KNÖPFE / VOLL (nur Touch;
-HAPTIK nur auf Geräten, die vibrieren können). **HUD-GRÖSSE** (unter ANZEIGE, alle Geräte) macht Zeit, Ansagen, Karte und Tacho kleiner/grösser.
+HAPTIK nur auf Geräten, die vibrieren können). **HUD-GRÖSSE** (unter GRAFIK, alle Geräte) macht Zeit, Ansagen, Karte und Tacho kleiner/grösser.
 
 Alle Einstellungen (auch N) merkt sich der Browser. Nur H nicht: Bei jedem Start ist das HUD wieder an.
 
@@ -72,7 +72,9 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/checkpoints.js` – Checkpoints: Tore quer über die Strasse (zwei Pfosten und ein Banner).
 - `js/config.js` – alle Stellschrauben an einem Ort (gross: nur bereichsweise lesen)
 - `js/demofahrt.js` – Demo-Fahrt hinter Titel und Hauptmenü (seit M5a).
-- `js/etappenwahl.js` – Etappenwahl (M10b): Infos aller Strecken, Vorschau-Karte, Wählen = merken + neu laden.
+- `js/etappenwahl.js` – Strecken für die Seite EINZELETAPPE (M10b, M13f): Infos aller Strecken, Vorschau-Karte, Wählen = merken + neu laden.
+- `js/kachelbild.js` – die zwei Pixelbilder unter FAHREN; `js/flagge.js` – Zielflaggen-Wischer (M13f).
+- `js/buehnenklang.js` – wann was klingt im Service-Park und auf der Rampe; `js/buehnenton.js` – die Klänge dazu (M13f).
 - `js/einstellungen.js` – Einstellungen (seit M5a): Werte, Standardwerte aus config.js (Block…
 - `js/breite.js` – Strassenbreite je Abschnitt (M11b, Streckenfeld `strassenBreite`, Skigebiet: schmale Pistenzufahrt).
 - `js/eissee.js` – Eisseen (M11a.1, seit M11b von keiner Strecke genutzt, Engine-Test in `m11a1-test`): gefrorene Seen auf der Gletscherstrasse (Boden Eis, Gelände flach, Pixel-Textur je See).
@@ -84,7 +86,7 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/garage.js` – Garage (Meilenstein 8c): drehendes 3D-Modell auf der Menüseite AUTO.
 - `js/getriebe.js` – Getriebe und Motor (Meilenstein 1.2): 5 Gänge plus Rückwärts, Automatik m…
 - `js/hud.js` – HUD: Tachos, Zeit (oben links), Pace-Notes (oben Mitte, seit M4.1 als Kacheln)…
-- `js/inhalte.js` – Autos und Etappen für die Menüseiten AUTO und ETAPPE (seit M5a).
+- `js/inhalte.js` – Autos und Etappen für die Menüseiten GARAGE und EINZELETAPPE (seit M5a).
 - `js/innenraum.js` – Innenraum fürs Cockpit (M12a, neu eingerichtet in M12a.2): Käfig, Armaturenbrett, Uhren, Lenkrad, Schalthebel, Spiegel, Tripmaster, Feuerlöscher, Tür aus einem Eintrag je Auto (`CONFIG.innenraum.autos`). Die Bewegung (Kopf und Auto) rechnet `js/kameras.js` (`cockpitZiel`).
 - `js/lose.js` – lose Teile im Cockpit (M12b): Schlüsselbund, Roadbook, Glückshorn, Funkmikrofon, Zusatzuhr (pendeln, schweben im Sprung).
 - `js/cockpitbild.js` – gemalte Cockpit-Details (M12a.1 bis M12b): Lüfter, Schalter, Drehknöpfe, Kippschalter, Lochblech, Riffelblech, Spiegelglas …
@@ -313,8 +315,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
-- (M13e) Service-Park und Rampe mit Schnee am Boden, wenn die Etappe im Skigebiet war; Regen auf der Bühne nach einer Regen-Etappe.
-- (M13e) Eigene Geräusche im Service-Park (Schlagschrauber, Hochdruckreiniger) und Motorgeräusch auf der Zielrampe.
+- (M13f) Regen und Schnee auch auf der Zielrampe; Regenprasseln auf dem Zeltdach; Regenschirme beim Publikum.
+- (M13f) Eine angefangene Rally schon auf der Kachel anzeigen (ETAPPE 3 VON 6).
 - (M13e) Look und Name auch im Zielbildschirm der einzelnen Etappe und in den Bestzeiten.
 - **Rally (M13d):** Gegner als Autos auf der Strasse oder Geisterauto, Schäden, die der Service repariert, mehr Fahrernamen, Rally mit eigener Reihenfolge,
   Warnung des Browsers beim Schliessen mitten in einer Etappe.
@@ -432,6 +434,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
 
+- **M13e** (0.13e) – **Rally schöner.** Service-Park als Zelt-Garage (Einfahrt, Räderwechsel, Motorhaube, Waschen), Zielrampe in 3D mit Fahrern auf dem Dach, PROFIL mit Name, Land
+  und 5 Looks, schnellere Gegner. Bericht: `docs/meilensteine/m13e.md`.
 - **M13d** (0.13d) – **Rally-Modus.** 3 Etappen (jede Strecke einmal) oder 6 (jede zweimal, nie zur gleichen Zeit, einmal trocken, einmal nass), Plan gewürfelt
   und gespeichert. Sieben erfundene Gegner, LEICHT / MITTEL / SCHWER, geeicht an Linos Zeiten; am Checkpoint Rang und Abstand, nach jeder Etappe die Tabelle.
   Ein Neustart je Rally; Abbruch kostet ihn, danach +30 s. Schmutz bleibt bis zum Service-Park (3D-Zelt, Mechaniker waschen das Auto). Siegerehrung mit Podest,

@@ -950,7 +950,7 @@ if (teil('s')) {
     const s = await oeffne(WURZEL, '?menue=aus&ton=aus&strecke=alpen', { auto: id, speicher: { 'alpineRally.einstellungen': JSON.stringify({ kamera: 'cockpit' }) } });
     const r = await s.page.evaluate(() => {
       const A = window.__alpineRally; A.start({ countdown: false }); const m0 = A.kams.modus; A.neustart(); const m1 = A.kams.modus;
-      const opt = A.seiten.einstellungen.eintraege.find((e) => e.text === 'einst.kamera').optionen().map((o) => o.wert).join('/');
+      const opt = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((e) => e.text === 'einst.kamera').optionen().map((o) => o.wert).join('/');
       return { m0, m1, einst: A.einstellungen.kamera, opt };
     });
     await s.schliessen();
