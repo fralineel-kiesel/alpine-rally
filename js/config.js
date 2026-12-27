@@ -2629,14 +2629,26 @@ export const CONFIG = {
     },
     // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
     fahrer: [
-      { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen' },
-      { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet' },
-      { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland' },
-      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen' },
-      { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland' },
-      { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet' },
-      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet' },
+      { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen', figur: { haar: '#e8d08a', haut: '#f0cba8', hautDunkel: '#d0a07c', bart: '#d8b86a' } },
+      { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet', figur: { frau: true, haar: '#2a1c18', haut: '#e8ba94', hautDunkel: '#c8966f' } },
+      { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland', figur: { haar: '#4a3020', kappe: '#c8281e', haut: '#e8ba94', hautDunkel: '#c8966f' } },
+      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen', figur: { frau: true, zopf: true, haar: '#f0d878', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
+      { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland', figur: { haar: '#1c1816', schnauz: '#1c1816', haut: '#d8a47a', hautDunkel: '#b48058' } },
+      { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet', figur: { frau: true, zopf: true, haar: '#b84a20', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
+      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet', figur: { haar: '#241a16', bart: '#3a2a22', haut: '#c89468', hautDunkel: '#a4744c' } },
     ],
+    // 3D-Figuren aus Klötzchen (M13e, js/figur3d.js): Farben der 5 Looks des Spielers, der Gegner (je Auto), Mechaniker und Zuschauer
+    figuren: {
+      fahrer: { anzug: '#ff8a1e', dunkel: '#b8560c', streifen: '#f8f4e8', haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#5a3a22', schuh: '#1c1c20', handschuh: '#2a2c32', gurt: '#2a2c32' },
+      fahrerin: { anzug: '#14948c', dunkel: '#0c5c5c', streifen: '#ff5a96', haut: '#f0c8a4', hautDunkel: '#d09c78', haar: '#8a3a1c', schuh: '#f0f0ea', handschuh: '#f0f0ea', gurt: '#f0f0ea' },
+      helm: { anzug: '#2c50c0', dunkel: '#f0f0ea', streifen: '#e8281e', haut: '#e8ba94', schuh: '#1c1c20', handschuh: '#1c1c20', gurt: '#1c1c20', schale: '#f4f4f0', visier: '#1a2434', visierRand: '#3a4454', glanz: '#8cc8f0' },
+      retro: { anzug: '#6a3a20', dunkel: '#4a2814', hose: '#3c5a8c', haut: '#e0a87c', hautDunkel: '#bc8458', haar: '#2c1a10', schuh: '#f4f4ee', streifen: ['#f0c040', '#e87a20', '#c83c1c', '#6a3a20'], brille: ['#2c1c14', '#e8b428', '#d8904c'] },
+      kuh: { anzug: '#f4f2ea', fleck: '#24201e', rosa: '#f4a8b0', horn: '#e8d8a8', hornSpitze: '#a89468', haut: '#e8ba94', hautDunkel: '#c8966f', riemen: '#b82820', glocke: '#e0a828' },
+      anzug: { rt4: ['#f0f0ea', '#a0a4ae'], delto: ['#d8d4c8', '#7484ac'], l073: ['#3a8a4a', '#1c5428'], escorta: ['#5a90c8', '#2c5488'], imprexa: ['#2c4cb0', '#f0c030'] }, // Gegner je Auto: hell, dunkel
+      mechaniker: { anzug: '#c83424', dunkel: '#8a2018', streifen: '#f0f2c8', kappe: '#24406e', schirm: '#182c50', schuh: '#1d1e22', handschuh: '#3a3d44', gurt: '#2a2c32', kragen: '#24406e',
+        koepfe: [{ haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#4a3020' }, { haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#8a8a90', schnauz: '#8a8a90' }, { haut: '#f0c8a4', hautDunkel: '#d09c78', haar: '#c89040', zopf: true }, { haut: '#a06a44', hautDunkel: '#7c4e30', haar: '#1c1614' }, { haut: '#e0a87c', hautDunkel: '#bc8458', haar: '#6a2c14', bart: '#8a3c1c' }, { haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#1c1614' }] },
+      zuschauer: { jacken: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c', '#2a9a94', '#e0709c', '#34405c'], hosen: ['#3c5a8c', '#2c3440', '#5a4a38', '#6a6e74', '#24406e'], haut: ['#e8ba94', '#f0cba8', '#c89468', '#8a5a3a', '#e0a87c'], haare: ['#3a2618', '#6a4424', '#1c1a1c', '#d8b060', '#8a8a90', '#a04c24'] },
+    },
     farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
     // Siegerehrung (js/siegerehrung.js): takt = Sekunden, nach denen der Dritte, Zweite und Sieger aufs Podest springen
     ehrung: {

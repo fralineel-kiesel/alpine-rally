@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>M13e Vorschau</title>
+<!-- Nur für die Werkzeuge (tools/m13e-schnappschuss.mjs): Figuren, Service-Park und Zielrampe ohne das ganze Spiel -->
+<style>body{margin:0;background:#222}canvas{position:absolute;left:0;top:0;image-rendering:pixelated}</style>
+<script type="importmap">{ "imports": { "three": "../lib/three.module.min.js" } }</script>
+<canvas id="b" width="640" height="360"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { CONFIG } from '../js/config.js';
+const r = window.R = new THREE.WebGLRenderer({ canvas: document.getElementById('b'), antialias: false, preserveDrawingBuffer: true }); r.setSize(640, 360, false);
+window.THREE = THREE; window.CONFIG = CONFIG;
+// Figuren in einer Reihe: wer = Liste aus [{look}|{gegner}|..., pose, ding], blick = Grad
+window.figuren = async (wer, { blick = 20, uhr = 1.3, abstand = 0.95, nah = 5.2, hoch = 1.5 } = {}) => {
+  const F = await import('../js/figur3d.js'), s = new THREE.Scene(), k = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 50), feld = F.baueFigurenFeld(3000); s.background = new THREE.Color('#88a0b0');
+  s.add(new THREE.AmbientLight('#fff', 1.6)); const d = new THREE.DirectionalLight('#fff', 2.2); d.position.set(3, 6, 5); s.add(d, feld.mesh); const b = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshLambertMaterial({ color: '#7a7a70' })); b.rotation.x = -Math.PI / 2; s.add(b);
+  wer.forEach(([w, pose, ding, y], i) => { const f = feld.neu({ ...w, dinge: ding ? [ding] : [] }); f.x = (i - (wer.length - 1) / 2) * abstand; f.dreh = (y ?? blick) * Math.PI / 180; f.haltung(pose, uhr); f.nimm(ding); });
+  feld.aktualisiere(); k.position.set(0, hoch, nah); k.lookAt(0, 0.95, 0); r.render(s, k); return { calls: r.info.render.calls, dreiecke: r.info.render.triangles, kloetze: feld.mesh.count };
+};
+window.fertig = true;
+</script>
