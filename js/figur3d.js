@@ -45,6 +45,8 @@ export const POSEN = {
   geht(a, t) { const s = S(t * Math.PI), c = C(t * Math.PI), k = Math.max(0, c), l = Math.max(0, -c); setz(a, BEIN_L, -s * 27); setz(a, BEIN_R, s * 27); setz(a, FUSS_L, 6 + k * 38); setz(a, FUSS_R, 6 + l * 38); setz(a, ARM_L, s * 24, 0, 6); setz(a, ARM_R, -s * 24, 0, -6); setz(a, HAND_L, -20); setz(a, HAND_R, -20); setz(a, RUMPF, 4, s * 5); setz(a, KOPF, -3); setz(a, ZOPF, 12 + Math.abs(s) * 14); a[SPRUNG] = Math.abs(c) * 0.025; },
   // trägt etwas vor dem Bauch (Rad, Kiste)
   traegt(a, t) { POSEN.geht(a, t); setz(a, ARM_L, -34, -6, 10); setz(a, ARM_R, -34, 6, -10); setz(a, HAND_L, -48); setz(a, HAND_R, -48); setz(a, RUMPF, -5); },
+  // steht da und hält etwas vor dem Bauch
+  haelt(a, t, p) { POSEN.traegt(a, 0); setz(a, BEIN_L, 0, 0, 4); setz(a, BEIN_R, 0, 0, -4); setz(a, FUSS_L, 0); setz(a, FUSS_R, 0); setz(a, KOPF, -3, S(t * 0.7 + p) * 16); a[SPRUNG] = 0; },
   // kniet (auf dem rechten Knie) und arbeitet mit beiden Händen vor sich
   kniet(a, t, p) { const s = S(t * 9 + p * 5), l = S(t * 1.7 + p); a[TIEF] = 0.4; setz(a, BEIN_L, -88, 0, 12); setz(a, FUSS_L, 86); setz(a, BEIN_R, 4, 0, -4); setz(a, FUSS_R, 84); setz(a, RUMPF, 16 + l * 2); setz(a, ARM_L, -58, 4, 8); setz(a, HAND_L, -26 + s * 3); setz(a, ARM_R, -60 + s * 7, -4, -8); setz(a, HAND_R, -26 - s * 9); setz(a, KOPF, 4, l * 7); },
   // beugt sich über den Motor

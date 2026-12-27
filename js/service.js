@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { baueAuto } from './car.js';
+import { schneideHaube, losesRad, bremsen, heckmotor } from './autoteile.js';
 import { baueFigurenFeld, spiele } from './figur3d.js';
 import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, wald, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText } from './kulisse.js';
 
@@ -110,15 +111,36 @@ export function baueService(opt) {
   // --- Leute --------------------------------------------------------------------------------------------
   // Ort neben dem stehenden Auto (Auto-Koordinaten: +x = seine linke Seite, +z = vorn) in Bühnen-Koordinaten, Blick in Grad
   const am = (x, z, blick) => ({ x: x * Math.cos(ENDWINKEL) + z * Math.sin(ENDWINKEL), z: -x * Math.sin(ENDWINKEL) + z * Math.cos(ENDWINKEL), blick: blick + ENDWINKEL / GRAD });
-  const T0 = K.einfahrt, FERTIG = T0 + K.arbeit, spieler = feld.neu({ look: opt.look || 'fahrer', dinge: ['daumen'] }), leute = [];
-  const mech = (nr, dinge, schritte) => { const f = feld.neu({ mechaniker: nr, dinge: [...dinge, 'daumen'] }); leute.push([f, schritte]); return f; };
-  const wasch = [T0 + 1.6, T0 + K.arbeit - 1.8]; // von wann bis wann gewaschen wird
-  const schluss = (s, ab) => ({ ...s, ab, pose: 'daumen', ding: 'daumen' });
-  mech(0, ['schwamm'], [{ ab: 0, x: 1.7, z: -2.75, blick: -80, pose: 'steht' }, { ab: T0 + 0.1, ...am(1.42, 0.1, -90), pose: 'wischt', ding: 'schwamm' }, schluss(am(1.42, 0.1, -90), FERTIG - 1.2)]);
-  mech(1, ['lanze'], [{ ab: 0, x: -4.2, z: -2.3, blick: -40, pose: 'hueften' }, { ab: T0 + 0.1, ...am(-1.2, -4.1, 22), pose: 'strahlt', ding: 'lanze' }, schluss(am(-1.2, -4.1, 60), FERTIG - 0.9)]);
-  mech(2, ['schwamm'], [{ ab: 0, x: 3.4, z: 2.1, blick: -90, pose: 'winkt' }, { ab: T0 + 0.1, ...am(-1.45, 1.1, 90), pose: 'wischt', ding: 'schwamm' }, schluss(am(-1.75, 1.1, 30), FERTIG - 1)]);
-  mech(4, ['klemmbrett'], [{ ab: 0, x: 4.2, z: -0.4, blick: -90, pose: 'steht', ding: 'klemmbrett' }]);
-  leute.push([spieler, [{ ab: 0, ...am(1.0, 0.1, 0), pose: 'steht' }, { ab: T0 + 1.0, ...am(1.7, 2.9, 200), pose: 'schaut' }, { ab: T0 + 3.4, x: 4.1, z: 1.4, blick: -88, pose: 'schaut' }, { ab: FERTIG - 0.6, x: 4.1, z: 1.4, blick: -70, pose: 'daumen', ding: 'daumen' }]]);
+  const T0 = K.einfahrt, FERTIG = T0 + K.arbeit, q = (t) => T0 + t * K.arbeit / 12, spieler = feld.neu({ look: opt.look || 'fahrer', dinge: ['daumen'] }), leute = []; // q: Sekunden nach der Einfahrt (für 12 s Arbeit)
+  const mech = (nr, dinge, schritte) => { const f = feld.neu({ mechaniker: nr, dinge: [...dinge, 'daumen'] }); leute.push([f, schritte]); return f; }, gut = (ab, wo) => ({ ab, ...wo, pose: 'daumen', ding: 'daumen' });
+  const rz = m.raeder.z, RX = -1.5, HM = heckmotor(m.id) ? -1 : 1, ende = m.masse.laenge / 2; // RX: so weit neben der Mitte knien die Leute an den Rädern; HM = -1: Motor hinten
+  // 0, 1: Räder auf der Kameraseite (bringen das neue mit, tragen das alte weg); 2: Motor; 3: Schwamm auf der anderen Seite; 4: Hochdruckreiniger; 5: Wagenheber und die Räder drüben
+  const M0 = mech(0, ['schrauber'], [{ ab: 0, x: 3.0, z: 2.5, blick: -110, pose: 'haelt' }, { ab: q(0), ...am(RX, rz, 90), pose: 'kniet', ding: 'schrauber', traegt: true }, { ab: q(7.2), x: 4.3, z: 3.0, blick: 60, pose: 'haelt', traegt: true }, gut(q(10.6), { x: 4.2, z: 2.95, blick: -40 })]);
+  const M1 = mech(4, ['schrauber'], [{ ab: 0, x: -1.6, z: 3.3, blick: -100, pose: 'haelt' }, { ab: q(0.1), ...am(RX, -rz, 90), pose: 'kniet', ding: 'schrauber', traegt: true }, { ab: q(7.5), x: -4.4, z: 1.7, blick: -70, pose: 'haelt', traegt: true }, gut(q(10.8), { x: -4.3, z: 1.65, blick: 60 })]);
+  mech(1, ['schluessel'], [{ ab: 0, x: 3.3, z: -1.9, blick: -80, pose: 'hueften' }, ...(HM > 0 ? [] : [{ ab: q(0), ...am(1.7, 0.9, 180), pose: 'steht' }]), { ab: q(HM > 0 ? 0 : 0.8), ...am(0.32, HM * (ende + 0.42), HM > 0 ? 180 : 0), pose: 'schraubt', ding: 'schluessel' }, gut(q(10.7), am(0.5, HM * (ende + 0.75), HM > 0 ? 210 : -60))]);
+  mech(2, ['schwamm'], [{ ab: 0, x: 1.7, z: -2.75, blick: -80, pose: 'steht' }, { ab: q(0.1), ...am(1.36, 0.05, -90), pose: 'wischt', ding: 'schwamm' }, gut(q(10.6), am(1.42, 0.05, -90))]);
+  const LANZE = mech(3, ['lanze'], [{ ab: 0, x: -4.2, z: -2.3, blick: -40, pose: 'hueften' }, { ab: q(0.1), ...am(-1.5, -4.3, 20), pose: 'strahlt', ding: 'lanze' }, gut(q(10.9), am(-1.5, -4.3, 60))]);
+  mech(5, ['schrauber'], [{ ab: 0, x: HM > 0 ? -2.6 : 3.6, z: HM > 0 ? -2.6 : -0.6, blick: -60, pose: 'steht' }, { ab: q(0), ...am(0.1, -HM * (ende + 1.35), HM > 0 ? 0 : 180), pose: 'pumpt' }, { ab: q(2.4), ...am(1.62, -HM * (ende + 0.5), 0), pose: 'steht' }, { ab: q(3.1), ...am(-RX, -HM * rz, -90), pose: 'kniet', ding: 'schrauber' }, { ab: q(6), ...am(2.1, 0, -90), pose: 'steht' }, { ab: q(6.6), ...am(-RX, HM * rz, -90), pose: 'kniet', ding: 'schrauber' }, { ab: q(9.6), ...am(1.9, HM * (rz + 0.2), -90), pose: 'steht' }, gut(q(10.5), am(1.9, HM * (rz + 0.2), -100))]);
+  mech(1, ['klemmbrett'], [{ ab: 0, x: 4.0, z: -1.5, blick: -80, pose: 'steht', ding: 'klemmbrett' }]);
+  leute.push([spieler, [{ ab: 0, ...am(1.0, 0.1, 0), pose: 'steht' }, { ab: T0 + 0.7, ...am(1.95, 1.7, 150), pose: 'steht' }, { ab: T0 + 2.4, x: 4.0, z: 0.1, blick: -80, pose: 'schaut' }, { ab: FERTIG - 0.8, x: 4.0, z: 0.1, blick: -60, pose: 'daumen', ding: 'daumen' }]]);
+
+  // --- Zerlegen: Haube, Bremsen, Räder (alt und neu), Wagenheber, Böcke ---
+  const haube = schneideHaube(auto); bremsen(auto);
+  // Räder: Reihenfolge wie auto.raeder (0 vorn drüben, 1 vorn hier, 2 hinten drüben, 3 hinten hier). ab = Sekunde, in der das alte abgeht
+  const raeder = auto.raeder.map((r, i) => {
+    const s = r.lenk.position.x > 0 ? 1 : -1, z = r.lenk.position.z, x = r.lenk.position.x, hier = s < 0, vorn = z > 0, ab = hier ? (vorn ? 2.9 : 3.3) : (vorn === HM > 0 ? 7.1 : 3.9), a = losesRad(auto, i, false), n = losesRad(auto, i, true), seit = Math.sign(z), R = m.raeder.radius;
+    for (const g of [a, n]) { halter.add(g); g.visible = false; } const weg = s * 1.62, liegtA = [weg, 0.14, z + seit * 0.64, 90 * s], liegtN = [weg, 0.14, z - seit * 0.62, 90 * s], dran = [x, R + K.hub, z, 0], hand = [s * 1.24, R + 0.18, z, 0];
+    return { r, a, n, traeger: hier ? (vorn ? M0 : M1) : null, holt: q(1.25), bringt: q(vorn ? 7.2 : 7.5),
+      alt: [[q(ab), ...dran], [q(ab + 0.55), ...hand], [q(ab + 1.05), ...liegtA]], neu: [[q(ab + 1.15), ...liegtN], [q(ab + 1.7), ...hand], [q(ab + 2.2), ...dran]] };
+  });
+  const HB = bausatz(); HB.kiste(0, 0.1, 0, 0.36, 0.09, 0.8, '#d8281e').kiste(0, 0.17, 0.26, 0.16, 0.05, 0.2, '#3a3d44'); for (const [x, z] of [[-0.2, 0.32], [0.2, 0.32], [-0.2, -0.32], [0.2, -0.32]]) HB.zylinder(x, 0.06, z, 0.06, 0.06, '#1c1c20', [0, 0, 90], 8);
+  const heber = HB.netz('wagenheber'), HE = bausatz(); HE.kiste(0, 0, -0.62, 0.05, 0.05, 1.24, '#e8e8e2').kiste(0, 0, -1.2, 0.3, 0.05, 0.05, '#1c1c20'); const hebel = HE.netz('hebel'); hebel.position.set(0, 0.16, -0.34); heber.add(hebel); halter.add(heber); heber.rotation.y = HM > 0 ? 0 : Math.PI;
+  const BK = bausatz(); for (const w of [45, 135, 225, 315]) BK.stange([0, K.hub + 0.16, 0], [Math.sin(w * GRAD) * 0.17, 0.02, Math.cos(w * GRAD) * 0.17], 0.045, '#e0a020'); BK.kiste(0, K.hub + 0.17, 0, 0.13, 0.05, 0.09, '#3a3d44'); const bock0 = BK.netz('bock'), boecke = [[-1, -0.62], [-1, 0.62], [1, -0.62], [1, 0.62]].map(([s, z], i) => { const g = i ? bock0.clone() : bock0; halter.add(g); g.seite = s; g.position.z = z; return g; });
+  // Ort eines losen Rads zur Zeit u auf seinem Weg [[Sekunde, x, y, z, gekippt (Grad)], ...]
+  const radOrt = (g, weg, u) => { let i = 0; while (i < weg.length - 2 && weg[i + 1][0] <= u) i++; const a = weg[i], b = weg[i + 1], k = weich((u - a[0]) / (b[0] - a[0])), bogen = Math.sin(k * Math.PI) * 0.1; g.position.set(a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k + bogen, a[3] + (b[3] - a[3]) * k); g.rotation.set(0, 0, (a[4] + (b[4] - a[4]) * k) * GRAD); };
+  // ... oder vor dem Bauch einer Figur (von der Bühne in die Lage des Autos gerechnet)
+  const radTragen = (g, f) => { const x = f.x + Math.sin(f.dreh) * 0.42 * f.gross, z = f.z + Math.cos(f.dreh) * 0.42 * f.gross, c = Math.cos(halter.rotation.y), s = Math.sin(halter.rotation.y), dx = x - halter.position.x, dz = z - halter.position.z; g.position.set(dx * c - dz * s, 0.98 + Math.sin(f.x * 9 + f.z * 9) * 0.012 - halter.position.y, dx * s + dz * c); g.rotation.set(0, f.dreh - halter.rotation.y + Math.PI / 2 * (g.kehre || 1), 0); };
+  const wasch = [q(1.5), q(10)]; // von wann bis wann gewaschen wird
   // Zuschauer am Band, Leute in den Nachbarzelten, Spaziergänger
   const gaeste = [...zuschauerReihe(feld, { a: [-22, -4.1], b: [-9.4, -6.4], zahl: 13, blick: 12, seed: 2 }), ...zuschauerReihe(feld, { a: [8.2, 0.7], b: [17.5, 2.6], zahl: 9, blick: 14 - 90 + 60, seed: 3 })];
   const nah = [[N1(-2.0, 1.9), 60, 3, 'kniet'], [N1(1.9, 2.4), -60, 5, 'hueften'], [N2(2.0, 2.0), -70, 1, 'schaut'], [N2(-2.0, 1.2), 60, 0, 'schraubt']].map(([[x, z], blick, nr, pose]) => { const f = feld.neu({ mechaniker: nr }); f.x = x; f.z = z; f.dreh = blick * GRAD; f.y = 0.03; f.p = pose; return f; });
@@ -126,29 +148,40 @@ export function baueService(opt) {
 
   // --- Wasser und Schaum ---
   const wasser = teilchen(szene, K.tropfen, ['#d8f0ff', '#9cd0f4', '#ffffff']), schaum = teilchen(szene, K.schaum, ['#f4faff', '#dcecfa']), flecken = schattenFlecken(szene, 60);
-  const fahrt = kamerafahrt(kamera, K.kamera.map((p) => [p[0] <= 1 ? p[0] * T0 : p[0] - 1 + T0, ...p.slice(1)]), K.bildHoch);
+  const fahrt = kamerafahrt(kamera, K.kamera.map((p) => (HM < 0 && p[0] === K.kameraHeck[0] ? K.kameraHeck : p)).map((p) => [p[0] <= 1 ? p[0] * T0 : p[0] - 1 + T0, ...p.slice(1)]), K.bildHoch);
   const duese = new THREE.Vector3(), ziel = new THREE.Vector3();
 
   const S = {
+    raeder, haube, leute, q,
     szene, kamera, auto, feld, halter, uhr: 0, fertig: false, dreck, T0, FERTIG,
     ende() { S.uhr = Math.max(S.uhr, FERTIG); S.schritt(0); },
     batterie(an) { auto.batterie(an); },
     schritt(dt) {
       S.uhr += dt; const u = S.uhr; S.fertig = u >= FERTIG; wehen.value = u;
       // Einfahrt: bremst weich ab; Räder drehen mit dem Weg
-      const k = 1 - (1 - klemme(u / T0)) ** 2, x = VON * (1 - k), steht = u >= T0, w = Math.atan2(1, STEIL + 2 * BOGEN * x); halter.position.set(x, 0.05 * weich((x + X + 2) / 2), STEIL * x + BOGEN * x * x); halter.rotation.y = w;
+      const e = 1 - (1 - klemme(u / T0)) ** 2, x = VON * (1 - e), steht = u >= T0, w = Math.atan2(1, STEIL + 2 * BOGEN * x); halter.position.set(x, 0.05 * weich((x + X + 2) / 2), STEIL * x + BOGEN * x * x); halter.rotation.y = w;
       for (const r of auto.raeder) { r.dreh.rotation.x = -x * 1.07 / m.raeder.radius * -1; if (r.vorne) r.lenk.rotation.y = -0.26 * (1 - weich((u - T0 * 0.75) / (T0 * 0.25))) * -1; }
       const nick = steht ? Math.sin((u - T0) * 9) * Math.exp(-(u - T0) * 4) * -0.022 : 0.012 * klemme(u / T0 * 3); auto.karosse.rotation.x = nick; auto.lichter(u < T0 + 0.4 && u > T0 * 0.35, false); scheinwerfer.intensity = u < T0 + 0.6 ? 12 : 0; auto.lampen(u < T0 + 0.6 ? (dunkel ? 3 : 1) : dunkel ? 2 : 0);
+      for (const [f, s] of leute) spiele(f, s, u); // (vor den Rädern: getragene Räder folgen den Leuten)
+      // Aufbocken, Haube, Räder
+      const hoch = weich((u - q(1.25)) / (q(2.3) - q(1.25))) * (1 - weich((u - q(9.7)) / (q(10.3) - q(9.7)))), pumpt = u > q(1.2) && u < q(2.3); auto.objekt.position.y = hoch * K.hub;
+      haube.oeffne(weich((u - q(1.0)) / 0.8) * (1 - weich((u - q(10.1)) / 0.55)) + (u > q(1.7) && u < q(2.3) ? Math.sin((u - q(1.7)) * 16) * 0.02 : 0));
+      const hw = weich((u - q(0.5)) / 0.7) * (1 - weich((u - q(10.3)) / 0.6)); heber.position.set(0, 0, -HM * (ende - 0.25 + (1 - hw) * 1.1)); heber.visible = u > T0 && hw > 0.01; hebel.rotation.x = (pumpt ? 0.52 + Math.sin(u * 8) * 0.2 : u < q(1.2) ? 0.7 : 0.3);
+      for (const g of boecke) { const k = weich((u - q(2.0)) / 0.5) * (1 - weich((u - q(9.1)) / 0.5)); g.position.x = g.seite * (1.75 - 1.1 * k); g.visible = k > 0.01; }
+      for (const R of raeder) {
+        const ab = u >= R.alt[0][0], neu = u >= R.neu[2][0]; R.r.lenk.visible = !ab;
+        R.a.visible = ab; if (ab) { if (R.traeger && u >= R.bringt) { if (u < q(10.4)) radTragen(R.a, R.traeger); else { R.a.position.y = 0.09; R.a.rotation.set(0, 0, -Math.PI / 2); } } else radOrt(R.a, R.alt, u); }
+        R.n.visible = R.traeger ? true : u > T0; if (neu) { R.n.position.copy(R.r.lenk.position); R.n.position.y += hoch * K.hub; R.n.rotation.set(0, 0, 0); } else if (R.traeger && u < R.holt) radTragen(R.n, R.traeger); else if (R.traeger && u < R.neu[0][0]) { R.n.position.set(R.neu[0][1], 0.14, R.neu[0][3]); R.n.rotation.set(0, 0, -Math.PI / 2); } else radOrt(R.n, R.neu, u);
+      }
       // Waschen
       const a = klemme((u - wasch[0]) / (wasch[1] - wasch[0])), waescht = a > 0 && a < 1; dreck.menge = voll * (1 - a); auto.dreck(dreck);
-      // Leute
-      for (const [f, s] of leute) spiele(f, s, u); spieler.sichtbar = u > T0 + 0.5; if (u < T0 + 1.0) spieler.y = -0.6 * (1 - weich((u - T0 - 0.5) / 0.5));
+      spieler.sichtbar = u > T0 + 0.2; if (u < T0 + 0.7) spieler.y = -0.6 * (1 - weich((u - T0 - 0.2) / 0.5));
       for (const f of gaeste) { if (f.mitFahne >= 0) f.haltung('winkt', u * 0.6); else f.haltung(f.art < 0.3 ? 'klatscht' : f.art < 0.5 ? 'schaut' : f.art < 0.62 ? 'winkt' : f.art < 0.8 ? 'hueften' : 'steht', u); }
       for (const f of nah) f.haltung(f.p, u);
       for (const f of wanderer) { const [x0, z0, x1, z1, v, ab] = f.weg, l = Math.hypot(x1 - x0, z1 - z0), s = ((u + ab) * v) % (l + 6), q = Math.min(1, s / l); f.sichtbar = s < l; f.x = x0 + (x1 - x0) * q; f.z = z0 + (z1 - z0) * q; f.dreh = Math.atan2(x1 - x0, z1 - z0); f.haltung('geht', s / 0.62); }
       feld.aktualisiere();
       // Wasserstrahl aus der Lanze, Schaum am Auto
-      const L = leute[1][0], an = waescht && L.haelt >= 0 && u > wasch[0] + 0.2; duese.copy(feld.hand(L, 0.62)); const q = am(-0.2 + Math.sin(u * 1.9) * 0.3, -1.0 + Math.sin(u * 1.1) * 0.7, 0); ziel.set(q.x, 0.75 + Math.sin(u * 2.7) * 0.35, q.z);
+      const L = LANZE, an = waescht && L.haelt >= 0 && u > wasch[0] + 0.2; duese.copy(feld.hand(L, 0.62)); const zl = am(-0.1 + Math.sin(u * 1.9) * 0.5, -1.75 + Math.sin(u * 1.1) * 0.3, 0); ziel.set(zl.x, 0.85 + Math.sin(u * 2.7) * 0.35, zl.z);
       for (let i = 0; i < wasser.zahl; i++) {
         const t = (u * 2.2 + fest(i)) % 1, streu = 0.07 + t * 0.4, sp = t > 0.72 ? (t - 0.72) * 3.2 : 0;
         wasser.setze(i, duese.x + (ziel.x - duese.x) * Math.min(1, t / 0.72) + (fest(i + 90) - 0.5) * streu - sp * (0.5 + fest(i + 5)) * 0.6, duese.y + (ziel.y - duese.y) * Math.min(1, t / 0.72) + (fest(i + 190) - 0.5) * streu + sp * 0.7 * fest(i + 7) - sp * sp * 0.9, duese.z + (ziel.z - duese.z) * Math.min(1, t / 0.72) + (fest(i + 290) - 0.5) * streu, an ? 0.045 + t * 0.045 : 0);

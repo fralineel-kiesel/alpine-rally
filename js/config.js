@@ -2665,13 +2665,15 @@ export const CONFIG = {
     service: {
       einfahrt: 3.4,           // Sekunden, bis das Auto im Zelt steht
       arbeit: 12,              // ... und so lange arbeiten die Mechaniker danach (WEITER überspringt alles)
+      hub: 0.24,               // so hoch wird das Auto aufgebockt (Meter)
       tropfen: 150, schaum: 60, // so viele Wassertropfen und Schaumflocken
       bildHoch: 15,            // so viele Pixel rückt das Bild nach oben (Platz für die Leiste)
       // Kamerafahrt: [Zeit, x, y, z, Blick auf x, y, z, Sichtfeld]. Zeit 0 bis 1 = Anteil der Einfahrt, danach Sekunden nach der Einfahrt (plus 1)
       kamera: [
         [0, 4.6, 2.9, 14.5, -5.5, 1.5, 0, 40], [0.55, 2.2, 2.3, 12.2, -2.6, 1.35, 0, 39], [1, 0.4, 2.0, 9.2, 0, 1.2, 0, 38],
-        [4, 4.6, 1.75, 7.4, 0.9, 0.95, 0.2, 36], [7, 5.2, 2.0, 6.7, 1.3, 0.95, 0, 34], [10, -1.6, 1.6, 7.6, -0.3, 0.95, 0, 37], [13, 1.3, 2.0, 8.9, 0.1, 1.15, 0, 38],
+        [3.2, 2.6, 1.8, 8.0, 0.7, 1.0, 0.2, 37], [5.4, 4.7, 1.7, 6.3, 1.2, 0.85, 0.4, 36], [7.6, 3.9, 2.55, 4.9, 1.35, 0.85, 0.2, 35], [10, 0.2, 1.8, 7.2, 0.1, 0.9, 0, 37], [13, 1.2, 1.95, 8.2, 0.1, 1.12, 0, 38],
       ],
+      kameraHeck: [7.6, -3.4, 2.0, 5.3, -1.0, 0.95, 0.1, 38], // ersetzt den Stützpunkt mit derselben Zeit, wenn der Motor hinten sitzt (Lanza 073)
       dach: ['#2458a8', '#f0f0ea'], wand: ['#d8dce2', '#c0c6d0'], matte: ['#3e5f84', '#466a92', '#24384e'], laster: ['#f0f0ea', '#c8281e'],
       nachbarn: [['#c8281e', '#f0f0ea'], ['#3a8a4a', '#f0f0ea']], // Dächer der Nachbarzelte
     },
