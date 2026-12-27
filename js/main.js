@@ -85,7 +85,7 @@ import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN,
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
-import { profil, baueLookVorschau } from './profil.js'; // M13e: Name, Land, Look
+import { baueLookVorschau, erststartNoetig } from './profil.js'; // M13e: Name, Land, Look
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
 // Einstellungen laden (fehlt der Browser-Speicher: Standardwerte) und Sprache setzen
@@ -1392,7 +1392,7 @@ function weiter() {
 function zumMenue() {
   ton.entsperren(); // M7a: erster Tastendruck / Klick auf dem Titel: jetzt darf es Ton geben
   if (einstellungen.vollbild) vollbild(true); // gespeichertes Vollbild (geht nur nach einem Tastendruck)
-  ablauf.wechsle('menue');
+  ablauf.wechsle('menue', erststartNoetig() ? seiten.erststart() : null); // M13f: beim allerersten Mal zuerst Name, Land, Look
 }
 function zumHauptmenue() {
   neustart(); lampen.standard();
@@ -1503,7 +1503,7 @@ function autoWechseln(id, lack = null, merken = true) {
 auswahl.auto = Math.max(0, AUTOS.findIndex((a) => a.id === autoWahl.modell));
 
 ablauf.registriere('titel', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: () => menue.zeige(seiten.titel) });
-ablauf.registriere('menue', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: () => menue.zeige(seiten.haupt) });
+ablauf.registriere('menue', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => menue.zeige(seite || seiten.haupt) });
 // (nach GO kommt 'rennen' mitten in der Spielschleife: dann nichts leeren, die Schritte laufen nahtlos weiter)
 ablauf.registriere('rennen', { welt: 'rennen', hud: true, betreten: (alt) => { if (alt !== 'countdown') { eingabeLeeren(); akku = 0; } } });
 ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.abdunkelnPause, betreten: () => menue.zeige(rallyF.aktiv ? rallyF.seiten.pause : seiten.pause) });
@@ -1589,9 +1589,9 @@ function buehnenBild(dt) {
 // M13f: jede Menüseite mit bild3d = { art: 'auto' | 'look', rahmen } bekommt ihr 3D-Bild in den Rahmen (Garage, Einzeletappe, Rally, Profil)
 let lookVorschau = null;
 const bild3d = () => { const b = ablauf.def && ablauf.def.menue && sicht > 0 && menue.einblendung > 0 && menue.seite ? menue.seite.bild3d : null; return b && b.rahmen ? b : null; };
-function lookZeichnen(dt, r) {
+function lookZeichnen(dt, r, look) {
   if (!lookVorschau) lookVorschau = baueLookVorschau(renderer);
-  const f = renderer.domElement.width / B; lookVorschau.zeichne(dt, profil.look, Math.round(r.x * f), Math.round((H - r.y - r.h) * f), Math.round(r.b * f), Math.round(r.h * f));
+  const f = renderer.domElement.width / B; lookVorschau.zeichne(dt, look, Math.round(r.x * f), Math.round((H - r.y - r.h) * f), Math.round(r.b * f), Math.round(r.h * f));
 }
 // im HUD ein Loch über einem 3D-Bild im Menü, so weit wie die Seite eingeblendet ist
 function loch(r) {
@@ -1853,7 +1853,7 @@ function schleife(jetzt) {
   }
   // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite zu sehen ist; M13f: auch Einzeletappe und Rally)
   const v3d = bild3d(), gRahmen = v3d && v3d.art === 'auto' ? v3d.rahmen : null;
-  if (v3d && v3d.art === 'look') lookZeichnen(dt, v3d.rahmen); // M13e
+  if (v3d && v3d.art === 'look') lookZeichnen(dt, v3d.rahmen, v3d.look()); // M13e
   const vId = gRahmen ? v3d.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
   if (gRahmen) {
     const f = renderer.domElement.width / B;

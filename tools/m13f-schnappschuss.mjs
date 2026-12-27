@@ -1,14 +1,16 @@
-// Arbeitsbilder vom echten Spiel (M13f): node tools/m13f-schnappschuss.mjs <ordner> [--handy hoch|quer] [--lager '<json localStorage>'] [--adresse a=1&b=2] <schritt> ...
+// Arbeitsbilder vom echten Spiel (M13f): node tools/m13f-schnappschuss.mjs <ordner> [--handy hoch|quer] [--lager '<json localStorage>'] [--adresse a=1&b=2] [--pur] <schritt> ...
 // Schritte: eine Taste (ArrowDown, Enter ...), "zeile:<Text-Schlüssel>" (hingehen und bestätigen), "bild:<name>", "warte:<ms>", "js:<Ausdruck>"
 import fs from 'node:fs';
 import path from 'node:path';
 if (!process.argv.includes('--nur')) process.argv.push('--nur', 'nichts');
 const { oeffne } = await import('./m13d-test.mjs');
 const a = process.argv.slice(2, -2), hol = (n) => { const i = a.indexOf(n); return i < 0 ? null : a.splice(i, 2)[1]; };
+const pur = a.includes('--pur') && a.splice(a.indexOf('--pur'), 1); // (--pur: Adresse ganz ohne Schalter, 640x360 aus den Einstellungen)
 const handy = hol('--handy'), lager = hol('--lager'), adresse = hol('--adresse') || 'aufloesung=640x360', ordner = a.shift(); fs.mkdirSync(ordner, { recursive: true });
 const H = { hoch: [402, 874], quer: [874, 402] }[handy], s = await oeffne(adresse, H ? { breite: H[0], hoehe: H[1], geraet: { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } } : {}), p = s.page;
 await p.addInitScript((l) => { if (sessionStorage.getItem('lagerDa')) return; sessionStorage.setItem('lagerDa', '1'); for (const [k, v] of Object.entries(l)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, lager ? JSON.parse(lager) : {});
-await s.laden(); await p.waitForTimeout(400);
+p.on('pageerror', () => { console.log('Abbruch'); process.exit(1); });
+await s.laden(); if (pur) { await p.evaluate(() => { location.href = '/index.html'; }).catch(() => {}); await p.waitForTimeout(500); await s.bereit(); } await p.waitForTimeout(400);
 for (const x of a) {
   const [k, ...r] = x.split(':'), w = r.join(':');
   if (k === 'zeile') { await s.waehle(w); await p.waitForTimeout(450); } else if (k === 'warte') await p.waitForTimeout(+w); else if (k === 'js') console.log(JSON.stringify(await p.evaluate(w)));

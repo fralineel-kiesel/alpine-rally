@@ -41,26 +41,44 @@ export function zeichneFahne(c, land, x, y, g = 1) {
 export const saubererName = (n) => [...String(n).toUpperCase()].filter((x) => ZEICHEN.includes(x)).slice(0, LAENGE).join('').trim();
 const STANDARD = { name: '', land: 'SUI', look: LOOKS[0] };
 let kaputt = false; // beim Laden war etwas Unlesbares da (dann gilt der Standard, die Seite PROFIL sagt es)
+let vorhanden = false; // M13f: ein brauchbares Profil war oder ist gespeichert
 function lade() {
   try {
     const text = window.localStorage.getItem(NAME_PROFIL); if (text == null) return { ...STANDARD };
     const d = JSON.parse(text); if (!d || typeof d !== 'object' || typeof d.name !== 'string' || !LAENDER.includes(d.land) || !LOOKS.includes(d.look)) throw new Error('passt nicht');
+    vorhanden = true;
     return { name: saubererName(d.name), land: d.land, look: d.look };
   } catch { kaputt = true; try { window.localStorage.removeItem(NAME_PROFIL); } catch { /* gesperrt */ } return { ...STANDARD }; }
 }
 export const profil = typeof window === 'undefined' ? { ...STANDARD } : lade();
-export function setzeProfil(neu) { Object.assign(profil, neu); kaputt = false; try { window.localStorage.setItem(NAME_PROFIL, JSON.stringify(profil)); } catch { /* gesperrt: gilt bis zum Schliessen */ } }
+export function setzeProfil(neu) { Object.assign(profil, neu); kaputt = false; vorhanden = true; try { window.localStorage.setItem(NAME_PROFIL, JSON.stringify(profil)); } catch { /* gesperrt: gilt bis zum Schliessen */ } }
 export const profilName = () => profil.name || t('rally.du');
+
+// --- Erster Start (M13f): Name, Land, Look nach dem Titelbild, genau einmal ----------------------------------
+// Gemerkt in localStorage "alpineRally.erststart". Geht das nicht, merkt es sich der Tab (sessionStorage, sonst window.name): höchstens einmal je Tab.
+// Mit einem Probe-Schalter in der Adresse (?menue=aus, ?ton=aus, ?rallyprobe=1 ...) kommt die Abfrage nie
+export const NAME_ERST = 'alpineRally.erststart';
+const SCHALTER = ['menue', 'ton', 'auto', 'strecke', 'aufloesung', 'fahrlabor', 'himmel', 'zeit', 'wetter', 'rally', 'rallyprobe', 'seilbahn', 'skipiste'];
+let gefragt = false;
+export function erststartNoetig() {
+  if (gefragt || vorhanden) return false;
+  const adresse = new URLSearchParams(window.location.search); if (SCHALTER.some((x) => adresse.has(x))) return false;
+  try { const L = window.localStorage; if (L.getItem(NAME_ERST)) return false; L.setItem(`${NAME_ERST}Test`, '1'); L.removeItem(`${NAME_ERST}Test`); return true; } catch { /* gesperrt oder voll: dann merkt es sich der Tab */ }
+  try { const da = window.sessionStorage.getItem(NAME_ERST); window.sessionStorage.setItem(NAME_ERST, '1'); return !da; } catch { /* auch gesperrt */ }
+  if (String(window.name).startsWith('alpineRally')) return false; window.name = 'alpineRally'; return true; // (die Rally trägt ihren Stand notfalls auch hier, js/rally.js)
+}
+function erststartFertig() { gefragt = true; try { window.localStorage.setItem(NAME_ERST, '1'); } catch { /* siehe oben */ } }
 
 // --- Seiten: PROFIL und NAME ------------------------------------------------------------------------------
 // teile = Bausteine aus js/menueseiten.js
-export function baueProfilSeiten({ menue, teile }) {
+// fertig = wohin nach dem letzten Schritt des ersten Starts
+export function baueProfilSeiten({ menue, teile, fertig: nachher = () => {} }) {
   const { textZeile, leer, ZURUECK } = teile;
   const seite = {
-    id: 'profil', titel: 'profil.titel', breite: 300, spalte: 176, minHoehe: 132, bild3d: { art: 'look', rahmen: null },
+    id: 'profil', titel: 'profil.titel', breite: 300, spalte: 176, minHoehe: 132, bild3d: { art: 'look', rahmen: null, look: () => profil.look },
     eintraege: () => [
       ...(kaputt ? [textZeile('profil.kaputt', CONFIG.rally.farben.dreher), leer(4)] : [leer(8)]),
-      { typ: 'aktion', text: 'profil.name', wert: () => profilName(), aktion: () => { eingabeNeu(); menue.oeffne(nameSeite); } }, leer(4),
+      { typ: 'aktion', text: 'profil.name', wert: () => profilName(), aktion: () => { eingabeNeu(false); menue.oeffne(nameSeite); } }, leer(4),
       { typ: 'auswahl', text: 'profil.land', optionen: () => LAENDER.map((l) => ({ wert: l, text: `land.${l}` })), lesen: () => profil.land, setzen: (land) => setzeProfil({ land }) }, leer(4),
       { typ: 'auswahl', text: 'profil.look', optionen: () => LOOKS.map((l) => ({ wert: l, text: `look.${l}` })), lesen: () => profil.look, setzen: (look) => setzeProfil({ look }) }, leer(12), ZURUECK,
     ],
@@ -73,36 +91,41 @@ export function baueProfilSeiten({ menue, teile }) {
   };
 
   // NAME: hoch/runter wechselt den Buchstaben, rechts/OK die nächste Stelle, links/zurück löscht, FERTIG speichert. Antippen geht überall
-  let name = [], entwurf = null, fertig = false; // name = bestätigte Zeichen, entwurf = Zeichen an der laufenden Stelle, fertig = Zeiger auf FERTIG
-  const eingabeNeu = () => { name = [...profil.name]; entwurf = null; fertig = name.length >= LAENGE; };
-  const speichern = () => { setzeProfil({ name: saubererName([...name, ...(entwurf ? [entwurf] : [])].join('')) }); menue.schliesse(); };
+  let name = [], entwurf = null, fertig = false, sprung = false, erst = false; // name = bestätigte Zeichen, entwurf = Zeichen an der laufenden Stelle, fertig = Zeiger auf FERTIG, sprung = daneben auf ÜBERSPRINGEN, erst = erster Start
+  const eingabeNeu = (beimErstenStart) => { erst = beimErstenStart; name = [...profil.name]; entwurf = null; sprung = false; fertig = name.length >= LAENGE; }, zuLand = () => { entwurfLand = profil.land; menue.oeffne(landSeite); };
+  const speichern = () => { setzeProfil({ name: saubererName([...name, ...(entwurf ? [entwurf] : [])].join('')) }); if (erst) zuLand(); else menue.schliesse(); };
   const weiter = () => { if (entwurf === null) { fertig = true; return; } name.push(entwurf); entwurf = null; if (name.length >= LAENGE) fertig = true; };
-  const loeschen = () => { if (entwurf !== null) entwurf = null; else name.pop(); fertig = false; };
+  const loeschen = () => { if (entwurf !== null) entwurf = null; else name.pop(); fertig = sprung = false; };
   const N = { y: 48, breit: 23, x0: Math.round((320 - LAENGE * 23) / 2), gitterY: 101, spalten: 14, zelle: 16, gx: 48 }, FELD = 14; // Lage der Stellen, der Buchstabentafel
-  const KNOEPFE = [{ text: 'profil.loeschen', x: 62, b: 88, was: loeschen }, { text: 'profil.fertig', x: 170, b: 88, was: speichern }], KY = 156;
+  const ZWEI = [{ text: 'profil.loeschen', x: 62, b: 88, was: loeschen }, { text: 'profil.fertig', x: 170, b: 88, was: speichern }], KY = 156;
+  const DREI = [{ text: 'profil.loeschen', x: 30, b: 80, was: loeschen }, { text: 'profil.fertig', x: 116, b: 80, was: speichern }, { text: 'profil.ueberspringen', x: 202, b: 88, was: zuLand }], knoepfe = () => (erst ? DREI : ZWEI);
   const nameSeite = {
-    id: 'profilName', blinkt: true, startKnopf: () => speichern(), zustand: () => ({ name: name.join(''), entwurf, fertig }), // (zustand: für Tests)
+    id: 'profilName', blinkt: true, startKnopf: () => speichern(), zustand: () => ({ name: name.join(''), entwurf, fertig, ...(erst ? { erst, sprung } : {}) }), // (zustand: für Tests)
     // art: 'hoch', 'runter', 'links', 'rechts', 'ok', 'zurueck'; gibt den Ton zurück
     eingabe(art) {
       if (art === 'hoch' || art === 'runter') {
-        if (fertig) { if (name.length >= LAENGE) return null; fertig = false; if (entwurf === null) return 'tick'; }
+        if (fertig) { if (name.length >= LAENGE) return null; fertig = sprung = false; if (entwurf === null) return 'tick'; }
         const i = ZEICHEN.indexOf(entwurf), n = ZEICHEN.length; entwurf = ZEICHEN[i < 0 ? (art === 'hoch' ? 0 : n - 3) : (i + (art === 'hoch' ? 1 : n - 1)) % n]; return 'tick';
       }
-      if (art === 'ok' && fertig) { speichern(); return 'bestaetigen'; }
+      if (art === 'ok' && fertig) { if (sprung) zuLand(); else speichern(); return 'bestaetigen'; }
+      if (sprung && (art === 'links' || art === 'zurueck')) { sprung = false; return 'tick'; } // (von ÜBERSPRINGEN zurück auf FERTIG)
+      if (fertig && erst && art === 'rechts') { if (sprung) return null; sprung = true; return 'tick'; }
       if (art === 'rechts' || art === 'ok') { if (fertig) return null; weiter(); return 'bestaetigen'; }
-      if (art === 'zurueck' && !name.length && entwurf === null) { menue.schliesse(); return 'zurueck'; } // (nichts mehr zu löschen: Seite zu, der alte Name bleibt)
+      if (art === 'zurueck' && !name.length && entwurf === null) {
+        if (erst) return null; // (erster Start: hier geht es nur mit FERTIG oder ÜBERSPRINGEN weiter)
+        menue.schliesse(); return 'zurueck'; } // (nichts mehr zu löschen: Seite zu, der alte Name bleibt)
       loeschen(); return 'zurueck';
     },
     maus(x, y) {
-      for (const k of KNOEPFE) if (x >= k.x && x < k.x + k.b && y >= KY - 2 && y < KY + 17) { k.was(); return 'bestaetigen'; }
+      for (const k of knoepfe()) if (x >= k.x && x < k.x + k.b && y >= KY - 2 && y < KY + 17) { k.was(); return 'bestaetigen'; }
       const s = Math.floor((x - N.gx) / N.zelle), z = Math.floor((y - N.gitterY) / FELD), i = z * N.spalten + s;
-      if (s >= 0 && s < N.spalten && z >= 0 && ZEICHEN[i]) { if (name.length >= LAENGE) return null; name.push(ZEICHEN[i]); entwurf = null; fertig = name.length >= LAENGE; return 'tick'; }
+      if (s >= 0 && s < N.spalten && z >= 0 && ZEICHEN[i]) { if (name.length >= LAENGE) return null; name.push(ZEICHEN[i]); entwurf = null; sprung = false; fertig = name.length >= LAENGE; return 'tick'; }
       const st = Math.floor((x - N.x0) / N.breit); if (st === name.length && y >= N.y - 14 && y < N.y + 46) return nameSeite.eingabe(y < N.y + 14 ? 'hoch' : 'runter'); // Pfeile über und unter der Stelle
-      if (st >= 0 && st < name.length && y >= N.y - 4 && y < N.y + 32) { name.length = st; entwurf = null; fertig = false; return 'tick'; } // frühere Stelle antippen: ab dort neu
+      if (st >= 0 && st < name.length && y >= N.y - 4 && y < N.y + 32) { name.length = st; entwurf = null; fertig = sprung = false; return 'tick'; } // frühere Stelle antippen: ab dort neu
       return null;
     },
     zeichne(c, uhr, blinkAn) {
-      zeichneTafel(c, 22, 6, 276, 168, M.ecke, M.farbeTafel, M.farbeRand); pixelText(c, t('profil.nameTitel'), 160, 12, 1, M.farbeTitel, 'mitte');
+      zeichneTafel(c, 22, 6, 276, 168, M.ecke, M.farbeTafel, M.farbeRand); pixelText(c, erst ? t(kaputt ? 'erst.kaputt' : 'erst.name') : t('profil.nameTitel'), 160, 12, 1, M.farbeTitel, 'mitte');
       c.fillStyle = M.farbeRand; c.globalAlpha = 0.35; c.fillRect(26, 22, 268, 1); c.globalAlpha = 1;
       for (let i = 0; i < LAENGE; i++) {
         const x = N.x0 + i * N.breit, hier = i === name.length && !fertig, z = i < name.length ? name[i] : hier ? entwurf : null; c.fillStyle = hier ? 'rgba(255, 154, 46, 0.22)' : 'rgba(255, 255, 255, 0.05)'; c.fillRect(x + 1, N.y - 4, N.breit - 3, 30);
@@ -111,10 +134,30 @@ export function baueProfilSeiten({ menue, teile }) {
       }
       pixelText(c, t('profil.hilfe'), 160, N.y - 22, 1, M.farbeHinweis, 'mitte');
       ZEICHEN.forEach((z, i) => { const x = N.gx + (i % N.spalten) * N.zelle, y = N.gitterY + Math.floor(i / N.spalten) * FELD, an = !fertig && z === entwurf; if (an) { c.fillStyle = M.farbeAuswahl; c.fillRect(x, y - 2, N.zelle - 1, FELD - 1); } if (z === ' ') { c.fillStyle = an ? '#101418' : M.farbeWert; c.fillRect(x + 4, y + 6, 8, 1); c.fillRect(x + 4, y + 4, 1, 3); c.fillRect(x + 11, y + 4, 1, 3); } else pixelText(c, z, x + 5, y + 1, 1, an ? '#101418' : M.farbeWert, 'links', an ? null : '#101418'); });
-      KNOEPFE.forEach((k, i) => { const an = i === 1 && fertig; c.fillStyle = an ? M.farbeAuswahl : 'rgba(255, 255, 255, 0.1)'; c.fillRect(k.x, KY - 1, k.b, 13); pixelText(c, t(k.text), k.x + k.b / 2, KY + 2, 1, an ? '#101418' : i ? M.farbeText : M.farbeHinweis, 'mitte', an ? null : '#101418'); });
+      knoepfe().forEach((k, i) => { const an = fertig && i === (sprung ? 2 : 1); c.fillStyle = an ? M.farbeAuswahl : 'rgba(255, 255, 255, 0.1)'; c.fillRect(k.x, KY - 1, k.b, 13); pixelText(c, t(k.text), k.x + k.b / 2, KY + 2, 1, an ? '#101418' : i === 1 ? M.farbeText : M.farbeHinweis, 'mitte', an ? null : '#101418'); });
     },
   };
-  return { profil: seite, name: nameSeite };
+  // --- Erster Start (M13f): nach dem Namen LAND und LOOK, je mit WEITER und ÜBERSPRINGEN; ZURÜCK geht einen Schritt zurück ---
+  let entwurfLand = profil.land, entwurfLook = profil.look; // (erst WEITER speichert)
+  const schluss = () => { erststartFertig(); nachher(); };
+  const schritt = (id, titel, zeile, weiterGehen, ueberspringen) => ({
+    id, titel, breite: 300, spalte: 176, minHoehe: 132,
+    eintraege: [leer(10), { ...zeile, typ: 'auswahl', ok: () => menue.waehleZeile('erst.weiter') }, leer(12),
+      { typ: 'aktion', knopf: true, text: 'erst.weiter', aktion: weiterGehen }, leer(6), { typ: 'aktion', text: 'profil.ueberspringen', aktion: ueberspringen }, ZURUECK],
+  });
+  const rahmen = (c, x, y, b, h) => { c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(x, y, b + 2, h + 2); c.globalAlpha = 1; c.fillStyle = P.hintergrund; c.fillRect(x + 1, y + 1, b, h); };
+  const zuLook = () => { entwurfLook = profil.look; menue.oeffne(lookSeite); };
+  const landSeite = Object.assign(schritt('erstLand', 'erst.land', { text: 'profil.land', optionen: () => LAENDER.map((l) => ({ wert: l, text: `land.${l}` })), lesen: () => entwurfLand, setzen: (l) => { entwurfLand = l; } },
+    () => { setzeProfil({ land: entwurfLand }); zuLook(); }, zuLook), {
+    zeichneRechts(c, x, y, b, h) { const bb = b - M.innen - 3; rahmen(c, x, y, bb, h - 2); zeichneFahne(c, entwurfLand, Math.round(x + 1 + (bb - 88) / 2), Math.round(y + (h - 56) / 2), 8); },
+  });
+  const lookSeite = Object.assign(schritt('erstLook', 'erst.look', { text: 'profil.look', optionen: () => LOOKS.map((l) => ({ wert: l, text: `look.${l}` })), lesen: () => entwurfLook, setzen: (l) => { entwurfLook = l; } },
+    () => { setzeProfil({ look: entwurfLook }); schluss(); }, schluss), {
+    bild3d: { art: 'look', rahmen: null, look: () => entwurfLook },
+    zeichneRechts(c, x, y, b, h) { const bb = b - M.innen - 3; rahmen(c, x, y, bb, h - 2); lookSeite.bild3d.rahmen = { x: x + 1, y: y + 1, b: bb, h: h - 2 }; },
+  });
+  // erststart() = erste Seite der drei Schritte (js/main.js, nach dem Titelbild)
+  return { profil: seite, name: nameSeite, land: landSeite, look: lookSeite, erststart: () => { eingabeNeu(true); return nameSeite; } };
 }
 
 // --- Vorschau: der Look auf einer Drehscheibe, gezeichnet in einen Ausschnitt des Bildes (wie js/garage.js) -----

@@ -551,7 +551,7 @@ export function baueSeiten(api) {
   const einstSteuerung = { id: 'einstSteuerung', titel: 'einst.steuerung', get eintraege() { return touchAn() ? steuerungTouchListe : steuerungOhneTouch; } }; // (Touch-Optionen nur im Touch-Modus)
   const einstTon = { id: 'einstTon', titel: 'einst.ton', eintraege: tonListe };
   const einstSonstiges = { id: 'einstSonstiges', titel: 'einst.sonstiges', eintraege: sonstigesListe };
-  const profilSeiten = baueProfilSeiten({ menue, teile: { textZeile, leer, ZURUECK } }); // Profil (M13e, js/profil.js)
+  const profilSeiten = baueProfilSeiten({ menue, teile: { textZeile, leer, ZURUECK }, fertig: () => menue.zeige(haupt) }); // Profil (M13e, js/profil.js)
   const einstellungenSeite = {
     id: 'einstellungen', titel: 'einst.titel',
     eintraege: [
@@ -918,7 +918,7 @@ export function baueSeiten(api) {
     teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)
-    titel, haupt, profil: profilSeiten.profil, profilName: profilSeiten.name, fahren: fahrenSeite, einzel: einzelSeite, auto: autoSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite, einstGrafik, einstSteuerung, einstTon, einstSonstiges, get alleEinstellungen() { return alleEinstellungen(); },
+    titel, haupt, profil: profilSeiten.profil, profilName: profilSeiten.name, erstLand: profilSeiten.land, erstLook: profilSeiten.look, erststart: profilSeiten.erststart, fahren: fahrenSeite, einzel: einzelSeite, auto: autoSeite, bestzeiten: bestzeitenSeite, einstellungen: einstellungenSeite, einstGrafik, einstSteuerung, einstTon, einstSonstiges, get alleEinstellungen() { return alleEinstellungen(); },
     tasten: tastenSeite, steuerung: steuerungSeite, symbole: legendeSeite, credits: creditsSeite, pause, frage,
   };
 }

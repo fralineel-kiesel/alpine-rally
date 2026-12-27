@@ -5,7 +5,7 @@
 // Eintrag-Typen:
 //   { typ: 'aktion', text, aktion(), wert?() }            Knopf (wert = Text rechts, optional)
 //   { typ: 'umschalter', text, lesen(), setzen(b) }        AN / AUS
-//   { typ: 'auswahl', text, optionen() -> [{ wert, text }], lesen(), setzen(w) }
+//   { typ: 'auswahl', text, optionen() -> [{ wert, text }], lesen(), setzen(w), ok?() }   (ok = statt weiterzuschalten, M13f)
 //   { typ: 'regler', text, min, max, schritt, lesen(), setzen(w), anzeige(w) }
 //   { typ: 'taste', aktion }                               Tastenbelegung (Taste 1 und Taste 2)
 //   { typ: 'gruppe', text }                                Überschrift (nicht wählbar)
@@ -189,6 +189,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     if (e.typ === 'aktion' || (e.typ === 'info' && e.aktion)) { if (e.aktion() !== 'ohneTon') klang('bestaetigen'); } // (M10b: wählbare Info-Zeile mit Aktion, z. B. Etappe)
     else if (e.typ === 'kacheln') { e.kacheln[o.platz].aktion(); klang('bestaetigen'); }
     else if (e.typ === 'zurueck') zurueck();
+    else if (e.typ === 'auswahl' && e.ok) { e.ok(); klang('bestaetigen'); } // M13f: OK wählt nicht das Nächste, sondern geht weiter
     else if (e.typ === 'umschalter' || e.typ === 'auswahl') aendern(e, 1);
     else if (e.typ === 'taste') { warten = { aktion: e.aktion, platz: o.platz }; meldung = null; klang('bestaetigen'); }
     schmutzig = true;

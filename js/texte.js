@@ -438,6 +438,13 @@ export const TEXTE = {
   'profil.hilfe': { de: '↑↓ BUCHSTABE   → WEITER   ← LÖSCHEN', en: '↑↓ LETTER   → NEXT   ← DELETE' },
   'profil.loeschen': { de: 'LÖSCHEN', en: 'DELETE' },
   'profil.fertig': { de: 'FERTIG', en: 'DONE' },
+  // M13f: erster Start in drei Schritten
+  'profil.ueberspringen': { de: 'ÜBERSPRINGEN', en: 'SKIP' },
+  'erst.name': { de: 'WILLKOMMEN! WIE HEISST DU? (1/3)', en: 'WELCOME! ENTER YOUR NAME (1/3)' },
+  'erst.kaputt': { de: 'ALTES PROFIL UNLESBAR. WIE HEISST DU? (1/3)', en: 'OLD PROFILE UNREADABLE. YOUR NAME? (1/3)' },
+  'erst.land': { de: 'WOHER KOMMST DU? (2/3)', en: 'WHERE ARE YOU FROM? (2/3)' },
+  'erst.look': { de: 'WIE SIEHST DU AUS? (3/3)', en: 'WHAT DO YOU LOOK LIKE? (3/3)' },
+  'erst.weiter': { de: 'WEITER', en: 'NEXT' },
   'look.fahrer': { de: 'RENNFAHRER', en: 'DRIVER (M)' },
   'look.fahrerin': { de: 'RENNFAHRERIN', en: 'DRIVER (F)' },
   'look.helm': { de: 'HELM', en: 'HELMET' },
