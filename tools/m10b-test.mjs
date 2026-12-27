@@ -19,7 +19,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { starteSpiel, WURZEL } from './spiel-browser.mjs';
+import { starteSpiel, WURZEL, zuZeile } from './spiel-browser.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const NUR = arg('--nur') ? arg('--nur').split(',') : null;
@@ -744,7 +744,7 @@ async function mitMenue({ speicher = null, breite = 640, hoehe = 360, geraet = u
   return s;
 }
 const bereitMenue = async (s) => { await s.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.menue, null, { timeout: 180000, polling: 200 }); await s.page.evaluate(() => { window.__alpineRally.szene.visible = false; }); };
-const zustand = (s) => s.page.evaluate(() => { const A = window.__alpineRally; return { strecke: A.strecke.laenge, id: A.CONFIG.deko.fahne === 'finnland' ? 'finnland' : 'alpen', ablauf: A.ablauf.zustand, seite: A.menue.seite && A.menue.seite.id, wahl: A.menue.wahl, speicher: localStorage.getItem('alpineRally.etappe') }; });
+const zustand = (s) => s.page.evaluate(() => { const A = window.__alpineRally; return { strecke: A.strecke.laenge, id: A.CONFIG.deko.fahne === 'finnland' ? 'finnland' : 'alpen', ablauf: A.ablauf.zustand, seite: A.menue.seite && A.menue.seite.id, wahl: A.menue.wahl, zeile: A.menue.seite && Array.isArray(A.menue.seite.eintraege) ? (A.menue.seite.eintraege[A.menue.wahl] || {}).text : null, speicher: localStorage.getItem('alpineRally.etappe') }; });
 const zeilenText = (s) => s.page.evaluate(() => { const A = window.__alpineRally; const l = typeof A.menue.seite.eintraege === 'function' ? A.menue.seite.eintraege() : A.menue.seite.eintraege; return l.map((e) => (e.inhalt ? e.inhalt() : e.typ === 'aktion' ? `${e.text}${e.wert ? `=${e.wert()}` : ''}` : e.typ === 'auswahl' ? `${e.text}:${e.lesen()}` : e.typ)); });
 const warteNeuladen = async (s) => { await s.page.waitForLoadState('load'); await s.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.menue && window.__alpineRally.ablauf.zustand === 'menue', null, { timeout: 180000, polling: 200 }); await s.page.evaluate(() => { window.__alpineRally.szene.visible = false; }); };
 const BZ = (etappe, auto, zeit, cps) => ({ [etappe]: { [auto]: [{ zeit, cps, datum: '2026-09-01T10:00:00.000Z', auto, aufpralle: 0, resets: 0, hoechstTempo: 50, spur: [] }] } });
@@ -758,8 +758,8 @@ if (teil('k') || teil('p') || teil('r')) {
   await s.page.waitForFunction(() => window.__alpineRally.ablauf.zustand === 'menue');
   const haupt = await zeilenText(s);
   melde(haupt.includes('menue.etappe=PASSSTRASSE'), `Hauptmenü: Zeile ETAPPE zeigt den Namen der gewählten Strecke (${haupt.find((x) => x.startsWith('menue.etappe'))})`);
-  // ETAPPE öffnen (Pfeil runter dreimal, seit M13d steht RALLY darüber, Enter)
-  await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('ArrowDown'); await s.page.keyboard.press('Enter');
+  // ETAPPE öffnen (Pfeil runter bis zur Zeile, Enter)
+  await zuZeile(s.page, 'menue.etappe'); await s.page.keyboard.press('Enter');
   await s.page.waitForFunction(() => window.__alpineRally.menue.seite.id === 'etappe');
   await s.page.waitForFunction(() => window.__alpineRally.menue.seite.eintraege().filter((e) => e.etappeId).every((e) => !/^[a-z]+$/.test(e.inhalt())), null, { timeout: 30000 });
   const liste = await zeilenText(s);
@@ -778,7 +778,7 @@ if (teil('k') || teil('p') || teil('r')) {
   await warteNeuladen(s);
   const z2 = await zustand(s);
   const haupt2 = await zeilenText(s);
-  melde(z2.id === 'finnland' && z2.speicher === 'finnland' && z2.ablauf === 'menue' && z2.seite === 'haupt' && z2.wahl === 3 /* (M13d: RALLY steht darüber) */, `nach Enter: Seite neu geladen mit Finnland (${z2.strecke.toFixed(1)} m), Speicher "${z2.speicher}", direkt im Hauptmenü auf ETAPPE (Zeile ${z2.wahl})`);
+  melde(z2.id === 'finnland' && z2.speicher === 'finnland' && z2.ablauf === 'menue' && z2.seite === 'haupt' && z2.zeile === 'menue.etappe', `nach Enter: Seite neu geladen mit Finnland (${z2.strecke.toFixed(1)} m), Speicher "${z2.speicher}", direkt im Hauptmenü auf ETAPPE (Zeile ${z2.wahl})`);
   melde(haupt2.includes('menue.etappe=FINNLAND-SCHOTTER'), `Hauptmenü zeigt ${haupt2.find((x) => x.startsWith('menue.etappe'))}`);
   // (p) nach Neuladen (ohne Merker) bleibt die Etappe
   await s.page.reload();

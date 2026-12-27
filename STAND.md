@@ -2,12 +2,12 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 13d fertig** (Version 0.13d) – **Rally-Modus:** Im Hauptmenü neu **RALLY**: 3 oder 6 Etappen gegen sieben erfundene Gegner,
-Tageszeit und Wetter gewürfelt, Zwischenstand, Service-Park, ein Neustart, Siegerehrung, Rally-Bestenliste, später fortsetzen.
-Dazu dunkleres Fernlicht und der Grund der Cockpit-Uhren wieder in Autofarbe. Schrauben in `js/config.js`: `rally.stufen` (Stärke der Gegner),
-`rally.anker` (Linos Zeiten), `scheinwerfer` (`fern … hell`). Schnell ansehen ohne zu fahren: Adresse mit `?rallyprobe=1`, in der Pause ETAPPE ÜBERSPRINGEN.
-**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nicht gehört.** Test-Anleitung: `docs/meilensteine/m13d.md`, vor allem: Sind die Gegner
-auf MITTEL richtig schwer? Nächster Schritt: Linos Review, danach Schäden am Auto (eigener Meilenstein).
+Aktuell: **Meilenstein 13e fertig** (Version 0.13e) – Rally-Modus schöner: **Service-Park** als Zelt-Garage auf dem ganzen Bild (Einfahrt, Räderwechsel,
+Motorhaube, Waschen), **Zielrampe in 3D** mit den drei besten Autos und den Fahrern auf dem Dach, **PROFIL** mit Name, Land und 5 Looks.
+Die Gegner sind schneller (LEICHT und MITTEL 3 %, SCHWER 5 %). Schrauben in `js/config.js`: `rally.stufen`, `rally.service`, `rally.ehrung`, `rally.figuren`.
+Schnell ansehen ohne zu fahren: Adresse mit `?rallyprobe=1`, in der Pause ETAPPE ÜBERSPRINGEN.
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nicht gehört.** Test-Anleitung und offene Punkte: `docs/meilensteine/m13e.md`,
+vor allem: Ist SCHWER jetzt zu schwer? Nächster Schritt: Linos Review, danach Schäden am Auto (eigener Meilenstein).
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -50,7 +50,9 @@ Spiel (`index.html` lädt `js/start.js`, das `js/main.js`; die Strecke steht in 
 Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 
 - `js/rally.js` – Rally (M13d): Plan würfeln, Spielstand prüfen und speichern, Tabelle, Bestenliste. `js/gegner.js` – Zeiten der Gegner aus dem Startwert;
-  `js/rallyfahrt.js` – führt von Etappe zu Etappe (Neuladen); `js/rallyseiten.js` – alle Seiten; `js/service.js` – Service-Park in 3D; `js/siegerehrung.js` – Podest.
+  `js/rallyfahrt.js` – führt von Etappe zu Etappe (Neuladen); `js/rallyseiten.js` – alle Seiten; `js/service.js` – Service-Park in 3D; `js/zielrampe.js` – Zielrampe in 3D,
+  `js/siegerehrung.js` – Titel und Namensschilder darüber; `js/kulisse.js` – Baukasten für beide Bühnen (Himmel, Berge, Zuschauer, Kamerafahrt); `js/autoteile.js` – Haube, Motorraum, lose Räder;
+  `js/figur3d.js` – 3D-Figuren aus Klötzchen; `js/profil.js` – Name, Land, Look, Fahnen (alles M13e).
 - `js/ablauf.js` – Ablauf des Spiels (seit M5a): eine kleine Zustandsmaschine.
 - `js/absperrungen.js` – Absperrungen (seit Meilenstein 3a, als Leitwand seit M3a.1): Wo die E…
 - `js/baeume3d.js` – zeichnet die Bäume (M13a, seit M13a.1 aus Klötzchen): Fern-Stufen, Zellen, Farben je Baum, wenige Zeichenaufrufe (`CONFIG.baeume3d`).
@@ -311,6 +313,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
+- (M13e) Service-Park und Rampe mit Schnee am Boden, wenn die Etappe im Skigebiet war; Regen auf der Bühne nach einer Regen-Etappe.
+- (M13e) Eigene Geräusche im Service-Park (Schlagschrauber, Hochdruckreiniger) und Motorgeräusch auf der Zielrampe.
+- (M13e) Look und Name auch im Zielbildschirm der einzelnen Etappe und in den Bestzeiten.
 - **Rally (M13d):** Gegner als Autos auf der Strasse oder Geisterauto, Schäden, die der Service repariert, mehr Fahrernamen, Rally mit eigener Reihenfolge,
   Warnung des Browsers beim Schliessen mitten in einer Etappe.
 

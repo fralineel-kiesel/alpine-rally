@@ -101,3 +101,13 @@ export async function starteSpiel({ wurzel = WURZEL, breite = 640, hoehe = 360, 
     async schliessen() { await browser.close(); server.close(); },
   };
 }
+
+// M13e: im offenen Menü mit "runter" gehen, bis die Zeile mit dieser Kennung (Text-Schlüssel, z. B. 'menue.auto') gewählt ist.
+// So hängt kein Test mehr an der Nummer einer Zeile. runter = eigene Eingabe (Gamepad, Touch), sonst die Pfeiltaste
+export async function zuZeile(page, kennung, runter = () => page.keyboard.press('ArrowDown')) {
+  for (let k = 0; k < 200; k++) {
+    const [da, wahl] = await page.evaluate((x) => { const m = window.__alpineRally.menue, s = m.seite, l = !s ? [] : typeof s.eintraege === 'function' ? s.eintraege() : s.eintraege || []; return [l.some((e) => e.text === x), (l[m.wahl] || {}).text === x]; }, kennung);
+    if (wahl) return; if (da) await runter(); await page.waitForTimeout(40);
+  }
+  throw new Error(`Zeile ${kennung} nicht erreicht`);
+}

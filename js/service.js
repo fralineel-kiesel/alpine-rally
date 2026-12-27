@@ -20,7 +20,7 @@ const X = 5.8, Z = 4.1, TRAUFE = 3.05, FIRST = 4.35; // halbe Breite und Tiefe d
 export function baueService(opt) {
   const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 260), ZT = BU.zeiten[opt.zeit] || BU.zeiten.tag, nacht = opt.zeit === 'nacht', dunkel = nacht || opt.zeit === 'abend';
   const feld = baueFigurenFeld(1900); szene.add(feld.mesh);
-  licht(szene, ZT, [[0.8, 2.75, 3.0, 30, 14], [-2.6, 2.6, -1.2, 14, 10], [13.5, 2.4, -3.2, 18, 11, BU.lampe2], [-13, 2.4, -7.4, 18, 11, BU.lampe2]]);
+  licht(szene, ZT, [[0.8, 2.75, 3.0, 30, 14], [-2.6, 2.6, -1.2, 14, 10], [13.5, 2.4, -3.2, 18, 11, BU.lampe2], [-13, 2.4, -7.4, 18, 11, BU.lampe2]].slice(0, dunkel ? 4 : 2)); // (am Tag bringen die Lampen drüben nichts, kosten aber Rechenzeit)
   baueHimmel(szene, ZT); boden(szene, ZT.boden);
   const B = bausatz(), H = bausatz(); // B = beleuchtet, H = leuchtet selbst (Lampen, Fenster)
 
@@ -117,7 +117,7 @@ export function baueService(opt) {
   // 0, 1: Räder auf der Kameraseite (bringen das neue mit, tragen das alte weg); 2: Motor; 3: Schwamm auf der anderen Seite; 4: Hochdruckreiniger; 5: Wagenheber und die Räder drüben
   const M0 = mech(0, ['schrauber'], [{ ab: 0, x: 3.0, z: 2.5, blick: -110, pose: 'haelt' }, { ab: q(0), ...am(RX, rz, 90), pose: 'kniet', ding: 'schrauber', traegt: true }, { ab: q(7.2), x: 4.3, z: 3.0, blick: 60, pose: 'haelt', traegt: true }, gut(q(10.6), { x: 4.2, z: 2.95, blick: -40 })]);
   const M1 = mech(4, ['schrauber'], [{ ab: 0, x: -1.6, z: 3.3, blick: -100, pose: 'haelt' }, { ab: q(0.1), ...am(RX, -rz, 90), pose: 'kniet', ding: 'schrauber', traegt: true }, { ab: q(7.5), x: -4.4, z: 1.7, blick: -70, pose: 'haelt', traegt: true }, gut(q(10.8), { x: -4.3, z: 1.65, blick: 60 })]);
-  mech(1, ['schluessel'], [{ ab: 0, x: 3.3, z: -1.9, blick: -80, pose: 'hueften' }, ...(HM > 0 ? [] : [{ ab: q(0), ...am(1.7, 0.9, 180), pose: 'steht' }]), { ab: q(HM > 0 ? 0 : 0.8), ...am(0.32, HM * (ende + 0.42), HM > 0 ? 180 : 0), pose: 'schraubt', ding: 'schluessel' }, gut(q(10.7), am(0.5, HM * (ende + 0.75), HM > 0 ? 210 : -60))]);
+  mech(1, ['schluessel'], [{ ab: 0, x: 3.3, z: -1.9, blick: -80, pose: 'hueften' }, ...(HM > 0 ? [] : [{ ab: q(0), ...am(1.75, -1.9, 180), pose: 'steht' }]), { ab: q(HM > 0 ? 0 : 0.8), ...am(0.32, HM * (ende + 0.42), HM > 0 ? 180 : 0), pose: 'schraubt', ding: 'schluessel' }, gut(q(10.7), am(0.5, HM * (ende + 0.75), HM > 0 ? 210 : -60))]);
   mech(2, ['schwamm'], [{ ab: 0, x: 1.7, z: -2.75, blick: -80, pose: 'steht' }, { ab: q(0.1), ...am(1.36, 0.05, -90), pose: 'wischt', ding: 'schwamm' }, gut(q(10.6), am(1.42, 0.05, -90))]);
   const LZ = HM > 0 ? [-1.5, -4.3, 20] : [2.6, 3.5, 230]; // (Motor hinten: der Strahl kommt von vorn, sonst träfe er den Kollegen am Motor)
   const LANZE = mech(3, ['lanze'], [{ ab: 0, x: HM > 0 ? -4.2 : 4.3, z: -2.3, blick: HM > 0 ? -40 : -80, pose: 'hueften' }, { ab: q(0.1), ...am(...LZ), pose: 'strahlt', ding: 'lanze' }, gut(q(10.9), am(LZ[0], LZ[1], HM > 0 ? 60 : -100))]);
@@ -131,7 +131,7 @@ export function baueService(opt) {
   const raeder = auto.raeder.map((r, i) => {
     const s = r.lenk.position.x > 0 ? 1 : -1, z = r.lenk.position.z, x = r.lenk.position.x, hier = s < 0, vorn = z > 0, ab = hier ? (vorn ? 2.9 : 3.3) : (vorn === HM > 0 ? 7.1 : 3.9), a = losesRad(auto, i, false), n = losesRad(auto, i, true), seit = Math.sign(z), R = m.raeder.radius;
     for (const g of [a, n]) { halter.add(g); g.visible = false; } const weg = s * 1.62, liegtA = [weg, 0.14, z + seit * 0.64, 90 * s], liegtN = [weg, 0.14, z - seit * 0.62, 90 * s], dran = [x, R + K.hub, z, 0], hand = [s * 1.24, R + 0.18, z, 0];
-    return { r, a, n, traeger: hier ? (vorn ? M0 : M1) : null, holt: q(1.25), bringt: q(vorn ? 7.2 : 7.5),
+    return { r, a, n, traeger: hier ? (vorn ? M0 : M1) : null, holt: q(1.25), bringt: q(vorn ? 7.2 : 7.5), ablage: vorn ? [4.66, 3.2] : [-4.79, 1.84],
       alt: [[q(ab), ...dran], [q(ab + 0.55), ...hand], [q(ab + 1.05), ...liegtA]], neu: [[q(ab + 1.15), ...liegtN], [q(ab + 1.7), ...hand], [q(ab + 2.2), ...dran]] };
   });
   const HB = bausatz(); HB.kiste(0, 0.1, 0, 0.36, 0.09, 0.8, '#d8281e').kiste(0, 0.17, 0.26, 0.16, 0.05, 0.2, '#3a3d44'); for (const [x, z] of [[-0.2, 0.32], [0.2, 0.32], [-0.2, -0.32], [0.2, -0.32]]) HB.zylinder(x, 0.06, z, 0.06, 0.06, '#1c1c20', [0, 0, 90], 8);
@@ -140,7 +140,8 @@ export function baueService(opt) {
   // Ort eines losen Rads zur Zeit u auf seinem Weg [[Sekunde, x, y, z, gekippt (Grad)], ...]
   const radOrt = (g, weg, u) => { let i = 0; while (i < weg.length - 2 && weg[i + 1][0] <= u) i++; const a = weg[i], b = weg[i + 1], k = weich((u - a[0]) / (b[0] - a[0])), bogen = Math.sin(k * Math.PI) * 0.1; g.position.set(a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k + bogen, a[3] + (b[3] - a[3]) * k); g.rotation.set(0, 0, (a[4] + (b[4] - a[4]) * k) * GRAD); };
   // ... oder vor dem Bauch einer Figur (von der Bühne in die Lage des Autos gerechnet)
-  const radTragen = (g, f) => { const x = f.x + Math.sin(f.dreh) * 0.42 * f.gross, z = f.z + Math.cos(f.dreh) * 0.42 * f.gross, c = Math.cos(halter.rotation.y), s = Math.sin(halter.rotation.y), dx = x - halter.position.x, dz = z - halter.position.z; g.position.set(dx * c - dz * s, 0.98 + Math.sin(f.x * 9 + f.z * 9) * 0.012 - halter.position.y, dx * s + dz * c); g.rotation.set(0, f.dreh - halter.rotation.y + Math.PI / 2 * (g.kehre || 1), 0); };
+  const inAuto = (g, x, z) => { const c = Math.cos(halter.rotation.y), s = Math.sin(halter.rotation.y), dx = x - halter.position.x, dz = z - halter.position.z; g.position.x = dx * c - dz * s; g.position.z = dx * s + dz * c; };
+  const radTragen = (g, f) => { inAuto(g, f.x + Math.sin(f.dreh) * 0.42 * f.gross, f.z + Math.cos(f.dreh) * 0.42 * f.gross); g.position.y = 0.98 + Math.sin(f.x * 9 + f.z * 9) * 0.012 - halter.position.y; g.rotation.set(0, f.dreh - halter.rotation.y + Math.PI / 2, 0); };
   const wasch = [q(1.5), q(10)]; // von wann bis wann gewaschen wird
   // Zuschauer am Band, Leute in den Nachbarzelten, Spaziergänger
   const gaeste = [...zuschauerReihe(feld, { a: [-22, -4.1], b: [-9.4, -6.4], zahl: 13, blick: 12, seed: 2 }), ...zuschauerReihe(feld, { a: [8.2, 0.7], b: [17.5, 2.6], zahl: 9, blick: 14 - 90 + 60, seed: 3 })];
@@ -171,7 +172,7 @@ export function baueService(opt) {
       for (const g of boecke) { const k = weich((u - q(2.0)) / 0.5) * (1 - weich((u - q(9.1)) / 0.5)); g.position.x = g.seite * (1.75 - 1.1 * k); g.visible = k > 0.01; }
       for (const R of raeder) {
         const ab = u >= R.alt[0][0], neu = u >= R.neu[2][0]; R.r.lenk.visible = !ab;
-        R.a.visible = ab; if (ab) { if (R.traeger && u >= R.bringt) { if (u < q(10.4)) radTragen(R.a, R.traeger); else { R.a.position.y = 0.09; R.a.rotation.set(0, 0, -Math.PI / 2); } } else radOrt(R.a, R.alt, u); }
+        R.a.visible = ab; if (ab) { if (R.traeger && u >= R.bringt) { if (u < q(10.4)) radTragen(R.a, R.traeger); else { inAuto(R.a, ...R.ablage); R.a.position.y = 0.09; R.a.rotation.set(0, 0, -Math.PI / 2); } } else radOrt(R.a, R.alt, u); }
         R.n.visible = R.traeger ? true : u > T0; if (neu) { R.n.position.copy(R.r.lenk.position); R.n.position.y += hoch * K.hub; R.n.rotation.set(0, 0, 0); } else if (R.traeger && u < R.holt) radTragen(R.n, R.traeger); else if (R.traeger && u < R.neu[0][0]) { R.n.position.set(R.neu[0][1], 0.14, R.neu[0][3]); R.n.rotation.set(0, 0, -Math.PI / 2); } else radOrt(R.n, R.neu, u);
       }
       // Waschen

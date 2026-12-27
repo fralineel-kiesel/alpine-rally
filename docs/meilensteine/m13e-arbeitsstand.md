@@ -9,3 +9,5 @@ Vergleichsstand 0.13d = c80b623. Teile A bis G, je ein Commit. Bericht am Ende: 
 - **D fertig:** `js/autoteile.js` schneidet aus dem Bühnen-Auto eine Haube (`HAUBEN` je Auto), Motorraum, lose Räder, Bremsen. Zeitplan in `js/service.js` (`q(Sekunde)`), Wagenheber, Böcke, Räderwechsel, Waschen, Daumen hoch.
 - **E fertig:** `js/zielrampe.js` (Bühne, Zielbogen, Autos, `dachPlatz()` misst die Dachhöhe, Pokal, Sprudel, Konfetti, Feuerwerk), `js/siegerehrung.js` malt nur noch Titel und Namensschilder.
 - **F fertig:** `js/profil.js` (Name, Land, Look, 14 Fahnen, Seiten PROFIL und NAME, Vorschau), PROFIL im Hauptmenü, FAHRER im Rally-Menü, eigener Name in Tabellen und auf der Rampe. `js/menue.js`: Seiten mit `eingabe()`.
+- **G fertig:** `tools/m13e-test.mjs` alles grün, Regression 39 von 43 grün, Rest geklärt. Bilder in `screenshots/m13e/`, Bericht `docs/meilensteine/m13e.md`, Version 0.13e.
+- Offen für Lino: Stärke auf SCHWER, Länge der Siegerehrung, Handy, Ton.

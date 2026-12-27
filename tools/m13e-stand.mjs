@@ -3,7 +3,7 @@ import * as RL from '../js/rally.js';
 import { CONFIG } from '../js/config.js';
 import { ankerZeit } from '../js/gegner.js';
 if (!process.argv.includes('--nur')) process.argv.push('--nur', 'nichts'); // (m13d-test.mjs rechnet sonst beim Laden seine Prüfungen)
-const { oeffne } = await import('./m13d-test.mjs');
+export const { oeffne, still } = await import('./m13d-test.mjs');
 // n = fertige Etappen, faktor = so schnell wie Linos Anker mal diesem Wert mal Stufe
 export function stand({ n = 2, phase = 'service', faktor = 1.01, laenge = 6, seed = 77, auto = 'delto', stufe = 'mittel', zeit = null, wetter = null, mehr = {} } = {}) {
   const r = RL.neueRally({ laenge, stufe, auto, seed }); r.phase = phase; r.nr = phase === 'fahrt' ? n : n - 1; if (zeit) r.etappen[n - 1].zeit = zeit; if (wetter) r.etappen[n - 1].wetter = wetter;

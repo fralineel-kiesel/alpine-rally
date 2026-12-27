@@ -83,9 +83,8 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
   pruefe(await zustand(p) === 'titel' && await seite(p) === 'titel', 'Start auf dem Titelbildschirm');
   await taste(p, 'KeyX'); // beliebige Taste
   pruefe(await zustand(p) === 'menue' && await seite(p) === 'haupt', 'beliebige Taste -> Hauptmenü');
-  const erwartet = { 1: 'rally', 2: 'auto', 3: 'etappe', 4: 'bestzeiten', 5: 'einstellungen', 6: 'steuerung', 7: 'credits' }; // (M13d: RALLY neu an zweiter Stelle)
-  for (const [nr, id] of Object.entries(erwartet)) {
-    await oeffne(p, +nr);
+  for (const id of ['rally', 'profil', 'auto', 'etappe', 'bestzeiten', 'einstellungen', 'steuerung', 'credits']) { // (M13e: Zeile über ihre Kennung gesucht, nicht über die Nummer)
+    await oeffne(p, await nrVon(p, `menue.${id}`));
     const s = await seite(p);
     // alle Einträge einmal ganz durch (auch Rollen)
     const n = await A(p, () => { const se = window.__alpineRally.menue.seite; return (typeof se.eintraege === 'function' ? se.eintraege() : se.eintraege).length; });
@@ -109,7 +108,7 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
     pruefe(s === id && (await seite(p)) === 'haupt' && zurueck === id, `${id} öffnen und zurück`, unter ? `Unterseite ${unter}` : '');
   }
   // ZURÜCK als letzter Punkt (Enter darauf)
-  await oeffne(p, 5);
+  await oeffne(p, await nrVon(p, 'menue.einstellungen'));
   const letzte = await A(p, () => { const se = window.__alpineRally.menue.seite; const l = se.eintraege; return l[l.length - 1].typ; });
   await zu(p, (await nrVon(p, 'zurueck')));
   await taste(p, 'Enter');
@@ -135,15 +134,15 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
     && (await zustand(p)) === 'menue' && (await seite(p)) === 'haupt', 'Pause: Einstellungen, Rückfrage (NEIN vorgewählt, NEIN -> Pause, JA -> Hauptmenü)',
   `${ps} ${ein} ${fr} ${nachNein} ${await zustand(p)} ${await seite(p)}`);
   // Maus: Hover hebt hervor, Klick bestätigt (Bestzeiten), Regler ziehen
-  await p.waitForFunction(() => window.__alpineRally.menue.treffer.some((h) => h.nr === 4 && !h.platz), null, { timeout: 60000 });
-  const box = await A(p, () => window.__alpineRally.menue.treffer.find((h) => h.nr === 4));
+  const nrBest = await nrVon(p, 'menue.bestzeiten'); await p.waitForFunction((n) => window.__alpineRally.menue.treffer.some((h) => h.nr === n && !h.platz), nrBest, { timeout: 60000 });
+  const box = await A(p, (n) => window.__alpineRally.menue.treffer.find((h) => h.nr === n), nrBest);
   const umr = (x, y) => [x / 320 * 640, y / 180 * 360];
   await p.mouse.move(...umr(box.x + box.b / 2, box.y + box.h / 2));
   const hover = await wahl(p);
   await p.mouse.down(); await p.mouse.up();
   const nachKlick = await seite(p);
   await taste(p, 'Escape');
-  await oeffne(p, 5);
+  await oeffne(p, await nrVon(p, 'menue.einstellungen'));
   await zu(p, await nrVon(p, 'einst.lautstaerke'));
   await p.waitForFunction(() => { const A = window.__alpineRally; return A.menue.treffer.some((h) => h.nr === A.menue.wahl && h.reglerB); }, null, { timeout: 60000 });
   const regler = await A(p, () => { const A = window.__alpineRally; return A.menue.treffer.find((h) => h.nr === A.menue.wahl && h.reglerB); });
@@ -152,7 +151,7 @@ console.log('(a) Tastatur-Navigation durch alle Seiten');
   await p.mouse.move(...umr(regler.reglerX + regler.reglerB * 0.5, regler.y + 5), { steps: 4 });
   await p.mouse.up();
   const laut = await A(p, () => window.__alpineRally.einstellungen.lautstaerke);
-  pruefe(hover === 4 && nachKlick === 'bestzeiten' && laut === 50, 'Maus: Hover wählt, Klick öffnet, Regler ziehen', `Lautstärke ${laut} %`);
+  pruefe(hover === nrBest && nachKlick === 'bestzeiten' && laut === 50, 'Maus: Hover wählt, Klick öffnet, Regler ziehen', `Lautstärke ${laut} %`);
   await taste(p, 'Escape');
   pruefe(spiel.fehler.length === 0, 'keine Fehler in der Konsole', spiel.fehler.join(' | '));
   await spiel.schliessen();
@@ -164,7 +163,7 @@ console.log('(b) Einstellungen speichern und nach Neuladen wiederfinden');
   const spiel = await lade();
   const p = spiel.page;
   await taste(p, 'Enter');
-  await oeffne(p, 5);
+  await oeffne(p, await nrVon(p, 'menue.einstellungen'));
   const stelle = async (schluessel, r = 1, n = 1) => { await zu(p, await nrVon(p, schluessel)); await taste(p, r > 0 ? 'ArrowRight' : 'ArrowLeft', n); };
   await stelle('einst.aufloesung', 1);       // (seit M10c.1 steht AUTO vorne: ein Schritt = 640x360 fest, AUTO aus)
   await stelle('einst.paceNotes', 1);        // aus
@@ -198,7 +197,7 @@ console.log('(c) ohne Browser-Speicher');
   const e = await A(p, () => JSON.stringify(window.__alpineRally.einstellungen));
   const std = await A(p, () => JSON.stringify(window.__alpineRally.CONFIG.menue.standard));
   pruefe(e === std, 'Standardwerte', e.slice(0, 80) + '…');
-  await taste(p, 'Enter'); await oeffne(p, 5);
+  await taste(p, 'Enter'); await oeffne(p, await nrVon(p, 'menue.einstellungen'));
   await zu(p, await nrVon(p, 'einst.einheiten')); await taste(p, 'ArrowRight');
   await zu(p, await nrVon(p, 'einst.paceNotes')); await taste(p, 'ArrowRight');
   const ok = await A(p, () => window.__alpineRally.einstellungen.einheit === 'mph' && window.__alpineRally.paceNotes.anzeige.an === false);
@@ -308,7 +307,7 @@ console.log('(g) Tastenbelegung');
 {
   const spiel = await lade();
   const p = spiel.page;
-  await taste(p, 'Enter'); await oeffne(p, 5); await oeffne(p, await nrVon(p, 'einst.tasten'));
+  await taste(p, 'Enter'); await oeffne(p, await nrVon(p, 'menue.einstellungen')); await oeffne(p, await nrVon(p, 'einst.tasten'));
   // Gas, Taste 1 -> G
   await zu(p, 1); await taste(p, 'Enter');
   const wartet = await A(p, () => window.__alpineRally.menue.wartet);

@@ -27,7 +27,7 @@
 //      (seit M8d benutzt keine Seite mehr beimWaehlen: die Garage wählt erst beim Bestätigen)
 //      gesperrt?() (M13d) = Eintrag steht grau da und ist gerade nicht wählbar; seite.takt (M13d) = Sekunden, nach denen sich die Seite
 //      von selbst neu zeichnet (bewegte Seiten: Service-Park, Siegerehrung);
-//      davor(ctx) (M13e) = eigenes Bild hinter und neben der Tafel; baueBuehne(breite) (M13e) = 3D-Bühne auf dem ganzen Bild (main.js);
+//      M13e: davor malt ein eigenes Bild hinter und neben die Tafel, baueBuehne baut eine 3D-Bühne auf dem ganzen Bild (main.js)
 //      auswahl mit probe(wert) -> [Farbe, ...] = kleine Farbprobe vor dem Wert; farbeText() = Textfarbe, wenn nicht gewählt.
 // Seiten werden nur bei Änderung neu gezeichnet (auf ein eigenes Bild), sonst nur kopiert.
 // M7a: klang(art, wert) = Menü-Ton (tick, bestaetigen, zurueck, regler mit Wert 0..1, fehler); hängt an denselben

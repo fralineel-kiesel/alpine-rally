@@ -10,7 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { starteSpiel, WURZEL } from './spiel-browser.mjs';
+import { starteSpiel, WURZEL, zuZeile } from './spiel-browser.mjs';
 
 let fehlerZahl = 0;
 const pruefe = (ok, text, info = '') => {
@@ -690,7 +690,7 @@ console.log('(k) Musik: Zustände im Spiel');
   pruefe(!vor.laeuft && nachEntsperren.laeuft && nachEntsperren.art === 'menue' && nachEntsperren.abschnitt === 'Intro', 'Titel: keine Musik vor dem Entsperren, danach Menü-Musik vom Intro', `${nachEntsperren.abschnitt} Takt ${nachEntsperren.takt}, Pegel ${nachEntsperren.pegel.toFixed(2)}`);
   // Unterseiten: Einstellungen, Credits und zurück – kein Neustart
   const starts0 = nachEntsperren.starts;
-  for (const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) { await p.keyboard.press(k); await warte(120); }
+  await zuZeile(p, 'menue.einstellungen'); await p.keyboard.press('Enter'); await warte(120);
   const seite = await A(p, () => window.__alpineRally.menue.seite && window.__alpineRally.menue.seite.id);
   await p.keyboard.press('Escape'); await warte(300);
   const nachSeiten = await st();

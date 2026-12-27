@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13d';
+export const VERSION = '0.13e';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -2666,7 +2666,6 @@ export const CONFIG = {
         [10.4, 1.9, 3.6, 8.8, 0.1, 3.2, 0.6, 38], [12.4, 0.8, 3.6, 9.2, 0, 3.25, 0.6, 38], [16, 0, 3.7, 14.4, 0, 2.55, 0, 38],
       ],
       kameraDaneben: [16, 3.4, 3.5, 15.2, 2.9, 2.2, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
-      du: ['#ff9a2e', '#c86a14'],
     },
     // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {

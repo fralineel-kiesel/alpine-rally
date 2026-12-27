@@ -22,7 +22,7 @@ export function dachPlatz(auto) {
   for (let i = 0; i < P.count; i += 3) if (Math.max(P.getY(i), P.getY(i + 1), P.getY(i + 2)) > 1.1) d.push([0, 1, 2].map((k) => [P.getX(i + k), P.getY(i + k), P.getZ(i + k)]));
   const hoehe = (x, z) => { let y = 0; for (const [a, b, c] of d) { const n = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(n) < 1e-9) continue; const s = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / n, t = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / n; if (s >= -1e-6 && t >= -1e-6 && s + t <= 1 + 1e-6) y = Math.max(y, s * a[1] + t * b[1] + (1 - s - t) * c[1]); } return y; };
   let best = null;
-  for (let z = 0.3; z > -1.5; z -= 0.02) { let tief = 9, max = 0; for (const x of [0.03, 0.12, 0.21, 0.3]) for (const dz of [-0.11, 0.02, 0.12, 0.2]) for (const s of [-1, 1]) { const h = hoehe(x * s, z + dz); tief = Math.min(tief, h); max = Math.max(max, h); } const wert = tief - (max - tief) * 8; if (tief > 1.1 && (!best || wert > best.wert + 0.004)) best = { wert, y: max, z, uneben: max - tief }; }
+  for (let z = 0.3; z > -1.5; z -= 0.02) { let tief = 9, max = 0; for (const x of [0, 0.1, 0.2, 0.3]) for (const dz of [-0.27, -0.14, 0, 0.14, 0.27]) for (const s of [-1, 1]) { if (x * x + dz * dz > 0.1) continue; /* (rundherum eben: der Fahrer dreht sich) */ const h = hoehe(x * s, z + dz); tief = Math.min(tief, h); max = Math.max(max, h); } const wert = tief - (max - tief) * 8; if (tief > 1.1 && (!best || wert > best.wert + 0.004)) best = { wert, y: max, z, uneben: max - tief }; }
   return best || { y: auto.modell.masse.hoehe || 1.3, z: -0.3, uneben: 0 };
 }
 
@@ -30,7 +30,7 @@ export function dachPlatz(auto) {
 export function baueZielrampe(opt) {
   const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 260), ZT = BU.zeiten[opt.zeit] || BU.zeiten.tag, dunkel = opt.zeit === 'nacht' || opt.zeit === 'abend', nacht = opt.zeit === 'nacht';
   const T = opt.tabelle, ich = T.findIndex((z) => z.du), rang = T[ich].gesamtRang, sieg = ich === 0, dabei = ich < 3, feld = baueFigurenFeld(2700); szene.add(feld.mesh);
-  licht(szene, ZT, [[0, 6.2, 5.5, 42, 20], [-5, 5, -2, 18, 14], [5, 5, -2, 18, 14]]); baueHimmel(szene, ZT, 11); boden(szene, ZT.boden, 5);
+  licht(szene, ZT, [[0, 6.2, 5.5, 42, 20], [-5, 5, -2, 18, 14], [5, 5, -2, 18, 14]].slice(0, dunkel ? 3 : 1)); baueHimmel(szene, ZT, 11); boden(szene, ZT.boden, 5);
   const B = bausatz(), H = bausatz(), alu = '#c4c9d0', dalu = '#8a9098';
 
   // --- Hintergrund ---
