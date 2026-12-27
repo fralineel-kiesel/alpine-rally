@@ -242,7 +242,7 @@ export function baueRallySeiten(api) {
     zeichne(c, uhr, blinkAn) {
       const R = ehrung.buehne; if (!R) return; ehrung.uhr = R.uhr; zeichneEhrung(c, R, { name: fahrerName, land, fahne: zeichneFahne }, blinkAn);
       // Fanfare, wenn der Sieger den Pokal hochhält; hast du gewonnen, jubeln später alle nochmals
-      if (gejubelt === 0 && R.uhr >= R.JUBEL) { gejubelt = 1; api.fanfare(true); } else if (gejubelt === 1 && R.sieg && R.uhr >= R.SPRUDEL + 1) { gejubelt = 2; api.fanfare(false); }
+      if (gejubelt === 0 && R.uhr >= R.JUBEL) { gejubelt = 1; api.fanfare(true, true); } else if (gejubelt === 1 && R.sieg && R.uhr >= R.SPRUDEL + 1) { gejubelt = 2; api.fanfare(false, true); }
     },
     // Erster Druck: direkt zum Pokal, der nächste zur Schlusstabelle (die ersten Sekunden kann man nicht aus Versehen wegdrücken)
     uhr: 0, taste: () => { const R = ehrung.buehne; if (!R || R.uhr < 1) return; if (R.uhr < R.JUBEL) R.springe(); else menue.zeige(schluss); },

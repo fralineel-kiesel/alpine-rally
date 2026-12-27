@@ -11,6 +11,8 @@ import { schneideHaube, losesRad, bremsen, heckmotor } from './autoteile.js';
 import { baueFigurenFeld, spiele } from './figur3d.js';
 import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, wald, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText, wetterFarben, niederschlag, pfuetzen } from './kulisse.js';
 
+import { RAD_AB, serviceKlang } from './buehnenklang.js'; // M13f: Zeiten, die auch der Ton braucht
+
 const K = CONFIG.rally.service, BU = CONFIG.rally.buehne, GRAD = Math.PI / 180;
 const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = klemme(x); return k * k * (3 - 2 * k); };
 // Weg des Autos: z = STEIL * x + BOGEN * x^2, von x = VON bis 0. Es steht am Ende schräg, die Nase nach rechts vorn
@@ -138,7 +140,7 @@ export function baueService(opt) {
   const haube = schneideHaube(auto); bremsen(auto);
   // Räder: Reihenfolge wie auto.raeder (0 vorn drüben, 1 vorn hier, 2 hinten drüben, 3 hinten hier). ab = Sekunde, in der das alte abgeht
   const raeder = auto.raeder.map((r, i) => {
-    const s = r.lenk.position.x > 0 ? 1 : -1, z = r.lenk.position.z, x = r.lenk.position.x, hier = s < 0, vorn = z > 0, ab = hier ? (vorn ? 2.9 : 3.3) : (vorn === HM > 0 ? 7.1 : 3.9), a = losesRad(auto, i, false), n = losesRad(auto, i, true), seit = Math.sign(z), R = m.raeder.radius;
+    const s = r.lenk.position.x > 0 ? 1 : -1, z = r.lenk.position.z, x = r.lenk.position.x, hier = s < 0, vorn = z > 0, ab = hier ? (vorn ? RAD_AB.hierVorn : RAD_AB.hierHinten) : (vorn === HM > 0 ? RAD_AB.drueben2 : RAD_AB.drueben1), a = losesRad(auto, i, false), n = losesRad(auto, i, true), seit = Math.sign(z), R = m.raeder.radius;
     for (const g of [a, n]) { halter.add(g); g.visible = false; } const weg = s * 1.62, liegtA = [weg, 0.14, z + seit * 0.64, 90 * s], liegtN = [weg, 0.14, z - seit * 0.62, 90 * s], dran = [x, R + K.hub, z, 0], hand = [s * 1.24, R + 0.18, z, 0];
     return { r, a, n, traeger: hier ? (vorn ? M0 : M1) : null, holt: q(1.25), bringt: q(vorn ? 7.2 : 7.5), ablage: vorn ? [4.66, 3.2] : [-4.79, 1.84],
       alt: [[q(ab), ...dran], [q(ab + 0.55), ...hand], [q(ab + 1.05), ...liegtA]], neu: [[q(ab + 1.15), ...liegtN], [q(ab + 1.7), ...hand], [q(ab + 2.2), ...dran]] };
@@ -167,7 +169,7 @@ export function baueService(opt) {
   const duese = new THREE.Vector3(), ziel = new THREE.Vector3();
 
   const S = {
-    raeder, haube, leute, q,
+    raeder, haube, leute, q, klang: serviceKlang(opt.auto),
     szene, kamera, auto, feld, halter, uhr: 0, fertig: false, dreck, T0, FERTIG, faellt, lachen, daecher, get anteil() { return klemme(S.uhr / FERTIG); },
     batterie(an) { auto.batterie(an); },
     schritt(dt) {

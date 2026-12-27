@@ -9,6 +9,7 @@
        M7a.1: Bereich "Feinschliff" (Werte live verstellen, WERTE KOPIEREN für den Chat), Regler Signaltöne.
        M7b: Bereiche "Umgebung" (Klangart, Abstand, Seite, VORBEIFAHREN) und "Musik" (Abschnitte, Kanäle, Tempo), Regler Musik.
        M8d: Bereich "Motorklang je Auto" (VERGLEICH, je Auto ein Knopf); Feinschliff der Motorwerte je Fahrprofil.
+       M13f: Bereich "Rally-Bühnen" (Service-Park, Zielrampe).
        M8e: VERGLEICH mit fünf Autos, Feinschliff für Lader-Heulen und unrund (Boxer-Blubbern). -->
   <script type="importmap">
     { "imports": { "three": "./lib/three.module.min.js" } }
@@ -100,6 +101,17 @@
       <div class="knoepfe" id="vergleichKnoepfe"><button id="vergleichStopp">STOPP</button></div>
       <div id="vergleichName" style="color: var(--gelb); font-size: 22px; letter-spacing: 2px; min-height: 30px">–</div>
       <div id="vergleichInfo" class="hinweis" style="min-height: 20px"></div>
+    </section>
+
+    <!-- M13f: Hörbeispiel je Szene (js/buehnenklang.js, dieselben Drehbücher wie im Spiel) und jeder Klang einzeln -->
+    <section>
+      <h2>Rally-Bühnen</h2>
+      <p class="hinweis">Genau die Geräusche aus dem Spiel, ohne Bild: SERVICE-PARK (ca. 17 s: Einfahrt, Räderwechsel, Waschen, Aufheulen) und
+        ZIELRAMPE (ca. 23 s: drei Autos fahren auf, Fanfare, Jubel, Sprudel, beim Sieg dazu Feuerwerk). Das eigene Auto ist das bei FAHRPROFIL (TON) gewählte.</p>
+      <div class="knoepfe"><button class="gross" data-buehne="service">SERVICE-PARK</button><button class="gross" data-buehne="sieg">ZIELRAMPE (SIEG)</button></div>
+      <div class="knoepfe"><button data-buehne="rampe">ZIELRAMPE (KEIN SIEG)</button><button id="buehneStopp">STOPP</button></div>
+      <div id="buehneInfo" class="hinweis" style="min-height: 40px">–</div>
+      <div class="knoepfe" id="buehneEinzeln"><b>Einzeln</b></div>
     </section>
 
     <section>

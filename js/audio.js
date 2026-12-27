@@ -17,6 +17,7 @@ import { CONFIG } from './config.js';
 import { zufall } from './util.js';
 import { baueUmgebung, umgebungRezepte } from './umgebung.js';
 import { bauePlayer, musikRezepte } from './musik.js';
+import { baueBuehnenTon } from './buehnenton.js'; // M13f
 import { baueWetterTon } from './wetterton.js'; // M13c
 
 const begr = (w, a, b) => (w < a ? a : w > b ? b : w);
@@ -676,6 +677,7 @@ export function baueKlangwerk(ctx) {
     bestzeitUhr: -1e9, // M7b: wann zuletzt die lange Fanfare kam (Ziel-Musik wartet dann)
   };
   const zu = { ...z0 };
+  const buehnenWerk = baueBuehnenTon({ ctx, puffer, gain, filter, ziel: umgebung, merke, rnd: zufall(C.seed + 21) }); // M13f: Service-Park und Zielrampe
   let countdownStimme = null;
   let menueSperre = null;
 
@@ -771,7 +773,7 @@ export function baueKlangwerk(ctx) {
     // Zielbildschirm: steht das Auto, blendet der Motor aus
     const steht = z.modus === 'ziel' && z.tempo < C.zielStand.ab;
     zu.motorAn = steht || z.motorAus ? 0 : 1; // M10b.2: im tiefen Wasser abgewürgt (z.motorAus), danach wieder an
-    setze(W_AUS, motorAus.gain, ctx.currentTime < motorWechsel.stummBis ? 0 : zu.motorAn, steht ? C.zielStand.blende / 3 : 0.05); // (M8d: stumm beim Umschalten)
+    setze(W_AUS, motorAus.gain, ctx.currentTime < motorWechsel.stummBis ? 0 : zu.motorAn * (z.motorMal ?? 1), steht ? C.zielStand.blende / 3 : 0.05); // (M8d: stumm beim Umschalten)
     // Turbo: Ladedruck läuft Gas und Drehzahl träge hinterher (eigenes Modell, Profil ohne Turbo wie bis 0.8a).
     // M8b: Mit Turbo im Fahrprofil (z.turboAn) folgt er dem echten Ladedruck des Getriebes (z.ladedruck, nur kurz
     // geglättet): das Pfeifen steigt mit dem Aufbau nach dem Gasgeben und reisst mit Anti-Lag in der Schaltpause nicht ab
@@ -1117,10 +1119,12 @@ export function baueKlangwerk(ctx) {
     signalDuck(); musikWerk.ducke();
   }
   function verpasst() { merke('cp-verpasst'); piep('verpasst', S.verpasst); signalDuck(); }
-  function fanfare(lang) {
+  // ohnePublikum (M13f): auf der Zielrampe jubelt das eigene Publikum (js/buehnenton.js)
+  function fanfare(lang, ohnePublikum = false) {
     merke(lang ? 'fanfare-lang' : 'fanfare-kurz');
     spiele('fanfare', lang ? 'fanfareLang' : 'fanfareKurz', signale, S.fanfare.pegel * S.pegel);
     signalDuck(); musikWerk.ducke();
+    if (ohnePublikum) return;
     // M7b: Publikum am Ziel – an der Linie Jubel und Klatschen, bei neuer Bestzeit der lange Jubel (Ziel-Musik wartet)
     if (lang) { zu.bestzeitUhr = zu.uhr; umgebungWerk.jubel('ziel', 'lang'); } else { umgebungWerk.jubel('ziel', 'ziel'); umgebungWerk.klatschen('ziel'); }
   }
@@ -1176,6 +1180,7 @@ export function baueKlangwerk(ctx) {
     musik: musikWerk, umgebung: umgebungWerk, setzeQuellen: (q) => umgebungWerk.setzeQuellen(q), // M7b
     blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, pfuetze: wetterTon.pfuetze, donner: wetterTon.donner, wischer: wetterTon.wischer, wetterTon, sprung,
     absturzTon, skifahrerTreffer, // M11c.1
+    buehne: buehnenWerk, buehneStart: () => buehnenWerk.start(), buehnenTon: (art, staerke, pan) => buehnenWerk.einmal(art, staerke, pan), buehnenSchicht: (w) => buehnenWerk.schicht(w), buehneAus: () => buehnenWerk.aus(), // M13f
     get gleitenPegel() { return gleiten ? gleiten.wert : 0; },
     setzeKnallHoerer: (f) => { knallHoerer = f; }, // M8e
   };
@@ -1227,8 +1232,8 @@ export function baueTon({ an = true } = {}) {
     musikStatus() { return werk ? werk.musik.status() : { laeuft: false, art: '', pegel: 0 }; },
   };
   // Alle Ereignisse: ohne Ton leer, Fehler im Ton stören das Spiel nie
-  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer']) {
-    ton[name] = (a, b) => { if (!werk) return; try { werk[name](a, b); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
+  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer', 'buehneStart', 'buehnenTon', 'buehnenSchicht', 'buehneAus']) {
+    ton[name] = (a, b, c) => { if (!werk) return; try { werk[name](a, b, c); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
   }
   if (ton.an) {
     document.addEventListener('visibilitychange', () => { if (document.hidden) ton.anhalten(); else ton.fortsetzen(); });

@@ -39,13 +39,14 @@ import { baueAuto } from './car.js';
 import { baueKameras } from './kameras.js'; // M11d: Vogelperspektive und Motorhaube
 import { baueGarage } from './garage.js';
 import { baueFlagge } from './flagge.js'; // M13f
+import { baueKlangRegie, profilVon } from './buehnenklang.js'; // M13f
 import { autoZuordnung, gibtAuto, STANDARD_AUTO, AUTO_MODELLE } from './autos.js';
 import { baueFederung } from './federung.js';
 import { Fahrphysik } from './physics.js';
 import { Flugphase } from './sprung.js'; // M10c: Sprünge mit Flugphase
 import { Getriebe } from './getriebe.js';
 import { baueAufheulen } from './tonfahrt.js';
-import { waehleFahrprofil, profilAusAdresse, aktivesProfil, REFERENZ_PROFIL, tonWerte } from './fahrprofil.js';
+import { waehleFahrprofil, waehleMotorTon, profilAusAdresse, aktivesProfil, REFERENZ_PROFIL, tonWerte } from './fahrprofil.js';
 import { leseEingabe, aktualisierePad, pad, setzeAbfangen, eingabeLeeren, tastenName } from './input.js';
 import { baueTouch, beiTouchWechsel } from './touch.js'; // M9a: Touch-Knöpfe fürs Handy
 import { spielTick } from './haptik.js'; // M9a.1: Haptik bei Spielereignissen (nur Touch, Einstellung VOLL)
@@ -1431,7 +1432,7 @@ rallyF = baueRallyFahrt({
   setzeUmwelt: (zeit, w) => { tageszeit.setze(zeit); wetterSetzen(w); },
   normaleUmwelt: () => { tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE); wetterSetzen(wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl); },
   dreck: () => ({ menge: dreck.menge, r: dreck.r, g: dreck.g, b: dreck.b, hoch: !!dreck.hoch }),
-  tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang) => ton.fanfare(lang),
+  tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang, ohnePublikum) => ton.fanfare(lang, ohnePublikum),
   // Probeschalter: Auto hinter die Ziellinie stellen, Zeit eintragen; der Zielbildschirm kommt danach wie nach einer echten Fahrt
   ueberspringen: (zeit, cps) => {
     if (ablauf.zustand !== 'pause') return;
@@ -1957,6 +1958,8 @@ const tonZ = {
   turboMal: 1, knallMal: 1,     // M8c: Turbo-Pfeifen/Blow-off und Knall-Chance mal diesen Werten (Fahrprofil)
   motorAus: false,              // M10b.2: Motor abgewürgt (tiefes Wasser)
 };
+// M13f: Geräusche im Service-Park und auf der Zielrampe, genau zur Uhr der Bühne. Die Motoren spielt der Motor des Spiels, je Auto umgeschaltet
+const klangRegie = baueKlangRegie({ ton, motorKlang: (id) => { if (id === null) waehleMotorTon(aktivesProfil()); else waehleMotorTon(profilVon(id)); ton.motorNeu(); } });
 let hapSchaltet = false; // M9a.1: Gangwechsel für die Haptik (Beginn der Schaltpause)
 // M11c.1: lautester Skifahrer in der Nähe (Abstand, Stereo wie die Umgebung, js/umgebung.js raumWerte) für den Ton
 const skiRaum = { d: 0, winkel: 0, pan: 0, gain: 0, tiefpass: 0 };
@@ -2005,6 +2008,9 @@ function tonBild(dt) {
     tonZ.aufprall = 0; tonZ.kontaktArt = -1;
     if (f.fertig) aufheulen = null;
   }
+  // M13f: 3D-Bühne offen: ihr Drehbuch, Musik leiser; beim Verlassen der Seite sofort still
+  const klang = buehneSeite && buehneSeite.buehne && ablauf.def.menue && menue.seite === buehneSeite ? buehneSeite.buehne.klang : null;
+  if (klang) { klangRegie.schritt(klang, buehneSeite.buehne.uhr, tonZ); tonZ.musikModus = 'pause'; } else klangRegie.aus(tonZ);
   ton.aktualisiere(dt, tonZ);
   // M8e: Flamme aus dem Auspuff, zur Zeit des Tons, die man gerade hört (gleichzeitig mit dem Pop)
   const hz = ton.hoerZeit ? ton.hoerZeit() : null;
@@ -2015,7 +2021,7 @@ function tonBild(dt) {
 let knisterNr = 0;
 ton.beiKnall((art, zeit, staerke) => {
   const F = CONFIG.auspuffFlamme;
-  if (!F || !F.an) return;
+  if (!F || !F.an || klangRegie.laeuft) return;
   if (art === 'knistern') {
     knisterNr++;
     if ((knisterNr * 0.6180339887) % 1 >= F.knisternAnteil) return; // (gleichmässig verteilt, ohne Zufallszahl)
@@ -2064,7 +2070,7 @@ window.__alpineRally = {
   rennSchritt, lauf, stat, statResets, neuStarten,
   hud, vergleich, referenzLaden, hudSchalter, hudUmschalten, minimapMs, // M6
   ton, tonZ, tonInfo, tonEingabe, zumMenue, tonBild, paceSignal, // M7a
-  flagge, // M13f (Tests)
+  flagge, klangRegie, // M13f (Tests)
   aufheulenStarten, get aufheulen() { return aufheulen; }, // M8e: Aufheulen in der Garage
   get tonQuellen() { return tonQuellen(); }, kam, // M7b
   get blenden() { return { sicht, dunkel }; },

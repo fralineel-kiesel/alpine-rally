@@ -3410,6 +3410,15 @@ export const CONFIG = {
       },
     },
 
+    // Service-Park und Zielrampe (M13f, js/buehnenton.js): Stärke je Klang (1 = voll). Wann was klingt: js/buehnenklang.js. Anhören: ton-labor.html, RALLY-BÜHNEN
+    buehne: {
+      aus: 0.012,              // beim Verlassen der Seite in so kurzer Zeit still (Zeitkonstante, Sekunden)
+      pegel: {
+        schrauber: 0.2, heber: 0.16, ablassen: 0.1, klappern: 0.11, rad: 0.3, haube: 0.3, wasser: 0.05, murmeln: 0.07, // Service-Park
+        jubel: 0.24, jubelLang: 0.3, klatschen: 0.34, korken: 0.4, sprudel: 0.06, rakete: 0.05, knall: 0.42,           // Zielrampe
+      },
+    },
+
     // --- Musik (M7b, js/musik.js und js/musikstueck.js): eigenes Stück im Stil 80er-Arcade-Rally (a-Moll, 76 Takte) ---
     // Läuft auf Titel und Menü, leise in der Pause und auf dem Zielbildschirm; nie im Countdown und im Rennen.
     musik: {

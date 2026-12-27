@@ -10,6 +10,8 @@ import { baueAuto } from './car.js';
 import { baueFigurenFeld, gegnerFigur, pokalTeile } from './figur3d.js';
 import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText } from './kulisse.js';
 
+import { rampenZeiten, rampeKlang } from './buehnenklang.js'; // M13f: Zeiten, die auch der Ton braucht
+
 const K = CONFIG.rally.ehrung, BU = CONFIG.rally.buehne, GRAD = Math.PI / 180;
 const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = klemme(x); return k * k * (3 - 2 * k); };
 const HOCH = 0.95, VORN = 3.3, HINTEN = -4.4, BREIT = 6.3; // Bühne: Höhe, Vorder- und Hinterkante, halbe Breite
@@ -75,7 +77,7 @@ export function baueZielrampe(opt) {
 
   // --- Autos und Fahrer. Der Reihe nach: Dritter, Zweiter, Sieger ---
   const pokalB = bausatz(); pokalTeile(pokalB); const pokal = pokalB.netz('pokal'); pokal.visible = false; szene.add(pokal);
-  const FAHRT = K.fahrt, faehrt = (p) => K.start + (2 - p) * K.takt, oben = (p) => faehrt(p) + FAHRT + K.aufsDach, JUBEL = oben(0) + 0.5, SPRUDEL = JUBEL + K.pokalZeit, ALLES = SPRUDEL + 1.6;
+  const FAHRT = K.fahrt, { faehrt, oben, JUBEL, SPRUDEL } = rampenZeiten(), ALLES = SPRUDEL + 1.6;
   const schmutz = opt.schmutz || { menge: 0, r: 0, g: 0, b: 0 }, autos = [], belegt = new Set([T[ich].auto + (opt.lack || AUTO_MODELLE[T[ich].auto].lackierungen[0])]);
   const bau = (z, dreckig) => { // eigenes Auto: gewählter Lack und echter Dreck; Gegner: ihr Werkslack (steht dasselbe Auto schon da: eine andere Farbe)
     const lacke = AUTO_MODELLE[z.auto].lackierungen, lack = z.du ? opt.lack : lacke.find((l) => !belegt.has(z.auto + l)) || lacke[0]; belegt.add(z.auto + lack); const a = baueAuto(z.auto, lack, opt.breite || 640); a.batterie(z.du && !!opt.batterie);
@@ -91,7 +93,7 @@ export function baueZielrampe(opt) {
   const plan = (dabei ? K.kamera : [...K.kamera.slice(0, -1), K.kameraDaneben]).map((k) => [k[0] < 10 ? K.start + (k[0] / 3) * (3 * K.takt) : JUBEL + k[0] - 10, ...k.slice(1)]), fahrt = kamerafahrt(kamera, plan, K.bildHoch), v = new THREE.Vector3();
 
   const S = {
-    szene, kamera, feld, autos, neben, uhr: 0, sieg, rang, JUBEL, SPRUDEL, FERTIG: ALLES, schilder, fertig: false,
+    szene, kamera, feld, autos, neben, uhr: 0, sieg, rang, JUBEL, SPRUDEL, FERTIG: ALLES, schilder, fertig: false, klang: rampeKlang({ autos: T.slice(0, 3).map((z) => z.auto), sieg }),
     springe() { S.uhr = Math.max(S.uhr, JUBEL); S.schritt(0); }, // direkt zum Pokal
     schritt(dt) {
       S.uhr += dt; const u = S.uhr; S.fertig = u >= ALLES; wehen.value = u; flecken.setze(0, 0, -5, 0, 0);
