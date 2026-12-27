@@ -1,4 +1,4 @@
-// Bilder für Meilenstein 13d nach screenshots/m13d/ (Chromium, Software-Grafik, Spielbild 640x360):
+// Bilder für Meilenstein 13d nach screenshots/m13d/ (Chromium, Software-Grafik, Spielbild 640x360): (Stand 0.13d: Service-Park und Podest sehen seit 0.13e anders aus, siehe tools/m13e-bilder.mjs)
 //   1 Ablauf (Rally-Menü bis Zwischenstand), 2 Service-Park und Siegerehrung, 3 Handy hoch und quer, 4 Teil A vorher/nachher (braucht --alt <0.13c>)
 //   node tools/m13d-bilder.mjs [--alt <0.13c>] [--nur 1,2]
 import fs from 'node:fs';

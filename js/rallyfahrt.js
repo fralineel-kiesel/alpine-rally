@@ -44,7 +44,7 @@ export function baueRallyFahrt(api) {
     zeige(r.phase === 'plan' ? F.seiten.plan : F.seiten.vorschau);
   }
   function siegerehrung() {
-    if (!r.eingetragen) { const datum = new Date().toISOString(); r.eingetragen = { datum, platz: PROBE ? 0 : RL.trageEin(r, datum) }; sichern(); }
+    if (!r.eingetragen) { const datum = new Date().toISOString(), erste = !RL.ladeBeste(r.laenge, r.stufe).length; r.eingetragen = { datum, erste, platz: PROBE ? 0 : RL.trageEin(r, datum) }; sichern(); }
     zeige(F.seiten.ehrung);
   }
 

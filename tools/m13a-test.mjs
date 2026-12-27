@@ -205,7 +205,7 @@ if (teil('w')) {
 if (teil('v')) {
   titel('(v) Version, revision, Fahrphysik-Dateien, Streckenprüfer mit Tageszeiten');
   const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')), rev = (w, n) => /revision: (\d+)/.exec(lies(w, `strecken/${n}.js`))[1];
-  melde(['0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
+  melde(['0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
   const gleich = ['js/querung.js', 'js/sprung.js', 'js/federung.js', 'js/getriebe.js', 'js/kollision.js', 'js/wand.js', 'js/hud.js', 'js/kameras.js', 'js/pacenotes.js', 'js/track.js', 'js/netz.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d)); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
   melde(!gleich.length, `Physik, Sprung, Getriebe, Kollision, Kameras, HUD, Pace-Notes, Ton: Dateien ${gleich.length ? `ANDERS: ${gleich}` : 'gleich'}`);
   // Prüfer: jede Strecke hat drei Zeiten; ein kaputter Satz wird gemeldet

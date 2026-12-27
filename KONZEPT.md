@@ -37,7 +37,7 @@ Retro-Rallyspiel im Browser, echtes 3D im Pixel-Look (N64/PS1), gefahren auf Sch
 - Mag nicht: Formel-1-Randsteine, Kurvenpfeil-Schilder (Ausnahme seit M3a.1: Chevrons und Richtungstafel an den Absperrungen der Nebenwege), Alleen (gleichmässige Baumreihen), zu starkes Beschleunigen bergab, hartes Höchsttempo.
 - Später gewünscht: Wetter (Tageszeiten gibt es seit M13a, Nacht seit M13b, Regen und Schneesturm seit M13c) (die sichtbare Auto-Seite beim Lenken gibt es seit M8a). (Schotter- und Wiesenabschnitte im Wechsel und Abzweigungen mit Rally-Absperrung gibt es seit M3a/M3b.)
 
-- **Rally (seit M13d):** mehrere Etappen hintereinander mit einem Auto gegen erfundene Gegner (nur als Zeiten, nicht als Autos auf der Strasse). Fährt man eine Strecke zweimal, dann nie zur gleichen Tageszeit und nie beim gleichen Wetter. Ein Neustart pro Rally, ein Abbruch kostet ihn, danach +30 s. Schmutz bleibt bis zum Service nach jeder zweiten Etappe. Die Rally ändert nie die gemerkte Wahl der einzelnen Etappe.
+- **Rally (seit M13d):** mehrere Etappen hintereinander mit einem Auto gegen erfundene Gegner (nur als Zeiten, nicht als Autos auf der Strasse). Fährt man eine Strecke zweimal, dann nie zur gleichen Tageszeit und nie beim gleichen Wetter. Ein Neustart pro Rally, ein Abbruch kostet ihn, danach +30 s. Schmutz bleibt bis zum Service nach jeder zweiten Etappe. Die Rally ändert nie die gemerkte Wahl der einzelnen Etappe. Service-Park und Siegerehrung sind 3D-Szenen auf dem ganzen Bild mit automatischer Kamera (seit M13e), überspringbar. Der Fahrer hat ein eigenes Profil (Name wie am Spielautomaten, Land, einer von 5 Looks), nur im Browser gespeichert. Alle Leute sind 3D-Figuren aus Klötzchen, keine flachen Bildchen mehr.
 
 ## Fahrplan
 - M0 Prototyp (fertig)
@@ -102,7 +102,8 @@ Retro-Rallyspiel im Browser, echtes 3D im Pixel-Look (N64/PS1), gefahren auf Sch
 - M13b Die Nacht: vierte Tageszeit mit Mond, Sternen und Nordlicht, gemeinsames Scheinwerferlicht für alles, Lampenbatterie, Licht-Taste, Reflektoren, Dorflampen, Fackeln, Flutlicht, Tieraugen (fertig)
 - M13c Dunklere Nacht (gelbes Licht, nie heller als am Tag) und Wetter: REGEN auf allen Strecken, im Skigebiet SCHNEESTURM; nasses Fahren, Pfützen, Gischt, Wischer, Gewitter (fertig)
 - M13d Rally-Modus: 3 oder 6 Etappen gegen sieben erfundene Gegner (drei Stufen), Tageszeit und Wetter gewürfelt, Zwischenstand, ein Neustart, Service-Park, Siegerehrung, Rally-Bestenliste, Fortsetzen (fertig)
-- Als Nächstes: Linos Review zu 13d, danach **Schäden am Auto** (eigener Meilenstein)
+- M13e Rally schöner: Service-Park als Zelt-Garage mit Einfahrt, Räderwechsel und offener Haube, Zielrampe in 3D (Fahrer auf dem Dach, Pokal, Sprudeldusche), Profil mit Name, Land und 5 Looks, schnellere Gegner (fertig)
+- Als Nächstes: Linos Review zu 13e, danach **Schäden am Auto** (eigener Meilenstein)
 - Skigebiet später: hellere Piste, steilere Hänge, **Skifahrer nah an der Strasse (offen)**, Statistik-Seite im Menü, optionale Deko (Snowboarder, Pistenschilder, Schneekanonen, Pistenraupe)
 - Ideen: Rückspiegel im Cockpit (optional, kostet ein zweites Bild), Geisterauto der Bestzeit, Strecken-Editor, Glatteis in schattigen Kehren, Alpen-Deko, Kamera-Abstand einstellbar, Wand-Strafe als Einstellung (mild/mittel/streng) oder als Tempo-Limit, Luftlenkung (von Lino abgelehnt, nur als Idee), Sprungrekord-Anzeige (z. B. in der Etappenwahl), Wasserbad-Zähler in der Fahrtstatistik
 

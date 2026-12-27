@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13d';
+export const VERSION = '0.13e';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -2598,7 +2598,9 @@ export const CONFIG = {
     strafe: 30,                // Sekunden Strafe, wenn eine Etappe abgebrochen wird und der Neustart schon weg ist
     serviceNach: 2,            // Service-Park nach jeder so vielten Etappe (nie nach der letzten)
     // DIE Schraube für die Stärke der Gegner: mal alle Gegnerzeiten (1.08 = 8 % langsamer, 0.94 = 6 % schneller)
-    stufen: { leicht: 1.08, mittel: 1, schwer: 0.94 },
+    // (M13e: LEICHT und MITTEL 3 % schneller, SCHWER 5 %. Gilt für neue Rallys: Eine angefangene behält den Wert vom Start)
+    stufen: { leicht: 1.048, mittel: 0.97, schwer: 0.893 },
+    stufenAlt: { leicht: 1.08, mittel: 1, schwer: 0.94 }, // nicht ändern: Werte aus 0.13d, für Rallys, die damals begonnen haben
     // Linos Zeit je Strecke (Sekunden, trocken, mit diesem Auto): Der schnellste Gegner auf MITTEL fährt etwa so schnell.
     // Neue Bestzeit von Lino? Hier eintragen, der Rest rechnet sich von selbst.
     anker: {
@@ -2627,44 +2629,77 @@ export const CONFIG = {
     },
     // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
     fahrer: [
-      { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen' },
-      { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet' },
-      { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland' },
-      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen' },
-      { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland' },
-      { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet' },
-      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet' },
+      { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen', figur: { haar: '#e8d08a', haut: '#f0cba8', hautDunkel: '#d0a07c', bart: '#d8b86a' } },
+      { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet', figur: { frau: true, haar: '#2a1c18', haut: '#e8ba94', hautDunkel: '#c8966f' } },
+      { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland', figur: { haar: '#4a3020', kappe: '#c8281e', haut: '#e8ba94', hautDunkel: '#c8966f' } },
+      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen', figur: { frau: true, zopf: true, haar: '#f0d878', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
+      { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland', figur: { haar: '#1c1816', schnauz: '#1c1816', haut: '#d8a47a', hautDunkel: '#b48058' } },
+      { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet', figur: { frau: true, zopf: true, haar: '#b84a20', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
+      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet', figur: { haar: '#241a16', bart: '#3a2a22', haut: '#c89468', hautDunkel: '#a4744c' } },
     ],
-    farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
-    // Siegerehrung (js/siegerehrung.js): takt = Sekunden, nach denen der Dritte, Zweite und Sieger aufs Podest springen
-    ehrung: {
-      takt: 0.9, konfettiMenge: 70, konfettiSieg: 170,
-      konfetti: ['#ff5a46', '#ffd23c', '#5fe35a', '#6fb4ff', '#ff8ad0', '#f4f4ee'],
-      himmel: ['#2a3a78', '#3f4c90', '#6a5c9c', '#a0709c', '#d88a84', '#f0a874', '#f8c88a'],
-      berge: ['#5a5a8c', '#3e4470', '#f0d8dc'], wald: '#26343c', platz: '#6e6660', wand: '#1c3c70', wandSchrift: '#2a5090',
-      podest: ['#f0f0ea', '#c02c24', '#8a1c18'], zahl: ['#ffd23c', '#d8e0ea', '#e8a060'], // Oberkante, Front, Schatten; Ziffern Gold, Silber, Bronze
-      du: ['#ff9a2e', '#c86a14'], // Rennanzug von DU: hell, dunkel; darunter die Gegner je Auto
-      anzug: { rt4: ['#f0f0ea', '#b8bcc4'], delto: ['#d8d4c8', '#8a94b0'], l073: ['#3a8a4a', '#22602e'], escorta: ['#5a90c8', '#36609a'], imprexa: ['#2c4cb0', '#1c3078'] },
-      zuschauer: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c'], haar: ['#3a2618', '#6a4424', '#1c1a1c', '#b88a3c', '#8a8a90'],
+    // 3D-Figuren aus Klötzchen (M13e, js/figur3d.js): Farben der 5 Looks des Spielers, der Gegner (je Auto), Mechaniker und Zuschauer
+    figuren: {
+      fahrer: { anzug: '#ff8a1e', dunkel: '#b8560c', streifen: '#f8f4e8', haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#5a3a22', schuh: '#1c1c20', handschuh: '#2a2c32', gurt: '#2a2c32' },
+      fahrerin: { anzug: '#14948c', dunkel: '#0c5c5c', streifen: '#ff5a96', haut: '#f0c8a4', hautDunkel: '#d09c78', haar: '#8a3a1c', schuh: '#f0f0ea', handschuh: '#f0f0ea', gurt: '#f0f0ea' },
+      helm: { anzug: '#2c50c0', dunkel: '#f0f0ea', streifen: '#e8281e', haut: '#e8ba94', schuh: '#1c1c20', handschuh: '#1c1c20', gurt: '#1c1c20', schale: '#f4f4f0', visier: '#1a2434', visierRand: '#3a4454', glanz: '#8cc8f0' },
+      retro: { anzug: '#6a3a20', dunkel: '#4a2814', hose: '#3c5a8c', haut: '#e0a87c', hautDunkel: '#bc8458', haar: '#2c1a10', schuh: '#f4f4ee', streifen: ['#f0c040', '#e87a20', '#c83c1c', '#6a3a20'], brille: ['#2c1c14', '#e8b428', '#d8904c'] },
+      kuh: { anzug: '#f4f2ea', fleck: '#24201e', rosa: '#f4a8b0', horn: '#e8d8a8', hornSpitze: '#a89468', haut: '#e8ba94', hautDunkel: '#c8966f', riemen: '#b82820', glocke: '#e0a828' },
+      anzug: { rt4: ['#f0f0ea', '#a0a4ae'], delto: ['#d8d4c8', '#7484ac'], l073: ['#3a8a4a', '#1c5428'], escorta: ['#5a90c8', '#2c5488'], imprexa: ['#2c4cb0', '#f0c030'] }, // Gegner je Auto: hell, dunkel
+      mechaniker: { anzug: '#c83424', dunkel: '#8a2018', streifen: '#f0f2c8', kappe: '#24406e', schirm: '#182c50', schuh: '#1d1e22', handschuh: '#3a3d44', gurt: '#2a2c32', kragen: '#24406e',
+        koepfe: [{ haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#4a3020' }, { haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#8a8a90', schnauz: '#8a8a90' }, { haut: '#f0c8a4', hautDunkel: '#d09c78', haar: '#c89040', zopf: true }, { haut: '#a06a44', hautDunkel: '#7c4e30', haar: '#1c1614' }, { haut: '#e0a87c', hautDunkel: '#bc8458', haar: '#6a2c14', bart: '#8a3c1c' }, { haut: '#e8ba94', hautDunkel: '#c8966f', haar: '#1c1614' }] },
+      zuschauer: { jacken: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c', '#2a9a94', '#e0709c', '#34405c'], hosen: ['#3c5a8c', '#2c3440', '#5a4a38', '#6a6e74', '#24406e'], haut: ['#e8ba94', '#f0cba8', '#c89468', '#8a5a3a', '#e0a87c'], haare: ['#3a2618', '#6a4424', '#1c1a1c', '#d8b060', '#8a8a90', '#a04c24'] },
     },
-    // Service-Park (js/service.js): das dreckige Auto im Zelt wird sauber
+    farben: { fuehrt: '#5fe35a', hinten: '#ff5a46', dreher: '#ff9a2e', strafe: '#ff5a46', gesperrt: '#5c6670' },
+    // Siegerehrung auf der Zielrampe (M13e, js/zielrampe.js), alle Zeiten in Sekunden
+    ehrung: {
+      start: 0.6, takt: 2.7,   // so lange nach dem Öffnen kommt das erste Auto, so viel später je das nächste
+      fahrt: 2.5,              // so lange fährt ein Auto auf die Bühne
+      aufsDach: 1.35,          // so lange braucht der Fahrer bis aufs Dach
+      pokalZeit: 4.5, sprudelZeit: 5, // Pokal hochhalten und Sprudeldusche wechseln sich ab
+      konfettiMenge: 160, konfettiSieg: 420, // so viele Schnipsel, wenn du dabei bist / wenn du gewinnst
+      sprudel: 150, feuerwerk: 6, // Tropfen der Sprudeldusche, Raketen (nur bei deinem Sieg)
+      konfetti: ['#ff5a46', '#ffd23c', '#5fe35a', '#6fb4ff', '#ff8ad0', '#f4f4ee'],
+      front: ['#1c4a90', '#c8281e'], // Bühne und Zielbogen
+      // Kamerafahrt: [Zeit, x, y, z, Blick auf x, y, z, Sichtfeld]; Zeit 0 bis 3 = ein Schritt je Auto, ab 10 = Sekunden nach dem Pokal (plus 10)
+      kamera: [
+        [0, -5.5, 3.0, 13.5, 0.6, 2.1, -4, 38], [1, 2.4, 2.9, 11.6, 2.2, 1.9, -1, 36], [2, -2.6, 2.9, 11.4, -2.0, 1.9, -1, 36], [3, 0.6, 3.0, 11.0, 0, 2.0, 0, 36],
+        [10.4, 1.9, 3.6, 8.8, 0.1, 3.2, 0.6, 38], [12.4, 0.8, 3.6, 9.2, 0, 3.25, 0.6, 38], [16, 0, 3.7, 14.4, 0, 2.55, 0, 38],
+      ],
+      kameraDaneben: [16, 3.4, 3.5, 15.2, 2.9, 2.2, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
+    },
+    // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {
-      warten: 1.0, waschen: 3.6, // Sekunden: so lange steht das dreckige Auto da, so lange wird gewaschen (WEITER überspringt es)
-      hoehe: 86,               // Höhe des Bildes (Pixel)
-      sichtfeld: 21, kamera: [1.4, 2.1, 10.2], ziel: [0, 1.22, 0], winkel: 58, // Kamera (Meter) und Drehung des Autos (Grad)
-      schaum: 46,              // so viele Schaumflocken
-      leute: [[-3.0, 0.9, 0, false], [3.5, 0.7, 1, true], [-1.1, -1.7, 0, false], [2.0, -1.5, 0, true]], // Mechaniker: x, z, Haltung (0 Schwamm, 1 Schlauch, 2 Rad), gespiegelt
-      mechaniker: { anzug: '#d8402c', dunkel: '#a02a1c', streifen: '#f0f2e8', haut: '#e8ba94', hautDunkel: '#c8966f', kappe: '#24406e', schuh: '#1d1e22' },
-      dach: ['#2458a8', '#f0f0ea'], wand: ['#d8dce2', '#b4bac4'], plane: ['#3a5a7c', '#4a6c90'],
-      zeiten: {                // Himmel, Berge, Wald, Boden, Licht [Farbe, Stärke rundum, Stärke von vorn] je Tageszeit der letzten Etappe
-        morgen: { himmel: '#bcd4e0', berg: '#93a6b8', wald: '#3a6440', boden: '#8f8878', licht: ['#e8eef4', 1.5, 1.7] },
-        tag: { himmel: '#6fb0e4', berg: '#8a9cb0', wald: '#2f6a38', boden: '#968c78', licht: ['#ffffff', 1.6, 2.0] },
-        abend: { himmel: '#e09a6c', berg: '#7a6480', wald: '#38482c', boden: '#8a7258', licht: ['#ffd8b0', 1.5, 1.6] },
-        nacht: { himmel: '#10182c', berg: '#1c2844', wald: '#101c1c', boden: '#3c3a38', licht: ['#ffe0a8', 1.35, 1.3] },
+      einfahrt: 3.4,           // Sekunden, bis das Auto im Zelt steht
+      arbeit: 12,              // ... und so lange arbeiten die Mechaniker danach (WEITER überspringt alles)
+      hub: 0.24,               // so hoch wird das Auto aufgebockt (Meter)
+      tropfen: 150, schaum: 60, // so viele Wassertropfen und Schaumflocken
+      bildHoch: 15,            // so viele Pixel rückt das Bild nach oben (Platz für die Leiste)
+      // Kamerafahrt: [Zeit, x, y, z, Blick auf x, y, z, Sichtfeld]. Zeit 0 bis 1 = Anteil der Einfahrt, danach Sekunden nach der Einfahrt (plus 1)
+      kamera: [
+        [0, 4.6, 2.9, 14.5, -5.5, 1.5, 0, 40], [0.55, 2.2, 2.3, 12.2, -2.6, 1.35, 0, 39], [1, 0.4, 2.0, 9.2, 0, 1.2, 0, 38],
+        [3.2, 2.6, 1.8, 8.0, 0.7, 1.0, 0.2, 37], [5.4, 4.7, 1.7, 6.3, 1.2, 0.85, 0.4, 36], [7.6, 3.9, 2.55, 4.9, 1.35, 0.85, 0.2, 35], [10, 0.2, 1.8, 7.2, 0.1, 0.9, 0, 37], [13, 1.2, 1.95, 8.2, 0.1, 1.12, 0, 38],
+      ],
+      kameraHeck: [7.6, -3.4, 2.0, 5.3, -1.0, 0.95, 0.1, 38], // ersetzt den Stützpunkt mit derselben Zeit, wenn der Motor hinten sitzt (Lanza 073)
+      dach: ['#2458a8', '#f0f0ea'], wand: ['#d8dce2', '#c0c6d0'], matte: ['#3e5f84', '#466a92', '#24384e'], laster: ['#f0f0ea', '#c8281e'],
+      nachbarn: [['#c8281e', '#f0f0ea'], ['#3a8a4a', '#f0f0ea']], // Dächer der Nachbarzelte
+    },
+    // Licht und Hintergrund der 3D-Bühnen (Service-Park, Zielrampe) je Tageszeit. himmel: von oben nach unten; gestirn: Sonne oder Mond
+    // (Ort im Himmelsbild, Radius, Farbe, Hof); berg/huegel: hell, Schatten, Schnee, Schnee im Schatten; wald: hell, dunkel, Oberkante, Stamm;
+    // licht: von oben, vom Boden, Stärke rundum, Sonnenfarbe, Stärke, Stärke der warmen Lampen im Zelt
+    buehne: {
+      lampe: '#ffd9a0', lampe2: '#ffc070',
+      zeiten: {
+        morgen: { himmel: ['#5a90c8', '#8ab4d8', '#b8d0dc', '#f0dcc0', '#f8e4c4'], wolke: ['#fff4e4', '#e0d0cc'], gestirn: [330, 92, 7, '#fff4d0', '#ffe0a0'], berg: ['#8494ac', '#6c7c98', '#f4eee8', '#c8ccd8'], huegel: ['#5c7a78', '#4c6868'], wald: ['#386444', '#2c5038', '#4a7a50', '#4a3624'], boden: ['#8c8a76', '#7e7c68', '#9a987f', '#73805a'], licht: { oben: '#dce8f4', unten: '#8a7c66', rund: 1.9, sonne: '#ffe4bc', stark: 2.0, lampen: 0.5, von: [-7, 6, 7] } },
+        tag: { himmel: ['#2f78c8', '#4a94dc', '#74b0e8', '#a4d0f0', '#d0e8f4'], wolke: ['#ffffff', '#d4e4f0'], gestirn: [120, 24, 7, '#fffce8', '#fff0c0'], berg: ['#7e8ea4', '#66768e', '#fafcff', '#ccd8e8'], huegel: ['#4e7a58', '#406a4c'], wald: ['#2f6a38', '#24562e', '#44844a', '#4a3624'], boden: ['#908a74', '#827c66', '#a09a82', '#6f8450'], licht: { oben: '#eaf2ff', unten: '#8a8068', rund: 2.0, sonne: '#fff6e0', stark: 2.4, lampen: 0.3 } },
+        abend: { himmel: ['#34386c', '#66508a', '#b06a88', '#ec9470', '#fcc880'], wolke: ['#f8a890', '#a86a88'], gestirn: [196, 100, 9, '#fff0b0', '#ffb060'], berg: ['#6a5a80', '#54486e', '#f8c0b0', '#a88098'], huegel: ['#4c4a58', '#403e4c'], wald: ['#38482c', '#2a3826', '#5a5c34', '#3a281c'], boden: ['#7a6a58', '#6c5c4c', '#8c7a62', '#665c40'], licht: { oben: '#e8b8b0', unten: '#6a5450', rund: 1.35, sonne: '#ffb070', stark: 1.7, lampen: 1.1, von: [-9, 5, 5] } },
+        nacht: { himmel: ['#050914', '#0a1226', '#101c38', '#1a2a4a', '#243654'], sterne: true, gestirn: [150, 30, 6, '#f0f2e0', '#8098c0'], berg: ['#1c2842', '#141e34', '#5a6c90', '#34425e'], huegel: ['#101a2a', '#0c1422'], wald: ['#10201c', '#0b1614', '#1a2e28', '#120e0a'], boden: ['#34363a', '#2c2e32', '#3c3e42', '#2a322a'], licht: { oben: '#5a78b0', unten: '#28241f', rund: 1.15, sonne: '#8aa8e0', stark: 0.6, lampen: 1.9 } },
       },
     },
     karteHoehe: 74,            // Karte im Vorschau-Bild vor der Etappe (Pixel)
   },
+
+  // --- Profil des Fahrers (M13e, js/profil.js): drehende Vorschau des Looks ---
+  profil: { hintergrund: '#24303c', sichtfeld: 26, abstand: 4.9, drehDauer: 7 }, // Farbe, Sichtfeld (Grad), Abstand (Meter), Sekunden je Umdrehung
 
   // --- Menüs, Pause, Einstellungen (Meilenstein 5a) ---------------------------------
   // Masse in Pixeln des 320x180-Bildes (Menüs bleiben immer in diesem Raster).
