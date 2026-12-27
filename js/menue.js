@@ -26,6 +26,7 @@
 //      (seit M8d benutzt keine Seite mehr beimWaehlen: die Garage wählt erst beim Bestätigen)
 //      gesperrt?() (M13d) = Eintrag steht grau da und ist gerade nicht wählbar; seite.takt (M13d) = Sekunden, nach denen sich die Seite
 //      von selbst neu zeichnet (bewegte Seiten: Service-Park, Siegerehrung);
+//      davor(ctx) (M13e) = eigenes Bild hinter und neben der Tafel; baueBuehne(breite) (M13e) = 3D-Bühne auf dem ganzen Bild (main.js);
 //      auswahl mit probe(wert) -> [Farbe, ...] = kleine Farbprobe vor dem Wert; farbeText() = Textfarbe, wenn nicht gewählt.
 // Seiten werden nur bei Änderung neu gezeichnet (auf ein eigenes Bild), sonst nur kopiert.
 // M7a: klang(art, wert) = Menü-Ton (tick, bestaetigen, zurueck, regler mit Wert 0..1, fehler); hängt an denselben
@@ -382,6 +383,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     } else o.scroll = 0;
     o.zeigeWahl = false;
 
+    if (s.davor) s.davor(c); // M13e: frei neben oder über der Tafel (z. B. Titelband im Service-Park)
     // Schriftzug über der Tafel (Hauptmenü)
     if (s.logo) pixelText(c, t('titel.name'), B / 2, 8, 2, M.farbeTitel, 'mitte');
     zeichneTafel(c, x0, y0, breite, hoehe, M.ecke, M.farbeTafel, M.farbeRand);
@@ -506,6 +508,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     get stapel() { return stapel; },
     get treffer() { return treffer; },
     // M8c: wie weit ist die oberste Seite gerade eingeblendet (0..1; beim Seitenwechsel erst aus-, dann einblenden)
+    get blende() { return blende; }, // M13e: Seitenwechsel 0 (gerade gewechselt) bis 1 (fertig)
     get einblendung() { return blende < 0.5 ? 0 : blende * 2 - 1; },
     // Jedes Bild: Zeit weiter, bei Bedarf neu zeichnen, auf ctx kopieren (alpha = Sichtbarkeit 0..1)
     zeichne(ctx, dt, alpha = 1) {

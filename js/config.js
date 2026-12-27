@@ -2661,20 +2661,30 @@ export const CONFIG = {
       anzug: { rt4: ['#f0f0ea', '#b8bcc4'], delto: ['#d8d4c8', '#8a94b0'], l073: ['#3a8a4a', '#22602e'], escorta: ['#5a90c8', '#36609a'], imprexa: ['#2c4cb0', '#1c3078'] },
       zuschauer: ['#c83a2e', '#2f6ea8', '#d8b030', '#4a8a4a', '#8a4a9a', '#d8dade', '#c8642c'], haar: ['#3a2618', '#6a4424', '#1c1a1c', '#b88a3c', '#8a8a90'],
     },
-    // Service-Park (js/service.js): das dreckige Auto im Zelt wird sauber
+    // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {
-      warten: 1.0, waschen: 3.6, // Sekunden: so lange steht das dreckige Auto da, so lange wird gewaschen (WEITER überspringt es)
-      hoehe: 86,               // Höhe des Bildes (Pixel)
-      sichtfeld: 21, kamera: [1.4, 2.1, 10.2], ziel: [0, 1.22, 0], winkel: 58, // Kamera (Meter) und Drehung des Autos (Grad)
-      schaum: 46,              // so viele Schaumflocken
-      leute: [[-3.0, 0.9, 0, false], [3.5, 0.7, 1, true], [-1.1, -1.7, 0, false], [2.0, -1.5, 0, true]], // Mechaniker: x, z, Haltung (0 Schwamm, 1 Schlauch, 2 Rad), gespiegelt
-      mechaniker: { anzug: '#d8402c', dunkel: '#a02a1c', streifen: '#f0f2e8', haut: '#e8ba94', hautDunkel: '#c8966f', kappe: '#24406e', schuh: '#1d1e22' },
-      dach: ['#2458a8', '#f0f0ea'], wand: ['#d8dce2', '#b4bac4'], plane: ['#3a5a7c', '#4a6c90'],
-      zeiten: {                // Himmel, Berge, Wald, Boden, Licht [Farbe, Stärke rundum, Stärke von vorn] je Tageszeit der letzten Etappe
-        morgen: { himmel: '#bcd4e0', berg: '#93a6b8', wald: '#3a6440', boden: '#8f8878', licht: ['#e8eef4', 1.5, 1.7] },
-        tag: { himmel: '#6fb0e4', berg: '#8a9cb0', wald: '#2f6a38', boden: '#968c78', licht: ['#ffffff', 1.6, 2.0] },
-        abend: { himmel: '#e09a6c', berg: '#7a6480', wald: '#38482c', boden: '#8a7258', licht: ['#ffd8b0', 1.5, 1.6] },
-        nacht: { himmel: '#10182c', berg: '#1c2844', wald: '#101c1c', boden: '#3c3a38', licht: ['#ffe0a8', 1.35, 1.3] },
+      einfahrt: 3.4,           // Sekunden, bis das Auto im Zelt steht
+      arbeit: 12,              // ... und so lange arbeiten die Mechaniker danach (WEITER überspringt alles)
+      tropfen: 150, schaum: 60, // so viele Wassertropfen und Schaumflocken
+      bildHoch: 15,            // so viele Pixel rückt das Bild nach oben (Platz für die Leiste)
+      // Kamerafahrt: [Zeit, x, y, z, Blick auf x, y, z, Sichtfeld]. Zeit 0 bis 1 = Anteil der Einfahrt, danach Sekunden nach der Einfahrt (plus 1)
+      kamera: [
+        [0, 4.6, 2.9, 14.5, -5.5, 1.5, 0, 40], [0.55, 2.2, 2.3, 12.2, -2.6, 1.35, 0, 39], [1, 0.4, 2.0, 9.2, 0, 1.2, 0, 38],
+        [4, 4.6, 1.75, 7.4, 0.9, 0.95, 0.2, 36], [7, 5.2, 2.0, 6.7, 1.3, 0.95, 0, 34], [10, -1.6, 1.6, 7.6, -0.3, 0.95, 0, 37], [13, 1.3, 2.0, 8.9, 0.1, 1.15, 0, 38],
+      ],
+      dach: ['#2458a8', '#f0f0ea'], wand: ['#d8dce2', '#c0c6d0'], matte: ['#3e5f84', '#466a92', '#24384e'], laster: ['#f0f0ea', '#c8281e'],
+      nachbarn: [['#c8281e', '#f0f0ea'], ['#3a8a4a', '#f0f0ea']], // Dächer der Nachbarzelte
+    },
+    // Licht und Hintergrund der 3D-Bühnen (Service-Park, Zielrampe) je Tageszeit. himmel: von oben nach unten; gestirn: Sonne oder Mond
+    // (Ort im Himmelsbild, Radius, Farbe, Hof); berg/huegel: hell, Schatten, Schnee, Schnee im Schatten; wald: hell, dunkel, Oberkante, Stamm;
+    // licht: von oben, vom Boden, Stärke rundum, Sonnenfarbe, Stärke, Stärke der warmen Lampen im Zelt
+    buehne: {
+      lampe: '#ffd9a0', lampe2: '#ffc070',
+      zeiten: {
+        morgen: { himmel: ['#5a90c8', '#8ab4d8', '#b8d0dc', '#f0dcc0', '#f8e4c4'], wolke: ['#fff4e4', '#e0d0cc'], gestirn: [330, 92, 7, '#fff4d0', '#ffe0a0'], berg: ['#8494ac', '#6c7c98', '#f4eee8', '#c8ccd8'], huegel: ['#5c7a78', '#4c6868'], wald: ['#386444', '#2c5038', '#4a7a50', '#4a3624'], boden: ['#8c8a76', '#7e7c68', '#9a987f', '#73805a'], licht: { oben: '#dce8f4', unten: '#8a7c66', rund: 1.9, sonne: '#ffe4bc', stark: 2.0, lampen: 0.5, von: [-7, 6, 7] } },
+        tag: { himmel: ['#2f78c8', '#4a94dc', '#74b0e8', '#a4d0f0', '#d0e8f4'], wolke: ['#ffffff', '#d4e4f0'], gestirn: [120, 24, 7, '#fffce8', '#fff0c0'], berg: ['#7e8ea4', '#66768e', '#fafcff', '#ccd8e8'], huegel: ['#4e7a58', '#406a4c'], wald: ['#2f6a38', '#24562e', '#44844a', '#4a3624'], boden: ['#908a74', '#827c66', '#a09a82', '#6f8450'], licht: { oben: '#eaf2ff', unten: '#8a8068', rund: 2.0, sonne: '#fff6e0', stark: 2.4, lampen: 0.3 } },
+        abend: { himmel: ['#34386c', '#66508a', '#b06a88', '#ec9470', '#fcc880'], wolke: ['#f8a890', '#a86a88'], gestirn: [196, 100, 9, '#fff0b0', '#ffb060'], berg: ['#6a5a80', '#54486e', '#f8c0b0', '#a88098'], huegel: ['#4c4a58', '#403e4c'], wald: ['#38482c', '#2a3826', '#5a5c34', '#3a281c'], boden: ['#7a6a58', '#6c5c4c', '#8c7a62', '#665c40'], licht: { oben: '#e8b8b0', unten: '#6a5450', rund: 1.35, sonne: '#ffb070', stark: 1.7, lampen: 1.1, von: [-9, 5, 5] } },
+        nacht: { himmel: ['#050914', '#0a1226', '#101c38', '#1a2a4a', '#243654'], sterne: true, gestirn: [150, 30, 6, '#f0f2e0', '#8098c0'], berg: ['#1c2842', '#141e34', '#5a6c90', '#34425e'], huegel: ['#101a2a', '#0c1422'], wald: ['#10201c', '#0b1614', '#1a2e28', '#120e0a'], boden: ['#34363a', '#2c2e32', '#3c3e42', '#2a322a'], licht: { oben: '#5a78b0', unten: '#28241f', rund: 1.15, sonne: '#8aa8e0', stark: 0.6, lampen: 1.9 } },
       },
     },
     karteHoehe: 74,            // Karte im Vorschau-Bild vor der Etappe (Pixel)

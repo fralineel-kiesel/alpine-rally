@@ -85,7 +85,6 @@ import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN,
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
-import { baueService } from './service.js'; // M13d: Service-Park
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
 
 // Einstellungen laden (fehlt der Browser-Speicher: Standardwerte) und Sprache setzen
@@ -1430,7 +1429,6 @@ rallyF = baueRallyFahrt({
   setzeUmwelt: (zeit, w) => { tageszeit.setze(zeit); wetterSetzen(w); },
   normaleUmwelt: () => { tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE); wetterSetzen(wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl); },
   dreck: () => ({ menge: dreck.menge, r: dreck.r, g: dreck.g, b: dreck.b, hoch: !!dreck.hoch }),
-  service: () => serviceBuehne || (serviceBuehne = baueService()),
   tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang) => ton.fanfare(lang),
   // Probeschalter: Auto hinter die Ziellinie stellen, Zeit eintragen; der Zielbildschirm kommt danach wie nach einer echten Fahrt
   ueberspringen: (zeit, cps) => {
@@ -1569,11 +1567,22 @@ let sicht = 0, dunkel = 0; // Menü sichtbar (0..1), Abdunkeln der Szene (0..1)
 // M8c: Garage (Menüseite AUTO): zweite kleine Szene im selben Renderer, gezeichnet nur, solange die Seite zu sehen ist
 const garage = baueGarage(renderer);
 const szeneInfo = { calls: 0, dreiecke: 0 }; // Zeichenaufrufe der Spielszene im letzten Bild (ohne Garage)
-let serviceBuehne = null; // M13d: js/service.js
-// M13d: im HUD ein Loch über einem 3D-Bild im Menü, so weit wie die Seite eingeblendet ist
-function loch(r) {
-  hudCtx.globalCompositeOperation = 'destination-out'; hudCtx.globalAlpha = Math.min(1, sicht * menue.einblendung);
-  hudCtx.fillRect(r.x, r.y, r.b, r.h); hudCtx.globalAlpha = 1; hudCtx.globalCompositeOperation = 'source-over';
+// M13e: 3D-Bühnen der Rally (Service-Park, Zielrampe): eine Menüseite mit baueBuehne() zeigt sie auf dem ganzen Bild anstelle der Welt.
+// Bühne = { szene, kamera, schritt(dt), dispose() }: gebaut, wenn die Seite aufgeht, freigegeben, wenn sie weg ist. Dazwischen Schwarzblende
+let buehneSeite = null, buehneSchwarz = false;
+function buehneWaehlen(def) {
+  const soll = def.menue && menue.seite && menue.seite.baueBuehne ? menue.seite : null, k = def.menue ? menue.blende : 1;
+  if (soll || buehneSeite) buehneSchwarz = true; else if (k >= 1) buehneSchwarz = false;
+  if (soll !== buehneSeite && k >= 0.5) {
+    if (buehneSeite) { buehneSeite.buehne.dispose(); buehneSeite.buehne = null; }
+    if (soll) { soll.buehne = soll.baueBuehne(renderer.domElement.width); menue.neuZeichnen(); }
+    buehneSeite = soll;
+  }
+  return !!buehneSeite;
+}
+function buehnenBild(dt) {
+  const b = buehneSeite.buehne; b.schritt(dt); renderer.render(b.szene, b.kamera);
+  szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles;
 }
 function garageSichtbar() {
   if (!ablauf.def || !ablauf.def.menue || sicht <= 0 || menue.seite !== seiten.auto) return null;
@@ -1746,7 +1755,8 @@ function schleife(jetzt) {
   }
   const xVor = physik.x, zVor = physik.z;
   let dtWelt = dt; // 0 = eingefroren (Pause)
-  if (def.welt === 'rennen') {
+  const buehneAn = buehneWaehlen(def); // M13e: 3D-Bühne der Rally auf dem ganzen Bild, die Welt steht so lange still
+  if (def.welt === 'rennen' && !buehneAn) {
     const imCountdown = ablauf.zustand === 'countdown'; // R und Pace-Notes-Taste tun im Countdown nichts
     if (e.debug) { debugAn = !debugAn; setze('fps', debugAn); }
     if (e.notes && !imCountdown) {
@@ -1766,7 +1776,7 @@ function schleife(jetzt) {
     if (physik.tempo > 3) rennen.hilfe = false;
     // (fährt ein Test direkt mit physikSchritt ins Ziel, wird die Zeit hier eingetragen)
     if (rennen.zustand === 'ziel' && !lauf.zielErledigt) zielErreicht();
-  } else if (def.welt === 'demo') {
+  } else if (def.welt === 'demo' && !buehneAn) {
     akku += dt;
     if (anhalten) akku = 0;
     while (akku >= SCHRITT) {
@@ -1797,43 +1807,40 @@ function schleife(jetzt) {
     }
   }
   let schwarz = 0;
-  if (def.welt === 'rennen') kameraFuehren(dt);
-  else if (def.welt === 'demo') {
-    auto.cockpitSicht(false); staub.abstand(0); gischt.abstand(0); kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
-    schwarz = demo.bild(dt, auto.objekt.position.y);
-    welt.himmel.position.copy(kamera.position);
+  if (buehneAn) buehnenBild(dt); // M13e: Service-Park oder Zielrampe statt der Welt
+  else {
+    if (def.welt === 'rennen') kameraFuehren(dt);
+    else if (def.welt === 'demo') {
+      auto.cockpitSicht(false); staub.abstand(0); gischt.abstand(0); kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
+      schwarz = demo.bild(dt, auto.objekt.position.y);
+      welt.himmel.position.copy(kamera.position);
+    }
+    welt.aktualisiere(kamera.position);
+    strassenrand.aktualisiere(kamera.position);
+    startZiel.aktualisiere(dtWelt, kamera.position);
+    leben.aktualisiere(dtWelt, kamera.position);
+    // M11c.1: Pixel-Faktor für die Grössenstufe der Skifahrer-Bilder (Bildhöhe/2 / tan(Sichtfeld/2))
+    if (skipiste.an || querungen.an || seilbahn.an || skigruppen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
+    skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x, kamera); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera; M11d: Lift-Schlange)
+    skigruppen.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11d: stehende Gruppen
+    if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
+    seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
+    nebenwegSperrenZeigen(kamera.position);
+    schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
+    if (auto.blob) auto.blob.visible = !(schatten.an && flug.inLuft && flug.ueberBoden > 0.15); // M13a.1: der kleine Fleck am Auto fliegt nicht mit
+    baeume3d.aktualisiere(kamera); // M13a
+    himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
+    nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
+    nachtwelt.aktualisiere(dtWelt, kamera, renderer.domElement.height, auto.objekt); // M13b
+    if (regen.gewitter(dtWelt) && def.welt === 'rennen') ton.donner(1);
+    if (wetter.nass && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
+    regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel'); // M13c
+    lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
+    renderer.render(szene, kamera);
+    szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   }
-  welt.aktualisiere(kamera.position);
-  strassenrand.aktualisiere(kamera.position);
-  startZiel.aktualisiere(dtWelt, kamera.position);
-  leben.aktualisiere(dtWelt, kamera.position);
-  // M11c.1: Pixel-Faktor für die Grössenstufe der Skifahrer-Bilder (Bildhöhe/2 / tan(Sichtfeld/2))
-  if (skipiste.an || querungen.an || seilbahn.an || skigruppen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
-  skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x, kamera); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera; M11d: Lift-Schlange)
-  skigruppen.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11d: stehende Gruppen
-  if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
-  seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
-  nebenwegSperrenZeigen(kamera.position);
-  schatten.aktualisiere(physik.x, physik.z, physik.richtung, flug.inLuft ? flug.ueberBoden : 0); // M10b.2 (M10c: Flughöhe)
-  if (auto.blob) auto.blob.visible = !(schatten.an && flug.inLuft && flug.ueberBoden > 0.15); // M13a.1: der kleine Fleck am Auto fliegt nicht mit
-  baeume3d.aktualisiere(kamera); // M13a
-  himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
-  nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
-  nachtwelt.aktualisiere(dtWelt, kamera, renderer.domElement.height, auto.objekt); // M13b
-  if (regen.gewitter(dtWelt) && def.welt === 'rennen') ton.donner(1);
-  if (wetter.nass && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
-  regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel'); // M13c
-  lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
-  renderer.render(szene, kamera);
-  szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   // M8c: Garage – das drehende Modell in den Vorschau-Rahmen (nur solange die Seite AUTO zu sehen ist)
   const gRahmen = garageSichtbar();
-  // M13d: Service-Park der Rally: dreckiges Auto im Zelt (gebaut beim ersten Mal, gezeichnet nur, solange die Seite zu sehen ist)
-  const sRahmen = rallyF.aktiv && def.menue && sicht > 0 && menue.seite === rallyF.seiten.service && menue.einblendung > 0 ? rallyF.seiten.service.rahmen : null;
-  if (sRahmen) {
-    const f = renderer.domElement.width / B; auto.batterie(rallyF.seiten.service.lampen()); serviceBuehne.schritt(dt);
-    garage.zeichne(dt, auto, Math.round(sRahmen.x * f), Math.round((H - sRahmen.y - sRahmen.h) * f), Math.round(sRahmen.b * f), Math.round(sRahmen.h * f), serviceBuehne);
-  }
   const vId = gRahmen ? seiten.garage.vorschauId() : null; // (M8g: einmal je Bild, auch für die Tacho-Vorschau)
   if (gRahmen) {
     const f = renderer.domElement.width / B;
@@ -1889,14 +1896,14 @@ function schleife(jetzt) {
   const k = dt / M.blende;
   dunkel = nach(dunkel, def.abdunkeln, k * 0.5);
   sicht = nach(sicht, def.menue ? 1 : 0, k);
-  if (schwarz > 0 || dunkel > 0) {
+  const abgedunkelt = buehneSchwarz ? Math.max(buehneAn ? 0 : dunkel, 1 - Math.abs(menue.blende * 2 - 1)) : dunkel; // (M13e: auf der Bühne nicht abdunkeln, beim Wechsel kurz schwarz)
+  if (schwarz > 0 || abgedunkelt > 0) {
     hudCtx.fillStyle = '#060a12';
-    hudCtx.globalAlpha = Math.min(1, dunkel + schwarz);
+    hudCtx.globalAlpha = Math.min(1, abgedunkelt + schwarz);
     hudCtx.fillRect(0, 0, B, H);
     hudCtx.globalAlpha = 1;
   }
   if (sicht > 0) menue.zeichne(hudCtx, dt, sicht);
-  if (sRahmen) loch(sRahmen); // M13d
   // M8c: im HUD ein Loch über der Garage-Vorschau (das 3D-Bild liegt darunter), so weit wie die Seite eingeblendet ist
   if (gRahmen) {
     hudCtx.globalCompositeOperation = 'destination-out';
@@ -2049,7 +2056,7 @@ window.__alpineRally = {
   lampen, reflektoren, nachtwelt, // M13b (Tests): Scheinwerfer, Reflektoren
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
-  get rallyF() { return rallyF; }, get serviceBuehne() { return serviceBuehne; }, // M13d (Tests): Rally
+  get rallyF() { return rallyF; }, get buehne() { return buehneSeite ? buehneSeite.buehne : null; }, // M13d, M13e (Tests): Rally, 3D-Bühne
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

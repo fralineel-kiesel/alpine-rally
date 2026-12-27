@@ -8,6 +8,7 @@ import { ETAPPEN_INFO, ladeAlleInfos, vorschauKarte } from './etappenwahl.js';
 import { formatZeit } from './hud.js';
 import { formatDatum } from './bestzeiten.js';
 import * as RL from './rally.js';
+import { baueService } from './service.js';
 import { zeichneEhrung } from './siegerehrung.js';
 
 // api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
@@ -188,24 +189,32 @@ export function baueRallySeiten(api) {
     eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), leer(1), knopf('rally.weiter', () => { F.weiterNachStand(); }), knopf('ziel.hauptmenue', () => F.hinaus())] : [ZURUECK]; },
   };
 
-  // --- Service-Park (nach jeder zweiten Etappe): oben das 3D-Bild (js/service.js, main.js zeichnet es in service.rahmen) ---
+  // --- Service-Park (nach jeder zweiten Etappe): 3D-Bühne auf dem ganzen Bild (js/service.js), unten eine kompakte Leiste -----------
   const naechste = (r) => r.etappen.slice(r.nr + 1, r.nr + 1 + RC.serviceNach);
-  const sauber = () => api.service().fertig;
+  const band = (c, text, farbe, x = 4, y = 4) => { c.fillStyle = 'rgba(14, 20, 28, 0.82)'; c.fillRect(x, y, textBreite(text) + 10, 13); c.fillStyle = farbe; c.fillRect(x, y, 2, 13); pixelText(c, text, x + 6, y + 3, 1, farbe); };
   const service = {
-    id: 'rallyService', breite: BREITE, rahmen: null, titel: () => t(sauber() ? 'rally.serviceFertig' : 'rally.serviceLaeuft'), takt: 0.25,
-    titelFarbe: () => (sauber() ? C.fuehrt : M.farbeTitel), zurueck: () => false,
-    get start() { holeInfos(); const r = F.rally; service.rahmen = null; if (r) api.service().start(r.schmutzZiel, r.etappen[r.nr].zeit); return service.eintraege().findIndex((e) => e.text === 'rally.weiter'); },
+    id: 'rallyService', breite: 316, spalte: 158, oben: 143, takt: 0.25, buehne: null, zurueck: () => false,
+    fertig: () => !!service.buehne && service.buehne.fertig,
+    baueBuehne(breite) {
+      const r = F.rally, a = api.auto(), autos = [...new Set(RL.tabelle(r).filter((z) => !z.du && z.auto !== r.auto).map((z) => z.auto))]; // (in den Nachbarzelten stehen die Autos der Schnellsten)
+      return baueService({ auto: a.auto, lack: a.lack, breite, schmutz: r.schmutzZiel, zeit: r.etappen[r.nr].zeit, batterie: service.lampen(), nachbarn: autos });
+    },
+    get start() { holeInfos(); return 1; },
     // Lampen am Auto: AN, oder AUTO und eine der nächsten Etappen ist in der Nacht
     lampen: () => { const r = F.rally; return !!r && (r.batterie === 'an' || (r.batterie === 'auto' && naechste(r).some((e) => e.zeit === 'nacht'))); },
+    davor(c) { const fertig = service.fertig(); band(c, `${t('rally.service')} · ${t(fertig ? 'rally.serviceFertig' : 'rally.serviceLaeuft')}`, fertig ? C.fuehrt : M.farbeTitel); },
     eintraege: () => {
       const r = F.rally; if (!r) return [ZURUECK];
       return [
-        zeile(RC.service.hoehe + 4, (c, x, y, b) => { service.rahmen = { x: x - 1, y: y + 1, b: b + 2, h: RC.service.hoehe }; c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(x - 2, y, b + 4, RC.service.hoehe + 2); c.globalAlpha = 1; c.fillStyle = CONFIG.garage.hintergrund; c.fillRect(x - 1, y + 1, b + 2, RC.service.hoehe); }),
-        ...naechste(r).map((_, i) => planZeile(r, r.nr + 1 + i)), leer(2),
-        { typ: 'auswahl', text: 'rally.batterie', optionen: () => ['auto', 'an', 'aus'].map((w) => ({ wert: w, text: `wert.${w}` })), lesen: () => r.batterie, setzen: (w) => F.setzeBatterie(w) },
-        // (wird noch gewaschen: der erste Druck überspringt das, erst der nächste fährt weiter)
-        knopf('rally.weiter', () => { if (sauber()) F.naechste(); else { api.service().ende(); menue.neuZeichnen(); } }),
+        { typ: 'auswahl', text: 'rally.batterie', optionen: () => ['auto', 'an', 'aus'].map((w) => ({ wert: w, text: `wert.${w}` })), lesen: () => r.batterie, setzen: (w) => { F.setzeBatterie(w); if (service.buehne) service.buehne.batterie(service.lampen()); } },
+        // (wird noch gearbeitet: der erste Druck überspringt das, erst der nächste fährt weiter)
+        knopf('rally.weiter', () => { if (service.fertig()) F.naechste(); else if (service.buehne) { service.buehne.ende(); menue.neuZeichnen(); } }),
       ];
+    },
+    // rechts die nächsten Etappen: Nummer, Strecke, Tageszeit, Wetterzeichen
+    zeichneRechts(c, x, y, b) {
+      const r = F.rally; if (!r) return; c.fillStyle = M.farbeRand; c.globalAlpha = 0.35; c.fillRect(x, y, 1, 24); c.globalAlpha = 1;
+      naechste(r).forEach((e, i) => { const ty = y + 3 + i * 12; pixelText(c, `${r.nr + 2 + i}`, x + 7, ty, 1, M.farbeWert); pixelText(c, streckenName(e.strecke), x + 17, ty, 1, M.farbeText); if (e.wetter === 'regen') zeichneWetter(c, nass(e), x + b - 13, ty); pixelText(c, t(`zeit.${e.zeit}`), x + b - 18, ty, 1, CONFIG.tageszeit.zeichen[e.zeit], 'rechts'); });
     },
   };
 

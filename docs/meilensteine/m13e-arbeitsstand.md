@@ -4,3 +4,5 @@ Vergleichsstand 0.13d = c80b623. Teile A bis G, je ein Commit. Bericht am Ende: 
   Meldung nach der Rally: „DEIN ERSTES ERGEBNIS“, „NEUE EIGENE BESTZEIT“, „DEINE n.-BESTE RALLY“, je mit Länge und Stufe.
 - **B fertig:** `js/figur3d.js`: Figuren aus Würfeln mit Gelenken, alle Figuren einer Szene in einem Zeichenaufruf, Haltungen als reine Funktion der Zeit, Drehbuch `spiele()`.
   5 Looks (`LOOKS`), 7 Gegner (`rally.fahrer[].figur`), Mechaniker, Zuschauer. Farben: `rally.figuren`. Arbeitsbilder: `tools/m13e-schnappschuss.mjs`.
+- **C fertig:** `js/kulisse.js` (Bausatz für Bühnen: Himmel, Berge, Wald, Zuschauer, Fahnen, Kamerafahrt), `js/service.js` neu (Zelt-Garage, Einfahrt, Kamera). Bühnen sind reine Funktionen der Uhr.
+  main.js zeichnet eine Seite mit `baueBuehne()` statt der Welt. Das Auto auf der Bühne ist ein eigenes Modell, das Spiel-Auto bleibt unberührt. Farben je Tageszeit: `rally.buehne`.

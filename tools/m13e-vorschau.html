@@ -15,5 +15,9 @@ window.figuren = async (wer, { blick = 20, uhr = 1.3, abstand = 0.95, nah = 5.2,
   wer.forEach(([w, pose, ding, y], i) => { const f = feld.neu({ ...w, dinge: ding ? [ding] : [] }); f.x = (i - (wer.length - 1) / 2) * abstand; f.dreh = (y ?? blick) * Math.PI / 180; f.haltung(pose, uhr); f.nimm(ding); });
   feld.aktualisiere(); k.position.set(0, hoch, nah); k.lookAt(0, 0.95, 0); r.render(s, k); return { calls: r.info.render.calls, dreiecke: r.info.render.triangles, kloetze: feld.mesh.count };
 };
+// Service-Park zu bestimmten Zeiten: service(uhr, { zeit, auto, look, ... }). Eine Bühne bleibt stehen, solange die Angaben gleich sind
+let alt = null, schluessel = '';
+const zeige = (b, uhr) => { b.uhr = uhr; b.schritt(0); r.render(b.szene, b.kamera); return { uhr, calls: r.info.render.calls, dreiecke: r.info.render.triangles, kloetze: b.feld.mesh.count, ms: window.ms }; };
+window.service = async (uhr, o = {}) => { const k = 's' + JSON.stringify(o); if (k !== schluessel) { if (alt) alt.dispose(); const t0 = performance.now(); alt = (await import('../js/service.js')).baueService({ auto: 'delto', lack: null, breite: 640, zeit: 'tag', look: 'fahrer', nachbarn: ['l073', 'escorta'], schmutz: { menge: 0.85, r: 0.18, g: 0.12, b: 0.07 }, ...o }); window.ms = Math.round(performance.now() - t0); schluessel = k; window.S = alt; } return zeige(alt, uhr); };
 window.fertig = true;
 </script>
