@@ -1,6 +1,7 @@
 // Service-Park der Rally (M13d, neu gebaut in M13e): eine Zelt-Garage neben dem Team-Lastwagen, auf dem ganzen Bildschirm.
 // Das dreckige Auto rollt ins Zelt, die Mechaniker arbeiten daran, die Kamera fährt von selbst darum herum.
-//  - Alles ist eine reine Funktion der Uhr (S.uhr): WEITER springt einfach ans Ende, Tests an jede Stelle.
+//  - Alles ist eine reine Funktion der Uhr (S.uhr): Tests springen an jede Stelle. S.anteil (0..1) = wie weit das Team ist (Balken in der Leiste).
+//  - Wetter der letzten Etappe (M13f): Regen mit Pfützen, Schneesturm, nach dem Skigebiet immer Schnee. Unter dem Zelt bleibt es trocken.
 //  - Das Auto ist ein eigenes Modell (gleicher Lack, gleicher Dreck). Das Auto im Spiel wird hier nie angefasst.
 // Gezeichnet von main.js anstelle der Welt, nur solange die Seite offen ist. Schrauben: CONFIG.rally.service und CONFIG.rally.buehne.
 import * as THREE from 'three';
@@ -8,7 +9,7 @@ import { CONFIG } from './config.js';
 import { baueAuto } from './car.js';
 import { schneideHaube, losesRad, bremsen, heckmotor } from './autoteile.js';
 import { baueFigurenFeld, spiele } from './figur3d.js';
-import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, wald, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText } from './kulisse.js';
+import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, wald, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText, wetterFarben, niederschlag, pfuetzen } from './kulisse.js';
 
 const K = CONFIG.rally.service, BU = CONFIG.rally.buehne, GRAD = Math.PI / 180;
 const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = klemme(x); return k * k * (3 - 2 * k); };
@@ -16,9 +17,9 @@ const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = kl
 const VON = -21, STEIL = 0.3, BOGEN = 0.028, ENDWINKEL = Math.atan2(1, STEIL);
 const X = 5.8, Z = 4.1, TRAUFE = 3.05, FIRST = 4.35; // halbe Breite und Tiefe des Zelts, Höhe von Rand und First
 
-// opt: { auto, lack, breite (Pixel, für die Schrift am Auto), schmutz, zeit, look, batterie, nachbarn: [Auto-Id, ...] }
+// opt: { auto, lack, breite (Pixel, für die Schrift am Auto), schmutz, zeit, look, batterie, nachbarn: [Auto-Id, ...], nass (es regnet), schnee (liegt), faellt (Schneesturm) }
 export function baueService(opt) {
-  const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 260), ZT = BU.zeiten[opt.zeit] || BU.zeiten.tag, nacht = opt.zeit === 'nacht', dunkel = nacht || opt.zeit === 'abend';
+  const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 260), ZT = wetterFarben(BU.zeiten[opt.zeit] || BU.zeiten.tag, opt.zeit, opt), nacht = opt.zeit === 'nacht', dunkel = nacht || opt.zeit === 'abend';
   const feld = baueFigurenFeld(1900); szene.add(feld.mesh);
   licht(szene, ZT, [[0.8, 2.75, 3.0, 30, 14], [-2.6, 2.6, -1.2, 14, 10], [13.5, 2.4, -3.2, 18, 11, BU.lampe2], [-13, 2.4, -7.4, 18, 11, BU.lampe2]].slice(0, dunkel ? 4 : 2)); // (am Tag bringen die Lampen drüben nichts, kosten aber Rechenzeit)
   baueHimmel(szene, ZT); boden(szene, ZT.boden);
@@ -100,6 +101,14 @@ export function baueService(opt) {
 
   // Schatten unter den Dächern (flach auf dem Boden)
   for (const [x, z, b, t, ry, a] of [[0, 0, X * 2, Z * 2, 0, 0.2], [13.6, -4.4, 6.6, 6, -14, 0.25], [-13.6, -9.2, 6.6, 6, 24, 0.25], [1.4, lz, 11, 3.4, 0, 0.35]]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(b, t).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0a1020', transparent: true, opacity: nacht ? a * 0.4 : a, depthWrite: false })); s.position.set(x, 0.056, z); s.rotation.y = ry * GRAD; szene.add(s); }
+  // Schnee auf den Dächern, Wälle neben den Wegen (M13f)
+  if (opt.schnee) {
+    const S = ZT.schnee; for (let i = 0; i < 12; i++) for (const s of [-1, 1]) B.kiste(-X + (i + 0.5) * X / 6, (TRAUFE + FIRST) / 2 + 0.16 + (i % 3) * 0.015, s * (Z / 2 + 0.05), X / 6 + 0.02, 0.12, lang * (0.97 - (i % 2) * 0.03), S[[0, 2, 1][i % 3]], [s * w0, 0, 0]);
+    B.kiste(1.6, 3.86, lz, 10.4, 0.16, 2.5, S[2]).kiste(-5.6, 3.46, lz, 1.7, 0.12, 2.2, S[0]).kiste(22.5, 3.2, -3, 2.3, 0.16, 8.2, S[2]);
+    for (const [x, z, dreh] of [[13.6, -4.4, -14], [-13.6, -9.2, 24]]) for (const q of [-1, 1]) { const w = Math.atan2(0.95, 3) / GRAD, d = dreh * GRAD; B.kiste(x + q * 1.5 * Math.sin(d), 3.19, z + q * 1.5 * Math.cos(d), 6.6, 0.11, 3.2, S[q > 0 ? 2 : 0], [q * w, dreh, 0]); }
+    for (let i = 0; i < 46; i++) { const r = fest(i + 300), rechts = i % 2, x = rechts ? 7.2 + r * 12 : -23 + r * 14.5, z = rechts ? 1.7 + (x - 7.2) * 0.2 + fest(i + 9) * 0.5 : -3.5 - (x + 23) * 0.18 - fest(i + 9) * 0.6, h = 0.18 + fest(i + 50) * 0.3; B.kiste(x, h / 2, z, 0.7 + fest(i + 70) * 0.7, h, 0.5 + fest(i + 80) * 0.5, S[i % 3 === 0 ? 1 : 2], [0, fest(i) * 60, 0]); }
+    for (let i = 0; i < 20; i++) { const h = 0.12 + fest(i + 150) * 0.2, hinten = i % 2; B.kiste(hinten ? X + 0.45 + fest(i + 5) * 0.3 : -X + 0.6 + i * 0.58, h / 2, hinten ? -Z + i * 0.38 : -Z - 0.2, 0.6, h, 0.45, S[i % 3 ? 2 : 1], [0, fest(i) * 40, 0]); }
+  }
   const kulisse = B.netz('kulisse'), hell = H.netz('leuchten', leuchtend()); szene.add(kulisse, hell);
 
   // --- Autos: das eigene (rollt herein) und zwei Gegner in den Nachbarzelten ---
@@ -151,12 +160,15 @@ export function baueService(opt) {
   // --- Wasser und Schaum ---
   const wasser = teilchen(szene, K.tropfen, ['#d8f0ff', '#9cd0f4', '#ffffff']), schaum = teilchen(szene, K.schaum, ['#f4faff', '#dcecfa']), flecken = schattenFlecken(szene, 60);
   const fahrt = kamerafahrt(kamera, K.kamera.map((p) => (HM < 0 && p[0] === K.kameraHeck[0] ? K.kameraHeck : p)).map((p) => [p[0] <= 1 ? p[0] * T0 : p[0] - 1 + T0, ...p.slice(1)]), K.bildHoch);
+  // Regen, Schnee, Pfützen (M13f): überall, nur nicht unter den Dächern
+  const daecher = [[0, 0, X + 0.35, Z + 0.35, FIRST], [1.4, lz, 5.6, 1.4, 3.8], [-5.6, lz, 1.3, 1.3, 3.4], [13.6, -4.4, 4.2, 3.8, 3.2], [-13.6, -9.2, 4.4, 4.2, 3.2], [22.5, -3, 1.4, 4.4, 3.2]];
+  const faellt = opt.nass || opt.faellt ? niederschlag(szene, opt.nass ? 'regen' : 'schnee', [-15, 13, -12, 13, 9], daecher, [-X, X, TRAUFE - 0.5, Z + 0.3]) : null;
+  const lachen = opt.nass ? pfuetzen(szene, Array.from({ length: BU.wetter.pfuetzen }, (_, i) => (i < 9 ? [-5.5 + i * 1.5, 5.0 + fest(i + 20) * 3.4, 0.45 + fest(i) * 0.6] : i < 17 ? [-20 + (i - 9) * 1.7, -4.6 + fest(i + 20) * 7.5, 0.5 + fest(i) * 0.6] : [7.4 + (i - 17) * 1.25, -0.6 + fest(i + 20) * 5, 0.4 + fest(i) * 0.6])), ZT.wolke ? new THREE.Color(ZT.himmel[4] || ZT.himmel[3]).lerp(new THREE.Color(BU.wetter.pfuetze), nacht ? 0.05 : 0.4) : BU.wetter.pfuetze) : null;
   const duese = new THREE.Vector3(), ziel = new THREE.Vector3();
 
   const S = {
     raeder, haube, leute, q,
-    szene, kamera, auto, feld, halter, uhr: 0, fertig: false, dreck, T0, FERTIG,
-    ende() { S.uhr = Math.max(S.uhr, FERTIG); S.schritt(0); },
+    szene, kamera, auto, feld, halter, uhr: 0, fertig: false, dreck, T0, FERTIG, faellt, lachen, daecher, get anteil() { return klemme(S.uhr / FERTIG); },
     batterie(an) { auto.batterie(an); },
     schritt(dt) {
       S.uhr += dt; const u = S.uhr; S.fertig = u >= FERTIG; wehen.value = u;
@@ -192,7 +204,7 @@ export function baueService(opt) {
       wasser.fertig(); schaum.fertig();
       // Schatten unter Autos und Figuren
       flecken.setze(0, halter.position.x, 0.06, halter.position.z, 2.3, 1.25); let i = 1; for (const f of feld.liste) if (i < 60) { flecken.setze(i, f.x, f.y > 0 ? 0.06 : 0.055, f.z, f.sichtbar ? 0.3 : 0); i++; } flecken.fertig();
-      fahrt(u);
+      fahrt(u); if (faellt) faellt.schritt(u, kamera.position); if (lachen) lachen.schritt(u);
     },
     dispose() { auto.dispose(); for (const a of andere) a.dispose(); raeumeAuf(szene); },
   };

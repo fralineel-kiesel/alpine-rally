@@ -13,7 +13,7 @@
 //   { typ: 'zurueck' }                                     "ZURÜCK" (immer der letzte Punkt)
 //   { typ: 'kacheln', hoehe, kacheln: [{ text, zeile, bild(c, x, y, b, h), aktion }] }  grosse Kacheln nebeneinander (M13f): links/rechts
 //                                                          wechselt, Zeigen und Antippen gehen; seite.startPlatz = Nummer der vorgewählten
-//   aktion mit knopf: true (M13f) = grosser Knopf (LOS!, RALLY STARTEN)
+//   aktion mit knopf: true (M13f) = grosser Knopf (LOS!, RALLY STARTEN); fortschritt() = 0..1 füllt ihn als Balken, solange er gesperrt ist
 // text: Schlüssel aus js/texte.js oder eine Funktion, die den Text liefert. hinweis: ebenso (unten in der Tafel).
 // Eine Seite: { id, titel, eintraege (Liste oder Funktion), start?, oben?, logo?, zurueck?(), hinweis?, startKnopf?(), rollen?,
 //               zeichne?(ctx, uhr, blinkAn) + taste?() + blinkt für ganz eigene Seiten (Titelbildschirm),
@@ -197,6 +197,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     if (o.seite.zeichne) { if (o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return; }
     const e = eintrag();
     if (!e) return;
+    if (gesperrt(e)) return; // (M13f: der Zeiger kann schon auf einem noch gesperrten Knopf warten)
     // (der Ton kommt nach der Aktion: wird dabei weitergefahren, hat der Pausenton Vorrang)
     // (M8e: gibt die Aktion 'ohneTon' zurück, macht sie selbst einen Klang, z. B. Aufheulen in der Garage)
     if (e.typ === 'aktion' || (e.typ === 'info' && e.aktion)) { if (e.aktion() !== 'ohneTon') klang('bestaetigen'); } // (M10b: wählbare Info-Zeile mit Aktion, z. B. Etappe)
@@ -484,11 +485,12 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       return;
     }
     if (e.knopf) { // M13f: grosser Knopf
-      const text = txt(e.text), bx = x0 + 5, bb = breite - 10, gross = textBreite(text, 2) <= bb - 26 ? 2 : 1, zu = gesperrt(e);
+      const text = e.beschriftung ? e.beschriftung() : txt(e.text), bx = x0 + 5, bb = breite - 10, gross = textBreite(text, 2) <= bb - 26 ? 2 : 1, zu = gesperrt(e);
       c.fillStyle = zu ? M.farbeRegler : gewaehlt ? M.farbeAuswahl : M.farbeKnopf; c.fillRect(bx + 1, y, bb - 2, h - 1); c.fillRect(bx, y + 1, bb, h - 3);
-      const f = zu ? M.farbeHinweis : gewaehlt ? '#1c140a' : M.farbeText, bt = textBreite(text, gross), tx = Math.round(bx + bb / 2 - bt / 2);
-      pixelText(c, text, tx, y + Math.floor((h - 7 * gross) / 2), gross, f, 'links', gewaehlt ? null : '#101418');
-      if (gewaehlt) pixelText(c, ZEIGER, tx - 11, y + Math.floor((h - 7) / 2), 1, f, 'links', null);
+      if (zu && e.fortschritt) { c.fillStyle = M.farbeFortschritt; c.fillRect(bx + 1, y + 1, Math.round((bb - 2) * Math.max(0, Math.min(1, e.fortschritt()))), h - 3); }
+      const f = zu ? e.fortschritt ? M.farbeText : M.farbeHinweis : gewaehlt ? '#1c140a' : M.farbeText, bt = textBreite(text, gross), tx = Math.round(bx + bb / 2 - bt / 2);
+      pixelText(c, text, tx, y + Math.floor((h - 7 * gross) / 2), gross, f, 'links', gewaehlt && !zu ? null : '#101418');
+      if (gewaehlt && !zu) pixelText(c, ZEIGER, tx - 11, y + Math.floor((h - 7) / 2), 1, f, 'links', null);
       if (!zu) treffer.push({ nr: i, x: x0, y, b: breite, h });
       return;
     }
@@ -555,7 +557,8 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     hoch: () => schritt(-1), runter: () => schritt(1), links: () => aendern(eintrag(), -1), rechts: () => aendern(eintrag(), 1),
     neuZeichnen() { schmutzig = true; },
     // M13f: Zeiger auf die Zeile mit diesem Text-Schlüssel (ohne Ton)
-    waehleZeile(text) { const o = oben(), i = o ? liste(o.seite).findIndex((e) => e.text === text) : -1; if (i >= 0 && waehlbar(liste(o.seite)[i])) { o.wahl = i; o.zeigeWahl = true; schmutzig = true; } },
+    // (auchGesperrt: der Zeiger wartet dort, bis die Zeile frei wird)
+    waehleZeile(text, auchGesperrt = false) { const o = oben(), i = o ? liste(o.seite).findIndex((e) => e.text === text) : -1; if (i >= 0 && (auchGesperrt || waehlbar(liste(o.seite)[i]))) { o.wahl = i; o.zeigeWahl = true; schmutzig = true; } },
     get seite() { const o = oben(); return o ? o.seite : null; },
     get wahl() { const o = oben(); return o ? o.wahl : -1; },
     get wartet() { return !!warten; },

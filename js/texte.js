@@ -487,6 +487,7 @@ export const TEXTE = {
   'rally.service': { de: 'SERVICE-PARK', en: 'SERVICE PARK' },
   'rally.serviceLaeuft': { de: 'DAS TEAM ARBEITET', en: 'THE CREW IS AT WORK' },
   'rally.serviceFertig': { de: 'FERTIG, ALLES BLITZBLANK!', en: 'READY AND SPOTLESS!' },
+  'rally.nochSekunden': { de: 'NOCH {s} S', en: '{s} S LEFT' }, // M13f
   'rally.batterie': { de: 'LAMPENBATTERIE', en: 'LAMP POD' },
   'rally.weiter': { de: 'WEITER', en: 'CONTINUE' },
   'rally.start': { de: 'START', en: 'START' },
