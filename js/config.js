@@ -3722,36 +3722,30 @@ export const CONFIG = {
         lappen: '#cfdbe0', nummerFeld: '#f8fbfc', nummerRand: '#1f4a6e', nummerSchrift: '#1f4a6e',
         sponsor0: '#2a6ea6', sponsor1: '#1f4a6e', sponsorHell: '#a9dcf2', banner: '#1f4a6e', bannerSchrift: '#a9dcf2',
       },
-      // --- Subora Imprexa (M8e) ---
-      // M8f (Linos Wunsch): Werk = sattes Rallye-Blau mit gelber Schrift, gelben Nummern und gelben Streifen (nur die
-      // Farbgebung der Rallye-Zeit; Namen und Sponsoren bleiben erfunden, keine Logos, kein Originaldekor). Heckflügel blau
-      // mit gelbem Akzent. (Die Felgen sind für alle Autos gleich, es gibt keinen Felgen-Slot je Lackierung.)
+      // --- Subora Imprexa --- (Muster: js/autos/imprexa.js; lampendeckel = runde Abdeckungen in der Schürze)
+      // Werk: sattes Blau mit gelbem Blitz
       imprexaWerk: {
-        lack: '#1d46a8', unten: '#0f2150', streifen0: '#f5d020', streifen1: '#0f2150', akzent: '#f5d020', fluegel: '#1d46a8',
-        lappen: '#0f2150', nummerFeld: '#0f2150', nummerRand: '#f5d020', nummerSchrift: '#f5d020',
-        sponsor0: '#f5d020', sponsor1: '#f5d020', sponsorHell: '#f5d020', banner: '#0f2150', bannerSchrift: '#f5d020',
-        sponsorFeld: '#0f2150', sponsorFeldSchrift: '#f5d020',
+        lack: '#1d4cb4', unten: '#10225a', streifen0: '#f5cf1e', streifen1: '#10225a', akzent: '#f5cf1e', fluegel: '#1d4cb4', lampendeckel: '#f5cf1e',
+        lappen: '#10225a', nummerFeld: '#f8f8f4', nummerRand: '#10225a', nummerSchrift: '#10225a',
+        sponsor0: '#f5cf1e', sponsor1: '#f5cf1e', sponsorHell: '#f5cf1e', banner: '#10225a', bannerSchrift: '#f5cf1e',
       },
-      // Rot (bis M8e der Werk-Lack): Dunkelrot mit silbernem Streifen
+      // Rot: Dunkelrot, vorne schräg in Silber geschnitten
       imprexaRot: {
-        lack: '#86141e', unten: '#2a2c30', streifen0: '#b9bdc3', streifen1: '#1c1c1e', akzent: '#b9bdc3', fluegel: '#86141e',
-        lappen: '#1c1c1e', nummerFeld: '#f4f4ee', nummerRand: '#1c1c1e', nummerSchrift: '#86141e',
-        sponsor0: '#b9bdc3', sponsor1: '#f4f4ee', sponsorHell: '#b9bdc3', banner: '#b9bdc3', bannerSchrift: '#86141e',
-        sponsorFeld: '#b9bdc3', sponsorFeldSchrift: '#86141e',
+        lack: '#9a1722', unten: '#26282c', streifen0: '#c3c8ce', streifen1: '#1c1c1e', akzent: '#9a1722', fluegel: '#9a1722', lampendeckel: '#9a1722',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1c1c1e', nummerSchrift: '#9a1722',
+        sponsor0: '#c3c8ce', sponsor1: '#f4f4ee', sponsorHell: '#c3c8ce', banner: '#26282c', bannerSchrift: '#c3c8ce',
       },
-      // Polar: Weiss mit orangem Akzent
+      // Polar: Weiss mit Gestöber aus orangen und grauen Quadraten
       imprexaPolar: {
-        lack: '#f1f1ec', unten: '#3a3d42', streifen0: '#ff7a1a', streifen1: null, akzent: '#ff7a1a', fluegel: '#ff7a1a',
-        lappen: '#ff7a1a', nummerFeld: '#f4f4ee', nummerRand: '#ff7a1a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#ff7a1a', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#ff7a1a', bannerSchrift: '#f4f4ee',
-        sponsorFeld: null, sponsorFeldSchrift: '#ff7a1a',
+        lack: '#f3f3ee', unten: '#3a3d42', streifen0: '#ff7a1a', streifen1: '#8d949c', akzent: '#ff7a1a', fluegel: '#f3f3ee', lampendeckel: '#ff7a1a',
+        lappen: '#3a3d42', nummerFeld: '#f8f8f4', nummerRand: '#3a3d42', nummerSchrift: '#1c1c1e',
+        sponsor0: '#ff7a1a', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#ff7a1a', bannerSchrift: '#f8f8f4',
       },
-      // Dunkel: Anthrazit mit grünem Akzent
+      // Dunkel: Anthrazit mit grünen Höhenlinien wie auf einer Wanderkarte
       imprexaDunkel: {
-        lack: '#3a3d42', unten: '#1f2124', streifen0: '#3fbf5a', streifen1: null, akzent: '#3fbf5a', fluegel: '#3a3d42',
-        lappen: '#3fbf5a', nummerFeld: '#f4f4ee', nummerRand: '#3fbf5a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#3fbf5a', sponsor1: '#f4f4ee', sponsorHell: '#3fbf5a', banner: '#3fbf5a', bannerSchrift: '#1f2124',
-        sponsorFeld: null, sponsorFeldSchrift: '#3fbf5a',
+        lack: '#3b3f45', unten: '#1f2124', streifen0: '#5fd06a', streifen1: '#3f8a4c', akzent: '#5fd06a', fluegel: '#3b3f45', lampendeckel: '#5fd06a',
+        lappen: '#1f2124', nummerFeld: '#f4f4ee', nummerRand: '#5fd06a', nummerSchrift: '#1c1c1e',
+        sponsor0: '#5fd06a', sponsor1: '#f4f4ee', sponsorHell: '#5fd06a', banner: '#1f2124', bannerSchrift: '#5fd06a',
       },
     },
     // Feste Autofarben (für alle Lackierungen gleich)

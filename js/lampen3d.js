@@ -57,7 +57,8 @@ export function baueGlut(m) {
   for (const t of m.teile) {
     if (!t.licht || t.ohneGlut) continue;
     const a = t.licht === 'vorne' ? 0 : t.licht === 'hinten' ? 2 : 3;
-    if (t.art === 'scheibe') for (const s of t.spiegeln ? [1, -1] : [1]) dazu(s * t.mitte[0], t.mitte[1], t.mitte[2], t.radius, t.radius, a);
+    if (t.glut) for (const s of [1, -1]) dazu(s * t.glut[0], ...t.glut.slice(1), a); // (freie Form: glut = [x, y, z, halbe Breite, halbe Höhe])
+    else if (t.art === 'scheibe') for (const s of t.spiegeln ? [1, -1] : [1]) dazu(s * t.mitte[0], t.mitte[1], t.mitte[2], t.radius, t.radius, a);
     else if (t.art === 'zylinder') dazu(t.mitte[0], t.mitte[1], t.mitte[2], t.radius, t.radius, a);
     else if (t.min) for (const s of t.spiegeln ? [1, -1] : [1]) dazu(s * (t.min[0] + t.max[0]) / 2, (t.min[1] + t.max[1]) / 2, a < 2 ? t.max[2] : t.min[2], (t.max[0] - t.min[0]) / 2, (t.max[1] - t.min[1]) / 2, a);
   }

@@ -8,4 +8,5 @@ Ziel: fünf Autos neu nach Fotos, Geist besser sichtbar. Version 0.15b, ein Comm
 - **Teil C (Delto): fertig** (`js/autos/delto.js`, gemeinsame Bemalungs-Helfer am Ende von `js/autoform.js`).
 - **Teil D (Escorta): fertig** (`js/autos/escorta.js`, runde Kotflügel mit `radbogen`).
 - **Teil E (073): fertig** (`js/autos/l073.js`, Finnen mit `huelle`, Motor im offenen Heck, Deckel im Service bei z -1.6 bis -1.04).
-- Teil F und G: offen. Alte Tests, die das Aussehen festschreiben (auto-test a, m8c c, m8e c, m8f a), erst in Teil G anpassen.
+- **Teil F (Imprexa): fertig** (`js/autos/imprexa.js`). `js/autos.js` ist jetzt nur noch Liste und Erklärung.
+- Teil G: offen (Tests anpassen, `tools/m15b-test.mjs`, volle Regression, Bilder, Bericht, Version). Alte Tests, die das Aussehen festschreiben (auto-test a, m8c c, m8e c, m8f a), erst in Teil G anpassen.
