@@ -38,7 +38,9 @@ export function haut({ linien, vorn, hinten, ansichten = [], slots = [], raeder 
     const u = a[n - 1], w = b[n - 1], drin = st[i].bogen >= 0 && st[i + 1].bogen >= 0, wand = st[i].rand || st[i + 1].rand;
     zwei({ punkte: [u, [boden, u[1], u[2]], [boden, w[1], w[2]], w], slot: drin || (wand && Math.abs(st[i].z - st[i + 1].z) < 1e-6) ? radhaus : 'unterboden' });
   }
-  const yu = (z) => wert(linien[n - 1].y, z), za = zeile[0][n - 1][2], zb = zeile[zeile.length - 1][n - 1][2]; F.push({ punkte: [[boden, yu(za), za], [-boden, yu(za), za], [-boden, yu(zb), zb], [boden, yu(zb), zb]], aussen: [0, -1, 0], slot: 'unterboden' });
+  // Unterboden in der Mitte: folgt der Unterkante (ohne die Radläufe)
+  const u = linien[n - 1], zb = [...new Set([zeile[0][n - 1][2], ...(Array.isArray(u.y) ? u.y.map((q) => q[0]) : []), zeile[zeile.length - 1][n - 1][2]])].filter((z) => z <= vorn && z >= hinten).sort((x, y) => y - x);
+  for (let i = 0; i + 1 < zb.length; i++) F.push({ punkte: [[boden, wert(u.y, zb[i]), zb[i]], [-boden, wert(u.y, zb[i]), zb[i]], [-boden, wert(u.y, zb[i + 1]), zb[i + 1]], [boden, wert(u.y, zb[i + 1]), zb[i + 1]]], aussen: [0, -1, 0], slot: 'unterboden' });
   for (const [p, name, v] of [[zeile[0], kappen[0], 1], [zeile[zeile.length - 1], kappen[1], -1]]) if (name) for (let j = 0; j + 1 < n; j++) {
     const q = [p[j], [-p[j][0], p[j][1], p[j][2]], [-p[j + 1][0], p[j + 1][1], p[j + 1][2]], p[j + 1]]; F.push({ punkte: q, ansicht: name, aussen: [0, 0.01, v] });
   }

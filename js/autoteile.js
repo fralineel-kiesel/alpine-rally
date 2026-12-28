@@ -6,7 +6,7 @@ import { bausatz } from './kulisse.js';
 // Haube je Auto: z von/bis (Meter, vorn positiv), halbe Breite; heck = Motor hinten (Deckel geht nach hinten auf); farbe = Ventildeckel
 const HAUBEN = {
   rt4: { z: [0.6, 2.0], b: 0.6, farbe: '#d8281e' }, delto: { z: [0.88, 1.86], b: 0.62, farbe: '#2458a8' }, escorta: { z: [0.94, 1.9], b: 0.58, farbe: '#c8ced6' },
-  l073: { z: [-1.64, -0.76], b: 0.5, farbe: '#d8281e', heck: true }, imprexa: { z: [1.06, 2.02], b: 0.62, farbe: '#2458a8' },
+  l073: { z: [-1.6, -1.04], b: 0.5, farbe: '#d8281e', heck: true }, imprexa: { z: [1.06, 2.02], b: 0.62, farbe: '#2458a8' },
 };
 export const heckmotor = (id) => !!(HAUBEN[id] && HAUBEN[id].heck);
 

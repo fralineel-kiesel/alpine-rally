@@ -3703,27 +3703,24 @@ export const CONFIG = {
         lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1f4a28', nummerSchrift: '#1f4a28',
         sponsor0: '#1f4a28', sponsor1: '#f4f4ee', sponsorHell: '#f4f4ee', banner: '#1f4a28', bannerSchrift: '#f4f4ee',
       },
-      // --- Lanza 073 (M8e) --- (streifen0: breiter Schrägstreifen und Haubenstreifen, streifen1: schmaler Streifen davor)
-      // Werk: Weiss mit grün-gelbem Schrägstreifen, grüne Akzente
+      // --- Lanza 073 --- (Muster: js/autos/l073.js; lappen = grosse helle Schmutzlappen hinten)
+      // Werk: Weiss mit schwarzem Heck und Feuerschweif in Rot, Orange und Gelb
       l073Werk: {
-        lack: '#f1f1ec', unten: '#1e3a26', streifen0: '#2e9a46', streifen1: '#f2d22e', akzent: '#2e9a46', fluegel: '#2e9a46',
-        lappen: '#2e9a46', nummerFeld: '#f4f4ee', nummerRand: '#1e3a26', nummerSchrift: '#1c1c1e',
-        sponsor0: '#2e9a46', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#2e9a46', bannerSchrift: '#f2d22e',
-        sponsorFeld: null, sponsorFeldSchrift: '#2e9a46',
+        lack: '#f3f2ec', unten: '#202126', streifen0: '#cf2a1e', streifen1: '#f2801c', streifen2: '#f7c51e', akzent: '#cf2a1e', fluegel: '#f3f2ec',
+        lappen: '#cfd4cf', nummerFeld: '#f8f8f4', nummerRand: '#202126', nummerSchrift: '#202126',
+        sponsor0: '#cf2a1e', sponsor1: '#202126', sponsorHell: '#f4f4ee', banner: '#202126', bannerSchrift: '#f7c51e',
       },
-      // Nacht: fast schwarz (Anthrazit, damit die dunkle Scheibe sichtbar bleibt) mit orangem Streifen
+      // Nacht: dunkles Violett mit Neonlinien in Pink und Türkis
       l073Nacht: {
-        lack: '#303239', unten: '#121316', streifen0: '#ff7a1a', streifen1: null, akzent: '#ff7a1a', fluegel: '#ff7a1a',
-        lappen: '#ff7a1a', nummerFeld: '#f4f4ee', nummerRand: '#ff7a1a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#ff7a1a', sponsor1: '#f4f4ee', sponsorHell: '#ff7a1a', banner: '#ff7a1a', bannerSchrift: '#121316',
-        sponsorFeld: null, sponsorFeldSchrift: '#ff7a1a',
+        lack: '#34305a', unten: '#1a1830', streifen0: '#ff4f9e', streifen1: '#3fd6e6', streifen2: '#3fd6e6', akzent: '#ff4f9e', fluegel: '#34305a',
+        lappen: '#b9bcd0', nummerFeld: '#f4f4ee', nummerRand: '#ff4f9e', nummerSchrift: '#1a1830',
+        sponsor0: '#3fd6e6', sponsor1: '#f4f4ee', sponsorHell: '#ff4f9e', banner: '#1a1830', bannerSchrift: '#ff4f9e',
       },
-      // Eis: Weiss mit hellblauem Schrägstreifen und dunkelblauem Unterteil (kühl)
+      // Eis: Weiss mit Eisschollen in drei Blautönen
       l073Eis: {
-        lack: '#f4f7f8', unten: '#2a4a66', streifen0: '#8fd0f0', streifen1: '#2a4a66', akzent: '#8fd0f0', fluegel: '#f4f7f8',
-        lappen: '#2a4a66', nummerFeld: '#8fd0f0', nummerRand: '#2a4a66', nummerSchrift: '#2a4a66',
-        sponsor0: '#2a4a66', sponsor1: '#2a4a66', sponsorHell: '#8fd0f0', banner: '#2a4a66', bannerSchrift: '#8fd0f0',
-        sponsorFeld: null, sponsorFeldSchrift: '#2a4a66',
+        lack: '#f2f7f9', unten: '#1f4a6e', streifen0: '#a9dcf2', streifen1: '#5cabd8', streifen2: '#2a6ea6', akzent: '#5cabd8', fluegel: '#f2f7f9',
+        lappen: '#cfdbe0', nummerFeld: '#f8fbfc', nummerRand: '#1f4a6e', nummerSchrift: '#1f4a6e',
+        sponsor0: '#2a6ea6', sponsor1: '#1f4a6e', sponsorHell: '#a9dcf2', banner: '#1f4a6e', bannerSchrift: '#a9dcf2',
       },
       // --- Subora Imprexa (M8e) ---
       // M8f (Linos Wunsch): Werk = sattes Rallye-Blau mit gelber Schrift, gelben Nummern und gelben Streifen (nur die
