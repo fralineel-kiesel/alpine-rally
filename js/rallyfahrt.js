@@ -9,12 +9,15 @@ import { gewaehlteId } from './strecken.js';
 import { NACH_WAHL, adresseOhneStrecke } from './etappenwahl.js';
 import * as RL from './rally.js';
 import { baueRallySeiten } from './rallyseiten.js';
+import { ausProzent } from './schaden.js'; // M14
 
 const parameter = () => new URLSearchParams(window.location.search);
 // Neu geladen mitten in der Rally (?strecke=<id>&rally=1)? Beides kommt danach aus der Adresse: Ein späteres F5 beginnt normal beim Titel
 const VON_RALLY = parameter().get('rally') === '1';
 export const PROBE = parameter().get('rallyprobe') === '1'; // Probeschalter: ETAPPE ÜBERSPRINGEN, nichts wird dauerhaft gespeichert
 
+// M14: Proberally: so kaputt kommt das Auto beim Überspringen ins Ziel (Pause, Zeile SCHADEN DAZU)
+export const PROBE_STUFEN = { keiner: null, leicht: { motor: 25, reifen: 30, licht: 20 }, schwer: { motor: 85, lenkung: 60, bremsen: 50, federung: 40, reifen: 100, licht: 80 }, alles: { motor: 100, lenkung: 100, bremsen: 100, federung: 100, reifen: 100, licht: 100 } };
 // api: { ablauf, menue, seiten (Menüseiten), starten(), losfahren(f) (Zielflagge, dahinter f), autoWechseln(id, lack, merken), auto() -> { auto, lack }, setzeUmwelt(zeit, wetter),
 //        normaleUmwelt(), weiter(), zumHauptmenue(), autoModell(), ergebnis(), batterie(), ueberspringen(sekunden, cps), dreck(), tonFrei(), vollbild(), fanfare(lang) }
 export function baueRallyFahrt(api) {
@@ -51,7 +54,7 @@ export function baueRallyFahrt(api) {
   }
 
   const F = {
-    probe: PROBE, speicher, seiten: null,
+    probe: PROBE, probeSchaden: 'keiner', speicher, seiten: null,
     get rally() { return r; }, get aktiv() { return !!r; }, get laedt() { return laedt; }, get gespeichert() { return gespeichert; },
     get batterie() { return r ? r.batterie : null; },
     get etappensieg() { return !!r && r.zeiten.length > 0 && RL.meineZeile(r).etappeRang === 1; },
@@ -61,7 +64,7 @@ export function baueRallyFahrt(api) {
     lies: () => speicher.lies(),
     neu(laenge, stufe) {
       const a = api.auto(); RL.merkeWahl({ laenge, stufe });
-      hinein(RL.neueRally({ laenge, stufe, auto: a.auto, lack: a.lack, batterie: api.batterie() })); if (api.probeSchaden) r.schaden = { ...api.probeSchaden }; sichern(); weiterBei();
+      hinein(RL.neueRally({ laenge, stufe, auto: a.auto, lack: a.lack, batterie: api.batterie() })); if (PROBE && api.probeSchaden) r.schaden = { ...api.probeSchaden }; /* (M14: nur in der Proberally, nie in der echten) */ sichern(); weiterBei();
     },
     fortsetzen() {
       const { rally } = speicher.lies(); if (!rally || laedt) return false;
@@ -106,7 +109,7 @@ export function baueRallyFahrt(api) {
     // Probeschalter: plausible Zeit, meistens vorne mit dabei
     ueberspringen() {
       const G = RL.gegner(r)[r.nr].map((g) => g.zeit).sort((a, b) => a - b), i = Math.floor(Math.random() * 3), zeit = Math.max(1, (G[i] + G[i + 1]) / 200 - r.strafe / 100);
-      api.ueberspringen(zeit, CONFIG.rally.anteile[STRECKE.id].map((a) => a * zeit));
+      api.ueberspringen(zeit, CONFIG.rally.anteile[STRECKE.id].map((a) => a * zeit), PROBE_STUFEN[F.probeSchaden] && ausProzent(PROBE_STUFEN[F.probeSchaden])); // (M14)
     },
   };
   F.seiten = baueRallySeiten({ ...api, F });

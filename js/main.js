@@ -525,6 +525,7 @@ function setzeAuf(s, seite = 0) {
 function schadenStart() {
   if (rallyF && rallyF.aktiv) schaden.setze(rallyF.schaden, true);
   else schaden.setze(PROBE_SCHADEN, einstellungen.schaeden || !!PROBE_SCHADEN);
+  if (schaden.an) autoSchaden.vorbereiten();
   wandTreffer.tempo = 0; wandTreffer.strafen = wand.strafen; schadenBild.treffer = 0; schadenBild.wartet = false; schadenHud.seit = 99; schadenFlug.leeren();
 }
 // Titel, Menü, Demofahrt: immer das heile Auto
@@ -1443,7 +1444,7 @@ function zielErreicht() {
     zeit: rennen.endZeit, cps, auto: laufAuto(),
     aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, wetter: wetter.eintrag, // (M13a, M13c)
   };
-  const probe = !!PROBE_SCHADEN || (!!rallyF && rallyF.aktiv && rallyF.probe); // M13d: Proberally (?rallyprobe=1) schreibt nichts
+  const probe = rallyF && rallyF.aktiv ? rallyF.probe : !!PROBE_SCHADEN; /* (M14: auch ?schaden=...) */ // M13d: Proberally (?rallyprobe=1) schreibt nichts
   const erg = probe ? { platz: 0, bisher: null, anzahl: 0, gespeichert: true, datum: null, gesamtPlatz: 0, gesamtBisher: null } : speichereBestzeit(etappe.id, eintrag);
   if (!probe) speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
   lauf.ergebnis = {
@@ -1522,8 +1523,9 @@ rallyF = baueRallyFahrt({
   dreck: () => ({ menge: dreck.menge, r: dreck.r, g: dreck.g, b: dreck.b, hoch: !!dreck.hoch }),
   tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang, ohnePublikum) => ton.fanfare(lang, ohnePublikum),
   // Probeschalter: Auto hinter die Ziellinie stellen, Zeit eintragen; der Zielbildschirm kommt danach wie nach einer echten Fahrt
-  ueberspringen: (zeit, cps) => {
+  ueberspringen: (zeit, cps, kaputt = null) => {
     if (ablauf.zustand !== 'pause') return;
+    if (kaputt) schaden.setze(kaputt, true); // M14
     setzeAuf(Math.min(strecke.laenge - 5, strecke.zielS + 6)); rennen.zustand = 'ziel'; rennen.zeit = rennen.endZeit = zeit; rennen.zwischenzeiten = cps; rennen.naechsterCp = checkpoints.length;
     const f = dreckFarben[CONFIG.wetter.boden[NASS_ART].schotter && STRECKE.id !== 'alpen' ? 'schotter' : 'wiesenweg'], n = wetter.regen ? CONFIG.wetter.dreck.dunkler : 1;
     dreck.r = f.r * n; dreck.g = f.g * n; dreck.b = f.b * n; dreck.menge = CONFIG.autoOptik.dreck.max; dreck.hoch = dreck.hoch || wetter.regen; auto.dreck(dreck);

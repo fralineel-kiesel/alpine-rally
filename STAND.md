@@ -2,12 +2,14 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 13f fertig** (Version 0.13f) – **Neues Menü:** FAHREN mit zwei Kacheln (EINZELETAPPE, RALLY), Auto und Lack direkt in der Zeile mit
-drehender Vorschau, EINSTELLUNGEN in fünf Untermenüs (PROFIL ist jetzt dort), Name/Land/Look beim ersten Start, Seiten gleiten, Zielflagge beim Losfahren.
-**Rally:** Im Service-Park wartest du, bis das Team fertig ist (Balken), draussen Regen oder Schnee, auf der Rampe sieht man Podestzahlen und Bogen frei, beide Szenen haben Geräusche.
-Schrauben in `js/config.js`: `menue.gleiten`, `menue.flagge`, `rally.service`, `rally.buehne.wetter`, `audio.buehne.pegel`. Anhören: `ton-labor.html`, Bereich RALLY-BÜHNEN.
-**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nur gemessen, nicht gehört.** Test-Anleitung und offene Punkte: `docs/meilensteine/m13f.md`.
-Nächster Schritt: Linos Review, danach Schäden am Auto (eigener Meilenstein).
+Aktuell: **Meilenstein 14 fertig** (Version 0.14) – **Schäden am Auto:** Motor, Lenkung, Bremsen, Federung, Reifen und Scheinwerfer gehen je nach Treffer kaputt.
+In der **Rally immer**, in der **Einzeletappe** mit der Zeile SCHÄDEN (Standard AUS). Man spürt und sieht es: Beulen, Rauch, abfallende Teile, Platten. Einen Ausfall gibt es nie.
+**Service-Park:** Vor der Arbeit wählst du auf REPARATUR PLANEN, was das Team in 45 Minuten schafft. **Gegner** haben in neuen Rallys ab und zu eine Panne.
+Ausprobieren ohne zu speichern: `?schaden=reifen:100` oder `?rallyprobe=1` (Pause → SCHADEN DAZU → ETAPPE ÜBERSPRINGEN).
+Schrauben in `js/config.js`: `schaden`, `rally.reparatur`, `rally.pannen`, `hud.schaden`, `audio.schaden`. Anhören: `ton-labor.html`, Bereich SCHÄDEN.
+**Bekannt:** Ein reiner Crash vorne kostet in den Alpen nur etwa 2.3 s (Ziel 3 bis 8). Escorta und Lanza 073 rutschen mit Schaden leichter hinaus.
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nur gemessen, nicht gehört.** Test-Anleitung, Schadens-Tabelle und offene Punkte: `docs/meilensteine/m14.md`.
+Nächster Schritt: Linos Review.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -53,6 +55,8 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
   `js/rallyfahrt.js` – führt von Etappe zu Etappe (Neuladen); `js/rallyseiten.js` – alle Seiten; `js/service.js` – Service-Park in 3D; `js/zielrampe.js` – Zielrampe in 3D,
   `js/siegerehrung.js` – Titel und Namensschilder darüber; `js/kulisse.js` – Baukasten für beide Bühnen (Himmel, Berge, Zuschauer, Kamerafahrt); `js/autoteile.js` – Haube, Motorraum, lose Räder;
   `js/figur3d.js` – 3D-Figuren aus Klötzchen; `js/profil.js` – Name, Land, Look, Fahnen (alles M13e).
+- `js/schaden.js` – Schäden (M14): was kaputt ist, wie es kaputtgeht, wie es aufs Fahren wirkt, Reparatur-Regeln; `js/schadenbild.js` – Beulen, Kratzer, Risse; `js/schadenflug.js` – Rauch, Funken, lose Teile;
+  `js/schadenhud.js` – kleines Auto im HUD und Warnlampen; `js/schadenton.js` – Klänge.
 - `js/ablauf.js` – Ablauf des Spiels (seit M5a): eine kleine Zustandsmaschine.
 - `js/absperrungen.js` – Absperrungen (seit Meilenstein 3a, als Leitwand seit M3a.1): Wo die E…
 - `js/baeume3d.js` – zeichnet die Bäume (M13a, seit M13a.1 aus Klötzchen): Fern-Stufen, Zellen, Farben je Baum, wenige Zeichenaufrufe (`CONFIG.baeume3d`).
@@ -315,6 +319,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
+- (M14) Minuten im Service-Park je Stufe (LEICHT 60, SCHWER 35); im Zielbildschirm kurz auflisten, was kaputt ist.
+- (M14) Schaden auch an Zäunen und Leitplanken sehen (verbogen, wo du getroffen hast); kaputte Autos der Gegner im Service-Park nebenan.
 - (M13f) Regen und Schnee auch auf der Zielrampe; Regenprasseln auf dem Zeltdach; Regenschirme beim Publikum.
 - (M13f) Eine angefangene Rally schon auf der Kachel anzeigen (ETAPPE 3 VON 6).
 - (M13e) Look und Name auch im Zielbildschirm der einzelnen Etappe und in den Bestzeiten.

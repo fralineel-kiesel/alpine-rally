@@ -510,6 +510,11 @@ export const TEXTE = {
   'rally.panne.platten': { de: 'PLATTEN', en: 'FLAT' }, // Pech der Gegner (Zwischenstand, kleine Schrift)
   'rally.panne.motor': { de: 'MOTOR', en: 'ENGINE' },
   'rally.panne.lenkung': { de: 'LENKUNG', en: 'STEER' },
+  'rally.probeSchaden': { de: 'SCHADEN DAZU', en: 'ADD DAMAGE' }, // nur in der Proberally (?rallyprobe=1), Pause
+  'rally.probe.keiner': { de: 'KEINER', en: 'NONE' },
+  'rally.probe.leicht': { de: 'LEICHT', en: 'LIGHT' },
+  'rally.probe.schwer': { de: 'SCHWER', en: 'HEAVY' },
+  'rally.probe.alles': { de: 'ALLES KAPUTT', en: 'EVERYTHING' },
   'rally.serviceRest': { de: 'FERTIG, DER REST MUSS HALTEN!', en: 'DONE, THE REST HAS TO HOLD!' },
   'rally.heil': { de: 'HEIL', en: 'OK' },
   'rally.nachher': { de: 'NACHHER', en: 'AFTER' },

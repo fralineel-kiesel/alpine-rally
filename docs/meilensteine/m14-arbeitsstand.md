@@ -10,4 +10,5 @@
   Vorschau aller Autos: `tools/m14-vorschau.html?schaden=motor:85,...`.
 - **E fertig:** `js/schadenbild.js` (Beulen, Kratzer, Risse, Lampen, Stand) und `js/schadenflug.js` (Rauch, Funken, Teile), Scheinwerfer-Kegel (`lampen.defekt`), Riss im Cockpit, Zielrampe. Ohne Schaden 360 Bilder pixelgleich zu 0.13f.
 - **F fertig:** `pannen()` in `js/gegner.js` (eigene Zufallsfolge, nur mit `r.pech`), im Zwischenstand PLATTEN +18.2. Im Mittel 1.4 Pannen je 3 Etappen.
-- Offen: G Tests, Bericht, Version 0.14, Pull Request.
+- **G fertig:** `tools/m14-test.mjs` alles grün, Regression 31 von 43 grün, Rest geklärt. Bilder in `screenshots/m14/`, Bericht `docs/meilensteine/m14.md`, Version 0.14.
+- Offen für Lino: Stärke des Ziehens, Rauch, Nacht mit kaputten Lampen, Ton, Handy.

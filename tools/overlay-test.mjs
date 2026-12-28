@@ -950,9 +950,9 @@ console.log('[M6 h, 6.1 h] Einstellungen ANZEIGE, Texte');
   const spiel = await lade();
   const p = spiel.page;
   const gruppen = await A(p, () => (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).filter((e) => e.typ === 'gruppe').map((e) => e.text));
-  const anzeige = await A(p, () => { const l = (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege); const i = l.findIndex((e) => e.text === 'einst.hud'); return l.slice(i + 1, i + 8).map((e) => `${e.typ}:${e.text}`); });
+  const anzeige = await A(p, () => { const l = (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege); const i = l.findIndex((e) => e.text === 'einst.hud'); return l.slice(i + 1, i + 9).map((e) => `${e.typ}:${e.text}`); });
   pruefe(gruppen.join() === 'einst.bild,einst.hud,einst.kameraGruppe', 'GRAFIK mit den Gruppen BILD, HUD und KAMERA (M13f)', gruppen.join(', '));
-  pruefe(anzeige.join() === 'auswahl:einst.hudGroesse,auswahl:einst.tacho,auswahl:einst.einheiten,umschalter:einst.minimap,umschalter:einst.vergleich,auswahl:einst.vergleichMit,umschalter:einst.paceNotes', 'unter HUD: Grösse, Tacho, Einheiten, Minimap, Live-Vergleich, Vergleich mit, Pace-Notes', anzeige.join(', '));
+  pruefe(anzeige.join() === 'auswahl:einst.hudGroesse,auswahl:einst.tacho,auswahl:einst.einheiten,umschalter:einst.minimap,umschalter:einst.schaden,umschalter:einst.vergleich,auswahl:einst.vergleichMit,umschalter:einst.paceNotes', 'unter HUD: Grösse, Tacho, Einheiten, Minimap, Live-Vergleich, Vergleich mit, Pace-Notes', anzeige.join(', '));
   const std = await A(p, () => ({ m: window.__alpineRally.einstellungen.minimap, v: window.__alpineRally.einstellungen.vergleich, mit: window.__alpineRally.einstellungen.vergleichMit }));
   pruefe(std.m === true && std.v === true && std.mit === 'best', 'Standard: Minimap an, Live-Vergleich an, Vergleich mit Bestzeit');
   // sofort wirksam: Referenz fahren, dann aus- und einschalten

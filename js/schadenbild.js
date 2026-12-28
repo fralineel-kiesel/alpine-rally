@@ -108,6 +108,7 @@ export function baueSchadenbild(auto) {
     const vorn = z.platt < 2 ? 1 : -1, links = z.platt % 2 ? -1 : 1, g = Math.PI / 180; schief.nicken = (p ? vorn * S.neigung * g : 0) + f * S.federNeigung * 0.5 * g; schief.rollen = -(p ? links * S.neigung * 1.6 * g : 0) + f * S.federNeigung * g * (z.zug > 0 ? 1 : -1); schief.hub = -f * S.tiefer - (p ? 0.02 : 0);
   }
   const S = {
+    vorbereiten() { if (!N) baue(); }, // (beim Start einer Fahrt mit Schäden: sonst ruckelt der erste Crash)
     get an() { return an; }, z: jetzt, get netze() { return N; }, malen,
     zeige(z) {
       if (istUnberuehrt(z)) { if (!an) return; an = false; kopiere(heil(), jetzt); auto.setzeHaut(null, null); for (const m of starr) m.geometry = alt.get(m); glutEcken.array.set(glutHeil); glutEcken.needsUpdate = true; malen(null); stand(jetzt); return; }

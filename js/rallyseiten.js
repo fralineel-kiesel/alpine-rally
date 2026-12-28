@@ -16,6 +16,7 @@ import { TEILE, stufe, minuten, summeMinuten, repariere, heil, istKaputt } from 
 import { baueSchadenHud } from './schadenhud.js';
 import { heckmotor } from './autoteile.js';
 import { miniText } from './tacho.js';
+import { PROBE_STUFEN } from './rallyfahrt.js';
 
 // api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
 export function baueRallySeiten(api) {
@@ -137,7 +138,7 @@ export function baueRallySeiten(api) {
       knopf('pause.weiter', () => api.weiter()),
       knopf('rally.etappeNeu', () => { F.nochmals(); }, { gesperrt: neustartWeg }),
       knopf('pause.einstellungen', () => menue.oeffne(api.seiten.einstellungen)),
-      ...(F.probe && F.rally && F.rally.begonnen ? [knopf('rally.ueberspringen', () => F.ueberspringen())] : []),
+      ...(F.probe && F.rally && F.rally.begonnen ? [{ typ: 'auswahl', text: 'rally.probeSchaden', optionen: () => optionen(Object.keys(PROBE_STUFEN), (w) => t(`rally.probe.${w}`)), lesen: () => F.probeSchaden, setzen: (w) => { F.probeSchaden = w; } }, knopf('rally.ueberspringen', () => F.ueberspringen())] : []), // (M14: Schaden mitgeben)
       knopf('pause.hauptmenue', () => menue.oeffne(abbruchFrage)),
     ],
   };
