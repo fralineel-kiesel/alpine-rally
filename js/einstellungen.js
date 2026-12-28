@@ -2,6 +2,7 @@
 // Fehlt der Browser-Speicher (blockiert, privat), läuft alles mit den Standardwerten weiter.
 
 import { CONFIG } from './config.js';
+import { schreibe } from './speicher.js'; // M15
 
 const M = CONFIG.menue;
 const STANDARD = M.standard;
@@ -40,6 +41,7 @@ function uebernimm(d) {
   if (d.hudGroesse === 'klein' || d.hudGroesse === 'mittel' || d.hudGroesse === 'gross') einstellungen.hudGroesse = d.hudGroesse; // M9a.2
   if (d.modus === 'einzel' || d.modus === 'rally') einstellungen.modus = d.modus; // M13f (fehlt = einzel)
   if (typeof d.schaeden === 'boolean') einstellungen.schaeden = d.schaeden; // M14 (fehlt = aus)
+  if (typeof d.geist === 'string' && d.geist.length < 120) einstellungen.geist = d.geist; // M15 (fehlt = best; ein Freund, den es nicht mehr gibt, zählt wie best)
   if (typeof d.fps === 'boolean') einstellungen.fps = d.fps;
   if (typeof d.schatten === 'boolean') einstellungen.schatten = d.schatten; // M10b.2
   if (d.zeit === 'zufall' || CONFIG.tageszeit.zeiten.includes(d.zeit)) einstellungen.zeit = d.zeit; // M13a (fehlt = heutiger Look)
@@ -113,9 +115,7 @@ export function ladeEinstellungen() {
 }
 
 export function speichere() {
-  try {
-    window.localStorage.setItem(M.speicherName, JSON.stringify(einstellungen));
-  } catch { speicherOk = false; /* egal, Spiel läuft weiter */ }
+  if (!schreibe(M.speicherName, JSON.stringify(einstellungen))) speicherOk = false; // (egal, Spiel läuft weiter)
 }
 
 // Einen Wert ändern, speichern und melden

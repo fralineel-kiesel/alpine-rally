@@ -6,6 +6,7 @@ import { CONFIG } from './config.js';
 import { pixelText, textBreite, zeichneTafel } from './pixel.js';
 import { t } from './texte.js';
 import { LOOKS, baueFigurenFeld } from './figur3d.js';
+import { schreibe } from './speicher.js'; // M15
 
 const P = CONFIG.profil, M = CONFIG.menue;
 export const NAME_PROFIL = 'alpineRally.profil', LAENGE = 9;
@@ -51,7 +52,7 @@ function lade() {
   } catch { kaputt = true; try { window.localStorage.removeItem(NAME_PROFIL); } catch { /* gesperrt */ } return { ...STANDARD }; }
 }
 export const profil = typeof window === 'undefined' ? { ...STANDARD } : lade();
-export function setzeProfil(neu) { Object.assign(profil, neu); kaputt = false; vorhanden = true; try { window.localStorage.setItem(NAME_PROFIL, JSON.stringify(profil)); } catch { /* gesperrt: gilt bis zum Schliessen */ } }
+export function setzeProfil(neu) { Object.assign(profil, neu); kaputt = false; vorhanden = true; schreibe(NAME_PROFIL, JSON.stringify(profil)); /* (gesperrt: gilt bis zum Schliessen) */ }
 export const profilName = () => profil.name || t('rally.du');
 
 // --- Erster Start (M13f): Name, Land, Look nach dem Titelbild, genau einmal ----------------------------------

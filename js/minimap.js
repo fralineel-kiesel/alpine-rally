@@ -171,7 +171,7 @@ export function baueMinimap(strecke, checkpoints) {
     // Bildpunkt (Kommazahl) einer Weltposition im aktuellen Ausschnitt – für Tests
     imBild: (x, z) => ({ x: x0 + 1 + ku(x) - fenster.sx, y: y0 + 1 + kv(z) - fenster.sy }),
     // Jedes Bild: Autoposition (x, z), Blickrichtung, maxS = weitester Punkt dieses Laufs
-    zeichne(ctx, ax, az, richtung, maxS, zwischenzeiten, naechster, verpasstCp) {
+    zeichne(ctx, ax, az, richtung, maxS, zwischenzeiten, naechster, verpasstCp, geist = null) {
       const code = cpCode(zwischenzeiten, naechster, verpasstCp);
       // weitermalen: beim ersten Mal, bei einem neuen Lauf (maxS kleiner), alle neuFaerbenAb Meter, Checkpoint-Wechsel
       let neu;
@@ -186,11 +186,16 @@ export function baueMinimap(strecke, checkpoints) {
       fenster.sy = Math.max(0, Math.min(kartenH - innen, Math.floor(v) - halb));
       ctx.drawImage(tafelBild, x0, y0);
       ctx.drawImage(karte, fenster.sx, fenster.sy, innen, innen, x0 + 1, y0 + 1, innen, innen);
-      ctx.drawImage(rahmenBild, x0, y0);
+      ctx.drawImage(rahmenBild, x0, y0); if (geist && geist.an) this.punkt(ctx, geist.x, geist.z); // (M15: unter dem Pfeil)
       // Pfeil in Blickrichtung (auf 8 Richtungen gerundet): vorne = (sin, cos) in (x, z), auf der Karte z nach unten
       const r = ((Math.round(Math.atan2(Math.sin(richtung), -Math.cos(richtung)) / (Math.PI / 4)) % 8) + 8) % 8;
       fenster.richtung = r;
       ctx.drawImage(pfeile, r * 8, 0, 7, 7, mitteX - 3, mitteY - 3, 7, 7);
+    },
+    // M15: Geisterauto als kleiner Punkt (nach zeichne(); ausserhalb des Ausschnitts nichts). Ergebnis: zu sehen?
+    punkt(ctx, ax, az) {
+      const x = x0 + 1 + Math.floor(ku(ax)) - fenster.sx, y = y0 + 1 + Math.floor(kv(az)) - fenster.sy; if (x < x0 + 3 || y < y0 + 3 || x > x0 + G - 4 || y > y0 + G - 4) return false;
+      ctx.fillStyle = c.farbeAutoRand; ctx.fillRect(x - 2, y - 1, 5, 3); ctx.fillRect(x - 1, y - 2, 3, 5); ctx.fillStyle = c.farbeGeist; ctx.fillRect(x - 1, y - 1, 3, 3); return true;
     },
   };
 }

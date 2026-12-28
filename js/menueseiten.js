@@ -12,6 +12,8 @@ import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hunderts
 import { AUTOS, auswahl } from './inhalte.js';
 import { loescheBeste } from './rally.js'; // M13d
 import { baueProfilSeiten } from './profil.js'; // M13e
+import { baueGeistSeiten } from './geistseiten.js';
+import { loescheEigene, gewaehlt, freunde } from './geistspeicher.js'; // M15
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
 import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
@@ -174,7 +176,7 @@ export function baueSeiten(api) {
   const besteZeit = (info) => { const z = info.etappe ? ladeGesamtTop(info.etappe, 1)[0] : null; return z ? formatZeit(z.zeit) : t('etappe.keineZeit'); };
   const sprungText = (info) => { const r = info.etappeName ? ladeSprungRekord(info.etappeName) : null; return r ? t('etappe.sprung', { weite: Math.round(r.weite) }) : ''; }; // M10c.1
   const etappenZeile = (info) => ({
-    typ: 'info', waehlbar: true, hoehe: 17, etappeId: info.id, // (etappeId: für Tests)
+    typ: 'info', waehlbar: true, hoehe: ES.strecke, etappeId: info.id, // (etappeId: für Tests)
     breite: () => ES.spalte - 16, hinweis: () => t(info.id === aktuelleInfo().id ? 'etappe.gewaehlt' : 'etappe.hinweis'),
     inhalt: () => (info.status === 'da' ? `${t(info.name)} ${t(info.untergrund)} ${info.laengeKm.toFixed(1)} KM ${besteZeit(info)} ${sprungText(info)}`.trim() : info.id),
     zeichne(c, x, y, b, w) {
@@ -188,7 +190,8 @@ export function baueSeiten(api) {
       }
       pixelText(c, t(info.name), x + 10, y + 2, 1, farbe);
       pixelText(c, besteZeit(info), x + b, y + 2, 1, farbe, 'rechts');
-      pixelText(c, `${t(info.untergrund)} · ${info.laengeKm.toFixed(1)} KM`, x + 10, y + 10, 1, M.farbeHinweis);
+      const km = `${info.laengeKm.toFixed(1)} KM`, sprung = sprungText(info), lang = sprung && textBreite(`${t(info.untergrund)} · ${km}`) + textBreite(sprung) + 18 > b; // (M15: passt nicht nebeneinander: die Länge neben den Namen)
+      pixelText(c, lang ? t(info.untergrund) : `${t(info.untergrund)} · ${km}`, x + 10, y + 10, 1, M.farbeHinweis); if (lang) pixelText(c, km, x + 18 + textBreite(t(info.name)), y + 2, 1, M.farbeHinweis);
       pixelText(c, sprungText(info), x + b, y + 10, 1, M.farbeHinweis, 'rechts');
     },
     aktion: () => {
@@ -224,6 +227,17 @@ export function baueSeiten(api) {
   };
   // M14: Schäden am Auto, nur für die Einzeletappe (in der Rally immer)
   const schadenZeile = { typ: 'umschalter', text: 'etappe.schaeden', hinweis: 'etappe.schaedenHinweis', lesen: () => einstellungen.schaeden, setzen: (b) => setze('schaeden', b) };
+  // M15: Geisterauto: wer fährt mit? Links vom Wert seine Zeit, in der Hinweiszeile sein Auto. Freunde stehen nur bei ihrer Strecke
+  const geistEtappe = () => aktuelleInfo().etappe, geistNass = () => einstellungen.wetter === 'regen', geistJetzt = () => gewaehlt(einstellungen.geist, geistEtappe(), modellJetzt().id, geistNass());
+  const zeitKurz = (z) => formatZeit(z).replace(/^0/, ''), freundName = (g) => g.name || t('geist.freund');
+  const geistZeile = {
+    typ: 'auswahl', text: 'etappe.geist',
+    hinweis: () => { const { art, geist } = geistJetzt(); return art === 'aus' ? t('geist.hinweisAus') : art === 'best' && einstellungen.wetter === 'zufall' ? t('geist.hinweisWetter') : geist ? `${t(`auto.${geist.auto}.name`)} · ${t(`wetter.${geist.nass ? NASS_ART : 'trocken'}`)}` : t('geist.hinweisKeiner'); },
+    optionen: () => [...['aus', 'best', 'letzter'].map((w) => ({ wert: w, text: `geist.${w}` })), ...freunde(geistEtappe()).map((f) => ({ wert: f.name, text: () => freundName(f.geist) }))],
+    lesen: () => { const a = geistJetzt().art; return a === 'freund' ? einstellungen.geist : a; }, setzen: (w) => setze('geist', w),
+    neben: () => { const { art, geist } = geistJetzt(); return art === 'aus' || (art === 'best' && einstellungen.wetter === 'zufall') ? null : geist ? { text: zeitKurz(geist.zeit), farbe: M.farbeText } : { text: t('geist.keiner'), farbe: M.farbeHinweis }; },
+  };
+  const flach = (e) => ({ ...e, hoehe: ES.zeile });
   const einzelSeite = {
     id: 'einzel', titel: 'etappe.titel', breite: ES.breite, spalte: ES.spalte, bild3d: autoBild(),
     // beim Öffnen: die anderen Strecken laden (nur Daten), Zeiger auf LOS!
@@ -232,7 +246,7 @@ export function baueSeiten(api) {
       return einzelSeite.eintraege().findIndex((e) => e.text === 'menue.los');
     },
     eintraege: () => [
-      ...ETAPPEN_INFO.map(etappenZeile), leer(1), zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, leer(1),
+      ...ETAPPEN_INFO.map(etappenZeile), leer(1), ...[zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, geistZeile].map(flach), leer(1),
       { typ: 'aktion', knopf: true, text: 'menue.los', aktion: () => api.starten() }, ZURUECK,
     ],
     zeichneRechts: einzelRechts,
@@ -352,7 +366,7 @@ export function baueSeiten(api) {
         autoWahlZeile,
         top10Kopf, // (M13d: steht in der Zeile AUTO, so hat unten der Weg zur Rally-Bestenliste Platz)
         ...block(liste.map((z, i) => zeitZeile(z, i + 1, neu(z), false)), 'bestzeiten.leerAuto', BESTZEITEN_ANZAHL),
-        { typ: 'aktion', text: 'rally.bestenliste', aktion: () => menue.oeffne(api.rallySeiten().besten) }, // M13d
+        { typ: 'kacheln', flach: true, text: 'rally.bestenliste', hoehe: 11, kacheln: [{ text: 'rally.bestenliste', aktion: () => menue.oeffne(api.rallySeiten().besten) }, { text: 'datei.knopf', aktion: () => menue.oeffne(geistSeiten.seite) }] }, // M13d, M15: zwei Knöpfe nebeneinander
         ZURUECK,
       ];
     },
@@ -370,7 +384,7 @@ export function baueSeiten(api) {
   });
   // Bestzeiten löschen (Einstellungen, Gruppe DATEN): alle Etappen, danach kurze Meldung
   const loeschFrage = frageSeite('frage.loeschen', () => {
-    loescheBestzeiten(); loescheBeste(); // (M13d: auch die Rally-Bestenliste)
+    loescheBestzeiten(); loescheEigene(); /* (M15: die eigenen Geister, nicht die der Freunde) */ loescheBeste(); // (M13d: auch die Rally-Bestenliste)
     menue.schliesse();
     menue.zeigeMeldung(t('einst.geloescht'), M.farbeTitel);
   });
@@ -897,6 +911,7 @@ export function baueSeiten(api) {
       const e = erg();
       const knoepfe = [
         { typ: 'aktion', text: 'ziel.neuStarten', aktion: () => api.neuStarten() },
+        ...(api.wiederholung && api.wiederholung.geht() ? [{ typ: 'aktion', text: 'ziel.wiederholung', aktion: () => api.wiederholung.los() }] : []), // M15
         { typ: 'aktion', text: 'ziel.hauptmenue', aktion: () => api.zumHauptmenue() },
       ];
       if (!e) return knoepfe;
@@ -912,12 +927,25 @@ export function baueSeiten(api) {
         ...(e.spruenge ? [leer(e.gefahren ? 1 : 2), ...sprungZeilen(e)] : []), // M10c (Alpen ohne Sprünge: wie bisher)
         ...(e.gefahren ? [leer(1), gefahrZeile(e)] : []), // M11c (nur Skigebiet)
         ...(e.gespeichert ? [leer(e.gefahren ? 1 : e.spruenge ? 3 : 4)] : [leer(e.gefahren ? 1 : 2), textZeile('ziel.nichtGespeichert', M.farbeHinweis, true)]),
+        ...(e.geistHinweis && e.gespeichert ? [textZeile(e.geistHinweis, M.farbeHinweis, true)] : []), // M15
         ...knoepfe,
       ];
     },
   };
 
+  // Pause in der Wiederholung (M15): schmale Tafel unten, das Bild bleibt gut zu sehen
+  const wiederPause = {
+    id: 'wiederPause', titel: 'wieder.titel', oben: 112, breite: 190, zurueck: () => api.wiederholung.weiter(), startKnopf: () => api.wiederholung.weiter(), kurztaste: (code) => { const T = einstellungen.tasten.kamera; if (code === T[0] || code === T[1]) api.wiederholung.kamera(); },
+    eintraege: () => [
+      { typ: 'aktion', text: 'pause.weiter', aktion: () => api.wiederholung.weiter() },
+      { typ: 'auswahl', text: 'wieder.kamera', optionen: () => api.wiederholung.kameras().map((k) => ({ wert: k, text: k === 'tv' ? 'wieder.tv' : `kamera.${k}` })), lesen: () => api.wiederholung.wahl(), setzen: (k) => api.wiederholung.kamera(k) },
+      { typ: 'aktion', text: 'wieder.beenden', aktion: () => api.wiederholung.beenden() },
+    ],
+  };
+  const geistSeiten = baueGeistSeiten({ menue, bausteine: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK }, autoId: () => modellJetzt().id, darf: () => (api.dateiErlaubt ? api.dateiErlaubt() : false) }); // M15
+
   return {
+    geistSeiten, dateien: geistSeiten.seite, wiederPause,
     teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)

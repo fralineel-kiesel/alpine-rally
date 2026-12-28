@@ -1,13 +1,13 @@
 // Schadens-Anzeige (M14): kleines Auto von oben im HUD und Warnlampen am Armaturenbrett im Cockpit. Nur Zeichnen, die Zahlen kommen aus js/schaden.js.
 //  - Sechs Zonen: Motor (vorne, beim Lanza 073 hinten), Lenkung (Balken zwischen den Vorderrädern), Bremsen (Balken hinten), Federung (Feder in der
-//    Mitte), Reifen (vier Räder), Scheinwerfer (vorne). Grau = heil, gelb, rot. Zu sehen nur, wenn etwas kaputt ist.
+//    Mitte), Reifen (jedes Rad einzeln, M15), Scheinwerfer (vorne). Grau = heil, gelb, rot. Zu sehen nur, wenn etwas kaputt ist.
 //  - Gemalt wird nur, wenn sich etwas ändert, sonst wird das fertige Bild kopiert (kein Garbage pro Bild).
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zeichneTafel } from './pixel.js';
 import { miniText } from './tacho.js';
 import { t } from './texte.js';
-import { TEILE, stufe } from './schaden.js';
+import { TEILE, RAEDER, stufe } from './schaden.js';
 
 const FEDER = ['.##..', '...#.', '.###.', '.#...', '.###.', '...#.', '.##..'];
 
@@ -25,7 +25,7 @@ export function baueSchadenHud(schaden) {
     k(x + 3, heck ? y + h - 8 : y + 3, b - 6, 5, F('motor')); k(x + 4, heck ? y + h - 7 : y + 4, 1, 3, H.innen); k(x + b - 5, heck ? y + h - 7 : y + 4, 1, 3, H.innen);
     k(x + 1, y + 10, b - 2, 2, F('lenkung')); k(x + 1, y + h - (heck ? 11 : 7), b - 2, 2, F('bremsen'));
     g.fillStyle = F('federung'); FEDER.forEach((r, j) => { for (let i = 0; i < 5; i++) if (r[i] === '#') g.fillRect(x + 4 + i, y + 16 + j, 1, 1); });
-    for (let r = 0; r < 4; r++) { const st = stufe(z.reifen), f = st && (r === z.platt || st === 1 && r % 2 === z.platt % 2) ? H.farben[st] : H.farben[0]; k(r % 2 ? x + b + 1 : x - 4, r < 2 ? y + 7 : y + h - (heck ? 14 : 10), 3, 7, f); }
+    for (let r = 0; r < 4; r++) { const f = F(RAEDER[r]); k(r % 2 ? x + b + 1 : x - 4, r < 2 ? y + 7 : y + h - (heck ? 14 : 10), 3, 7, f); }
   }
   // Warnlampen im Cockpit: sechs Felder mit Buchstaben (Motor, Lenkung ...)
   const W = H.warn, lampe = document.createElement('canvas'); lampe.width = W.breite; lampe.height = W.hoehe; const w = lampe.getContext('2d'), textur = new THREE.CanvasTexture(lampe); let warnNr = -1, warnWort = '';

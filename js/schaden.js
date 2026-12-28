@@ -9,13 +9,25 @@ export const TEILE = ['motor', 'lenkung', 'bremsen', 'federung', 'reifen', 'lich
 export const SEITEN = ['vorne', 'links', 'rechts', 'hinten'];
 // Abgefallene Teile: ein Bit je Teil in z.ab
 export const AB = { stossVorne: 1, stossHinten: 2, spiegelLinks: 4, spiegelRechts: 8, spoiler: 16 };
-const KRATZER = SEITEN.map((s) => `k_${s}`), HUNDERT = [...TEILE, ...SEITEN, ...KRATZER];
-// Dazu: zug = auf diese Seite zieht das Auto (1 = links, -1 = rechts), platt = Rad mit dem Platten (0 vorn links, 1 vorn rechts, 2 hinten links,
-// 3 hinten rechts), lampe = Seite des ersten kaputten Scheinwerfers (1 = links, -1 = rechts)
+// Seit M15 hat jedes Rad seinen eigenen Zustand (0 vorn links, 1 vorn rechts, 2 hinten links, 3 hinten rechts); reifen = das schlechteste Rad.
+// naseL / naseR = wie stark die Nase links und rechts eingedrückt ist (die Beulen springen beim nächsten Treffer nicht auf die andere Seite)
+export const RAEDER = ['rad0', 'rad1', 'rad2', 'rad3'];
+const KRATZER = SEITEN.map((s) => `k_${s}`), ALT = [...TEILE, ...SEITEN, ...KRATZER], NEU = [...RAEDER, 'naseL', 'naseR'], HUNDERT = [...ALT, ...NEU];
+// Dazu: zug = auf diese Seite zieht das Auto (1 = links, -1 = rechts), platt = zuletzt rot getroffenes Rad (dorthin zieht der Platten),
+// lampe = Seite des ersten kaputten Scheinwerfers (1 = links, -1 = rechts), riss = Seite, auf der die Frontscheibe gesprungen ist (0 = heil)
+const MELDEN = [...TEILE.filter((t) => t !== 'reifen'), ...RAEDER]; // (jedes Rad meldet sich selbst)
 const klemme = (x, a, b) => (x < a ? a : x > b ? b : x);
 
-export function heil() { const z = {}; for (const f of HUNDERT) z[f] = 0; z.zug = 1; z.platt = 0; z.lampe = 1; z.ab = 0; return z; }
+export function heil() { const z = {}; for (const f of HUNDERT) z[f] = 0; z.zug = 1; z.platt = 0; z.lampe = 1; z.riss = 0; z.ab = 0; return z; }
 export const kopiere = (von, nach = {}) => Object.assign(nach, von);
+// Schaden aus 0.14 (nur ein Wert für alle Reifen): fehlende Felder so füllen, dass er aussieht wie vorher (gelb = beide Räder einer Seite, rot = ein Rad)
+export function ergaenze(z) {
+  if (!z) return z;
+  if (Math.max(...RAEDER.map((f) => z[f] ?? -1)) !== z.reifen) RAEDER.forEach((f, i) => { z[f] = i === z.platt || (z.reifen < CONFIG.schaden.rot && i % 2 === z.platt % 2) ? z.reifen : 0; });
+  if (!('naseL' in z) || !('naseR' in z) || (z.vorne > 0 && !z.naseL && !z.naseR)) { z.naseL = z.lampe > 0 ? z.vorne : 0; z.naseR = z.lampe > 0 ? 0 : z.vorne; }
+  if (!('riss' in z)) z.riss = 0; springen(z); return z;
+}
+const springen = (z) => { if (z.vorne < CONFIG.schaden.bild.glasAb) z.riss = 0; else if (!z.riss) z.riss = z.naseL >= z.naseR ? 1 : -1; };
 // 0 = heil, 1 = gelb, 2 = rot
 export const stufe = (wert) => (wert >= CONFIG.schaden.rot ? 2 : wert >= CONFIG.schaden.gelb ? 1 : 0);
 export const istKaputt = (z) => !!z && TEILE.some((t) => stufe(z[t]) > 0); // muss repariert werden (mindestens ein Teil gelb)
@@ -24,24 +36,20 @@ export const istUnberuehrt = (z) => !z || (!z.ab && HUNDERT.every((f) => !z[f]))
 export function gueltigerSchaden(z) {
   if (z === null || z === undefined) return true;
   const ganz = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis;
-  return typeof z === 'object' && HUNDERT.every((f) => ganz(z[f], 0, 100)) && Math.abs(z.zug) === 1 && Math.abs(z.lampe) === 1 && ganz(z.platt, 0, 3) && ganz(z.ab, 0, 31);
+  if (typeof z !== 'object') return false;
+  if (NEU.some((f) => f in z) && !(NEU.every((f) => ganz(z[f], 0, 100)) && ganz(z.riss, -1, 1) && z.reifen === Math.max(...RAEDER.map((f) => z[f])))) return false; // (fehlen alle: Stand aus 0.14)
+  return ALT.every((f) => ganz(z[f], 0, 100)) && Math.abs(z.zug) === 1 && Math.abs(z.lampe) === 1 && ganz(z.platt, 0, 3) && ganz(z.ab, 0, 31);
 }
 // --- Reparatur im Service-Park --------------------------------------------------------------------
 const RE = () => CONFIG.rally.reparatur;
 export const kaputteTeile = (z) => (z ? TEILE.filter((t) => stufe(z[t]) > 0) : []);
 export const minuten = (z, teil) => Math.max(1, Math.ceil(RE().aufwand[teil] * z[teil] / 100));
 export const summeMinuten = (z, liste) => liste.reduce((a, t) => a + minuten(z, t), 0);
-// Was sich am meisten lohnt und in die Zeit passt (alle Möglichkeiten durchprobiert, bei Gleichstand die kürzere Arbeit)
-export function vorauswahl(z, nacht = false) {
-  const l = kaputteTeile(z), W = RE().wert, wert = (t) => (t === 'licht' ? W.licht[nacht ? 1 : 0] : W[t]) * z[t] / 100; let best = [], bw = -1, bm = 0;
-  for (let k = 0; k < 1 << l.length; k++) { const q = l.filter((_, i) => k >> i & 1), m = summeMinuten(z, q); if (m > RE().minuten) continue; const w = q.reduce((a, t) => a + wert(t), 0); if (w > bw + 1e-9 || (w > bw - 1e-9 && m < bm)) { best = q; bw = w; bm = m; } }
-  return best;
-}
 // Zustand nach der Arbeit: die gewählten Teile sind ganz, Kleinigkeiten (noch grün) auch. Beulen verschwinden mit den Teilen dieser Seite
 export function repariere(z, liste) {
-  if (!z) return null; const n = kopiere(z), B = CONFIG.schaden.beule, bleibt = (t) => stufe(z[t]) > 0 && !liste.includes(t); for (const t of TEILE) if (!bleibt(t)) n[t] = 0;
-  const rest = (teile) => { let da = 0, noch = 0; for (const [t, w] of teile) if (stufe(z[t])) { da += w; if (bleibt(t)) noch += w; } return da ? noch / da : 0; }, setze = (s, k) => { n[s] = Math.round(z[s] * k); n[`k_${s}`] = Math.round(z[`k_${s}`] * k); };
-  setze('vorne', rest([['motor', 0.6], ['licht', 0.4]])); const s = rest([['lenkung', 0.7], ['reifen', 0.3]]); setze('links', s); setze('rechts', s); setze('hinten', rest([['bremsen', 1]]));
+  if (!z) return null; ergaenze(z); const n = kopiere(z), B = CONFIG.schaden.beule, bleibt = (t) => stufe(z[t]) > 0 && !liste.includes(t); for (const t of TEILE) if (!bleibt(t)) n[t] = 0;
+  const rest = (teile) => { let da = 0, noch = 0; for (const [t, w] of teile) if (stufe(z[t])) { da += w; if (bleibt(t)) noch += w; } return da ? noch / da : 0; }, setze = (s, k) => { n[s] = Math.round(z[s] * k); n[`k_${s}`] = Math.round(z[`k_${s}`] * k); }, nase = rest([['motor', 0.6], ['licht', 0.4]]);
+  setze('vorne', nase); n.naseL = Math.round(z.naseL * nase); n.naseR = Math.round(z.naseR * nase); springen(n); if (!n.reifen) for (const f of RAEDER) n[f] = 0; const s = rest([['lenkung', 0.7], ['reifen', 0.3]]); setze('links', s); setze('rechts', s); setze('hinten', rest([['bremsen', 1]]));
   n.ab = 0; abfallen(n, B); n.ab &= z.ab; return istUnberuehrt(n) ? null : n;
 }
 // Fertiger Schaden aus Prozenten (Probeschalter, ETAPPE ÜBERSPRINGEN): Beulen und abgefallene Teile passend dazu
@@ -49,7 +57,7 @@ export function ausProzent(p) {
   const z = heil(), B = CONFIG.schaden.beule; for (const t of TEILE) z[t] = klemme(Math.round(p[t] || 0), 0, 100);
   z.vorne = Math.round(Math.max(z.motor, z.licht) * 0.9); z.links = Math.round(Math.max(z.lenkung, z.reifen) * 0.9); z.hinten = Math.round(z.bremsen * 0.9); z.rechts = Math.round(z.federung * 0.35);
   for (const s of SEITEN) z[`k_${s}`] = Math.min(100, z[s] + (z[s] ? 10 : 0));
-  abfallen(z, B); return z;
+  for (const f of NEU) delete z[f]; ergaenze(z); abfallen(z, B); return z;
 }
 function abfallen(z, B) {
   if (z.vorne >= B.stossstange) z.ab |= AB.stossVorne;
@@ -98,7 +106,7 @@ export function baueSchaden() {
     letzter: { art: '', kraft: 0, vorne: 0, links: 0, rechts: 0, hinten: 0, neuAb: 0, schlimmer: null, stufe: 0 }, // der letzte Treffer (Ton, Meldung, Teile)
     // Zustand vom Start setzen (null = heil)
     setze(von, an) {
-      kopiere(heil(), z); if (von) kopiere(von, z);
+      kopiere(heil(), z); if (von) kopiere(ergaenze(kopiere(von)), z);
       S.an = an; S.treffer = 0; ruhe.aufprall = 0; ruhe.landung = 0; ruhe.kratzer = 0; W.landung = 0; geaendert();
     },
     // Kopie zum Speichern (null = ganz heil)
@@ -116,10 +124,9 @@ export function baueSchaden() {
       if (vor >= 0) gib(C.treffer.vorne, k * av); else gib(C.treffer.hinten, k * av);
       // (die Seite merken, bevor der Schaden dazukommt: bei einem härteren Treffer zieht es neu auf diese Seite)
       const seitlich = k * al; if (seitlich * C.treffer.seite.lenkung >= z.lenkung * 0.5 || z.lenkung === 0) z.zug = s;
-      if (z.reifen < C.rot && seitlich > 0.05) z.platt = (laengs >= 0 ? 0 : 2) + (s > 0 ? 0 : 1);
       if (z.licht < C.gelb || S.letzter.lichtVorher < C.gelb) z.lampe = seite >= 0 ? 1 : -1;
-      gib(C.treffer.seite, seitlich);
-      beule(vor >= 0 ? 'vorne' : 'hinten', k * av); beule(s > 0 ? 'links' : 'rechts', k * al);
+      gib(C.treffer.seite, seitlich, s, (laengs >= 0 ? 0 : 2) + (s > 0 ? 0 : 1), seitlich >= C.radHart);
+      beule(vor >= 0 ? 'vorne' : 'hinten', k * av, seite >= 0 ? 'naseL' : 'naseR'); beule(s > 0 ? 'links' : 'rechts', k * al);
       fertig(); return true;
     },
     // Harte Landung: kraft 0..1
@@ -136,12 +143,22 @@ export function baueSchaden() {
   const vorher = heil();
   function beginne(art, k) { kopiere(z, vorher); const L = S.letzter; L.art = art; L.kraft = k; L.neuAb = 0; L.schlimmer = null; L.stufe = 0; L.lichtVorher = z.licht; for (const s of SEITEN) L[s] = 0; }
   // Punkte dazuzählen: je Treffer höchstens CONFIG.schaden.maxJeTreffer je Teil
-  function gib(tabelle, k) { for (const t of TEILE) { const p = tabelle[t]; if (p) z[t] = Math.min(100, vorher[t] + CONFIG.schaden.maxJeTreffer, Math.round(z[t] + p * k)); } }
-  function beule(seite, k) { const B = CONFIG.schaden.beule; if (k < 0.04) return; S.letzter[seite] = k; z[seite] = Math.min(100, Math.round(z[seite] + B.je * k)); const n = `k_${seite}`; z[n] = Math.min(100, Math.round(z[n] + B.kratzer * Math.sqrt(k))); }
+  function gib(tabelle, k, seite = 0, rad = -1, hart = false) { for (const t of TEILE) { const p = tabelle[t]; if (!p) continue; if (t === 'reifen') raederTreffen(p * k, seite, rad, hart); else z[t] = Math.min(100, vorher[t] + CONFIG.schaden.maxJeTreffer, Math.round(z[t] + p * k)); } }
+  // Räder: ein Treffer nimmt die Räder seiner Seite mit (seite 1 = links, -1 = rechts, 0 = alle vier), rot wird davon nur das getroffene (rad; ohne Angabe
+  // das schlechteste). Ein harter Treffer zählt dort zum schlechtesten Rad dazu, wie in 0.14. Kein Rad wird je besser
+  function raederTreffen(p, seite, rad, hart) {
+    const C = CONFIG.schaden, schlechtestes = z.reifen; if (rad < 0) { rad = z.platt; for (let i = 0; i < 4; i++) if (z[RAEDER[i]] > z[RAEDER[rad]]) rad = i; }
+    for (let i = 0; i < 4; i++) {
+      if (seite && (i % 2 === 0) !== (seite > 0)) continue; const f = RAEDER[i], w = Math.min(100, Math.round((i === rad && hart ? schlechtestes : z[f]) + p));
+      z[f] = Math.max(z[f], i === rad ? w : Math.min(w, C.rot - 1)); if (z[f] > z.reifen) z.reifen = z[f];
+    }
+    if (z[RAEDER[rad]] >= C.rot && z[RAEDER[rad]] > vorher[RAEDER[rad]]) z.platt = rad;
+  }
+  function beule(seite, k, nase = z.naseL === z.naseR ? (z.lampe > 0 ? 'naseL' : 'naseR') : z.naseL > z.naseR ? 'naseL' : 'naseR') { const B = CONFIG.schaden.beule; if (k < 0.04) return; S.letzter[seite] = k; z[seite] = Math.min(100, Math.round(z[seite] + B.je * k)); if (seite === 'vorne') { z[nase] = Math.min(100, Math.round(z[nase] + B.je * k)); springen(z); } const n = `k_${seite}`; z[n] = Math.min(100, Math.round(z[n] + B.kratzer * Math.sqrt(k))); }
   function fertig() {
     const L = S.letzter; if (L.art !== 'wasser' && L.art !== 'landung') abfallen(z, CONFIG.schaden.beule); L.neuAb = z.ab & ~vorher.ab; S.treffer++;
     // das Teil, das am schlimmsten in eine neue Stufe gerutscht ist (für die Meldung)
-    let best = 0; for (const t of TEILE) { const n = stufe(z[t]); if (n > stufe(vorher[t])) { const w = n * 1000 + z[t] - vorher[t]; if (w > best) { best = w; L.schlimmer = t; L.stufe = n; } } }
+    let best = 0; for (const f of MELDEN) { const n = stufe(z[f]); if (n > stufe(vorher[f])) { const w = n * 1000 + z[f] - vorher[f]; if (w > best) { best = w; L.schlimmer = f.startsWith('rad') ? 'reifen' : f; L.stufe = n; } } }
     geaendert();
   }
   function geaendert() { S.nr++; S.kaputt = false; for (const t of TEILE) if (z[t] > 0) S.kaputt = true; S.beruehrt = !istUnberuehrt(z); wirkungNeu(); }

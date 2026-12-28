@@ -12,7 +12,8 @@ import { STRECKEN } from './strecken.js';
 import { AUTO_MODELLE } from './autos.js';
 import { FAHRER, etappenZeiten } from './gegner.js';
 import { zufall } from './util.js';
-import { TEILE, gueltigerSchaden, istKaputt, repariere, summeMinuten, vorauswahl } from './schaden.js'; // M14
+import { schreibe } from './speicher.js'; // M15: der Rally-Stand hat Vorrang vor Geistern
+import { TEILE, ergaenze, gueltigerSchaden, istKaputt, repariere, summeMinuten } from './schaden.js'; // M14
 
 const R = CONFIG.rally, VERSION = 1;
 export const STUFEN = Object.keys(R.stufen), PHASEN = ['plan', 'fahrt', 'stand', 'service', 'ende'];
@@ -68,10 +69,10 @@ export function baueSpeicher(probe = false) {
   const imTab = () => (String(window.name).startsWith(`${name}=`) ? String(window.name).slice(name.length + 1) : null);
   const S = {
     // Kann der Browser etwas merken? (für den Hinweis im Rally-Menü)
-    geht() { try { ort().setItem(`${name}Test`, '1'); ort().removeItem(`${name}Test`); return true; } catch { return false; } },
+    geht() { try { if (probe) ort().setItem(`${name}Test`, '1'); else if (!schreibe(`${name}Test`, '1')) return false; ort().removeItem(`${name}Test`); return true; } catch { return false; } },
     schreibe(r) {
       const text = JSON.stringify(r);
-      try { ort().setItem(name, text); if (imTab() != null) window.name = 'alpineRally'; return true; } catch { /* voll oder gesperrt */ }
+      try { if (probe) ort().setItem(name, text); else if (!schreibe(name, text)) throw new Error('voll'); if (imTab() != null) window.name = 'alpineRally'; return true; } catch { /* voll oder gesperrt */ }
       try { ort().removeItem(name); } catch { /* gesperrt */ }
       window.name = `${name}=${text}`; return false;
     },
@@ -80,7 +81,7 @@ export function baueSpeicher(probe = false) {
       let text = imTab();
       if (text == null) try { text = ort().getItem(name); } catch { text = null; }
       if (text == null) return { rally: null, kaputt: false };
-      try { const r = JSON.parse(text); if (gueltig(r)) return { rally: r, kaputt: false }; } catch { /* kein JSON */ }
+      try { const r = JSON.parse(text); if (gueltig(r)) { ergaenze(r.schaden); ergaenze(r.schadenZiel); return { rally: r, kaputt: false }; } } catch { /* kein JSON */ }
       S.loesche(); return { rally: null, kaputt: true };
     },
     loesche() { try { ort().removeItem(name); } catch { /* gesperrt */ } if (imTab() != null) window.name = 'alpineRally'; },
@@ -99,7 +100,6 @@ export function merkeWahl(w) { try { window.localStorage.setItem(NAME_WAHL, JSON
 // --- Reparatur (M14) --------------------------------------------------------------------------------
 // Muss vor der Arbeit geplant werden? (etwas ist kaputt und TEAM STARTEN war noch nicht)
 export const planNoetig = (r) => r.phase === 'service' && istKaputt(r.schadenZiel) && !r.reparatur;
-export const planVorschlag = (r) => vorauswahl(r.schadenZiel, r.etappen.slice(r.nr + 1, r.nr + 1 + R.serviceNach).some((e) => e.zeit === 'nacht'));
 export const schadenNachher = (r) => repariere(r.schadenZiel || null, r.reparatur || []);
 
 // --- Ablauf (nur der Stand, gespeichert wird in js/rallyfahrt.js) ----------------------------------
@@ -167,8 +167,17 @@ export function trageEin(r, datum = new Date().toISOString()) {
   let i = 0; while (i < l.length && l[i].gesamt <= e.gesamt) i++;
   l.splice(i, 0, e);
   const d = besteLesen(); d[schluessel(r.laenge, r.stufe)] = l.slice(0, BESTEN_ANZAHL);
-  try { window.localStorage.setItem(NAME_BESTEN, JSON.stringify(d)); } catch { return 0; }
+  if (!schreibe(NAME_BESTEN, JSON.stringify(d))) return 0;
   return i < BESTEN_ANZAHL ? i + 1 : 0;
+}
+// Sicherung (M15): alles herausgeben, prüfen, zusammenführen (keine doppelten)
+export const alleBesten = () => besteLesen();
+export const bestenOk = (d) => !!d && typeof d === 'object' && !Array.isArray(d) && Object.entries(d).every(([k, l]) => R.laengen.some((n) => STUFEN.some((s) => schluessel(n, s) === k)) && Array.isArray(l) && l.length <= BESTEN_ANZAHL
+  && l.every((e) => e && typeof e === 'object' && Number.isInteger(e.gesamt) && e.gesamt > 0 && e.gesamt < 1e9 && Number.isInteger(e.rang) && e.rang > 0 && e.rang < 100 && Object.hasOwn(AUTO_MODELLE, e.auto) && typeof e.datum === 'string' && e.datum.length < 30 && !Number.isNaN(Date.parse(e.datum))));
+export function nimmBesteDazu(d) {
+  const da = besteLesen(); let neu = 0;
+  for (const [k, l] of Object.entries(d)) { const alt = Array.isArray(da[k]) ? da[k] : [], dazu = l.filter((e) => !alt.some((a) => a.gesamt === e.gesamt && a.datum === e.datum)).map(({ gesamt, rang, auto, datum }) => ({ gesamt, rang, auto, datum })); if (dazu.length) { da[k] = [...alt, ...dazu].sort((a, b) => a.gesamt - b.gesamt).slice(0, BESTEN_ANZAHL); neu += dazu.length; } }
+  return neu ? schreibe(NAME_BESTEN, JSON.stringify(da)) : true;
 }
 export function loescheBeste() { try { window.localStorage.removeItem(NAME_BESTEN); } catch { /* gesperrt */ } }
 

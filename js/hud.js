@@ -185,7 +185,7 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
   vglCtx.imageSmoothingEnabled = false;
   // a = Anzeige aus js/vergleich.js, quelle = 'best' / 'letzter'. Ergebnis: y unter der Tafel
   function zeichneVergleich(a, quelle, y) {
-    const etikett = t(quelle === 'letzter' ? 'hud.vergleichLetzter' : 'hud.vergleichBest');
+    const etikett = t(quelle === 'geist' ? 'hud.vergleichGeist' : quelle === 'letzter' ? 'hud.vergleichLetzter' : 'hud.vergleichBest');
     if (a.version !== vglStand.version || etikett !== vglStand.etikett || zeitB !== vglStand.breite) {
       vglStand.version = a.version; vglStand.etikett = etikett;
       const zahl = a.stufe === 0 ? '0.0' : `${a.stufe < 0 ? '-' : '+'}${Math.floor(a.wert / 10)}.${a.wert % 10}`;
@@ -350,7 +350,7 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
         if (minimap && einstellungen.minimap && z.zustand !== 'ziel' && zeig('karte')) {
           ctx = teil.karte.ctx;
           versatz(teil.karte, 1, 0);
-          minimap.zeichne(ctx, z.autoX, z.autoZ, z.richtung, z.maxS, z.zwischenzeiten, z.cpNaechster, z.meldung ? z.meldung.verpasstCp : -1);
+          minimap.zeichne(ctx, z.autoX, z.autoZ, z.richtung, z.maxS, z.zwischenzeiten, z.cpNaechster, z.meldung ? z.meldung.verpasstCp : -1, z.geist);
           versatz(teil.karte, 0, 0);
         }
         // Tachos unten rechts (Drehzahl mit Gang, Tempo); M8f: Skala des gewählten Autos; M8g: Stil je Auto

@@ -114,7 +114,7 @@ if (teil('m')) {
     if (name === 'Gamepad') await p.evaluate(() => { const k = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })); window.__pad = { id: 'test', index: 0, connected: true, mapping: 'standard', buttons: k, axes: [0, 0, 0, 0], timestamp: 1 }; navigator.getGamepads = () => [window.__pad]; });
     await p.evaluate(() => { const A = window.__alpineRally; A.ablauf.wechsle('menue'); A.menue.oeffne(A.seiten.einzel); A.menue.waehleZeile('etappe.zeit'); }); await p.waitForTimeout(500);
     if (name === 'Gamepad') { await p.evaluate(() => { window.__pad.buttons[15] = { pressed: true, value: 1 }; }); await p.waitForTimeout(250); await p.evaluate(() => { window.__pad.buttons[15] = { pressed: false, value: 0 }; }); } else {
-      const r = await p.evaluate(() => { const c = document.getElementById('hud').getBoundingClientRect(), m = window.__alpineRally.menue, h = m.treffer.find((q) => q.nr === m.wahl); return [c.left, c.top, c.width, c.height, h.y + h.h / 2]; }), x = r[0] + r[2] * (184 / 320), y = r[1] + r[3] * (r[4] / 180); // (Zeile ZEIT auf EINZELETAPPE; M14: Lage aus dem Menü statt fest)
+      const r = await p.evaluate(() => { const c = document.getElementById('hud').getBoundingClientRect(), m = window.__alpineRally.menue, h = m.treffer.find((q) => q.nr === m.wahl); return [c.left, c.top, c.width, c.height, h.y + h.h / 2, h.x + h.b - 12]; }), x = r[0] + r[2] * (r[5] / 320), y = r[1] + r[3] * (r[4] / 180); // (Zeile ZEIT auf EINZELETAPPE; M14, M15: Lage aus dem Menü statt fest)
       if (name === 'Maus') await p.mouse.click(x, y); else await p.touchscreen.tap(x, y); }
     await p.waitForTimeout(500); const z = await p.evaluate(() => window.__alpineRally.einstellungen.zeit); melde(z === 'abend', `${name}: von TAG nach ${z}`); await s.schliessen();
   }, 3);
@@ -207,7 +207,7 @@ if (teil('w')) {
 if (teil('v')) {
   titel('(v) Version, revision, Fahrphysik-Dateien, Streckenprüfer mit Tageszeiten');
   const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')), rev = (w, n) => /revision: (\d+)/.exec(lies(w, `strecken/${n}.js`))[1];
-  melde(['0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
+  melde(['0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14', '0.15'].includes(VERSION) && STRECKEN_ALLE.every((n) => rev(WURZEL, n) === rev(ALT, n)), `Version ${VERSION}, revision ${STRECKEN_ALLE.map((n) => `${n} ${rev(WURZEL, n)}`).join(', ')} (wie 0.12b)`);
   const gleich = /* (M14: federung, kollision, hud und bei Schäden geänderte Dateien fehlen hier; dass ohne Schaden alles gleich fährt und aussieht, prüft m14-test b und px) */ ['js/querung.js', 'js/sprung.js', 'js/getriebe.js', 'js/wand.js', 'js/kameras.js', 'js/pacenotes.js', 'js/track.js', 'js/netz.js'].filter((d) => lies(WURZEL, d) !== lies(ALT, d)); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
   melde(!gleich.length, `Physik, Sprung, Getriebe, Kollision, Kameras, HUD, Pace-Notes, Ton: Dateien ${gleich.length ? `ANDERS: ${gleich}` : 'gleich'}`);
   // Prüfer: jede Strecke hat drei Zeiten; ein kaputter Satz wird gemeldet

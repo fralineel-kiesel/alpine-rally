@@ -6,7 +6,7 @@
 //  - Kratzer und Risse werden auf die Lack-Textur gemalt. Alles folgt aus dem Zustand, ohne Zufall. Schrauben: CONFIG.schaden.bild.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { AB, heil, kopiere, istUnberuehrt } from './schaden.js';
+import { AB, RAEDER, heil, kopiere, istUnberuehrt } from './schaden.js';
 
 const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = klemme(x); return k * k * (3 - 2 * k); };
 const BIT = [0, AB.stossVorne, AB.stossHinten, AB.spiegelLinks, AB.spiegelRechts, AB.spoiler, 0]; // Nummer in los -> Bit in z.ab
@@ -19,10 +19,10 @@ function delle(z, L, x, y, l, los) {
   if (los === 6) { const k = l > 0 ? z.vorne : z.hinten; weg[0] = 0; weg[1] = y > 0.4 ? -0.14 * k / 100 : 0; weg[2] = 0; return; } // (Radhaus: duckt sich unter das eingedrückte Blech)
   const V = z.vorne / 100, H = z.hinten / 100, seite = x > 0 ? z.links / 100 : z.rechts / 100, D = CONFIG.schaden.bild.beule; let dx = 0, dy = 0, dz = 0;
   const v0 = L - D.vorneTief, h0 = L - D.hintenTief;
-  if (V > 0 && l > v0) { // vorne: Nase eingedrückt, am meisten auf der getroffenen Seite; die Haube wirft Falten
-    const t = Math.min(1.1, (l - v0) / D.vorneTief), b = Math.exp(-((x - z.lampe * 0.38) ** 2) / 0.22); dz -= V * t * t * (D.vorne + D.vorneMehr * b);
-    if (y > 0.5) dy += V * (D.falte * (1 - Math.abs(2 * Math.min(1, t) - 1)) * (0.6 + 0.4 * b) - 0.1 * t * t * b); else dy -= V * 0.05 * t * b;
-    dx += V * t * (0.05 * z.lampe + 0.045 * rau(x, y, l, 1)); dz += V * t * 0.05 * rau(x, y, l, 2); dy += V * t * 0.035 * rau(x, y, l, 3);
+  if (V > 0 && l > v0) { // vorne: Nase eingedrückt, am meisten auf der getroffenen Seite (jede Seite für sich, M15); die Haube wirft Falten
+    const t = Math.min(1.1, (l - v0) / D.vorneTief), nl = z.naseL / 100, nr = z.naseR / 100, m = nl * Math.exp(-((x - 0.38) ** 2) / 0.22) + nr * Math.exp(-((x + 0.38) ** 2) / 0.22); dz -= t * t * (V * D.vorne + D.vorneMehr * m);
+    if (y > 0.5) dy += D.falte * (1 - Math.abs(2 * Math.min(1, t) - 1)) * (0.6 * V + 0.4 * m) - 0.1 * t * t * m; else dy -= 0.05 * t * m;
+    dx += t * (0.05 * (nl - nr) + 0.045 * V * rau(x, y, l, 1)); dz += V * t * 0.05 * rau(x, y, l, 2); dy += V * t * 0.035 * rau(x, y, l, 3);
   }
   if (H > 0 && l < -h0) {
     const t = Math.min(1.1, (-l - h0) / D.hintenTief), b = Math.exp(-((x + 0.3) ** 2) / 0.3); dz += H * t * t * (D.hinten + D.hintenMehr * b);
@@ -80,7 +80,7 @@ function maleSchaden(ctx, auto, z) {
     m.bemalung.filter((b) => b.farbe === 'glas' && b.art === 'polygon' && b.ansicht === (name.startsWith('seite') ? 'seite' : name)).forEach((b, nr) => { const p = b.punkte.map(([u, v]) => { const [a, c] = d.px(u, v); return [d.x0 + a * d.k, d.y0 + c * d.k]; }), x0 = Math.min(...p.map((q) => q[0])), x1 = Math.max(...p.map((q) => q[0])), y0 = Math.min(...p.map((q) => q[1])), y1 = Math.max(...p.map((q) => q[1])), mx = x0 + (x1 - x0) * ort[0], my = y0 + (y1 - y0) * ort[1], drin = (x, y) => imPolygon(x, y, p), strahlen = 6 + Math.round(6 * k);
       for (let i = 0; i < strahlen; i++) { let w = (i + 0.6 * zahl(seed + nr * 50 + i)) / strahlen * Math.PI * 2, x = mx, y = my; for (let t = 0; t < 3 + 2 * k; t++) { const l = 4 + zahl(seed + i * 7 + t) * 5; strich(d, x, y, Math.cos(w), Math.sin(w), l, i % 3 ? F.glas : F.glasDunkel, drin); x += Math.cos(w) * l; y += Math.sin(w) * l; w += (zahl(seed + i * 11 + t) - 0.5) * 1.1; } }
       ctx.fillStyle = F.glasDunkel; for (const [a, c] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) if (drin(mx + a, my + c)) ctx.fillRect(Math.round(mx + a), Math.round(my + c), 1, 1); }); };
-  glas('vorne', z.vorne, [z.lampe > 0 ? 0.7 : 0.3, 0.72], 900); glas('seiteL', z.links, [0.45, 0.6], 940); glas('seiteR', z.rechts, [0.55, 0.6], 980); glas('hinten', z.hinten, [0.4, 0.6], 1020);
+  glas('vorne', z.vorne, [z.riss >= 0 ? 0.7 : 0.3, 0.72], 900); glas('seiteL', z.links, [0.45, 0.6], 940); glas('seiteR', z.rechts, [0.55, 0.6], 980); glas('hinten', z.hinten, [0.4, 0.6], 1020);
 }
 
 // Bild des Schadens für ein Auto: zeige(z) verbeult es, zeige(null) = wieder ganz heil (die alten Netze, Punkt für Punkt)
@@ -100,12 +100,13 @@ export function baueSchadenbild(auto) {
     for (let i = 0; i < c.count; i += 3) { const x = (n.basis[i * 3] + n.basis[i * 3 + 3] + n.basis[i * 3 + 6]) / 3, aus = lampeAus(z, x); for (let k = i; k < i + 3; k++) { const h = 0.75 + 0.5 * ((k * 7) % 3) / 2; if (aus) c.setXYZ(k, f.r * h, f.g * h, f.b * h); else c.setXYZ(k, n.farbe[k * 3], n.farbe[k * 3 + 1], n.farbe[k * 3 + 2]); } } c.needsUpdate = true;
     for (let i = 0; i < glutEcken.count; i++) { const x = glutHeil[i * 3], vorn = glutArt.getX(i) < 1.5; glutEcken.setY(i, vorn && lampeAus(z, x) ? -90 : glutHeil[i * 3 + 1]); } glutEcken.needsUpdate = true; // (Leuchten kaputter Lampen: weit weg unter der Erde)
   }
-  const malen = (z) => { const s = z ? ['vorne', 'links', 'rechts', 'hinten', 'k_vorne', 'k_links', 'k_rechts', 'k_hinten', 'lampe'].map((f) => z[f]).join() : ''; if (s === gemalt) return; gemalt = s; const c = z ? kopiere(z) : null; auto.bemaleNach(c ? (ctx) => maleSchaden(ctx, auto, c) : null); auto.lackierung(auto.lackName); };
+  const malen = (z) => { const s = z ? ['vorne', 'links', 'rechts', 'hinten', 'k_vorne', 'k_links', 'k_rechts', 'k_hinten', 'riss'].map((f) => z[f]).join() : ''; if (s === gemalt) return; gemalt = s; const c = z ? kopiere(z) : null; auto.bemaleNach(c ? (ctx) => maleSchaden(ctx, auto, c) : null); auto.lackierung(auto.lackName); };
   // Reifen: platt = zusammengedrückt, das Auto hängt auf dieser Ecke; kaputte Federung = es liegt tiefer und schief
   const lage = { nicken: 0, rollen: 0, hub: 0 }, schief = { nicken: 0, rollen: 0, hub: 0 };
   function stand(z) {
-    const S = CONFIG.schaden.bild.stand, p = z.reifen >= CONFIG.schaden.rot, f = z.federung / 100; auto.raeder.forEach((r, i) => { const flach = p && i === z.platt; r.lenk.scale.set(flach ? 1.12 : 1, flach ? S.platt : 1, 1); r.lenk.position.y = radHeil[i] * (flach ? S.platt : 1); });
-    const vorn = z.platt < 2 ? 1 : -1, links = z.platt % 2 ? -1 : 1, g = Math.PI / 180; schief.nicken = (p ? vorn * S.neigung * g : 0) + f * S.federNeigung * 0.5 * g; schief.rollen = -(p ? links * S.neigung * 1.6 * g : 0) + f * S.federNeigung * g * (z.zug > 0 ? 1 : -1); schief.hub = -f * S.tiefer - (p ? 0.02 : 0);
+    const S = CONFIG.schaden.bild.stand, f = z.federung / 100, g = Math.PI / 180; let n = 0, vorn = 0, links = 0; auto.raeder.forEach((r, i) => { const flach = z[RAEDER[i]] >= CONFIG.schaden.rot; if (flach) { n++; vorn += i < 2 ? 1 : -1; links += i % 2 ? -1 : 1; } r.lenk.scale.set(flach ? 1.12 : 1, flach ? S.platt : 1, 1); r.lenk.position.y = radHeil[i] * (flach ? S.platt : 1); });
+    if (n) { vorn /= n; links /= n; } // (mehrere Platten: das Auto hängt dorthin, wo die meisten sind)
+    schief.nicken = vorn * S.neigung * g + f * S.federNeigung * 0.5 * g; schief.rollen = -links * S.neigung * 1.6 * g + f * S.federNeigung * g * (z.zug > 0 ? 1 : -1); schief.hub = -f * S.tiefer - 0.02 * Math.min(n, 2);
   }
   const S = {
     vorbereiten() { if (!N) baue(); }, // (beim Start einer Fahrt mit Schäden: sonst ruckelt der erste Crash)

@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.14';
+export const VERSION = '0.15';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -2343,6 +2343,7 @@ export const CONFIG = {
       farbeCpDurch: '#5fe35a', // ... durchfahren (grün)
       farbeCpVerpasst: '#ff4a3a', // ... verpasst (rot)
       cpLaenge: 6,             // Checkpoint-Strich quer zur Strecke, so viele Pixel lang (2 Pixel dick)
+      farbeGeist: '#7fd4ff',   // M15: Geisterauto: Punkt 3x3 mit dunklem Rand
       farbeAuto: '#ffffff',    // Auto: Pfeil 5x5 Pixel in Blickrichtung (8 Richtungen), hell ...
       farbeAutoRand: '#101418', // ... mit dunklem Rand
     },
@@ -2600,6 +2601,40 @@ export const CONFIG = {
 
   // --- Schäden am Auto (M14, js/schaden.js) ------------------------------
   // In der Rally immer, in der Einzeletappe wählbar. Jedes Teil geht von 0 (heil) bis 100 (ganz kaputt)
+  // Wiederholung nach dem Ziel (M15, js/wiederholung.js): Fernsehkameras am Streckenrand
+  wiederholung: {
+    laenge: [4.2, 6.8],        // so lang (s) ist eine Einstellung
+    muster: ['tv', 'tv', 'tv', 'vogel', 'tv', 'tv', 'heck', 'tv', 'tv', 'tv', 'heck', 'tv', 'tv', 'vogel'], // Reihenfolge: Fernsehkamera, von hinten, von oben
+    quer: [6.5, 9, 12, 16, 23], laengs: [-20, -8, 4, 16, 28], hoch: [1.4, 2.6, 5.2, 8.5], // hier wird ein Platz gesucht (m): neben der Fahrlinie, entlang, über dem Boden
+    luft: 1.3, strasseLuft: 1.6, // so viel Platz (m) braucht die Kamera ringsum und bis zum Strassenrand
+    sicht: 0.8,                // das Auto muss in so viel Anteil der Zeit frei zu sehen sein
+    nah: 5, schoen: 9, weit: 150, // so nah darf es höchstens kommen, so nah ist schön, weiter weg zählt es nicht als zu sehen (m)
+    hausHoch: 8,               // so hoch gelten Häuser und Zelte bei der Suche (m)
+    voraus: 0.1, schwenk: 9,   // Schwenk: schaut so viele Sekunden voraus, so schnell folgt er
+    bildHoch: 3.6, zoom: [11, 56], zoomRate: 3.2, // Zoom: so viele Meter über und unter dem Auto sind im Bild, kleinstes und grösstes Sichtfeld (Grad), Tempo
+    jeBild: 6,                 // so viele Plätze werden je Bild geprüft
+    ausrollen: 2.6,            // so lange (s) nach der Ziellinie geht es weiter
+    sprung: { ab: 0.55, vor: 1.3, nach: 1.5, zeitlupe: 0.42, weich: 9, quer: [6.5, 8, 11, 15, 21], laengs: [-10, -3, 4, 12, 20], hoch: [1.0, 1.7, 3.2, 6], tief: 0.7, bildHoch: 4.4 }, // Sprung: tief = so gern steht die Kamera unten (man soll die Luft unter den Rädern sehen); ab so viel Flugzeit (s) eine eigene Einstellung; Vorlauf, Nachlauf, Tempo der Zeitlupe
+    ton: { nah: 14, fern: 110, leise: 0.16 }, // Motor: bis 14 m voll, ab 110 m nur noch so laut
+    hinweis: 5,                // so lange (s) stehen die Tasten im Bild
+    nachtHell: 5,              // nachts sieht die Fernsehkamera mehr als das Auge: so viel Mal helleres Umgebungslicht
+  },
+  // Geisterauto (M15, js/geist.js, js/aufnahme.js, js/geistspeicher.js)
+  geist: {
+    proSekunde: 20,            // so viele Stellen je Sekunde werden aufgezeichnet (Teiler von 120), dazwischen wird weich gerechnet
+    dauerMax: 600,             // Platz für so viele Sekunden; wer länger braucht, wird gröber aufgezeichnet (10, 5 Stellen ...)
+    ausrollen: 6,              // nach der Ziellinie höchstens so lange (s) weiter aufzeichnen
+    zeichenMax: 38000,         // so lang darf der gepackte Text eines Geists werden, sonst wird er gröber (rund 40 KB je Geist)
+    // So sieht er aus: Anteil der Bildpunkte, die man sieht (0 bis 1). Abstand zu deinem Auto oder zur Kamera, was näher ist
+    deckFern: 0.75, deckNah: 0.07, // weit weg / ganz nah
+    nah: 5, fern: 16,          // bis 5 m fast unsichtbar, ab 16 m kräftig
+    wegAb: 2.8,                // so nah vor der Kamera (Cockpit, Haube) ganz weg
+    sichtweite: 700,           // weiter weg wird er nicht gezeichnet (m)
+    farbe: '#cfe8ff', farbeStark: 0.26, // ein Hauch Hellblau über dem Lack, damit man ihn nie für ein echtes Auto hält
+    datei: { hoechstens: 4000000, geistHoechstens: 120000, weitWeg: 150 }, // Dateien: grösste Sicherung und grösster Geist (Zeichen), so weit (m) darf eine fremde Fahrt neben Start, Ziel und Strecke liegen
+    bleibt: 4,                 // so lange (s) steht er nach seiner Fahrt noch da
+    schild: { ab: 9, bis: 320, hoch: 2.0, deckt: 0.9, farbe: '#e8f4ff' }, // Name mit Fahne: sichtbar von / bis Abstand (m), Höhe darüber (m)
+  },
   schaden: {
     gelb: 15, rot: 60,         // ab so viel wird ein Teil gelb bzw. rot angezeigt (und muss in den Service)
     abTempo: 20,               // erst ab so viel km/h Richtung Hindernis gibt es Schaden (Wände: wenn die Motor-Strafe auslöst) ...
@@ -2608,6 +2643,7 @@ export const CONFIG = {
     mindest: 0.15,             // Anteil eines vollen Treffers, den der kleinste Treffer mit Schaden macht
     sperre: 1,                 // so lange (s) nach einem Treffer zählt der nächste nicht (ein Crash = ein Treffer)
     maxJeTreffer: 70,          // höchstens so viele Punkte je Teil und Treffer
+    radHart: 0.6,              // ab diesem Anteil eines vollen Treffers von der Seite ist es ein harter: Das getroffene Rad wird dann schneller rot als sein Nachbar
     // Punkte bei einem vollen Treffer. Schräg getroffen: von beidem ein Teil
     treffer: {
       vorne: { motor: 70, licht: 70, lenkung: 40 },
@@ -2745,10 +2781,8 @@ export const CONFIG = {
       kameraDaneben: [16, 3.4, 4.8, 15.2, 2.9, 2.35, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
     },
     // Reparatur im Service-Park (M14): So viele Minuten hat das Team (Spielzeit, nur Anzeige); aufwand = Minuten für ein Teil mit 100 % Schaden, sonst anteilig.
-    // wert = so wichtig ist ein Teil für die Vorauswahl (etwa Sekunden je Etappe bei 100 %); licht: [am Tag, wenn bis zum nächsten Service eine Nacht kommt]
     reparatur: {
       minuten: 45, aufwand: { motor: 25, lenkung: 15, federung: 15, bremsen: 10, reifen: 5, licht: 5 },
-      wert: { motor: 3.2, lenkung: 3, bremsen: 3.4, federung: 1.7, reifen: 5, licht: [0.6, 5] },
     },
     // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {
@@ -2801,12 +2835,13 @@ export const CONFIG = {
     bestzeitenNameV2: 'alpineRally.bestzeiten2', // Bestzeiten seit M8h: Top 10 je Etappe und Auto (mit Fahrspur)
     letzterLaufName: 'alpineRally.letzterLauf', // der letzte fertige Lauf je Etappe (M6, für den Live-Vergleich)
     // M13f: Seite EINZELETAPPE: links Strecken, Zeit, Wetter, Auto, Lack, LOS!, rechts die Karte und darunter das drehende Auto (Pixel)
-    etappenSeite: { breite: 312, spalte: 198, kartenHoehe: 62, autoHoehe: 68 },
+    etappenSeite: { breite: 316, spalte: 213, kartenHoehe: 62, autoHoehe: 68, zeile: 10, strecke: 16 }, // (M15: Zeilen 10 statt 11 hoch, Strecken 16 statt 17: Platz für GEIST)
     rallySeite: { breite: 312, spalte: 190, autoHoehe: 78 }, // M13f: Rally-Menü: links die Zeilen, rechts das drehende Auto
     kachelSeite: { breite: 316, hoehe: 122 }, // M13f: FAHREN: zwei grosse Kacheln (Breite der Tafel, Höhe der Kacheln)
     etappenKarte: { grund: '#141a20', rand: 6, strasse: '#e8d8a8', schatten: '#05080a', start: '#4cd060', ziel: '#f2f0e8' },
     // Standardwerte der Einstellungen (gelten beim ersten Start und mit "STANDARD")
     standard: {
+      geist: 'best',           // M15: Geist in der Einzeletappe: 'aus', 'best' (Bestzeit), 'letzter' (letzter Lauf) oder der Speicher-Name eines Freund-Geists
       vollbild: false,         // Vollbild an/aus (wird beim ersten Tastendruck auf dem Titel wieder eingeschaltet)
       aufloesung: 0,           // Pixelgrösse fest: Nummer in "aufloesungen" (0 = 320x180, Original-Look); gilt nur ohne AUTO
       aufloesungAuto: true,    // M10c.1: Pixelgrösse AUTO (Standard): 640x360, bei Ruckeln eine Stufe tiefer (autoAufloesung)
