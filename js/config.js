@@ -2625,15 +2625,16 @@ export const CONFIG = {
     dauerMax: 600,             // Platz für so viele Sekunden; wer länger braucht, wird gröber aufgezeichnet (10, 5 Stellen ...)
     ausrollen: 6,              // nach der Ziellinie höchstens so lange (s) weiter aufzeichnen
     zeichenMax: 38000,         // so lang darf der gepackte Text eines Geists werden, sonst wird er gröber (rund 40 KB je Geist)
-    // So sieht er aus: Anteil der Bildpunkte, die man sieht (0 bis 1). Abstand zu deinem Auto oder zur Kamera, was näher ist
-    deckFern: 0.75, deckNah: 0.07, // weit weg / ganz nah
-    nah: 5, fern: 16,          // bis 5 m fast unsichtbar, ab 16 m kräftig
+    // So sieht er aus (M15b): Karosserie halb durchsichtig, rundum eine eisblaue Linie. Abstand zu deinem Auto oder zur Kamera, was näher ist
+    deckFern: 0.55, deckNah: 0.06, // so deckend ist die Karosserie weit weg / ganz nah (0 bis 1)
+    nah: 5, fern: 14,          // bis 5 m fast unsichtbar, ab 14 m kräftig
     wegAb: 2.8,                // so nah vor der Kamera (Cockpit, Haube) ganz weg
     sichtweite: 700,           // weiter weg wird er nicht gezeichnet (m)
-    farbe: '#cfe8ff', farbeStark: 0.26, // ein Hauch Hellblau über dem Lack, damit man ihn nie für ein echtes Auto hält
+    farbe: '#bfe6ff', farbeStark: 0.22, // ein Hauch Eisblau über dem Lack, damit man ihn nie für ein echtes Auto hält
+    umriss: { farbe: '#7fe4ff', breite: 1, fern: 1, nah: 0.28, rand: '#0a2036', randStark: 0.6 }, // Linie: Farbe, Breite (Rasterpunkte von 320x180), Stärke fern / nah; dunkler Rand aussen und wie stark er ist
     datei: { hoechstens: 4000000, geistHoechstens: 120000, weitWeg: 150 }, // Dateien: grösste Sicherung und grösster Geist (Zeichen), so weit (m) darf eine fremde Fahrt neben Start, Ziel und Strecke liegen
     bleibt: 4,                 // so lange (s) steht er nach seiner Fahrt noch da
-    schild: { ab: 9, bis: 320, hoch: 2.0, deckt: 0.9, farbe: '#e8f4ff' }, // Name mit Fahne: sichtbar von / bis Abstand (m), Höhe darüber (m)
+    schild: { ab: 8, bis: 320, hoch: 0.25, deckt: 1, farbe: '#f0faff', schatten: '#101418' }, // kleine Fahne mit Name: sichtbar von / bis Abstand (m), Höhe über dem Dach (m)
   },
   schaden: {
     gelb: 15, rot: 60,         // ab so viel wird ein Teil gelb bzw. rot angezeigt (und muss in den Service)
