@@ -2604,7 +2604,7 @@ export const CONFIG = {
     maxJeTreffer: 70,          // höchstens so viele Punkte je Teil und Treffer
     // Punkte bei einem vollen Treffer. Schräg getroffen: von beidem ein Teil
     treffer: {
-      vorne: { motor: 70, licht: 70, lenkung: 25 },
+      vorne: { motor: 70, licht: 70, lenkung: 40 },
       seite: { lenkung: 65, reifen: 60 },
       hinten: { bremsen: 70 },
       landung: { federung: 60, reifen: 15, bremsen: 15 },
@@ -2612,6 +2612,23 @@ export const CONFIG = {
       absturz: { motor: 25, lenkung: 25, bremsen: 20, federung: 30, reifen: 20, licht: 25 },
     },
     landung: { ab: 8.5, voll: 14 }, // harte Landung nach einem Sprung: ab so viel m/s senkrecht zum Boden kostet sie Schaden, voll ab ...
+    // Fahrwirkung: Werte bei 100, dazwischen gleichmässig. Wirkt nur über Eingaben und Faktoren, die ins Fahrmodell hineingehen (js/physics.js bleibt)
+    wirkung: {
+      motor: 0.17,             // so viel weniger Antrieb
+      motorLangsam: [6, 22],   // unter 6 m/s nur halb so viel, ab 22 m/s ganz (damit das Auto am steilen Schneehang immer hochkommt)
+      zug: 0.07,               // Lenkung: zieht zur Seite, Anteil vom vollen Einschlag ...
+      zugAb: [3, 14],          // ... beginnt bei 3 m/s, voll ab 14 m/s (nie im Stand)
+      spur: 0.6,               // ... und die schiefen Räder schleifen: so viel bremst es (m/s²) ...
+      bergauf: 9,              // ... bergauf weniger, ab 1 / 9 = 11 % Steigung gar nicht (sonst bliebe ein schwaches Auto fast stehen)
+      motorBergauf: [4, 0.35], // der Motorschaden zählt bergauf auch weniger: 1 - 4 mal Steigung, aber mindestens so ein Anteil
+      bremsen: 0.25,           // so viel weniger Bremskraft
+      federHalt: 0.03,         // Federung: auf losem und unebenem Boden etwas weniger Halt ...
+      landungVerlust: 0.08,    // ... eine harte Landung kostet so viel Tempo dazu ...
+      landungHalt: 0.18, landungZeit: 1.3, // ... und danach so lange (s) so viel weniger Halt (klingt ab)
+      federWeich: 1.1,         // Karosserie wankt und nickt so viel stärker (1.1 = gut doppelt) und schwingt länger nach
+      reifenGelb: 0.05,        // Reifen: so viel weniger Halt bis kurz vor dem Platten
+      platt: { halt: 0.09, zug: 0.03, bremst: 0.1, tempo: [140, 162] }, // Platten (ab rot): weniger Halt, leichtes Ziehen, bremst (m/s²), ab / bis km/h kein Antrieb mehr
+    },
     // Aussehen: Beulen und Kratzer je Seite (0 bis 100)
     beule: {
       je: 85, kratzer: 70,     // Zuwachs bei einem vollen Treffer

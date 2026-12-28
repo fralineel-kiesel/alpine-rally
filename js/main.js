@@ -618,6 +618,7 @@ function aufStrasse() {
 const qAuto = {}, qGrenze = {};
 const SPERRE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false };
 // leere Eingabe (nichts gedrückt); wird nie verändert
+const SCHADEN_EINGABE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }; // M14
 const LEER = Object.freeze({ gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false, pause: false, hud: false, kamera: false });
 const SCHRITT = 1 / 120;
 let untergrund = 'asphalt';
@@ -663,6 +664,9 @@ function physikSchritt(dt, e, nurFahren = false) {
   // (M3c: Stärke in config.js, startZiel.zielBremse – das Auto steht vor der Absperrung der Ausrollstrecke)
   const zb = CONFIG.startZiel && CONFIG.startZiel.an !== false ? CONFIG.startZiel.zielBremse : 0.35;
   if (rennen.zustand === 'ziel' && !nurFahren) eingabe = { ...e, gas: 0, bremse: physik.vVor > 0.5 ? Math.max(e.bremse, zb) : 0 };
+  // M14: Schäden wirken nur hier: Ziehen am Lenkrad, weniger Antrieb, Halt und Bremskraft (js/schaden.js). Im Ziel nicht mehr: Es bremst von selbst vor der Absperrung
+  const kaputt = schaden.kaputt && !nurFahren && rennen.zustand !== 'ziel';
+  if (kaputt) { schaden.ruhig(dt); const E = SCHADEN_EINGABE; E.gas = eingabe.gas; E.bremse = eingabe.bremse; E.handbremse = eingabe.handbremse; E.lenkung = begrenze(eingabe.lenkung + schaden.ziehen(physik.vVor), -1, 1); eingabe = E; }
   lichtEin.gas = eingabe.gas; lichtEin.bremse = eingabe.bremse; lichtEin.handbremse = eingabe.handbremse; // M8a: nur für die Lichter
 
   const xAlt = physik.x, zAlt = physik.z, hAlt = boden.h, wAlt = physik.richtung;
@@ -672,13 +676,14 @@ function physikSchritt(dt, e, nurFahren = false) {
   getriebe.schaltFaktor = wand.strafeRest > 0 ? CONFIG.kollision.wandStrafe.schaltFaktor : 1;
   const motor = getriebe.schritt(dt, eingabe, physik.vVor, physik.tempo, u.schub ?? u.grip, boden.art);
   if (wand.strafeRest > 0) motor.beschl *= wand.leistung();
+  if (kaputt) motor.beschl *= schaden.antrieb(physik.tempo, (hv - hh) / 2.6);
   // M10c: in der Luft (Sprung) kein Reifenmodell: Tempo und Blickrichtung bleiben
   const fliegt = flug.inLuft;
   if (fliegt) physik.luftSchritt(dt, eingabe);
   else physik.schritt(dt, eingabe, {
-    grip: u.grip, rollen: u.rollen, rollenTempo: u.rollenTempo, steigung: begrenze((hv - hh) / 2.6, -0.5, 0.5),
+    grip: kaputt ? u.grip * schaden.haltJetzt(boden.art !== 'asphalt') : u.grip, rollen: kaputt ? u.rollen + schaden.bremst(physik.vVor, (hv - hh) / 2.6) : u.rollen, rollenTempo: u.rollenTempo, steigung: begrenze((hv - hh) / 2.6, -0.5, 0.5),
     rueckwaerts: u.rueckwaerts ?? 1, heck: u.heck ?? 1, stabilitaet: u.stabilitaet ?? 1, geradeaus: u.geradeaus ?? 1,
-    rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: boden.art, bremsen: u.bremsen ?? 1, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1: Tiefschnee im Skigebiet)
+    rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: boden.art, bremsen: kaputt ? (u.bremsen ?? 1) * schaden.W.bremsen : u.bremsen ?? 1, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1: Tiefschnee im Skigebiet)
   }, motor);
 
   // Zu steiler Hang (neben der Strasse): da kommt das Auto nicht hoch
@@ -798,7 +803,11 @@ function physikSchritt(dt, e, nurFahren = false) {
   }
 
   // M10c: Höhe nachführen (abheben nur in einer Sprungzone, in der Luft Wurfparabel bis zum Aufsetzen)
-  if (flug.zonen.length && flug.nachher(dt, physik, xAlt, zAlt, q2, bodenHoehe) && !nurFahren) { sprungZaehlen(); landungSchaden(); }
+  if (flug.zonen.length && flug.nachher(dt, physik, xAlt, zAlt, q2, bodenHoehe) && !nurFahren) {
+    sprungZaehlen();
+    if (kaputt) { const f = schaden.gelandet(flug.letzteLandung.haerte); physik.vx *= f; physik.vz *= f; } // M14: kaputte Federung: Landungen kosten mehr
+    landungSchaden();
+  }
 
   if (nurFahren) return; // Demo-Fahrt: kein Rennstand (und keine Statistik)
   aufprallZaehlen(wucht);
@@ -1090,6 +1099,7 @@ function autoZeichnen(dt, wegStrecke) {
     const a = o.feder.gelaendeAbstand;
     const krumm = a === 1.3 ? (hv - 2 * hm + hh) / (a * a)
       : (bodenHoehe(x + fx * a, z + fz * a) - 2 * hm + bodenHoehe(x - fx * a, z - fz * a)) / (a * a);
+    federung.weich = schaden.W.weich; // M14
     federung.schritt(dt, physik.beschlVor, physik.beschlSeit, flug.inLuft ? 0 : physik.vVor * physik.vVor * krumm);
   }
   auto.federung(federungFuer()); // (M11d: im Haube-Modus abgeschwächt, nur Optik)

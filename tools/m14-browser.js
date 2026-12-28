@@ -8,7 +8,7 @@ export function fest(z, an = false) { const S = A.schaden; if (!echt) echt = S.s
 export const zustand = (p) => (p ? ausProzent(p) : null);
 // Ganze Etappe: { zeit, haenger, ziel, crashs, landungen, schaden }
 export function etappe({ stil = 'mittel', schaden = null, an = false, wetter = 'trocken', crashs = false }) {
-  A.wetterSetzen(wetter); fest(zustand(schaden), an);
+  A.wetterSetzen(wetter); fest(zustand(schaden), an); A.neustart(); // (neustart: der Fahrer plant schon mit dem Schaden)
   const Q = A.querungen; if (Q && Q.an) { Q.schritt = () => 0; Q.pruefe = () => 0; }
   const l = [], c = []; let n = A.flug.ereignis.landung, tr = 0;
   const r = T.fahreEtappe(A, stil, () => {
@@ -37,4 +37,20 @@ export function gegenPlanke({ s = null, grad = 20, kmh = 90 }) {
   A.physik.reset(h.x - rx * ab, h.z - rz * ab, Math.atan2(dx, dz)); A.physik.vx = dx * kmh / 3.6; A.physik.vz = dz * kmh / 3.6; const strafen = A.wand.strafen;
   for (let k = 0; k < 40; k++) A.physikSchritt(A.SCHRITT, { gas: 0, bremse: 0, lenkung: 0, handbremse: false });
   const r = { ...A.schaden.z, seite: sd > 0 ? 'rechts' : 'links', strafen: A.wand.strafen - strafen, treffer: A.schaden.treffer, nach: Math.round(A.physik.tempo * 3.6) }; fest(); return r;
+}
+
+// Einzelwerte bei diesem Schaden: Höchsttempo auf ebener Asphaltstrasse, Bremsweg, Ziehen (Meter Abweichung nach 2 s ohne Lenken), Stand ohne Lenken
+export function einzeln({ schaden = null, wetter = 'trocken' }) {
+  A.wetterSetzen(wetter); fest(zustand(schaden)); A.neustart(); const p = A.physik, g = A.getriebe, S = A.schaden, W = S.W, u = A.wetter.boden('asphalt'), k = S.kaputt, e = { gas: 1, bremse: 0, lenkung: 0, handbremse: false };
+  // (dieselben Eingaben und Faktoren wie main.js, aber endlos geradeaus auf ebenem Boden)
+  const schritt = (x) => { const m = g.schritt(A.SCHRITT, x, p.vVor, p.tempo, u.schub ?? u.grip, 'asphalt'); if (k) m.beschl *= S.antrieb(p.tempo, 0); p.schritt(A.SCHRITT, { ...x, lenkung: x.lenkung + (k ? S.ziehen(p.vVor) : 0) }, { grip: u.grip * (k ? S.haltJetzt(false) : 1), rollen: u.rollen + (k ? S.bremst(p.vVor, 0) : 0), rollenTempo: u.rollenTempo, steigung: 0, rueckwaerts: 1, heck: 1, stabilitaet: 1, geradeaus: 1, rueckwaertsMax: 1, belag: 'asphalt', bremsen: (u.bremsen ?? 1) * (k ? W.bremsen : 1), rollenQuadrat: 0 }, m); };
+  p.reset(0, 0, 0); g.reset(); let l = 0; for (let i = 0; i < 120 * 90; i++) { e.lenkung = Math.max(-1, Math.min(1, (p.x * 0.02 + p.richtung) * 2)); schritt(e); l = Math.max(l, p.tempo); } const vmax = p.tempo * 3.6;
+  p.reset(0, 0, 0); g.reset(); p.vz = 100 / 3.6; p.vVor = p.vz; e.gas = 0; e.bremse = 1; e.lenkung = 0; for (let i = 0; i < 120 * 15 && p.vVor > 0.6; i++) schritt(e); const weg = Math.hypot(p.x, p.z);
+  p.reset(0, 0, 0); g.reset(); p.vz = 100 / 3.6; p.vVor = p.vz; e.gas = 0.4; e.bremse = 0; for (let i = 0; i < 240; i++) schritt(e); const zieht = -p.x;
+  p.reset(0, 0, 0); g.reset(); e.gas = 0; for (let i = 0; i < 240; i++) schritt(e); const steht = p.lenkwinkel === 0 && p.tempo === 0; fest(); return { vmax: +vmax.toFixed(1), bremsweg: +weg.toFixed(1), zieht: +zieht.toFixed(2), steht };
+}
+// Anfahren aus dem Stand an der steilsten Stelle der Strecke (und an den nächsten fünf): Meter nach 8 s
+export function anfahren({ schaden, wetter }) {
+  A.wetterSetzen(wetter); const s = A.strecke, st = []; for (let i = Math.ceil(s.startS) + 30; i < s.zielS - 90; i += 5) st.push([(s.py[i + 12] - s.py[i]) / 12, i]); st.sort((a, b) => b[0] - a[0]); const orte = []; for (const x of st) if (orte.length < 6 && orte.every((o) => Math.abs(o[1] - x[1]) > 60)) orte.push(x);
+  fest(zustand(schaden)); const Q = A.querungen; if (Q && Q.an) Q.schritt = () => 0; const r = orte.map(([q, i]) => { A.neustart(); A.setzeAuf(i); A.rennen.zustand = 'laeuft'; A.rennen.letztesS = i; A.rennen.naechsterCp = A.checkpoints.length; let idx = i; for (let n = 0; n < 960; n++) { const v = Math.round(A.rennen.letztesS) + 8, d = Math.atan2(s.px[v] - A.physik.x, s.pz[v] - A.physik.z) - A.physik.richtung; A.physikSchritt(A.SCHRITT, { gas: 1, bremse: 0, lenkung: Math.max(-1, Math.min(1, -2.5 * Math.atan2(Math.sin(d), Math.cos(d)))), handbremse: false }); } idx = A.rennen.letztesS; return [Math.round(q * 1000) / 10, Math.round(idx - i)]; }); fest(); return r;
 }

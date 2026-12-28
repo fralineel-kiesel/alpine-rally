@@ -50,7 +50,27 @@ export function leseProbe(suche) {
 // Der Schaden der laufenden Fahrt
 export function baueSchaden() {
   const z = heil(), ruhe = { aufprall: 0, landung: 0, kratzer: 0 };
+  // Fahrwirkung (nur mit Schaden gerechnet): halt = Haftung, bremsen = Bremskraft, zugLenk / zugPlatt = Ziehen, bremst = Rollwiderstand dazu (m/s²)
+  const W = { motor: 0, zugLenk: 0, zugPlatt: 0, bremsen: 1, halt: 1, haltLose: 1, bremst: 0, platt: false, weich: 0, landung: 0, landungKraft: 0, plan: 1 };
+  const rampe = (x, [a, b]) => { const t = klemme((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function wirkungNeu() {
+    const F = CONFIG.schaden.wirkung, r = z.reifen, P = F.platt; W.platt = r >= CONFIG.schaden.rot;
+    W.motor = F.motor * z.motor / 100; W.zugLenk = -z.zug * F.zug * z.lenkung / 100; W.zugPlatt = W.platt ? (z.platt % 2 ? 1 : -1) * P.zug : 0; W.bremsen = 1 - F.bremsen * z.bremsen / 100;
+    W.halt = 1 - (W.platt ? P.halt : F.reifenGelb * r / CONFIG.schaden.rot); W.haltLose = 1 - F.federHalt * z.federung / 100; W.weich = z.federung / 100;
+    W.bremst = Math.max(F.spur * z.lenkung / 100, W.platt ? P.bremst : 0); W.plan = W.halt * W.haltLose; // (plan: für den Testfahrer, der nach dem Halt fährt wie ein Mensch)
+  }
   const S = {
+    W,
+    // Anteil des Antriebs bei diesem Tempo (m/s) und dieser Steigung (+ = bergauf)
+    antrieb(v, steigung) { const F = CONFIG.schaden.wirkung; return (1 - W.motor * klemme(1 - steigung * F.motorBergauf[0], F.motorBergauf[1], 1) * (0.5 + 0.5 * rampe(v, F.motorLangsam))) * (W.platt ? 1 - rampe(v * 3.6, F.platt.tempo) : 1); },
+    // Ziehen am Lenkrad (Anteil vom vollen Einschlag, + = rechts), nur vorwärts, nie im Stand
+    ziehen(vVor) { return vVor > 0 ? (W.zugLenk + W.zugPlatt) * rampe(vVor, CONFIG.schaden.wirkung.zugAb) : 0; },
+    // So viel Rollwiderstand kommt dazu (m/s²): steigung wie im Fahrmodell (+ = bergauf)
+    bremst(vVor, steigung) { return vVor > 0 ? W.bremst * Math.min(1, vVor / 12) * klemme(1 - steigung * CONFIG.schaden.wirkung.bergauf, 0, 1) : 0; },
+    // Halt gerade jetzt (nach einer Landung mit kaputter Federung kurz weniger); lose = nicht auf Asphalt
+    haltJetzt(lose) { return W.halt * (lose ? W.haltLose : 1) * (W.landung > 0 ? 1 - CONFIG.schaden.wirkung.landungHalt * W.landungKraft * Math.min(1, 1.6 * W.landung / CONFIG.schaden.wirkung.landungZeit) : 1); },
+    // Gelandet (haerte 0..1): Ergebnis = so viel Tempo bleibt (1 = alles)
+    gelandet(haerte) { if (!W.weich) return 1; const F = CONFIG.schaden.wirkung, k = W.weich * klemme(haerte * 1.8, 0, 1); W.landung = F.landungZeit; W.landungKraft = k; return 1 - F.landungVerlust * k; },
     an: false,          // zählt in dieser Fahrt überhaupt Schaden?
     z,                  // was gerade kaputt ist (immer dasselbe Objekt)
     kaputt: false,      // irgendein Teil über 0 (Fahrwirkung), beruehrt = auch nur ein Kratzer
@@ -61,10 +81,11 @@ export function baueSchaden() {
     // Zustand vom Start setzen (null = heil)
     setze(von, an) {
       kopiere(heil(), z); if (von) kopiere(von, z);
-      S.an = an; S.treffer = 0; ruhe.aufprall = 0; ruhe.landung = 0; ruhe.kratzer = 0; geaendert();
+      S.an = an; S.treffer = 0; ruhe.aufprall = 0; ruhe.landung = 0; ruhe.kratzer = 0; W.landung = 0; geaendert();
     },
     // Kopie zum Speichern (null = ganz heil)
     stand() { return istUnberuehrt(z) ? null : kopiere(z); },
+    ruhig(dt) { if (W.landung > 0) W.landung -= dt; },
     schritt(dt) { if (ruhe.aufprall > 0) ruhe.aufprall -= dt; if (ruhe.landung > 0) ruhe.landung -= dt; if (ruhe.kratzer > 0) ruhe.kratzer -= dt; },
     get bereit() { return ruhe.aufprall <= 0; },
     // Aufprall: tempo = Tempo Richtung Hindernis (km/h), vor / links = Richtung zum Hindernis im Auto (vorn +, links +, Länge 1), seite = wo am
@@ -105,6 +126,6 @@ export function baueSchaden() {
     let best = 0; for (const t of TEILE) { const n = stufe(z[t]); if (n > stufe(vorher[t])) { const w = n * 1000 + z[t] - vorher[t]; if (w > best) { best = w; L.schlimmer = t; L.stufe = n; } } }
     geaendert();
   }
-  function geaendert() { S.nr++; S.kaputt = false; for (const t of TEILE) if (z[t] > 0) S.kaputt = true; S.beruehrt = !istUnberuehrt(z); }
+  function geaendert() { S.nr++; S.kaputt = false; for (const t of TEILE) if (z[t] > 0) S.kaputt = true; S.beruehrt = !istUnberuehrt(z); wirkungNeu(); }
   return S;
 }

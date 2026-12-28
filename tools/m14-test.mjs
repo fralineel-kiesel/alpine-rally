@@ -1,6 +1,6 @@
 // Meilenstein 14 prüfen (Schäden am Auto):  node tools/m14-test.mjs --alt <ordner 0.13f> [--nur m,b,...]
 // (0.13f: git worktree add <ordner> 8036eb5). Chromium mit Software-Grafik; Gamepad, Touch und Handy-Formate nur emuliert, Ton nur gemessen.
-// m Entstehung je Trefferrichtung; b ohne Schaden bit-gleich; s Speichern, Fortsetzen, Neustart, alter Spielstand
+// m Entstehung je Trefferrichtung; b ohne Schaden bit-gleich; w Wirkung auf ganzen Etappen; e Einzelwerte; s Speichern, Fortsetzen, Neustart, alter Spielstand
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -18,7 +18,7 @@ if (teil('m')) REIHE.push(async () => {
   titel('(m) Woher der Schaden kommt: Richtung, Tempo, Wand nur mit Motor-Strafe, ein Treffer zählt einmal, nie mehr als 70 Punkte, ohne Zufall');
   const s = await still('strecke=alpen&baeume=aus'), voll = {}; for (const seite of SCH.SEITEN) voll[seite] = await s.ruf('gegenBaum', { seite, kmh: 90 }, B);
   const nur = (z, l) => SCH.TEILE.every((t) => (l.includes(t) ? z[t] > 0 : z[t] <= 3));
-  melde(nur(voll.vorne, ['motor', 'licht', 'lenkung']) && voll.vorne.motor === 70 && voll.vorne.licht === 70 && voll.vorne.lenkung < 30, `vorne 90 km/h: ${kurz(voll.vorne)}`);
+  melde(nur(voll.vorne, ['motor', 'licht', 'lenkung']) && voll.vorne.motor === 70 && voll.vorne.licht === 70 && voll.vorne.lenkung <= 40, `vorne 90 km/h: ${kurz(voll.vorne)}`);
   melde(nur(voll.links, ['lenkung', 'reifen']) && voll.links.zug === 1 && voll.links.links > 50 && nur(voll.rechts, ['lenkung', 'reifen']) && voll.rechts.zug === -1 && voll.rechts.rechts > 50, `links: ${kurz(voll.links)}, zieht nach ${voll.links.zug > 0 ? 'links' : 'rechts'}; rechts: zieht nach ${voll.rechts.zug > 0 ? 'links' : 'rechts'}`);
   melde(nur(voll.hinten, ['bremsen']) && voll.hinten.bremsen >= C.gelb && voll.hinten.hinten > 15, `hinten (rückwärts, so schnell es geht): ${kurz(voll.hinten)}`);
   const reihe = []; for (const kmh of [15, 19, 22, 40, 60, 80, 120]) reihe.push([kmh, (await s.ruf('gegenBaum', { seite: 'vorne', kmh }, B)).motor]);
@@ -42,6 +42,26 @@ if (teil('b')) REIHE.push(async () => {
   if (!ALT) { melde(false, '--alt <ordner 0.13f> fehlt'); return; }
   const r = await ruf('m13d-test.mjs', ['--alt', ALT, '--nur', 'a']); for (const z of r.t.split('\n').filter((x) => /^\s*(ok|FEHLER)\s/.test(x))) melde(!/^FEHLER/.test(z), z.slice(7)); if (r.code) melde(false, `Rückgabe ${r.code}: ${r.t.slice(-300)}`);
   melde(fs.readFileSync(path.join(WURZEL, 'js/physics.js'), 'utf8') === fs.readFileSync(path.join(ALT, 'js/physics.js'), 'utf8'), 'js/physics.js Zeichen für Zeichen gleich'); for (const st of STRECKEN) if (fs.readFileSync(path.join(WURZEL, `strecken/${st}.js`), 'utf8') !== fs.readFileSync(path.join(ALT, `strecken/${st}.js`), 'utf8')) melde(false, `Strecke ${st} geändert`);
+});
+
+// w: die Tabelle für den Bericht (--json <datei> speichert sie)
+if (teil('w')) REIHE.push(async () => {
+  titel('(w) Wirkung: harter Crash 3 bis 8 s je Etappe, alles kaputt höchstens 12 %, nie schneller, überall fahrbar (jedes Auto, jede Strecke, trocken und nass, zwei Fahrstile)');
+  const { messe } = await import('./m14-messung.mjs'), l = await messe({ faelle: ['motor', 'lenkung', 'bremsen', 'federung', 'reifenGelb', 'platt', 'licht', 'alles', 'crashVorne', 'crashSeite', 'crashSchraeg'] }); if (arg('--json')) fs.writeFileSync(arg('--json'), JSON.stringify(l));
+  const mitte = (q) => { const s = [...q].sort((a, b) => a - b); return s[s.length >> 1]; }, F = (f, w = () => true) => l.filter((x) => x.fall === f && w(x)), d = (x) => x.zeit - x.basis, p = (x) => 100 * (x.zeit / x.basis - 1);
+  const schneller = l.filter((x) => x.fall !== 'heil' && x.zeit < x.basis - 1e-9); melde(!schneller.length, `${l.length} Fahrten: mit Schaden nie schneller als heil ${schneller.map((x) => `${x.fall} ${x.strecke} ${x.auto} ${x.wetter} ${x.stil} ${d(x).toFixed(2)}`).join('; ')}`);
+  melde(l.every((x) => x.ziel), `alle im Ziel; heil mit Aufprall: ${F('heil').filter((x) => x.aufpralle).length}, mit Schaden: ${l.filter((x) => x.fall !== 'heil' && x.aufpralle).length} von ${l.length - F('heil').length} (Testfahrer rutscht hinaus, meist Lanza 073 und Escorta), davon hängen geblieben ${l.filter((x) => x.fall !== 'heil' && x.haenger).length}`);
+  const al = F('alles').map(p); melde(Math.max(...al) <= 12, `alles auf 100 %: Mitte ${mitte(al).toFixed(1)} %, höchstens ${Math.max(...al).toFixed(1)} %`);
+  for (const [f, n] of [['crashVorne', 'Crash vorne'], ['crashSeite', 'Crash seitlich'], ['crashSchraeg', 'Crash schräg']]) { const q = F(f, (x) => !x.aufpralle).map(d), m = mitte(q); melde(m >= 2.5 && m <= 8, `${n} (voller Treffer am Start): Mitte ${m.toFixed(1)} s, ${Math.min(...q).toFixed(1)} bis ${Math.max(...q).toFixed(1)} s; je Strecke ${STRECKEN.map((s) => `${s} ${mitte(F(f, (x) => x.strecke === s && !x.aufpralle).map(d)).toFixed(1)}`).join(', ')}`); }
+  for (const f of ['motor', 'lenkung', 'bremsen', 'federung', 'reifenGelb', 'platt', 'licht']) console.log(`       ${f.padEnd(11)} ${AUTOS.map((a) => `${a} ${mitte(F(f, (x) => x.auto === a).map(d)).toFixed(1)} s`).join('  ')}`);
+});
+if (teil('e')) REIHE.push(async () => {
+  titel('(e) Einzelwerte: Höchsttempo, Bremsweg, Ziehen, Anfahren an der steilsten Stelle');
+  const alles = Object.fromEntries(SCH.TEILE.map((t) => [t, 100])), AN = {};
+  await Promise.all(AUTOS.map(async (auto) => { const s = await still('strecke=skigebiet&baeume=aus', { auto }), h = await s.ruf('einzeln', {}, B), pl = await s.ruf('einzeln', { schaden: { reifen: 100 } }, B), br = await s.ruf('einzeln', { schaden: { bremsen: 100 } }, B), le = await s.ruf('einzeln', { schaden: { lenkung: 100 } }, B), mo = await s.ruf('einzeln', { schaden: { motor: 100 } }, B);
+    const an = []; for (const w of ['trocken', 'regen']) an.push([w, await s.ruf('anfahren', { schaden: null, wetter: w }, B), await s.ruf('anfahren', { schaden: alles, wetter: w }, B)]); AN[auto] = an; await s.schliessen();
+    melde(pl.vmax > 138 && pl.vmax < 155 && mo.vmax < h.vmax && br.bremsweg > h.bremsweg * 1.15 && br.bremsweg < h.bremsweg * 1.4 && Math.abs(h.zieht) < 0.01 && le.zieht < 0 && le.steht, `${auto}: Höchsttempo heil ${h.vmax}, Motor ${mo.vmax}, Platten ${pl.vmax} km/h; Bremsweg aus 100 km/h ${h.bremsweg} -> ${br.bremsweg} m; Lenkung zieht in 2 s ${Math.abs(le.zieht)} m zur Seite, im Stand nichts`);
+    melde(an.every(([, , k]) => k.every((x) => x[1] > 15)), `${auto}: Anfahren aus dem Stand mit allem auf 100 %, die sechs steilsten Stellen im Skigebiet: ${an.map(([w, x, k]) => `${w} ${k.map((y, i) => `${y[0]} % ${y[1]} m (heil ${x[i][1]})`).join(', ')}`).join('; ')}`); }));
 });
 
 if (teil('s')) REIHE.push(async () => {
