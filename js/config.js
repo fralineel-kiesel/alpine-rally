@@ -3665,27 +3665,24 @@ export const CONFIG = {
         lappen: '#202227', nummerFeld: '#f4f4ee', nummerRand: '#ff8a1e', nummerSchrift: '#1c1c1e',
         sponsor0: '#ff8a1e', sponsor1: '#f4f4ee', sponsorHell: '#ff8a1e', banner: '#ff8a1e', bannerSchrift: '#202227',
       },
-      // --- Lanza Delto (M8c) ---
-      // Werk: Weiss mit blauem und rotem Streifen, dunkles Unterteil
+      // --- Lanza Delto --- (Muster: js/autos/delto.js; grillrahmen = Rahmen innen im Kühlergrill)
+      // Werk: Cremeweiss mit grosser Welle in Petrol und gelben Linien
       deltoWerk: {
-        lack: '#f1f1ec', unten: '#2c3038', streifen0: '#1f4f9a', streifen1: '#c8202c', akzent: '#1f4f9a', fluegel: '#f1f1ec',
-        lappen: '#1f4f9a', nummerFeld: '#f4f4ee', nummerRand: '#1f4f9a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#1f4f9a', sponsor1: '#c8202c', sponsorHell: '#f4f4ee', banner: '#1f4f9a', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#c8202c', sponsorFeldSchrift: '#f4f4ee',
+        lack: '#f3f0e4', unten: '#0c5c5e', streifen0: '#0f7f7e', streifen1: '#f5c11e', akzent: '#0f7f7e', fluegel: '#f3f0e4', grillrahmen: '#c8202c',
+        lappen: '#0c5c5e', nummerFeld: '#f8f8f4', nummerRand: '#0c5c5e', nummerSchrift: '#1c1c1e',
+        sponsor0: '#0f7f7e', sponsor1: '#1c1c1e', sponsorHell: '#f5c11e', banner: '#0f7f7e', bannerSchrift: '#f5c11e',
       },
-      // Rosso: Rot mit schwarzem Unterteil
+      // Rosso: Rot, unten schwarz, weisse Schrägbalken
       rosso: {
-        lack: '#b8161e', unten: '#18191b', streifen0: '#18191b', streifen1: '#f1f1ec', akzent: '#18191b', fluegel: '#b8161e',
-        lappen: '#18191b', nummerFeld: '#f4f4ee', nummerRand: '#18191b', nummerSchrift: '#18191b',
-        sponsor0: '#f4f4ee', sponsor1: '#18191b', sponsorHell: '#f4f4ee', banner: '#18191b', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#18191b', sponsorFeldSchrift: '#f4f4ee',
+        lack: '#c0181f', unten: '#1b1c1f', streifen0: '#1b1c1f', streifen1: '#f1f1ec', akzent: '#c0181f', fluegel: '#1b1c1f', grillrahmen: '#e8e8e4',
+        lappen: '#1b1c1f', nummerFeld: '#f4f4ee', nummerRand: '#1b1c1f', nummerSchrift: '#1b1c1f',
+        sponsor0: '#f4f4ee', sponsor1: '#1b1c1f', sponsorHell: '#f4f4ee', banner: '#1b1c1f', bannerSchrift: '#f4f4ee',
       },
-      // Waldgrün: Dunkelgrün mit gelben Akzenten
+      // Waldgrün: Dunkelgrün mit cremefarbenem Dach und goldener Doppellinie
       waldgruen: {
-        lack: '#1e4a30', unten: '#132a1d', streifen0: '#f2c22e', streifen1: null, akzent: '#f2c22e', fluegel: '#f2c22e',
-        lappen: '#f2c22e', nummerFeld: '#f2c22e', nummerRand: '#132a1d', nummerSchrift: '#132a1d',
-        sponsor0: '#f2c22e', sponsor1: '#f4f4ee', sponsorHell: '#f2c22e', banner: '#f2c22e', bannerSchrift: '#132a1d',
-        sponsorFeld: null, sponsorFeldSchrift: '#f2c22e',
+        lack: '#1d5236', unten: '#123322', streifen0: '#e0b03a', streifen1: '#efe6cc', akzent: '#e0b03a', fluegel: '#1d5236', grillrahmen: '#e0b03a',
+        lappen: '#123322', nummerFeld: '#efe6cc', nummerRand: '#123322', nummerSchrift: '#123322',
+        sponsor0: '#e0b03a', sponsor1: '#efe6cc', sponsorHell: '#e0b03a', banner: '#1d5236', bannerSchrift: '#e0b03a',
       },
       // --- Fard Escorta (M8c) --- (haube: Farbe der Motorhaube, dach: Farbe des Dachs; null = wie der Lack)
       // Werk: Weiss mit blauem Streifen und blauer Haube

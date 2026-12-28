@@ -1,6 +1,6 @@
 // Audan Quarto (Id rt4), neu in M15b nach Fotos des Vorbilds (Form, nicht Lack): kurzes, kantiges Gruppe-B-Coupé mit langer Haube, kurzem Radstand,
 // grosser Frontschürze, eckig ausgestellten Kotflügeln und dem riesigen Heckflügel mit Kühler darin. Formen: js/autoform.js, Farben: js/config.js.
-import { haut, kabine, brett } from '../autoform.js';
+import { haut, kabine, brett, malRadlauf } from '../autoform.js';
 
 const VORN = 1.04, HINTEN = 1.26, LAUF = 0.415; // Vorderachse, Hinterachse, Radius der Radläufe
 const HECKKANTE = -2.18;
@@ -94,6 +94,7 @@ export const rt4 = {
     { art: 'linie', ansicht: 'seite', punkte: [[0.05, 0.93], [-0.3, 1.21]], farbe: 'glasHell', dick: 2 }, { art: 'linie', ansicht: 'seite', punkte: [[-0.78, 0.93], [-1.0, 1.12]], farbe: 'glasHell', dick: 2 },
     { art: 'helm', ansicht: 'seite', nur: 'links', mitte: [-0.2, 1.06], r: 0.085, farbe: 'helmFahrer', visier: 'vorne', schulter: [1.3, 1.6] },
     { art: 'helm', ansicht: 'seite', nur: 'rechts', mitte: [-0.2, 1.06], r: 0.085, farbe: 'helmBeifahrer', visier: 'vorne', schulter: [1.3, 1.6] },
+    ...malRadlauf([[VORN, 0.33], [-HINTEN, 0.33]], LAUF),
     { art: 'nummer', ansicht: 'seite', mitte: [0.16, 0.53], gross: 2, luft: 1 },
     { art: 'kreis', ansicht: 'seite', nur: 'rechts', mitte: [-1.95, 0.72], r: 0.05, farbe: '#000000', deckt: 0.35 }, // Tankdeckel
     // Endplatte des Flügels: dunkles Feld
@@ -155,7 +156,6 @@ export const rt4 = {
       { art: 'rechteck', ansicht: 'seite', von: [-2.3, 0], bis: [0.7, 0.31], farbe: 'unten' },
       { art: 'polygon', ansicht: 'oben', farbe: 'streifen0', punkte: [[0.1, 2.2], [0.46, 2.2], [0.7, 0.5], [0.52, 0.5]] },
       { art: 'polygon', ansicht: 'oben', farbe: 'streifen1', punkte: [[0.02, 2.2], [0.07, 2.2], [0.46, 0.5], [0.4, 0.5]] },
-      { art: 'text', ansicht: 'oben', text: 'ALPIN', mitte: [-0.3, 1.5], farbe: 'sponsor1', lesbarVon: 'vorne' },
       { art: 'text', ansicht: 'hinten', text: 'TALWERK', mitte: [0, 0.42], farbe: 'sponsor0' },
     ],
     // Gletscher: Eisblau, unten ein Bergkamm in Weiss vor Nachtblau

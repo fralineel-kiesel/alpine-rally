@@ -103,3 +103,29 @@ export function rundlampe({ x, y, z, r, licht = 'vorne', farbe = 'scheinwerfer',
   if (kern) T.push(scheibe(r * 0.42, 0.007, licht ? { licht, farbe: kern, ohneGlut: true } : { slot: kern }));
   return T;
 }
+
+// --- Bemalung, die jedes Auto braucht ---------------------------------------------------------------
+// Front- oder Heckscheibe: unten / oben = [y, halbe Breite] der Kabine; schwarzer Rahmen, Glas, zwei schräge Lichter
+export function malScheibe(ansicht, unten, oben, { rand = 0.035, licht = true } = {}) {
+  const [yu, xu] = unten, [yo, xo] = oben, p = (y0, x0, y1, x1) => [[-x0, y0], [x0, y0], [x1, y1], [-x1, y1]], h = yo - yu;
+  return [{ art: 'polygon', ansicht, farbe: 'schwarz', punkte: p(yu, xu, yo, xo) }, { art: 'polygon', ansicht, farbe: 'glas', punkte: p(yu + rand, xu - rand - 0.01, yo - rand * 0.7, xo - rand * 0.5) },
+    ...(licht ? [{ art: 'linie', ansicht, farbe: 'glasHell', dick: 3, punkte: [[-xo * 0.95, yu + h * 0.14], [-xo * 0.5, yu + h * 0.68]] }, { art: 'linie', ansicht, farbe: 'glasHell', dick: 2, punkte: [[xo * 0.12, yu + h * 0.14], [xo * 0.55, yu + h * 0.68]] }] : [])];
+}
+// Zwei Wischer unten an der Frontscheibe
+export const malWischer = (y, x) => [{ art: 'linie', ansicht: 'vorne', farbe: 'schwarz', punkte: [[-x, y], [-x * 0.12, y + 0.05]] }, { art: 'linie', ansicht: 'vorne', farbe: 'schwarz', punkte: [[x * 0.03, y], [x * 0.9, y + 0.05]] }];
+// Köpfe von Fahrer und Beifahrer, dezent hinter dem Glas
+export const malHelme = (z, y, yVorn = y, x = 0.33) => [
+  { art: 'helm', ansicht: 'seite', nur: 'links', mitte: [z, y], r: 0.085, farbe: 'helmFahrer', visier: 'vorne', schulter: [1.3, 1.6] }, { art: 'helm', ansicht: 'seite', nur: 'rechts', mitte: [z, y], r: 0.085, farbe: 'helmBeifahrer', visier: 'vorne', schulter: [1.3, 1.6] },
+  { art: 'helm', ansicht: 'vorne', mitte: [x, yVorn], r: 0.08, farbe: 'helmFahrer', visier: 'mitte', schulter: [1.3, 1.6] }, { art: 'helm', ansicht: 'vorne', mitte: [-x, yVorn], r: 0.08, farbe: 'helmBeifahrer', visier: 'mitte', schulter: [1.3, 1.6] }];
+// Seitenfenster: rahmen = Umriss der ganzen Fensterfläche (schwarz), scheiben = Liste von Umrissen (Glas)
+export const malFenster = (rahmen, scheiben) => [{ art: 'polygon', ansicht: 'seite', farbe: 'schwarz', punkte: rahmen }, ...scheiben.map((punkte) => ({ art: 'polygon', ansicht: 'seite', farbe: 'glas', punkte })),
+  ...scheiben.map((p) => { const z = p.map((q) => q[0]), y = p.map((q) => q[1]), m = (Math.min(...z) + Math.max(...z)) / 2, y0 = Math.min(...y), h = Math.max(...y) - y0; return { art: 'linie', ansicht: 'seite', farbe: 'glasHell', dick: 2, punkte: [[m + h * 0.3, y0 + h * 0.12], [m - h * 0.25, y0 + h * 0.8]] }; })];
+// Feine Linie in Weiss (Lichtkante) oder Schwarz (Schattenfuge), durchscheinend
+export const malKante = (ansicht, punkte, hell = false, deckt = hell ? 0.35 : 0.35) => ({ art: 'linie', ansicht, punkte, farbe: hell ? '#ffffff' : '#000000', deckt });
+// Aussenspiegel auf beiden Seiten: ort = [x innen, x aussen, y unten, z hinten], fuss = x am Auto
+export const spiegelTeile = ([x0, x1, y, z], fuss, slot = 'akzent', h = 0.09, t = 0.1) => [
+  { art: 'quader', los: 'spiegel', slot, spiegeln: true, min: [x0, y, z], max: [x1, y + h, z + t] },
+  { art: 'quader', los: 'spiegel', slot: 'spiegelGlas', spiegeln: true, min: [x0 + 0.012, y + 0.012, z - 0.004], max: [x1 - 0.012, y + h - 0.012, z] },
+  { art: 'quader', los: 'spiegel', slot: 'schwarz', spiegeln: true, min: [fuss, y + 0.02, z + 0.02], max: [x0, y + 0.05, z + t - 0.03] }];
+// Schattenlinie um die Radläufe
+export const malRadlauf = (raeder, r) => raeder.map(([z, y]) => ({ art: 'ring', ansicht: 'seite', mitte: [z, y], r: [r - 0.02, r + 0.022], farbe: '#000000', deckt: 0.4 }));
