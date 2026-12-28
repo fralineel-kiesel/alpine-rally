@@ -1,15 +1,17 @@
 // Meilenstein 15 prüfen (Geisterauto, Wiederholung, Räder, Reparatur):  node tools/m15-test.mjs --alt <ordner 0.14> [--nur s,r,...]
 // (0.14: git worktree add <ordner> f6838fd). Chromium mit Software-Grafik; Gamepad, Touch und Handy-Formate nur emuliert.
-// s Räder einzeln und Schaden (Zufallsfolgen, Linos Fall, alte Spielstände); r Reparatur ohne Vorauswahl
+// s Räder einzeln und Schaden (Zufallsfolgen, Linos Fall, alte Spielstände); r Reparatur ohne Vorauswahl; a Aufzeichnung (Grösse, Genauigkeit, bit-gleiches Fahren);
+// p Speicher (Auswahl, voll, gesperrt, kaputt)
 import path from 'node:path';
+import { WURZEL } from './spiel-browser.mjs';
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; }, NUR = arg('--nur') ? arg('--nur').split(',') : null, teil = (k) => !NUR || NUR.includes(k), ALT = path.resolve(arg('--alt') || '../alt-0.14');
 if (NUR) process.argv[process.argv.indexOf('--nur') + 1] = 'nichts';
-const { stand, oeffne } = await import('./m13e-stand.mjs');
+const { stand, oeffne, still } = await import('./m13e-stand.mjs');
 const { CONFIG } = await import('../js/config.js'), RL = await import('../js/rally.js'), SCH = await import('../js/schaden.js');
 let fehler = 0, aktuell = null; const ergebnisse = [], REIHE = [];
 const titel = (t) => { console.log(t); aktuell = { titel: t, ok: 0, rot: 0 }; ergebnisse.push(aktuell); };
 const melde = (ok, text) => { console.log(`${ok ? '  ok  ' : 'FEHLER'} ${text}`); if (ok) aktuell.ok++; else { aktuell.rot++; fehler++; } };
-const C = CONFIG.schaden, raeder = (z) => SCH.RAEDER.map((f) => z[f]), stufen = (z) => raeder(z).map((x) => 'gYR'[SCH.stufe(x)]).join('');
+const B = 'm15-browser.js', STRECKEN = (arg('--strecken') || 'alpen,finnland,skigebiet').split(','), C = CONFIG.schaden, raeder = (z) => SCH.RAEDER.map((f) => z[f]), stufen = (z) => raeder(z).map((x) => 'gYR'[SCH.stufe(x)]).join('');
 
 if (teil('s')) REIHE.push(async () => {
   titel('(s) Räder einzeln: nichts wird ohne Reparatur besser, Wirkung nie stärker als 0.14, alte Spielstände gelten weiter');
@@ -60,6 +62,24 @@ if (teil('r')) REIHE.push(async () => {
   await s.taste('Enter'); await s.warte('rallyReparatur'); const zurueck = await lage(), offen = await s.stand(); melde(zurueck[1] === 'rally.teamStarten' && offen.reparatur === null, 'NEIN: zurück zum Plan, nichts gespeichert');
   await s.waehle('rally.teamStarten'); await s.warte('frage'); await s.waehle('frage.ja'); await s.warte('rallyService'); const a = await s.stand(); await auf(); await s.warte('rallyService'); const b = await s.stand(); melde(Array.isArray(a.reparatur) && !a.reparatur.length && !b.reparatur.length && RL.gueltig(b), 'JA: leerer Plan gespeichert, nach Neuladen läuft die Arbeit weiter');
   await s.serviceFertig(); await s.taste('Enter'); await s.page.waitForTimeout(1500); await s.bereit(); await s.warte('rallyVorschau'); const c = await s.stand(); melde(c.schaden.lenkung === 60 && c.schaden.reifen === 40 && stufen(c.schaden) === 'YgYg' && !s.fehler.length, `nächste Etappe: Schaden bleibt (Lenkung ${c.schaden.lenkung}, Reifen ${raeder(c.schaden)})${s.fehler}`); await s.schliessen();
+});
+
+if (teil('a')) REIHE.push(async () => {
+  titel('(a) Aufzeichnen: Fahren bit-gleich zu 0.14 (mit Countdown, jeder Rechenschritt bis zum Stillstand), Geist klein und genau');
+  await Promise.all(STRECKEN.map(async (strecke) => {
+    const l = [{ stil: 'flott', auto: 'rt4', wetter: 'trocken' }, { stil: 'mittel', auto: 'l073', wetter: 'regen' }], [neu, alt] = await Promise.all([WURZEL, ALT].map((wurzel) => still(`strecke=${strecke}&aufloesung=320x180&baeume=aus`, { wurzel })));
+    await Promise.all([(async () => { for (const x of l) { x.neu = await neu.ruf('fahre', { ...x, spur: true }, B); x.genau = await neu.ruf('genau', { name: `alpineRally.geist:${await neu.page.evaluate(() => window.__alpineRally.GS.namen('alpineRally.geist:')[0].split(':')[1])}:${x.auto}:${x.wetter === 'regen' ? 'n' : 't'}` }, B); } })(), (async () => { for (const x of l) x.alt = await alt.ruf('fahre', x, B); })()]);
+    for (const x of l) { const g = x.genau; melde(x.neu.ziel === 'ziel' && x.neu.hash === x.alt.hash && x.neu.schritte === x.alt.schritte, `${strecke}, ${x.auto}, ${x.wetter}: ${x.neu.schritte} Schritte, ${x.neu.zeit.toFixed(2)} s, Fingerabdruck ${x.neu.hash === x.alt.hash ? 'gleich' : `ANDERS (${x.neu.hash} / ${x.alt.hash}, ${x.alt.schritte})`}`);
+      melde(!g.fehler && g.max < 30 && g.weit < 0.5 && g.zeichen < 40000 && g.spur > 100 && Math.abs(g.zielM) < 1.5 && Math.abs(g.fahrt - x.neu.zeit) < 0.02, `  Geist: ${g.fehler || `${(g.zeichen / 1024).toFixed(1)} KB für ${g.dauer.toFixed(0)} s (${g.takt} je s), höchstens ${g.max.toFixed(1)} cm daneben (bei ${g.ort.toFixed(1)} s), im Mittel ${g.mittel.toFixed(2)} cm, mehr als 3 cm nur in ${g.weit.toFixed(2)} % der Zeit (beim Anprall), Blick ${g.grad.toFixed(1)}°, im Ziel ${g.zielM.toFixed(2)} m, packen und speichern ${g.ms.toFixed(0)} ms`}`); }
+    melde(!neu.fehler.length, `${strecke}: keine Fehlermeldung ${neu.fehler.slice(0, 2)}`); await neu.schliessen(); await alt.schliessen();
+  }));
+});
+
+if (teil('p')) REIHE.push(async () => {
+  titel('(p) Speicher: welcher Geist gilt, voll, gesperrt, kaputt; sehr lange Fahrten');
+  const s = await still('strecke=alpen&aufloesung=320x180&baeume=aus'); await s.ruf('fahre', { stil: 'flott', auto: 'rt4' }, B); for (const [ok, t] of await s.ruf('speicherTest', {}, B)) melde(ok, t);
+  for (const sekunden of [590, 1500]) { const g = await s.ruf('lang', { sekunden }, B); melde(!g.fehler && g.da && g.zeichen <= CONFIG.geist.zeichenMax && g.daneben < 1, `Fahrt von ${sekunden} s: ${(g.zeichen / 1024).toFixed(1)} KB, ${g.takt} Stellen je Sekunde, ${(g.daneben * 100).toFixed(0)} cm daneben ${g.fehler || ''}`); }
+  melde(!s.fehler.length, `keine Fehlermeldung ${s.fehler.slice(0, 2)}`); await s.schliessen();
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }

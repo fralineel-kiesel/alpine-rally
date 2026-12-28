@@ -393,6 +393,8 @@ export const TEXTE = {
   'ziel.hoechstTempo': { de: 'HÖCHSTTEMPO', en: 'TOP SPEED' },
   'ziel.neuStarten': { de: 'NEU STARTEN', en: 'RESTART' },
   'ziel.hauptmenue': { de: 'HAUPTMENÜ', en: 'MAIN MENU' },
+  'geist.verdraengt': { de: 'SPEICHER VOLL: EIN GEIST WURDE GELÖSCHT', en: 'STORAGE FULL: ONE GHOST WAS DELETED' }, // M15
+  'geist.voll': { de: 'SPEICHER VOLL: GEIST GILT NUR BIS ZUM NEULADEN', en: 'STORAGE FULL: GHOST LASTS UNTIL RELOAD' },
   'ziel.nichtGespeichert': { de: 'ZEIT WIRD NICHT GESPEICHERT', en: 'TIME IS NOT SAVED' },
 
   // --- HUD (im Rennen) ---

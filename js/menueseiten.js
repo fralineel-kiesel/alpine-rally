@@ -12,6 +12,7 @@ import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hunderts
 import { AUTOS, auswahl } from './inhalte.js';
 import { loescheBeste } from './rally.js'; // M13d
 import { baueProfilSeiten } from './profil.js'; // M13e
+import { loescheEigene } from './geistspeicher.js'; // M15
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
 import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
@@ -370,7 +371,7 @@ export function baueSeiten(api) {
   });
   // Bestzeiten löschen (Einstellungen, Gruppe DATEN): alle Etappen, danach kurze Meldung
   const loeschFrage = frageSeite('frage.loeschen', () => {
-    loescheBestzeiten(); loescheBeste(); // (M13d: auch die Rally-Bestenliste)
+    loescheBestzeiten(); loescheEigene(); /* (M15: die eigenen Geister, nicht die der Freunde) */ loescheBeste(); // (M13d: auch die Rally-Bestenliste)
     menue.schliesse();
     menue.zeigeMeldung(t('einst.geloescht'), M.farbeTitel);
   });
@@ -912,6 +913,7 @@ export function baueSeiten(api) {
         ...(e.spruenge ? [leer(e.gefahren ? 1 : 2), ...sprungZeilen(e)] : []), // M10c (Alpen ohne Sprünge: wie bisher)
         ...(e.gefahren ? [leer(1), gefahrZeile(e)] : []), // M11c (nur Skigebiet)
         ...(e.gespeichert ? [leer(e.gefahren ? 1 : e.spruenge ? 3 : 4)] : [leer(e.gefahren ? 1 : 2), textZeile('ziel.nichtGespeichert', M.farbeHinweis, true)]),
+        ...(e.geistHinweis && e.gespeichert ? [textZeile(e.geistHinweis, M.farbeHinweis, true)] : []), // M15
         ...knoepfe,
       ];
     },

@@ -12,6 +12,7 @@ import { STRECKEN } from './strecken.js';
 import { AUTO_MODELLE } from './autos.js';
 import { FAHRER, etappenZeiten } from './gegner.js';
 import { zufall } from './util.js';
+import { schreibe } from './speicher.js'; // M15: der Rally-Stand hat Vorrang vor Geistern
 import { TEILE, ergaenze, gueltigerSchaden, istKaputt, repariere, summeMinuten } from './schaden.js'; // M14
 
 const R = CONFIG.rally, VERSION = 1;
@@ -68,10 +69,10 @@ export function baueSpeicher(probe = false) {
   const imTab = () => (String(window.name).startsWith(`${name}=`) ? String(window.name).slice(name.length + 1) : null);
   const S = {
     // Kann der Browser etwas merken? (für den Hinweis im Rally-Menü)
-    geht() { try { ort().setItem(`${name}Test`, '1'); ort().removeItem(`${name}Test`); return true; } catch { return false; } },
+    geht() { try { if (probe) ort().setItem(`${name}Test`, '1'); else if (!schreibe(`${name}Test`, '1')) return false; ort().removeItem(`${name}Test`); return true; } catch { return false; } },
     schreibe(r) {
       const text = JSON.stringify(r);
-      try { ort().setItem(name, text); if (imTab() != null) window.name = 'alpineRally'; return true; } catch { /* voll oder gesperrt */ }
+      try { if (probe) ort().setItem(name, text); else if (!schreibe(name, text)) throw new Error('voll'); if (imTab() != null) window.name = 'alpineRally'; return true; } catch { /* voll oder gesperrt */ }
       try { ort().removeItem(name); } catch { /* gesperrt */ }
       window.name = `${name}=${text}`; return false;
     },
@@ -166,7 +167,7 @@ export function trageEin(r, datum = new Date().toISOString()) {
   let i = 0; while (i < l.length && l[i].gesamt <= e.gesamt) i++;
   l.splice(i, 0, e);
   const d = besteLesen(); d[schluessel(r.laenge, r.stufe)] = l.slice(0, BESTEN_ANZAHL);
-  try { window.localStorage.setItem(NAME_BESTEN, JSON.stringify(d)); } catch { return 0; }
+  if (!schreibe(NAME_BESTEN, JSON.stringify(d))) return 0;
   return i < BESTEN_ANZAHL ? i + 1 : 0;
 }
 export function loescheBeste() { try { window.localStorage.removeItem(NAME_BESTEN); } catch { /* gesperrt */ } }

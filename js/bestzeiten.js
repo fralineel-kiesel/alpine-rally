@@ -19,6 +19,7 @@
 
 import { CONFIG } from './config.js';
 import { AUTOS } from './inhalte.js';
+import { schreibe } from './speicher.js'; // M15: Zeiten haben Vorrang vor Geistern
 
 export const BESTZEITEN_SCHLUESSEL = CONFIG.menue.bestzeitenNameV2;
 export const BESTZEITEN_SCHLUESSEL_ALT = CONFIG.menue.bestzeitenName;
@@ -57,16 +58,9 @@ function alleLesen() {
   return objektAus(roh) || uebernimmAlte();
 }
 function alleSchreiben(d) {
-  try {
-    window.localStorage.setItem(BESTZEITEN_SCHLUESSEL, JSON.stringify(d));
-    speicherOk = true;
-    ersatz = null;
-    return true;
-  } catch {
-    speicherOk = false;
-    ersatz = d;
-    return false;
-  }
+  speicherOk = schreibe(BESTZEITEN_SCHLUESSEL, JSON.stringify(d));
+  ersatz = speicherOk ? null : d;
+  return speicherOk;
 }
 
 // Übernahme der alten gemeinsamen Liste (bis 0.8g): je Eintrag in den Behälter seines Autos (je Behälter Top 10).
@@ -205,13 +199,9 @@ function letzteLesen() {
 export function speichereLetztenLauf(etappe, eintrag) {
   const d = letzteLesen();
   d[etappe] = { zeit: eintrag.zeit, cps: Array.isArray(eintrag.cps) ? eintrag.cps.slice() : [], spur: sauberSpur(eintrag.spur), datum: new Date().toISOString() };
-  try {
-    window.localStorage.setItem(LETZTER_SCHLUESSEL, JSON.stringify(d));
-    return true;
-  } catch {
-    ersatzLetzter = d;
-    return false;
-  }
+  if (schreibe(LETZTER_SCHLUESSEL, JSON.stringify(d))) return true;
+  ersatzLetzter = d;
+  return false;
 }
 // Der letzte fertige Lauf dieser Etappe { zeit, cps, spur, datum } oder null
 export function ladeLetztenLauf(etappe) {
@@ -248,6 +238,6 @@ export function speichereSprungRekord(etappe, weite, auto) {
   if (!(weite > 0) || (bisher && Math.round(weite * 10) <= Math.round(bisher.weite * 10))) return { bisher, neu: false };
   const d = leseSprungRekorde();
   d[etappe] = { weite: Math.round(weite * 10) / 10, auto, datum: new Date().toISOString() };
-  try { window.localStorage.setItem(SPRUNG_SPEICHER, JSON.stringify(d)); } catch { /* Speicher voll oder gesperrt: egal */ }
+  schreibe(SPRUNG_SPEICHER, JSON.stringify(d)); // (Speicher gesperrt: egal)
   return { bisher, neu: true };
 }

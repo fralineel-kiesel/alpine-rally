@@ -91,6 +91,11 @@ import { baueSchadenHud } from './schadenhud.js';
 import { heckmotor } from './autoteile.js';
 import { baueSchadenbild } from './schadenbild.js';
 import { baueSchadenFlug } from './schadenflug.js';
+import { baueAufnahme } from './aufnahme.js'; // M15: Fahrt aufzeichnen (Geist, Wiederholung)
+import { BIT as FBIT } from './geistcode.js';
+import * as GS from './geistspeicher.js';
+import { profil } from './profil.js';
+import { verlust as geistVerlust } from './speicher.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
 import { baueLookVorschau, erststartNoetig } from './profil.js'; // M13e: Name, Land, Look
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
@@ -501,6 +506,19 @@ function federungFuer() {
   return federHaube;
 }
 
+// M15: Zustand des Autos für die Aufzeichnung (js/aufnahme.js), gerechnet wie in autoZeichnen, aber ohne die Glättung (die macht der Geist selbst)
+function fahrtMessen(m) {
+  const x = physik.x, z = physik.z, w = physik.richtung, fx = Math.sin(w), fz = Math.cos(w), hv = bodenHoehe(x + fx * 1.3, z + fz * 1.3), hh = bodenHoehe(x - fx * 1.3, z - fz * 1.3), rueck = getriebe.gang < 0, L = lichtEin;
+  m.x = x; m.z = z; m.w = w; m.nz = Math.atan2(bodenHoehe(x + fz * 0.8, z - fx * 0.8) - bodenHoehe(x - fz * 0.8, z + fx * 0.8), 1.6);
+  if (flug.inLuft) { m.y = flug.y; m.nx = flug.nick; m.nz = optik.neigZ; } else { m.y = Math.max(bodenHoehe(x, z), (hv + hh) / 2); m.nx = Math.atan2(hv - hh, 2.6); }
+  if (wasserBad.aktiv && wasserBad.art === 'absturz' && !wasserBad.versetzt) {
+    const A = CONFIG.absturz, tf = wasserBad.t, a = absturz.letzter; m.y = (a ? Math.max(Math.min(m.y, a.y0), a.y0 - 0.3) : m.y) - 0.5 * A.fallG * tf * tf;
+    if (a && a.kante) m.y = Math.max(m.y, welt.absturz.bandHoehe(a.kante, x, z) - 0.2); m.nx = -Math.min(A.kippenMax, A.kippen * tf);
+  }
+  const r = CONFIG.autoOptik.radEinschlagMax * Math.PI / 180; m.lenk = begrenze(physik.lenkwinkel, -r, r); m.dz = anzeigeDrehzahl(); m.gas = begrenze(tonEingabe.gas, 0, 1); m.lade = anzeigeLadedruck(); m.gang = getriebe.gang;
+  m.bits = (L.handbremse || (L.bremse > 0.05 && !rueck) || (L.gas > 0.05 && physik.vVor < -0.5) ? FBIT.bremse : 0) | (L.handbremse ? FBIT.hand : 0) | (rueck ? FBIT.rueck : 0) | (flug.inLuft ? FBIT.luft : 0) | (getriebe.schaltet ? FBIT.schaltet : 0);
+}
+const aufnahme = baueAufnahme(fahrtMessen);
 // M10b.2: Wasserbad (zu tief ins Wasser): aktiv = Schwarzbild läuft, t = Zeit seitdem, sicherS = letzte sichere Stelle
 // auf der Strasse (dorthin geht es zurück, nicht zum nächsten Strassenpunkt über den See hinweg), anzahl (Tests)
 const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher: 0, anzahl: 0, nass: false, spritzer: 0, art: 'wasser' };
@@ -511,6 +529,7 @@ const absturz = { anzahl: 0, liste: [], letzter: null };
 const querZeit = () => rennen.zeit - stat.strafzeit;
 const skiPx = new THREE.Vector2(); // M11c.1: (wiederverwendet, kein Garbage)
 function setzeAuf(s, seite = 0) {
+  aufnahme.schnitt(); // M15
   rueck.rest = 0; // ein laufender R-Countdown ist damit erledigt
   wand.reset(); // M10c.1 (M10c.2: beendet auch die Motor-Strafe)
   wasserBad.aktiv = false; wasserBad.sicherS = s; // M10b.2: Neustart/Setzen beendet ein Schwarzbild
@@ -567,6 +586,7 @@ function schadenMelden(dt) {
 }
 
 function neustart() {
+  geistFertig(); aufnahme.start(!(rallyF && rallyF.aktiv)); // M15: aufgezeichnet wird nur die Einzeletappe
   kams.setze(einstellungen.kamera, false); // M11d: neues Rennen und Neustart beginnen mit der STANDARD-KAMERA
   setzeAuf(CONFIG.strasse.spawnBeiMeter);
   rennen.zustand = 'bereit';
@@ -639,6 +659,7 @@ function aufStrasse() {
   const s = begrenze(q.s, 2, strecke.laenge - 2);
   const p = strecke.punktBei(s);
   physik.reset(p.x, p.z, Math.atan2(p.tx, p.tz));
+  aufnahme.schnitt(); // M15
   getriebe.reset();
   wand.strafeAus(); // M10c.2: zurück auf die Strasse = ohne Motor-Strafe
   rennen.letztesS = s;
@@ -1420,12 +1441,13 @@ function countdownSchritt(dt) {
 // Ein fester Schritt im Rennen (1/120 s): im Countdown zählt nur die Uhr, sonst Physik und Zeitmessung.
 // Auch GO! und die Wartezeit bis zum Zielbildschirm laufen hier (genau auf 1/120 s, in der Pause eingefroren).
 function rennSchritt(dt, e) {
-  if (ablauf.zustand === 'countdown') { countdownSchritt(dt); return; }
-  physikSchritt(dt, e);
+  if (ablauf.zustand === 'countdown') { countdownSchritt(dt); aufnahme.schritt(rennen.zustand); return; }
+  physikSchritt(dt, e); aufnahme.schritt(rennen.zustand);
   if (lauf.go > 0) lauf.go = Math.max(0, lauf.go - dt);
   // Ziel erreicht -> Zeit eintragen; nach rennablauf.zielSchirmNach Sekunden kommt der Zielbildschirm
   if (rennen.zustand === 'ziel') {
     if (!lauf.zielErledigt) zielErreicht();
+    if (lauf.geist && aufnahme.ausgerollt(physik.tempo)) geistFertig(); // M15
     if (ablauf.zustand === 'rennen') {
       lauf.zielWarte += dt;
       if (lauf.zielWarte >= RA.zielSchirmNach - 1e-9) ablauf.wechsle('ziel');
@@ -1444,15 +1466,18 @@ function zielErreicht() {
     zeit: rennen.endZeit, cps, auto: laufAuto(),
     aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, wetter: wetter.eintrag, // (M13a, M13c)
   };
-  const probe = rallyF && rallyF.aktiv ? rallyF.probe : !!PROBE_SCHADEN; /* (M14: auch ?schaden=...) */ // M13d: Proberally (?rallyprobe=1) schreibt nichts
+  const geistVorher = geistVerlust.nr, probe = rallyF && rallyF.aktiv ? rallyF.probe : !!PROBE_SCHADEN; /* (M14: auch ?schaden=...) */ // M13d: Proberally (?rallyprobe=1) schreibt nichts
   const erg = probe ? { platz: 0, bisher: null, anzahl: 0, gespeichert: true, datum: null, gesamtPlatz: 0, gesamtBisher: null } : speichereBestzeit(etappe.id, eintrag);
   if (!probe) speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
+  // M15: der Geist dazu entsteht, sobald das Auto ausgerollt ist (geistFertig); Bestzeit und letzter Lauf sind da schon gespeichert
+  if (!probe && aufnahme.an && aufnahme.laeuft && AUTOS.some((a) => a.id === eintrag.auto)) lauf.geist = { spur, kopf: { strecke: STRECKE.id, etappe: etappe.id, auto: eintrag.auto, lack: auto.lackName, name: profil.name, land: profil.land, nass: wetter.nass ? 1 : 0, tag: tageszeit.zeit, datum: new Date().toISOString(), zeit: Math.round(rennen.endZeit * 1000) / 1000, fahrt: Math.round(aufnahme.zielZeit * 1000) / 1000, cps: cps.map((c) => (c === null ? null : Math.round(c * 1000) / 1000)) } };
   lauf.ergebnis = {
     ...eintrag, platz: erg.platz, anzahl: erg.anzahl, bisher: erg.bisher, gespeichert: erg.gespeichert,
     neueBest: !!erg.bisher && hundertstel(eintrag.zeit) < hundertstel(erg.bisher.zeit), // nur echte Verbesserung (dieses Autos)
     // M8h: Gesamtwertung (alle Autos): Platz 1-3 (0 = nicht drin), gesamtbeste Zeit vor dem Lauf, Rekord = echt schneller
     gesamtPlatz: erg.gesamtPlatz, gesamtBisher: erg.gesamtBisher,
     gesamtRekord: !!erg.gesamtBisher && hundertstel(eintrag.zeit) < hundertstel(erg.gesamtBisher.zeit),
+    geistHinweis: geistVerlust.nr !== geistVorher ? 'geist.verdraengt' : null, // M15
   };
   lauf.markiert = erg.platz > 0 ? { etappe: etappe.id, datum: erg.datum, auto: eintrag.auto } : null; // (M8h: mit Auto)
   // M10c: Sprünge (nur Strecken mit Sprungzonen; Alpen: kein Eintrag, Zielbildschirm wie bisher) und Sprungrekord der Etappe
@@ -1467,6 +1492,14 @@ function zielErreicht() {
   ton.fanfare(false); // M7a: kurze Fanfare beim Überfahren der Ziellinie (neue Bestzeit: die lange zum Zielbildschirm)
   if (ablauf.zustand === 'rennen') spielTick('ziel'); // M9a.1
 }
+// M15: die fertige Fahrt als Geist ablegen (einmal je Lauf): wenn das Auto ausgerollt ist, spätestens beim Neustart, im Hauptmenü oder wenn die Seite zugeht
+const geistMessung = { ms: 0, zeichen: 0 }; // (Tests)
+function geistFertig() {
+  const L = lauf.geist; if (!L) return; lauf.geist = null; const t0 = performance.now(), g = GS.machGeist(L.kopf, aufnahme, L.spur), r = GS.trageEin(g);
+  geistMessung.ms = performance.now() - t0; geistMessung.zeichen = JSON.stringify(g).length;
+  if (!r.gespeichert && lauf.ergebnis) { lauf.ergebnis.geistHinweis = 'geist.voll'; menue.neuZeichnen(); }
+}
+window.addEventListener('pagehide', () => geistFertig());
 // Pause aus dem Rennen oder dem Countdown (nicht im Zielbildschirm); Weiter geht dorthin zurück
 function pausieren() {
   if (!ablauf.ist('rennen', 'countdown')) return;
@@ -2180,6 +2213,7 @@ window.__alpineRally = {
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
   get rallyF() { return rallyF; }, get buehne() { return buehneSeite ? buehneSeite.buehne : null; }, // M13d, M13e (Tests): Rally, 3D-Bühne
+  aufnahme, GS, geistFertig, geistMessung, // M15 (Tests)
   schaden, wandTreffer, schadenHud, schadenFlug, schadenZeigen, get autoSchaden() { return autoSchaden; }, // M14 (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer

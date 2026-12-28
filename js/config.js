@@ -2600,6 +2600,13 @@ export const CONFIG = {
 
   // --- Schäden am Auto (M14, js/schaden.js) ------------------------------
   // In der Rally immer, in der Einzeletappe wählbar. Jedes Teil geht von 0 (heil) bis 100 (ganz kaputt)
+  // Geisterauto (M15, js/geist.js, js/aufnahme.js, js/geistspeicher.js)
+  geist: {
+    proSekunde: 20,            // so viele Stellen je Sekunde werden aufgezeichnet (Teiler von 120), dazwischen wird weich gerechnet
+    dauerMax: 600,             // Platz für so viele Sekunden; wer länger braucht, wird gröber aufgezeichnet (10, 5 Stellen ...)
+    ausrollen: 6,              // nach der Ziellinie höchstens so lange (s) weiter aufzeichnen
+    zeichenMax: 38000,         // so lang darf der gepackte Text eines Geists werden, sonst wird er gröber (rund 40 KB je Geist)
+  },
   schaden: {
     gelb: 15, rot: 60,         // ab so viel wird ein Teil gelb bzw. rot angezeigt (und muss in den Service)
     abTempo: 20,               // erst ab so viel km/h Richtung Hindernis gibt es Schaden (Wände: wenn die Motor-Strafe auslöst) ...
@@ -2806,6 +2813,7 @@ export const CONFIG = {
     etappenKarte: { grund: '#141a20', rand: 6, strasse: '#e8d8a8', schatten: '#05080a', start: '#4cd060', ziel: '#f2f0e8' },
     // Standardwerte der Einstellungen (gelten beim ersten Start und mit "STANDARD")
     standard: {
+      geist: 'best',           // M15: Geist in der Einzeletappe: 'aus', 'best' (Bestzeit), 'letzter' (letzter Lauf) oder der Speicher-Name eines Freund-Geists
       vollbild: false,         // Vollbild an/aus (wird beim ersten Tastendruck auf dem Titel wieder eingeschaltet)
       aufloesung: 0,           // Pixelgrösse fest: Nummer in "aufloesungen" (0 = 320x180, Original-Look); gilt nur ohne AUTO
       aufloesungAuto: true,    // M10c.1: Pixelgrösse AUTO (Standard): 640x360, bei Ruckeln eine Stufe tiefer (autoAufloesung)
