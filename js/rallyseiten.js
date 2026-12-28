@@ -15,6 +15,7 @@ import { zeichneEhrung } from './siegerehrung.js';
 import { TEILE, stufe, minuten, summeMinuten, repariere, heil, istKaputt } from './schaden.js'; // M14
 import { baueSchadenHud } from './schadenhud.js';
 import { heckmotor } from './autoteile.js';
+import { miniText } from './tacho.js';
 
 // api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
 export function baueRallySeiten(api) {
@@ -175,18 +176,20 @@ export function baueRallySeiten(api) {
   const kopf = () => zeile(11, (c, x, y) => {
     for (const [k, text, art] of [['name', 'rally.fahrer', 'links'], ['auto', 'bestzeiten.auto', 'links'], ['etappe', 'rally.etappeKurz', 'rechts'], ['gesamt', 'rally.gesamt', 'rechts'], ['rueck', 'rally.abstand', 'rechts']]) pixelText(c, t(text), x + SP[k], y + 1, 1, M.farbeGruppe, art);
   });
+  const panneText = (p) => `${t(`rally.panne.${p.art}`)} +${(p.zeit / 100).toFixed(1)}`; // M14: PLATTEN +18.2
   const tabellenZeile = (z) => zeile(T_ZEILE, (c, x, y, b) => {
     const f = z.du ? M.farbeAuswahl : M.farbeText, ty = y + 2;
     if (z.du) { c.fillStyle = 'rgba(255, 154, 46, 0.24)'; c.fillRect(x - 4, y, b + 8, T_ZEILE); }
     pixelText(c, `${z.gesamtRang}.`, x + SP.rang, ty, 1, z.du ? f : M.farbeWert, 'rechts');
     pixelText(c, fahrerName(z), x + SP.name, ty, 1, f);
-    pixelText(c, land(z), x + SP.land, ty, 1, M.farbeHinweis);
-    pixelText(c, kurzName(z.auto), x + SP.auto, ty, 1, z.du ? f : M.farbeHinweis);
-    pixelText(c, RL.kurzZeit(z.etappe), x + SP.etappe, ty, 1, z.dreher || z.strafe ? C.dreher : z.etappeRang === 1 ? C.fuehrt : f, 'rechts');
+    if (z.panne) miniText(c, panneText(z.panne), x + SP.land + 9, ty + 1, C.dreher); // M14: Panne statt Land und Auto (kleine Schrift, sonst passt es nicht)
+    else pixelText(c, land(z), x + SP.land, ty, 1, M.farbeHinweis);
+    if (!z.panne) pixelText(c, kurzName(z.auto), x + SP.auto, ty, 1, z.du ? f : M.farbeHinweis);
+    pixelText(c, RL.kurzZeit(z.etappe), x + SP.etappe, ty, 1, z.dreher || z.strafe || z.panne ? C.dreher : z.etappeRang === 1 ? C.fuehrt : f, 'rechts');
     if (z.dreher) kringel(c, x + SP.dreher, ty);
     pixelText(c, RL.kurzZeit(z.gesamt), x + SP.gesamt, ty, 1, f, 'rechts');
     pixelText(c, z.rueck ? RL.abstandKurz(z.rueck) : '-', x + SP.rueck, ty, 1, z.rueck ? f : C.fuehrt, 'rechts');
-  }, () => [`${z.gesamtRang}.`, fahrerName(z), land(z), kurzName(z.auto), RL.kurzZeit(z.etappe), z.dreher ? 'DREHER' : '', RL.kurzZeit(z.gesamt), z.rueck ? RL.abstandText(z.rueck) : '-'].filter(Boolean).join(' '));
+  }, () => [`${z.gesamtRang}.`, fahrerName(z), land(z), z.panne ? panneText(z.panne) : kurzName(z.auto), RL.kurzZeit(z.etappe), z.dreher ? 'DREHER' : '', RL.kurzZeit(z.gesamt), z.rueck ? RL.abstandText(z.rueck) : '-'].filter(Boolean).join(' '));
   // Erklärung unter der Tabelle: grün = Etappensieg, Kringel = Dreher, bei Strafe die Sekunden
   const legende = (l) => zeile(11, (c, x, y, b) => {
     const teile = [{ text: t('rally.etappensieg'), farbe: C.fuehrt }], d = l.some((z) => z.dreher), ich = l.find((z) => z.du);

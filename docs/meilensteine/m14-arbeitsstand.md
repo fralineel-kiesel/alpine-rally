@@ -9,4 +9,5 @@
 - **D fertig:** Seite REPARATUR PLANEN (`rallyseiten.js`, id `rallyReparatur`), Regeln in `js/schaden.js` (`vorauswahl`, `repariere`), Stand `r.reparatur`; Szene beult das Auto aus (`js/schadenbild.js`, `fuerService`, `sammleWege`).
   Vorschau aller Autos: `tools/m14-vorschau.html?schaden=motor:85,...`.
 - **E fertig:** `js/schadenbild.js` (Beulen, Kratzer, Risse, Lampen, Stand) und `js/schadenflug.js` (Rauch, Funken, Teile), Scheinwerfer-Kegel (`lampen.defekt`), Riss im Cockpit, Zielrampe. Ohne Schaden 360 Bilder pixelgleich zu 0.13f.
-- Offen: F Gegner-Pech, G Tests, Bericht, Version 0.14, Pull Request.
+- **F fertig:** `pannen()` in `js/gegner.js` (eigene Zufallsfolge, nur mit `r.pech`), im Zwischenstand PLATTEN +18.2. Im Mittel 1.4 Pannen je 3 Etappen.
+- Offen: G Tests, Bericht, Version 0.14, Pull Request.

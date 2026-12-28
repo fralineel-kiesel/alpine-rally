@@ -507,6 +507,9 @@ export const TEXTE = {
   'rally.teamZeit': { de: 'DAS TEAM HAT {n} MINUTEN', en: 'THE CREW HAS {n} MINUTES' },
   'rally.verplant': { de: 'VERPLANT {n} VON {von} MIN', en: '{n} OF {von} MIN PLANNED' },
   'rally.minuten': { de: '{n} MIN', en: '{n} MIN' },
+  'rally.panne.platten': { de: 'PLATTEN', en: 'FLAT' }, // Pech der Gegner (Zwischenstand, kleine Schrift)
+  'rally.panne.motor': { de: 'MOTOR', en: 'ENGINE' },
+  'rally.panne.lenkung': { de: 'LENKUNG', en: 'STEER' },
   'rally.serviceRest': { de: 'FERTIG, DER REST MUSS HALTEN!', en: 'DONE, THE REST HAS TO HOLD!' },
   'rally.heil': { de: 'HEIL', en: 'OK' },
   'rally.nachher': { de: 'NACHHER', en: 'AFTER' },

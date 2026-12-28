@@ -65,7 +65,7 @@ if (teil('r')) {
     if (!paar || S.some((e, k) => k && e.strecke === S[k - 1].strecke) || !RL.gueltig(b)) fehl.sechs++;
     const c = JSON.parse(JSON.stringify(b)); if (JSON.stringify(S.map((_, k) => etappenZeiten(b, k))) !== JSON.stringify(S.map((_, k) => etappenZeiten(c, k))) || JSON.stringify(RL.neueRally({ laenge: 6, stufe, auto, seed }).etappen) !== JSON.stringify(S)) fehl.gleich++;
     E.forEach((e) => { wetter[e.wetter] = (wetter[e.wetter] || 0) + 1; }); ersteS[E[0].strecke] = (ersteS[E[0].strecke] || 0) + 1;
-    S.forEach((e, k) => { const G = etappenZeiten(b, k), basis = ankerZeit(e, auto) * R.stufen[stufe] * 100, rein = G.map((g) => g.zeit - g.dreher); fahrten += 7; dreher += G.filter((g) => g.dreher).length;
+    S.forEach((e, k) => { const G = etappenZeiten(b, k), basis = ankerZeit(e, auto) * R.stufen[stufe] * 100, rein = G.map((g) => g.zeit - g.dreher - (g.panne ? g.panne.zeit : 0)); /* (M14: ohne Pannen) */ fahrten += 7; dreher += G.filter((g) => g.dreher).length;
       if (G.some((g) => g.cps.length !== R.anteile[e.strecke].length || g.cps.some((x, j) => x <= (j ? g.cps[j - 1] : 0)) || g.cps[g.cps.length - 1] >= g.zeit || (g.dreher && (g.dreher < 500 || g.dreher > 1200)))) fehl.cps++;
       if (Math.abs(Math.min(...rein) / basis - 1) > 0.0101) fehl.vorne++; const h = Math.max(...rein) / basis - 1; if (h < 0.0895 || h > 0.1105) fehl.hinten++; }); }
   melde(!fehl.drei && !fehl.sechs, `${N} x 3 Etappen (jede Strecke einmal, drei Tageszeiten) und ${N} x 6 Etappen (jede zweimal, nie hintereinander, andere Zeit, einmal nass und einmal trocken): ${fehl.drei + fehl.sechs} Verstösse; nass bei 3 Etappen ${(100 * wetter.regen / 3 / N).toFixed(0)} %, erste Etappe ${JSON.stringify(ersteS)}`);

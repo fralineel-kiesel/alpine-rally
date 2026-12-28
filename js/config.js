@@ -2701,6 +2701,8 @@ export const CONFIG = {
       dreher: 0.05,            // so oft passiert einem Gegner ein Dreher (0.05 = jede zwanzigste Fahrt) ...
       dreherZeit: [5, 12],     // ... und so viele Sekunden kostet er
     },
+    // Pech der Gegner (M14, nur in Rallys ab 0.14): je 3 Etappen im ganzen Feld 0, 1, 2 oder 3 Pannen mit diesen Wahrscheinlichkeiten; zeit = Sekunden, die sie kosten
+    pannen: { wieViele: [0.1, 0.45, 0.35, 0.1], arten: { platten: [10, 25], motor: [8, 20], lenkung: [5, 15] } },
     // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
     fahrer: [
       { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen', figur: { haar: '#e8d08a', haut: '#f0cba8', hautDunkel: '#d0a07c', bart: '#d8b86a' } },
