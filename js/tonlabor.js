@@ -276,6 +276,18 @@ for (const k of document.querySelectorAll('[data-buehne]')) k.addEventListener('
 $('buehneStopp').addEventListener('click', buehneStoppen);
 window.__tonLabor.buehne = { starten: buehneStarten, stoppen: buehneStoppen, regie, get laeuft() { return buehne; }, serviceKlang, rampeKlang };
 
+// --- M14: SCHÄDEN – zwei einmalige Klänge und drei kurze Fahrten (4 s) mit Motor rot, Platten oder kaputten Bremsen ---
+let schadenFahrt = null; // { art, uhr }
+const SCHADEN_NAMEN = { scheibe: 'Scheibe klirrt', teil: 'Teil fällt ab', motor: 'Motor stottert', platten: 'Platten flattert', bremsen: 'Bremsen quietschen' };
+function schadenStarten(art) { if (!ton.werk) return; buehneStoppen(); demo = null; $('schadenInfo').textContent = SCHADEN_NAMEN[art]; if (art === 'scheibe' || art === 'teil') { ton.schadenTon(art, 1); return; } schadenFahrt = { art, uhr: 0 }; }
+function schadenBild(dt) {
+  const f = schadenFahrt; if (f) f.uhr += dt; if (f && f.uhr > 4) { schadenFahrt = null; $('schadenInfo').textContent = 'fertig'; }
+  const a = schadenFahrt ? schadenFahrt.art : null; z.schadenMotor = a === 'motor' ? 1 : 0; z.schadenPlatt = a === 'platten' ? 1 : 0; z.schadenBremse = a === 'bremsen' ? 1 : 0; if (!a) { z.bremse = 0; return; }
+  z.modus = 'rennen'; z.gang = 3; z.zielGang = 3; z.schaltet = false; z.bremse = a === 'bremsen' ? 1 : 0; z.gas = a === 'motor' ? 0.9 : a === 'platten' ? 0.35 : 0; z.tempo = a === 'bremsen' ? Math.max(3, 30 - f.uhr * 6.5) : 25; z.vVor = z.tempo; z.drehzahl = a === 'bremsen' ? 3800 - f.uhr * 500 : 4600; z.drift = 0; z.kontaktArt = -1;
+}
+for (const [art, name] of Object.entries(SCHADEN_NAMEN)) { const k = document.createElement('button'); k.textContent = name; k.dataset.schaden = art; k.addEventListener('click', () => schadenStarten(art)); $('schadenKnoepfe').append(k); }
+window.__tonLabor.schaden = { starten: schadenStarten, get laeuft() { return schadenFahrt; }, NAMEN: SCHADEN_NAMEN };
+
 // --- Jedes Bild: Regler -> Zustand -> Ton ---
 let letzte = performance.now();
 function bild(jetzt) {
@@ -331,6 +343,7 @@ function bild(jetzt) {
   if (!vorbei && !demo && !vergleich && !buehne) z.tempo = +$('tempo').value / 3.6;
   raumWerte(z.hx, z.hz, z.hyaw, 0, 0, uTyp(), raumAnzeige);
   if (buehne) buehneBild(dt); else z.motorMal = 1; // M13f
+  schadenBild(dt); // M14
   ton.aktualisiere(dt, z);
   // Anzeige
   w.spitzen(spitzen);

@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13f';
+export const VERSION = '0.14';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -2284,6 +2284,12 @@ export const CONFIG = {
   // Masse in Pixeln des 320x180-Bildes.
   hud: {
     // M10c.2: MOTOR-Warnleuchte (Motor-Strafe nach Wand-Treffer) links neben dem Drehzahlmesser; blinken: kollision.wandStrafe
+    // M14: Schadens-Anzeige (kleines Auto von oben, unten links, js/schadenhud.js) und Warnlampen im Cockpit. farben = heil, gelb, rot
+    schaden: {
+      breite: 27, hoehe: 41, links: 4, unten: 4, blinkt: 1.6, // Grösse und Lage (Pixel); so lange (s) blinkt der Rand nach neuem Schaden
+      farben: ['#5c6874', '#ffd23c', '#ff3a2a'], blech: '#8a949e', innen: '#232b34', glas: '#46586a', randNeu: '#ffffff',
+      warn: { breite: 37, hoehe: 9, grund: '#0c0d10', farben: ['#1e2126', '#ffc21e', '#ff3018'], schrift: '#3c424a' },
+    },
     motorLeuchte: { abstand: 3, rand: '#101418', tafel: '#2a1a14', farbeAn: '#ff8a1e', farbeAus: '#6a2a18' },
     // M9a.2: Einstellung HUD-GRÖSSE: Faktor je HUD-Teil (zeit = Zeit-Tafel, Live-Vergleich und Meldung; notes = Pace-Notes
     // mit R-Countdown; karte = Minimap; tacho = Tachos). MITTEL = 1 = wie bisher. Ein Teil mit Faktor f malt auf eine
@@ -2592,6 +2598,74 @@ export const CONFIG = {
     farbe: '#ffd23c',          // Farbe von Zeichen und Zahl
   },
 
+  // --- Schäden am Auto (M14, js/schaden.js) ------------------------------
+  // In der Rally immer, in der Einzeletappe wählbar. Jedes Teil geht von 0 (heil) bis 100 (ganz kaputt)
+  schaden: {
+    gelb: 15, rot: 60,         // ab so viel wird ein Teil gelb bzw. rot angezeigt (und muss in den Service)
+    abTempo: 20,               // erst ab so viel km/h Richtung Hindernis gibt es Schaden (Wände: wenn die Motor-Strafe auslöst) ...
+    vollTempo: 80,             // ... und ab so viel km/h ist es ein voller Treffer
+    vollHinten: 35,            // rückwärts ist das Auto nie schnell: hinten ist es schon ab so viel km/h ein voller Treffer
+    mindest: 0.15,             // Anteil eines vollen Treffers, den der kleinste Treffer mit Schaden macht
+    sperre: 1,                 // so lange (s) nach einem Treffer zählt der nächste nicht (ein Crash = ein Treffer)
+    maxJeTreffer: 70,          // höchstens so viele Punkte je Teil und Treffer
+    // Punkte bei einem vollen Treffer. Schräg getroffen: von beidem ein Teil
+    treffer: {
+      vorne: { motor: 70, licht: 70, lenkung: 40 },
+      seite: { lenkung: 65, reifen: 60 },
+      hinten: { bremsen: 70 },
+      landung: { federung: 60, reifen: 15, bremsen: 15 },
+      wasser: { motor: 45 },
+      absturz: { motor: 25, lenkung: 25, bremsen: 20, federung: 30, reifen: 20, licht: 25 },
+    },
+    landung: { ab: 8.5, voll: 14 }, // harte Landung nach einem Sprung: ab so viel m/s senkrecht zum Boden kostet sie Schaden, voll ab ...
+    // Fahrwirkung: Werte bei 100, dazwischen gleichmässig. Wirkt nur über Eingaben und Faktoren, die ins Fahrmodell hineingehen (js/physics.js bleibt)
+    wirkung: {
+      motor: 0.17,             // so viel weniger Antrieb
+      motorLangsam: [6, 22],   // unter 6 m/s nur halb so viel, ab 22 m/s ganz (damit das Auto am steilen Schneehang immer hochkommt)
+      zug: 0.07,               // Lenkung: zieht zur Seite, Anteil vom vollen Einschlag ...
+      zugAb: [3, 14],          // ... beginnt bei 3 m/s, voll ab 14 m/s (nie im Stand)
+      spur: 0.6,               // ... und die schiefen Räder schleifen: so viel bremst es (m/s²) ...
+      bergauf: 9,              // ... bergauf weniger, ab 1 / 9 = 11 % Steigung gar nicht (sonst bliebe ein schwaches Auto fast stehen)
+      motorBergauf: [4, 0.35], // der Motorschaden zählt bergauf auch weniger: 1 - 4 mal Steigung, aber mindestens so ein Anteil
+      bremsen: 0.25,           // so viel weniger Bremskraft
+      federHalt: 0.03,         // Federung: auf losem und unebenem Boden etwas weniger Halt ...
+      landungVerlust: 0.08,    // ... eine harte Landung kostet so viel Tempo dazu ...
+      landungHalt: 0.18, landungZeit: 1.3, // ... und danach so lange (s) so viel weniger Halt (klingt ab)
+      federWeich: 1.1,         // Karosserie wankt und nickt so viel stärker (1.1 = gut doppelt) und schwingt länger nach
+      reifenGelb: 0.05,        // Reifen: so viel weniger Halt bis kurz vor dem Platten
+      platt: { halt: 0.09, zug: 0.03, bremst: 0.1, tempo: [140, 162] }, // Platten (ab rot): weniger Halt, leichtes Ziehen, bremst (m/s²), ab / bis km/h kein Antrieb mehr
+    },
+    // So sieht es aus (js/schadenbild.js), Masse in Metern
+    bild: {
+      beule: {
+        kante: 0.55,            // so lang dürfen die Kanten der Karosserie nach dem Unterteilen höchstens sein (kleiner = feinere Beulen, mehr Dreiecke)
+        vorneTief: 1.15, vorne: 0.2, vorneMehr: 0.26, // vorne: so weit hinten beginnt es; so weit geht die Nase zurück; auf der getroffenen Seite dazu
+        hintenTief: 0.85, hinten: 0.14, hintenMehr: 0.16, seite: 0.17, falte: 0.17, // Heck, Türen, Falten in Haube und Kofferraum
+        fluegelSchief: 0.22,   // so schief hängt der Flügel, bevor er abfällt
+      },
+      glasAb: 35,              // ab so vielen Beulen springen die Scheiben dieser Seite
+      kratzer: { je: { seiteL: 46, seiteR: 46, vorne: 40, oben: 34, hinten: 34, fluegel: 0 }, farben: ['#b4b8bc', '#3a3c40', '#8a8e92', '#5a4a3c'], glas: '#dfe8ee', glasDunkel: '#8ea2b4' },
+      lampeAus: '#1c1e22',     // Glas eines kaputten Scheinwerfers
+      // Rauch (js/staub.js, wie der Staub): gelb hell und dünn, rot dunkel und dick. ab = Höhe über dem Boden (m)
+      rauch: {
+        an: true, max: 90, seed: 414, farbe: '#c8ccd0', ab: 0.78, proSekunde: 46, ruhig: 1, drift: 0, handbremse: 0, anfahren: 0, leben: [0.8, 1.7], groesse: [0.35, 2.1], deckkraft: 1.25,
+        mitnehmen: 0.8, streuung: 0.5, driftSeitlich: 0, aufsteigen: 2.3, bremsen: 0.55, belaege: { hell: { farbe: '#e4e7e8', staerke: 0.35 }, dunkel: { farbe: '#2c2d30', staerke: 1.15 }, innenHell: { farbe: '#e4e7e8', staerke: 0.05 }, innenDunkel: { farbe: '#4a4b4e', staerke: 0.12 } }, // (innen: Cockpit und Haube, nur ein paar Fetzen, man muss die Strasse sehen)
+      },
+      funken: { max: 40, ab: 6, proSekunde: 70, leben: 0.45, gross: 0.05, farben: ['#fff2b0', '#ffc83c', '#ff8a1e'] }, // am platten Rad, ab so viel m/s
+      teile: { mit: 0.55, hoch: 3.6, springt: 0.38 }, // abgefallene Teile: Anteil vom Autotempo, Wurf nach oben (m/s), Sprungkraft am Boden
+      licht: { einer: 0.55, schwach: 0.42 }, // Scheinwerfer: Helligkeit mit einem und mit keinem heilen (nie ganz dunkel)
+      riss: { ort: [-0.34, 0.24], lang: 0.36, breit: 0.0045, farbe: '#e4ecf2' }, // Sprung in der Frontscheibe im Cockpit: Beifahrerseite, unten (m)
+      stand: { platt: 0.8, neigung: 1.5, federNeigung: 2.2, tiefer: 0.05 }, // platter Reifen (Höhe), Neigung (Grad), kaputte Federung: Neigung (Grad), tiefer (m)
+    },
+    // Aussehen: Beulen und Kratzer je Seite (0 bis 100)
+    beule: {
+      je: 85, kratzer: 70,     // Zuwachs bei einem vollen Treffer
+      streifen: 14, streifenMax: 45, // leichtes Streifen: nur Kratzer, höchstens so viele
+      absturz: 0.35,           // Beulen ringsum nach einem Absturz (Anteil eines vollen Treffers)
+      spiegel: 28, stossstange: 45, spoiler: 70, // ab so vielen Beulen auf dieser Seite fällt das Teil ab
+    },
+  },
+
   // --- Rally (M13d): mehrere Etappen gegen erfundene Gegner (js/rally.js Plan und Speicher, js/gegner.js Zeiten) ---
   rally: {
     laengen: [3, 6],           // Etappen je Rally (6 = jede Strecke zweimal)
@@ -2627,6 +2701,8 @@ export const CONFIG = {
       dreher: 0.05,            // so oft passiert einem Gegner ein Dreher (0.05 = jede zwanzigste Fahrt) ...
       dreherZeit: [5, 12],     // ... und so viele Sekunden kostet er
     },
+    // Pech der Gegner (M14, nur in Rallys ab 0.14): je 3 Etappen im ganzen Feld 0, 1, 2 oder 3 Pannen mit diesen Wahrscheinlichkeiten; zeit = Sekunden, die sie kosten
+    pannen: { wieViele: [0.1, 0.45, 0.35, 0.1], arten: { platten: [10, 25], motor: [8, 20], lenkung: [5, 15] } },
     // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
     fahrer: [
       { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen', figur: { haar: '#e8d08a', haut: '#f0cba8', hautDunkel: '#d0a07c', bart: '#d8b86a' } },
@@ -2667,6 +2743,12 @@ export const CONFIG = {
       ],
       bildHoch: 10,            // M13f: so viele Pixel rückt das Bild nach oben (Platz für Namen und Leiste unten)
       kameraDaneben: [16, 3.4, 4.8, 15.2, 2.9, 2.35, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
+    },
+    // Reparatur im Service-Park (M14): So viele Minuten hat das Team (Spielzeit, nur Anzeige); aufwand = Minuten für ein Teil mit 100 % Schaden, sonst anteilig.
+    // wert = so wichtig ist ein Teil für die Vorauswahl (etwa Sekunden je Etappe bei 100 %); licht: [am Tag, wenn bis zum nächsten Service eine Nacht kommt]
+    reparatur: {
+      minuten: 45, aufwand: { motor: 25, lenkung: 15, federung: 15, bremsen: 10, reifen: 5, licht: 5 },
+      wert: { motor: 3.2, lenkung: 3, bremsen: 3.4, federung: 1.7, reifen: 5, licht: [0.6, 5] },
     },
     // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {
@@ -2755,9 +2837,11 @@ export const CONFIG = {
         licht: ['KeyL', null],      // M13b: Licht (ABBLENDLICHT → FERNLICHT → AUS)
       },
       // Anzeige (M6)
+      schadenAnzeige: true,    // M14: kleines Auto mit den Schäden unten links (nur zu sehen, wenn etwas kaputt ist)
       minimap: true,           // Minimap oben rechts an/aus
       vergleich: true,         // Live-Vergleich unter der Zeit an/aus
       vergleichMit: 'best',    // 'best' = Platz 1 der Bestzeiten, 'letzter' = der letzte fertige Lauf
+      schaeden: false,         // M14: Schäden am Auto in der EINZELETAPPE an/aus (in der Rally immer an)
       modus: 'einzel',         // M13f: zuletzt benutzte Kachel unter FAHREN: 'einzel' oder 'rally'
       // Garage (M8c)
       tacho: 'auto',           // M8g: Tacho 'auto' (jedes Auto sein eigener) oder 'klassisch' (der Tacho bis 0.8f für alle)
@@ -3408,6 +3492,12 @@ export const CONFIG = {
         heulenTon: [300, 700], // ... wandert langsam zwischen diesen Tonhöhen (Hz) ...
         heulenGuete: 22,       // ... schmal (Güte des Bandpasses)
       },
+    },
+
+    // --- Schäden (M14, js/schadenton.js) ---
+    schaden: {
+      pegel: { scheibe: 0.3, teil: 0.42, platten: 0.5, bremsen: 0.2 },
+      stottern: { takt: [0.37, 0.53], dauer: 0.075, tief: 0.2 }, // Motor rot: zwei schiefe Takte (s), so lange (s) setzt er aus, so viel bleibt vom Pegel
     },
 
     // Service-Park und Zielrampe (M13f, js/buehnenton.js): Stärke je Klang (1 = voll). Wann was klingt: js/buehnenklang.js. Anhören: ton-labor.html, RALLY-BÜHNEN

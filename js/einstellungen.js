@@ -39,6 +39,7 @@ function uebernimm(d) {
   if (d.touchLayout === 'normal' || d.touchLayout === 'gespiegelt') einstellungen.touchLayout = d.touchLayout; // M9a.2
   if (d.hudGroesse === 'klein' || d.hudGroesse === 'mittel' || d.hudGroesse === 'gross') einstellungen.hudGroesse = d.hudGroesse; // M9a.2
   if (d.modus === 'einzel' || d.modus === 'rally') einstellungen.modus = d.modus; // M13f (fehlt = einzel)
+  if (typeof d.schaeden === 'boolean') einstellungen.schaeden = d.schaeden; // M14 (fehlt = aus)
   if (typeof d.fps === 'boolean') einstellungen.fps = d.fps;
   if (typeof d.schatten === 'boolean') einstellungen.schatten = d.schatten; // M10b.2
   if (d.zeit === 'zufall' || CONFIG.tageszeit.zeiten.includes(d.zeit)) einstellungen.zeit = d.zeit; // M13a (fehlt = heutiger Look)
@@ -61,6 +62,7 @@ function uebernimm(d) {
   if (Number.isFinite(d.musik)) einstellungen.musik = Math.max(0, Math.min(100, Math.round(d.musik))); // M7b (fehlt = 60)
   if (d.sprache === 'de' || d.sprache === 'en') einstellungen.sprache = d.sprache;
   // M6: Anzeige
+  if (typeof d.schadenAnzeige === 'boolean') einstellungen.schadenAnzeige = d.schadenAnzeige; // M14 (fehlt = an)
   if (typeof d.minimap === 'boolean') einstellungen.minimap = d.minimap;
   if (typeof d.vergleich === 'boolean') einstellungen.vergleich = d.vergleich;
   if (d.vergleichMit === 'best' || d.vergleichMit === 'letzter') einstellungen.vergleichMit = d.vergleichMit;

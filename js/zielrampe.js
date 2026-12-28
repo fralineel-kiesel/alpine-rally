@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { AUTO_MODELLE } from './autos.js';
 import { baueAuto } from './car.js';
+import { baueSchadenbild } from './schadenbild.js'; // M14
 import { baueFigurenFeld, gegnerFigur, pokalTeile } from './figur3d.js';
 import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText } from './kulisse.js';
 
@@ -81,7 +82,8 @@ export function baueZielrampe(opt) {
   const schmutz = opt.schmutz || { menge: 0, r: 0, g: 0, b: 0 }, autos = [], belegt = new Set([T[ich].auto + (opt.lack || AUTO_MODELLE[T[ich].auto].lackierungen[0])]);
   const bau = (z, dreckig) => { // eigenes Auto: gewählter Lack und echter Dreck; Gegner: ihr Werkslack (steht dasselbe Auto schon da: eine andere Farbe)
     const lacke = AUTO_MODELLE[z.auto].lackierungen, lack = z.du ? opt.lack : lacke.find((l) => !belegt.has(z.auto + l)) || lacke[0]; belegt.add(z.auto + lack); const a = baueAuto(z.auto, lack, opt.breite || 640); a.batterie(z.du && !!opt.batterie);
-    if (z.du && schmutz.hoch) a.uniforms.hoehe.value.y = CONFIG.wetter.dreck.hoehe; a.dreck(dreckig ? schmutz : { menge: Math.min(0.45, schmutz.menge * 0.6), r: schmutz.r, g: schmutz.g, b: schmutz.b }); szene.add(a.objekt); a.objekt.rotation.order = 'YXZ'; return a;
+    if (z.du && schmutz.hoch) a.uniforms.hoehe.value.y = CONFIG.wetter.dreck.hoehe; a.dreck(dreckig ? schmutz : { menge: Math.min(0.45, schmutz.menge * 0.6), r: schmutz.r, g: schmutz.g, b: schmutz.b }); szene.add(a.objekt); a.objekt.rotation.order = 'YXZ';
+    if (z.du && opt.schaden) { const B = baueSchadenbild(a), s = B.schief; B.zeige(opt.schaden); a.karosse.rotation.set(s.nicken, 0, s.rollen); a.karosse.position.y += s.hub; a.bild = B; } return a; // (M14: dein Auto so, wie es ins Ziel kam)
   };
   const fahrer = (z) => feld.neu(z.du ? { look: opt.look || 'fahrer', dinge: ['pokal', 'flasche'] } : { gegner: gegnerFigur(z.name), dinge: ['pokal', 'flasche'] });
   for (let p = 2; p >= 0; p--) { const z = T[p]; if (!z) continue; const a = bau(z, z.du), d = dachPlatz(a); autos[p] = { a, z, p, dach: d, f: fahrer(z), m: a.modell, haube: a.modell.batterie ? 0.95 : 0.9 }; }
@@ -103,7 +105,7 @@ export function baueZielrampe(opt) {
         const seit = (q) => X * (0.72 * q * q * (3 - 2 * q) + 0.28 * q * q), hoehe = (q) => HOCH * weich((q - RAMPE) / (HINTEN - RAMPE)), x = seit(s), da = 0.05; o.visible = an;
         const lauf = (z - START) * 1.03; o.position.set(x, (hoehe(z - A.m.raeder.z) + hoehe(z + A.m.raeder.z)) / 2 + 0.01, z); o.rotation.y = s > 0 ? Math.atan2(seit(Math.min(1, s + da)) - seit(Math.max(0, s - da)), (Math.min(1, s + da) - Math.max(0, s - da)) * (ZE + 7.5)) : 0; o.rotation.x = -Math.atan2(hoehe(z + A.m.raeder.z) - hoehe(z - A.m.raeder.z), 2 * A.m.raeder.z);
         for (const r of A.a.raeder) { r.dreh.rotation.x = lauf / A.m.raeder.radius; if (r.vorne) r.lenk.rotation.y = (1 - k) * Math.sign(X) * 0.18 * Math.sin(s * Math.PI); }
-        const nach = u - t0 - FAHRT; A.a.karosse.rotation.x = nach > 0 ? -0.02 * Math.sin(nach * 9) * Math.exp(-nach * 4) : 0.01 * k; A.a.lichter(k > 0.4 && nach < 0.5, false); A.a.lampen(dunkel ? 3 : nach < 1 ? 1 : 0);
+        const nach = u - t0 - FAHRT; A.a.karosse.rotation.x = (A.a.bild ? A.a.bild.schief.nicken : 0) + (nach > 0 ? -0.02 * Math.sin(nach * 9) * Math.exp(-nach * 4) : 0.01 * k); A.a.lichter(k > 0.4 && nach < 0.5, false); A.a.lampen(dunkel ? 3 : nach < 1 ? 1 : 0);
         // Fahrer: steigt aus, springt auf die Haube, aufs Dach
         const f = A.f, w = o.rotation.y, c = Math.cos(w), si = Math.sin(w), ort = (lx, lz, y) => { f.x = o.position.x + lx * c + lz * si; f.z = o.position.z - lx * si + lz * c; f.y = y; }; f.sichtbar = nach > 0.05; f.dreh = w;
         const st = nach / K.aufsDach * 3, by = HOCH + 0.01, dy = by + A.dach.y, hy = by + 0.86, tuer = A.m.masse.breite / 2 + 0.35;
@@ -142,7 +144,7 @@ export function baueZielrampe(opt) {
       // Schilder: wo im 320x180-Bild steht der Name (M13f: unter der Podestzahl; neben der Rampe: über dem Auto)?
       for (const sch of schilder) { sch.da = sch.p < 3 ? u > oben(sch.p) : u > 0.6; v.set(sch.p < 3 ? PLATZ[sch.p][0] : 9.1, sch.p < 3 ? 0.1 : 1.75, sch.p < 3 ? VORN + 0.05 : 3).project(kamera); sch.x = (v.x + 1) * 160; sch.y = (1 - v.y) * 90; }
     },
-    dispose() { for (const A of autos) if (A) A.a.dispose(); if (neben) neben.a.dispose(); raeumeAuf(szene); },
+    dispose() { for (const A of autos) if (A) { if (A.a.bild) A.a.bild.dispose(); A.a.dispose(); } if (neben) { if (neben.a.bild) neben.a.bild.dispose(); neben.a.dispose(); } raeumeAuf(szene); },
   };
   S.schritt(0);
   return S;

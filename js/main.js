@@ -86,6 +86,11 @@ import { baueRegen } from './regen.js'; // M13c
 import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN, REGEN, SCHNEESTURM
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
+import { baueSchaden, leseProbe, stufe as schadenStufe } from './schaden.js'; // M14: Schäden am Auto
+import { baueSchadenHud } from './schadenhud.js';
+import { heckmotor } from './autoteile.js';
+import { baueSchadenbild } from './schadenbild.js';
+import { baueSchadenFlug } from './schadenflug.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
 import { baueLookVorschau, erststartNoetig } from './profil.js'; // M13e: Name, Land, Look
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
@@ -262,6 +267,8 @@ strassenrand.hindernisse.push(...seilbahn.hindernisse);
 // M10c.1: Wand-Strafe (js/wand.js) für Leitplanken, Zäune, Geländer, Absperr-Wände und die Felswand
 const wand = baueWand();
 const kollision = baueKollision([...pflanzen.hindernisse, ...strassenrand.hindernisse, ...kuehe.hindernisse], materialVon, wand);
+// M14: Schäden am Auto (js/schaden.js). Probeschalter ?schaden=motor:80,reifen:100: so beginnt jeder Start, gespeichert wird dann nichts
+const schaden = baueSchaden(), PROBE_SCHADEN = leseProbe(window.location.search), schadenHud = baueSchadenHud(schaden);
 const checkpoints = baueCheckpointTore(szene, strecke, netz);
 const staub = baueStaub(szene); // Staub auf Schotter (M3a) und Wiesenweg (M3b)
 const gischt = baueStaub(szene, CONFIG.wetter.gischt, 'gischt'); // M13c: Gischt bei Regen
@@ -278,6 +285,18 @@ function masseSetzen(m) {
   staubAuto.hinten = m.staub.hinten; staubAuto.seite = m.staub.seite;
 }
 masseSetzen(auto.modell);
+// M14: Beulen, Kratzer, lose Teile am Auto; Rauch, Funken und herumfliegende Teile
+let autoSchaden = baueSchadenbild(auto), autoSchadenNr = -1;
+const schadenFlug = baueSchadenFlug(szene, (x, z) => bodenHoehe(x, z)), flugAuto = { x: 0, z: 0, richtung: 0, vx: 0, vz: 0, tempo: 0, inLuft: false };
+// Jedes Bild: das Auto so zeigen, wie es ist (umgebaut nur, wenn sich etwas geändert hat)
+function schadenZeigen(dt, imRennen) {
+  if (autoSchadenNr !== schaden.nr) {
+    autoSchadenNr = schaden.nr; autoSchaden.zeige(schaden.beruehrt ? schaden.z : null); lampen.defekt = schadenStufe(schaden.z.licht); lampen.seite = schaden.z.lampe;
+    if (auto.innenraum) auto.innenraum.riss(schaden.z.vorne >= CONFIG.schaden.bild.glasAb);
+  }
+  const a = flugAuto; a.x = physik.x; a.z = physik.z; a.richtung = physik.richtung; a.vx = physik.vx; a.vz = physik.vz; a.tempo = physik.tempo; a.inLuft = flug.inLuft;
+  schadenFlug.bild(dt, auto, schaden.z, a, heckmotor(auto.modell.id), imRennen && !(wasserBad.aktiv && !wasserBad.versetzt));
+}
 let rallyF = null; // M13d: Rally (js/rallyfahrt.js, gebaut nach dem Menü); rallyF.aktiv = man ist gerade in einer Rally
 const qDemo = {}; // (Streckenmeter in der Demofahrt)
 // M13a: Tageszeit (js/tageszeit.js), live umgeschaltet. ?zeit=abend (nur Werkzeuge/Tests): gilt für diese Sitzung, nicht gespeichert.
@@ -304,7 +323,7 @@ const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? t
 const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
 const regen = baueRegen(szene, { strecke, netz, welt, himmel: () => himmel, lampen, sturm: NASS_ART === 'schneesturm' }); // M13c
-tageszeit = baueTageszeit({ regen, gischt, szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
+tageszeit = baueTageszeit({ rauch: schadenFlug.rauch, regen, gischt, szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
 let wetterWahl = new URLSearchParams(window.location.search).get('wetter') || einstellungen.wetter; // M13c (?wetter=regen: nur Werkzeuge/Tests)
@@ -392,6 +411,11 @@ function sprungZaehlen() {
   stat.spruenge++;
   stat.weitester = Math.max(stat.weitester, L.weite); stat.hoechster = Math.max(stat.hoechster, L.hoehe); stat.laengste = Math.max(stat.laengste, L.zeit);
 }
+// M14: harte Landung nach einem Sprung: Schaden an der Federung
+function landungSchaden() {
+  const L = CONFIG.schaden.landung, v = flug.letzteLandung.vSenk;
+  if (schaden.an && rennen.zustand === 'laeuft' && v >= L.ab) schaden.landung((v - L.ab) / (L.voll - L.ab));
+}
 const statResets = () => rueck.anzahl - stat.resetsBasis;
 // Aufprall melden: wucht = Tempo Richtung Hindernis (m/s). Zählt einmal, dann rennablauf.aufprallSperre Ruhe
 function aufprallZaehlen(wucht) {
@@ -418,12 +442,13 @@ const sk = { e: 0, yAb: 0, land: 99, ruckT: 99, ruckAmp: 0, ruckPx: 0, ruckAktiv
 const sprungTonInfo = { haerte: 0, klasse: 'sauber', s: 0, untergrund: 'asphalt' };
 const optik = { neigX: 0, neigZ: 0 }; // Neigung zum Gelände (seit M8a: Nicken und Rollen in js/federung.js)
 // M11d: Kameras HECK (unten, kameraFuehren), VOGEL und HAUBE (js/kameras.js); STANDARD-KAMERA gilt ab neustart()
+const haubeHoch = { vor: 0, hoch: 0, blickNeigung: 0 };
 const kams = baueKameras({
   kamera, physik, flug, auto: () => auto, bodenHoehe: (x, z) => bodenHoehe(x, z), korrektur: (p, u) => kameraKorrektur(p, u),
   steigung: () => Math.tan(optik.neigX),
   // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
   baeume: () => [...pflanzen.tannen, ...(pflanzen.laubbaeume || [])].map((b) => ({ x: b.x, z: b.z, r: (b.b || 4) * 0.4, h: b.h || 10, y: b.y ?? welt.gelaendeHoehe(b.x, b.z) })),
-  hauben: () => { const H = CONFIG.kamera.modi.haube; return H.autos[auto.modell.id] || H.autos.rt4; },
+  hauben: () => { const H = CONFIG.kamera.modi.haube, P = H.autos[auto.modell.id] || H.autos.rt4; if (!(schaden.z.vorne > 0)) return P; haubeHoch.vor = P.vor - (P.vor > 1.1 ? 0.35 * schaden.z.vorne / 100 : 0); haubeHoch.hoch = P.hoch + schaden.z.vorne / 100 * CONFIG.schaden.bild.beule.falte * 1.1; haubeHoch.blickNeigung = P.blickNeigung; return haubeHoch; }, // (M14: über den Falten der verbeulten Haube)
   // M12a: Kamerapunkt im Cockpit (nur Autos mit Innenraum, sonst null: COCKPIT wird übersprungen)
   cockpit: () => (auto.innenraum ? CONFIG.kamera.modi.cockpit.autos[auto.modell.id] : null),
   federung, neigung: optik, belag: () => untergrund, // M12a.2: fürs Cockpit (Kopf und Auto bewegen sich getrennt)
@@ -496,6 +521,51 @@ function setzeAuf(s, seite = 0) {
   kameraSofort();
 }
 
+// M14: Schaden vom Start: Rally = Stand vom Etappenstart (Neustart und Abbruch holen ihn zurück), Einzeletappe = heil, nur mit SCHÄDEN AN
+function schadenStart() {
+  if (rallyF && rallyF.aktiv) schaden.setze(rallyF.schaden, true);
+  else schaden.setze(PROBE_SCHADEN, einstellungen.schaeden || !!PROBE_SCHADEN);
+  if (schaden.an) autoSchaden.vorbereiten();
+  wandTreffer.tempo = 0; wandTreffer.strafen = wand.strafen; schadenBild.treffer = 0; schadenBild.wartet = false; schadenHud.seit = 99; schadenFlug.leeren();
+}
+// Titel, Menü, Demofahrt: immer das heile Auto
+function demoStarten() { schaden.setze(null, false); schadenFlug.leeren(); demo.start(); }
+// Stärkster Stoss im laufenden Wandkontakt (Tempo km/h, Richtung im Auto): Er zählt, wenn die Wand ihre Motor-Strafe auslöst
+const wandTreffer = { tempo: 0, vor: 0, links: 0, seite: 0, laengs: 0, strafen: 0, seit: 99 };
+// Ein Schritt im Rennen: felsW, nx, nz = Stoss an der Felswand (m/s, Richtung vom Fels zum Auto)
+function schadenSchritt(dt, felsW, felsX, felsZ) {
+  schaden.schritt(dt);
+  const k = kollision, W = wandTreffer; W.seit += dt;
+  if (wasserBad.aktiv) { W.tempo = 0; W.strafen = wand.strafen; return; }
+  const amFels = felsW > k.wucht, tempo = Math.max(k.wucht, felsW) * 3.6, neu = wand.strafen !== W.strafen || (wand.strafe && wand.epDauer > 0);
+  if (W.seit > CONFIG.kollision.wandStrafe.trennung) W.tempo = 0;
+  if (wand.kontakt) W.seit = 0;
+  if (tempo > 0) {
+    const nx = amFels ? felsX : k.wuchtNx, nz = amFels ? felsZ : k.wuchtNz, sx = Math.sin(physik.richtung), sz = Math.cos(physik.richtung);
+    const vor = -(nx * sx + nz * sz), links = -(nx * sz - nz * sx), seite = amFels ? links : k.wuchtS, laengs = amFels ? vor : k.wuchtV;
+    if (!amFels && !k.wuchtWand) { // Baum, Stein, Stamm
+      if (tempo >= CONFIG.schaden.abTempo) schaden.aufprall(tempo, vor, links, seite, laengs); else if (physik.tempo * 3.6 > CONFIG.schaden.abTempo) schaden.streifen(vor, links);
+    } else {
+      if (tempo > W.tempo) { W.tempo = tempo; W.vor = vor; W.links = links; W.seite = seite; W.laengs = laengs; }
+      if (!neu && physik.tempo * 3.6 > CONFIG.schaden.abTempo) schaden.streifen(vor, links);
+    }
+  }
+  if (neu) { if (W.tempo > 0) schaden.aufprall(W.tempo, W.vor, W.links, W.seite, W.laengs); W.tempo = 0; W.strafen = wand.strafen; }
+}
+
+// Jedes Bild im Rennen: neuer Schaden? Dann Meldung und Klang (nach einem Absturz erst, wenn das Auto wieder auf der Strasse steht)
+const schadenBild = { treffer: 0, wartet: false };
+function schadenMelden(dt) {
+  schadenHud.schritt(dt); const B = schadenBild, L = schaden.letzter;
+  if (schaden.treffer < B.treffer) B.treffer = schaden.treffer; // (neu gestartet)
+  if (schaden.treffer !== B.treffer) {
+    B.treffer = schaden.treffer; B.wartet = !!L.schlimmer; schadenHud.neu(); const v = Math.max(L.vorne, L.links, L.rechts, L.hinten);
+    if (L.art === 'aufprall' && v > 0.35) ton.schadenTon('scheibe', 0.4 + 0.6 * v);
+    if (L.neuAb) { ton.schadenTon('teil', 0.6 + 0.4 * v, 0.12); schadenFlug.wirf(L.neuAb, autoSchaden, auto, physik.vx, physik.vz); }
+  }
+  if (B.wartet && !(wasserBad.aktiv && !wasserBad.versetzt)) { B.wartet = false; zeigeMeldung(t(`schaden.${L.schlimmer}.${L.stufe}`), L.stufe === 2 ? 'rot' : 'gelb'); }
+}
+
 function neustart() {
   kams.setze(einstellungen.kamera, false); // M11d: neues Rennen und Neustart beginnen mit der STANDARD-KAMERA
   setzeAuf(CONFIG.strasse.spawnBeiMeter);
@@ -523,6 +593,7 @@ function neustart() {
   dreck.menge = 0; dreck.hoch = false;
   if (rallyF && rallyF.aktiv) Object.assign(dreck, rallyF.schmutz); // M13d: in der Rally bleibt der Schmutz bis zum Service
   auto.dreck(dreck);
+  schadenStart(); // M14
   tonInfo.wucht = 0; tonInfo.kontaktArt = -1; tonEingabe.gas = 0; tonEingabe.bremse = 0; tonEingabe.handbremse = false;
   pnStand = paceNotes.anzeige.erschienen;
 }
@@ -578,6 +649,7 @@ function aufStrasse() {
 const qAuto = {}, qGrenze = {};
 const SPERRE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false };
 // leere Eingabe (nichts gedrückt); wird nie verändert
+const SCHADEN_EINGABE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }; // M14
 const LEER = Object.freeze({ gas: 0, bremse: 0, lenkung: 0, handbremse: false, reset: false, debug: false, notes: false, pause: false, hud: false, kamera: false });
 const SCHRITT = 1 / 120;
 let untergrund = 'asphalt';
@@ -623,6 +695,9 @@ function physikSchritt(dt, e, nurFahren = false) {
   // (M3c: Stärke in config.js, startZiel.zielBremse – das Auto steht vor der Absperrung der Ausrollstrecke)
   const zb = CONFIG.startZiel && CONFIG.startZiel.an !== false ? CONFIG.startZiel.zielBremse : 0.35;
   if (rennen.zustand === 'ziel' && !nurFahren) eingabe = { ...e, gas: 0, bremse: physik.vVor > 0.5 ? Math.max(e.bremse, zb) : 0 };
+  // M14: Schäden wirken nur hier: Ziehen am Lenkrad, weniger Antrieb, Halt und Bremskraft (js/schaden.js). Im Ziel nicht mehr: Es bremst von selbst vor der Absperrung
+  const kaputt = schaden.kaputt && !nurFahren && rennen.zustand !== 'ziel';
+  if (kaputt) { schaden.ruhig(dt); const E = SCHADEN_EINGABE; E.gas = eingabe.gas; E.bremse = eingabe.bremse; E.handbremse = eingabe.handbremse; E.lenkung = begrenze(eingabe.lenkung + schaden.ziehen(physik.vVor), -1, 1); eingabe = E; }
   lichtEin.gas = eingabe.gas; lichtEin.bremse = eingabe.bremse; lichtEin.handbremse = eingabe.handbremse; // M8a: nur für die Lichter
 
   const xAlt = physik.x, zAlt = physik.z, hAlt = boden.h, wAlt = physik.richtung;
@@ -632,13 +707,14 @@ function physikSchritt(dt, e, nurFahren = false) {
   getriebe.schaltFaktor = wand.strafeRest > 0 ? CONFIG.kollision.wandStrafe.schaltFaktor : 1;
   const motor = getriebe.schritt(dt, eingabe, physik.vVor, physik.tempo, u.schub ?? u.grip, boden.art);
   if (wand.strafeRest > 0) motor.beschl *= wand.leistung();
+  if (kaputt) motor.beschl *= schaden.antrieb(physik.tempo, (hv - hh) / 2.6);
   // M10c: in der Luft (Sprung) kein Reifenmodell: Tempo und Blickrichtung bleiben
   const fliegt = flug.inLuft;
   if (fliegt) physik.luftSchritt(dt, eingabe);
   else physik.schritt(dt, eingabe, {
-    grip: u.grip, rollen: u.rollen, rollenTempo: u.rollenTempo, steigung: begrenze((hv - hh) / 2.6, -0.5, 0.5),
+    grip: kaputt ? u.grip * schaden.haltJetzt(boden.art !== 'asphalt') : u.grip, rollen: kaputt ? u.rollen + schaden.bremst(physik.vVor, (hv - hh) / 2.6) : u.rollen, rollenTempo: u.rollenTempo, steigung: begrenze((hv - hh) / 2.6, -0.5, 0.5),
     rueckwaerts: u.rueckwaerts ?? 1, heck: u.heck ?? 1, stabilitaet: u.stabilitaet ?? 1, geradeaus: u.geradeaus ?? 1,
-    rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: boden.art, bremsen: u.bremsen ?? 1, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1: Tiefschnee im Skigebiet)
+    rueckwaertsMax: u.rueckwaertsMax ?? 1, belag: boden.art, bremsen: kaputt ? (u.bremsen ?? 1) * schaden.W.bremsen : u.bremsen ?? 1, rollenQuadrat: u.rollenQuadrat ?? 0, // (M11b.1: Tiefschnee im Skigebiet)
   }, motor);
 
   // Zu steiler Hang (neben der Strasse): da kommt das Auto nicht hoch
@@ -684,6 +760,7 @@ function physikSchritt(dt, e, nurFahren = false) {
   // Wer von der Wiese her auf Anfang oder Ende der Wand zufährt (also schon "hinter" der Wandfläche ist),
   // wurde früher in einem Schritt Meter weit auf die Strasse geworfen; jetzt hält ihn der Fels wie ein Hang auf.
   const wk = wandKontakt(q2, xAlt, zAlt, wAlt);
+  let felsW = 0, felsX = 0, felsZ = 0; // M14: für die Schäden
   // (M5b: vor der Felswand das Tempo hinein messen, für die Statistik; die Wand selbst ist unverändert.
   //  Die unsichtbaren Grenzen weiter unten zählen nicht als Aufprall, Linos Wunsch)
   if (wk.strasse > 0) {
@@ -691,12 +768,14 @@ function physikSchritt(dt, e, nurFahren = false) {
     wucht = Math.max(wucht, gw);
     if (gw > tonW) { tonW = gw; tonArt = FELS; } // M7a: Wand = Felswand-Ton
     tonKontakt = FELS;
+    felsW = gw; felsX = -rx * q2.wandSeite; felsZ = -rz * q2.wandSeite;
     felsWand(rx * q2.wandSeite, rz * q2.wandSeite, wk.strasse);
   } else if (wk.fels > 0) {
     const gw = grenzWucht(wk.nx, wk.nz);
     wucht = Math.max(wucht, gw);
     if (gw > tonW) { tonW = gw; tonArt = FELS; }
     tonKontakt = FELS;
+    felsW = gw; felsX = -wk.nx; felsZ = -wk.nz;
     felsWand(wk.nx, wk.nz, wk.fels);
   }
   // M10c.1: Schleifen an der Wand kostet Tempo; Ton, Haptik und Staub nach dem verlorenen Tempo
@@ -755,10 +834,15 @@ function physikSchritt(dt, e, nurFahren = false) {
   }
 
   // M10c: Höhe nachführen (abheben nur in einer Sprungzone, in der Luft Wurfparabel bis zum Aufsetzen)
-  if (flug.zonen.length && flug.nachher(dt, physik, xAlt, zAlt, q2, bodenHoehe) && !nurFahren) sprungZaehlen();
+  if (flug.zonen.length && flug.nachher(dt, physik, xAlt, zAlt, q2, bodenHoehe) && !nurFahren) {
+    sprungZaehlen();
+    if (kaputt) { const f = schaden.gelandet(flug.letzteLandung.haerte); physik.vx *= f; physik.vz *= f; } // M14: kaputte Federung: Landungen kosten mehr
+    landungSchaden();
+  }
 
   if (nurFahren) return; // Demo-Fahrt: kein Rennstand (und keine Statistik)
   aufprallZaehlen(wucht);
+  if (schaden.an && rennen.zustand === 'laeuft') schadenSchritt(dt, felsW, felsX, felsZ); // M14
   // M7a: für den Ton merken (stärkster Kontakt im Bild; die unsichtbaren Grenzen machen keinen Ton)
   if (tonW > tonInfo.wucht) { tonInfo.wucht = tonW; tonInfo.art = tonArt; }
   if (tonKontakt >= 0) { tonInfo.kontaktArt = tonKontakt; tonInfo.kontaktTempo = physik.tempo; }
@@ -869,6 +953,7 @@ function wasserSchritt(dt, q) {
     if (ns && ns.see.zurueck != null && ns.d < 2 && wasserBad.sicherS > ns.see.zurueck && wasserBad.sicherS < ns.see.zurueck + 250) wasserBad.sicherS = ns.see.zurueck;
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
     ton.platsch(1);
+    schaden.wasser(); // M14
     staub.spritzer(physik.x, b.h + tiefe, physik.z, W.spritzer, 1);
     return;
   }
@@ -905,6 +990,7 @@ function absturzSchritt(dt, q) {
     wasserBad.sicherS = zurueck;
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
     zeigeMeldung(t('hud.absturz'), 'rot');
+    schaden.absturz(); // M14
     ton.absturzTon(); // M11c.1: fallendes Pfeifen, dumpfer Aufschlag
     return;
   }
@@ -1044,9 +1130,11 @@ function autoZeichnen(dt, wegStrecke) {
     const a = o.feder.gelaendeAbstand;
     const krumm = a === 1.3 ? (hv - 2 * hm + hh) / (a * a)
       : (bodenHoehe(x + fx * a, z + fz * a) - 2 * hm + bodenHoehe(x - fx * a, z - fz * a)) / (a * a);
+    federung.weich = schaden.W.weich; // M14
     federung.schritt(dt, physik.beschlVor, physik.beschlSeit, flug.inLuft ? 0 : physik.vVor * physik.vVor * krumm);
   }
-  auto.federung(federungFuer()); // (M11d: im Haube-Modus abgeschwächt, nur Optik)
+  const f = federungFuer(); auto.federung(f === federung ? autoSchaden.federung(f) : f); // (M14: mit Schaden steht es schief)
+  // (M11d: im Haube-Modus abgeschwächt, nur Optik)
   const radMax = o.radEinschlagMax * Math.PI / 180; // sichtbarer Einschlag begrenzt (Physik unverändert)
   radZustand.lenkwinkel = begrenze(physik.lenkwinkel, -radMax, radMax);
   radZustand.strecke = wegStrecke; radZustand.tempo = physik.vVor;
@@ -1168,7 +1256,7 @@ function kameraFuehren(dt) {
   // M12a: Innenraum nur im Cockpit (sonst unsichtbar: keine Zeichenaufrufe)
   // (M12a.1: dazu die Aussenhaut ohne Kabine, Boden und Aussenspiegel, js/car.js)
   // (M12a.2: im Übergang von einer anderen Kamera erst, wenn die Kamera beim Auge des Fahrers ist: sonst sieht man ein halbes Auto)
-  auto.cockpitSicht(kams.imCockpit); staub.abstand(kams.imCockpit ? CONFIG.kamera.modi.cockpit.staubAb : 0); gischt.abstand(kams.imCockpit ? CONFIG.kamera.modi.cockpit.staubAb : 0);
+  auto.cockpitSicht(kams.imCockpit); staub.abstand(kams.imCockpit ? CONFIG.kamera.modi.cockpit.staubAb : 0); gischt.abstand(kams.imCockpit ? CONFIG.kamera.modi.cockpit.staubAb : 0); schadenFlug.innen = kams.imCockpit || kams.modus === 'haube'; schadenFlug.rauch.abstand(kams.imCockpit ? 1.6 : schadenFlug.innen ? 0.9 : 0); // (M14)
   // nur für automatische Screenshots: Kamera frei setzen
   const t = window.__alpineRally && window.__alpineRally.testKamera;
   if (t) {
@@ -1356,7 +1444,7 @@ function zielErreicht() {
     zeit: rennen.endZeit, cps, auto: laufAuto(),
     aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, wetter: wetter.eintrag, // (M13a, M13c)
   };
-  const probe = !!rallyF && rallyF.aktiv && rallyF.probe; // M13d: Proberally (?rallyprobe=1) schreibt nichts
+  const probe = rallyF && rallyF.aktiv ? rallyF.probe : !!PROBE_SCHADEN; /* (M14: auch ?schaden=...) */ // M13d: Proberally (?rallyprobe=1) schreibt nichts
   const erg = probe ? { platz: 0, bisher: null, anzahl: 0, gespeichert: true, datum: null, gesamtPlatz: 0, gesamtBisher: null } : speichereBestzeit(etappe.id, eintrag);
   if (!probe) speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
   lauf.ergebnis = {
@@ -1398,7 +1486,7 @@ function zumMenue() {
 }
 function zumHauptmenue() {
   neustart(); lampen.standard();
-  demo.start();
+  demoStarten();
   ablauf.wechsle('menue');
 }
 function zumTitel() { ablauf.wechsle('titel'); }
@@ -1431,11 +1519,13 @@ rallyF = baueRallyFahrt({
   auto: () => ({ auto: autoWahl.modell, lack: auto.lackName }), autoModell: () => auto, batterie: () => einstellungen.batterie, ergebnis: () => lauf.ergebnis,
   setzeUmwelt: (zeit, w) => { tageszeit.setze(zeit); wetterSetzen(w); },
   normaleUmwelt: () => { tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE); wetterSetzen(wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl); },
+  schaden: () => schaden.stand(), probeSchaden: PROBE_SCHADEN, // M14
   dreck: () => ({ menge: dreck.menge, r: dreck.r, g: dreck.g, b: dreck.b, hoch: !!dreck.hoch }),
   tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang, ohnePublikum) => ton.fanfare(lang, ohnePublikum),
   // Probeschalter: Auto hinter die Ziellinie stellen, Zeit eintragen; der Zielbildschirm kommt danach wie nach einer echten Fahrt
-  ueberspringen: (zeit, cps) => {
+  ueberspringen: (zeit, cps, kaputt = null) => {
     if (ablauf.zustand !== 'pause') return;
+    if (kaputt) schaden.setze(kaputt, true); // M14
     setzeAuf(Math.min(strecke.laenge - 5, strecke.zielS + 6)); rennen.zustand = 'ziel'; rennen.zeit = rennen.endZeit = zeit; rennen.zwischenzeiten = cps; rennen.naechsterCp = checkpoints.length;
     const f = dreckFarben[CONFIG.wetter.boden[NASS_ART].schotter && STRECKE.id !== 'alpen' ? 'schotter' : 'wiesenweg'], n = wetter.regen ? CONFIG.wetter.dreck.dunkler : 1;
     dreck.r = f.r * n; dreck.g = f.g * n; dreck.b = f.b * n; dreck.menge = CONFIG.autoOptik.dreck.max; dreck.hoch = dreck.hoch || wetter.regen; auto.dreck(dreck);
@@ -1476,11 +1566,11 @@ function autoWechseln(id, lack = null, merken = true) {
   if (modellNeu) {
     const v = vorschauModelle.get(w.modell); // (M8d: die Vorschau dieses Autos wird nicht mehr gebraucht)
     if (v) { v.dispose(); vorschauModelle.delete(w.modell); }
-    auto.dispose();
+    autoSchaden.dispose(); schadenFlug.leeren(); auto.dispose();
     auto = baueAuto(w.modell, lackName, renderer.domElement.width);
     tageszeit.auto(); // M13a: Innenraum im Ton der Tageszeit
     szene.add(auto.objekt);
-    masseSetzen(auto.modell);
+    masseSetzen(auto.modell); autoSchaden = baueSchadenbild(auto); autoSchadenNr = -1; // (M14)
   } else if (lackName && lackName !== auto.lackName) auto.lackierung(lackName);
   const neu = modellNeu || w.profil !== aktivesProfil() || w.auto !== autoWahl.auto;
   autoWahl = w;
@@ -1492,7 +1582,7 @@ function autoWechseln(id, lack = null, merken = true) {
     dreck.menge = 0;
     auto.dreck(dreck);
     federung.reset();
-    if (ablauf.ist('titel', 'menue')) demo.start(); else neustart(); // (Fahrphysik sauber auf den Start)
+    if (ablauf.ist('titel', 'menue')) demoStarten(); else neustart(); // (Fahrphysik sauber auf den Start)
     referenzLaden(); // M8h: Live-Vergleich gegen die Bestzeit des neuen Autos (beim Start wird sie ohnehin neu geladen)
     if (fahrlabor && fahrlabor.alleZeigen) fahrlabor.alleZeigen();
   }
@@ -1510,7 +1600,7 @@ ablauf.registriere('menue', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln,
 ablauf.registriere('rennen', { welt: 'rennen', hud: true, betreten: (alt) => { if (alt !== 'countdown') { eingabeLeeren(); akku = 0; } } });
 ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.abdunkelnPause, betreten: () => menue.zeige(rallyF.aktiv ? rallyF.seiten.pause : seiten.pause, true) }); // (M13f: vorher war kein Menü zu sehen: nur einblenden)
 // M13d: Rally-Seiten ausserhalb der Fahrt (Fahrplan, Vorschau ...), dahinter die Demo-Fahrt auf der nächsten Etappe
-ablauf.registriere('rally', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => { if (alt !== 'menue') { neustart(); demo.start(); } menue.zeige(seite); } });
+ablauf.registriere('rally', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => { if (alt !== 'menue') { neustart(); demoStarten(); } menue.zeige(seite); } });
 // M5b: Countdown (Welt läuft, Auto gesperrt, HUD ohne Menü) und Zielbildschirm (Welt läuft weiter, abgedunkelt)
 ablauf.registriere('countdown', { welt: 'rennen', hud: true, betreten: () => { eingabeLeeren(); akku = 0; } });
 ablauf.registriere('ziel', {
@@ -1709,6 +1799,7 @@ function cockpitBild(dt) {
   if (cockpitTacho.kombi !== I.kombi) cockpitTacho.setze(I.kombi); // M12b
   if (I.tachoMaterial.map !== cockpitTacho.textur) { I.tachoMaterial.map = cockpitTacho.textur; I.tachoMaterial.needsUpdate = true; cockpitTacho.neu(); }
   cockpitTacho.malen(dt);
+  if (I.warn) { I.warn.visible = schadenHud.sichtbar; if (schadenHud.sichtbar) { schadenHud.warnlampen(); if (I.warn.material.map !== schadenHud.textur) { I.warn.material.map = schadenHud.textur; I.warn.material.needsUpdate = true; } } } // M14
   if (I.tripMaterial.map !== tripAnzeige.textur) { I.tripMaterial.map = tripAnzeige.textur; I.tripMaterial.needsUpdate = true; }
   tripAnzeige.malen();
 }
@@ -1821,6 +1912,7 @@ function schleife(jetzt) {
     autoZeichnen(dt, weg);
     if (flug.zonen.length) sprungBild(dt, def.welt === 'rennen' && ablauf.zustand === 'rennen'); // M10c
     dreckSchritt(dt); // M8a
+    schadenZeigen(dt, def.welt === 'rennen'); if (def.welt === 'rennen') schadenMelden(dt); // M14
     // Staub (nur auf Schotter und Wiesenweg): Werte ohne neue Objekte übergeben
     const ea = def.welt === 'demo' ? demo.eingabe : e;
     staubAuto.x = physik.x; staubAuto.z = physik.z; staubAuto.y = auto.objekt.position.y;
@@ -1839,7 +1931,7 @@ function schleife(jetzt) {
   else {
     if (def.welt === 'rennen') kameraFuehren(dt);
     else if (def.welt === 'demo') {
-      auto.cockpitSicht(false); staub.abstand(0); gischt.abstand(0); kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
+      auto.cockpitSicht(false); staub.abstand(0); gischt.abstand(0); schadenFlug.rauch.abstand(0); schadenFlug.innen = false; kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
       schwarz = demo.bild(dt, auto.objekt.position.y);
       welt.himmel.position.copy(kamera.position);
     }
@@ -1896,6 +1988,7 @@ function schleife(jetzt) {
       maxS: vergleich.spur.maxS, cpNaechster: rennen.naechsterCp, vergleich: vgl, vergleichQuelle: vergleich.ref.quelle,
       autoX: physik.x, autoZ: physik.z, richtung: physik.richtung, // M6.1: Minimap fährt mit dem Auto mit
       ohneTacho: kams.modus === 'cockpit', // M12a.1
+      schaden: schadenHud, heckmotor: heckmotor(auto.modell.id), // M14
       // (M13d: hinter Zwischenstand, Service-Park und Siegerehrung kein HUD)
       hudAus: !hudSchalter.an || (rallyF.aktiv && ablauf.zustand === 'ziel' && menue.seite !== rallyF.seiten.ziel), hudHinweis: hudSchalter.hinweis,
       naechsterCp: rennen.naechsterCp < checkpoints.length
@@ -1992,6 +2085,8 @@ function tonBild(dt) {
   tonZ.tempo = physik.tempo; tonZ.vVor = physik.vVor; tonZ.untergrund = untergrund; tonZ.drift = physik.driftWinkel;
   tonZ.regen = wetter.regen; tonZ.sturm = wetter.sturm; tonZ.boe = regen.boe; tonZ.innen = kams.imCockpit; // M13c
   tonZ.motorStrafen = wand.strafen; // M10c.2: neuer Wand-Treffer mit Motor-Strafe = Aussetzer im Motor-Ton
+  // M14: Motor stottert bei Rot, Platten flattert, kaputte Bremsen quietschen
+  tonZ.schadenMotor = schadenStufe(schaden.z.motor) === 2 ? 1 : 0; tonZ.schadenPlatt = schaden.W.platt ? 1 : 0; tonZ.schadenBremse = schadenStufe(schaden.z.bremsen) ? 0.5 + schaden.z.bremsen / 200 : 0;
   tonZ.ladedruck = anzeigeLadedruck(); tonZ.turboAn = !!CONFIG.getriebe.turbo.an; // M8b
   tonZ.turboMal = tonWerte.turboMal; tonZ.knallMal = tonWerte.knallMal; // M8c: Ton je Auto (Fahrprofil, Block "ton")
   tonZ.motorAus = wasserBad.aktiv && !wasserBad.versetzt; // M10b.2: im tiefen Wasser abgewürgt
@@ -2032,7 +2127,7 @@ ton.beiKnall((art, zeit, staerke) => {
 neustart();
 lade.style.display = 'none';
 if (menueAn) {
-  demo.start();
+  demoStarten();
   // Ton nach einem Neuladen erst nach der nächsten Eingabe (der Browser erlaubt ihn nur nach einem Tastendruck/Klick auf dieser Seite)
   const tonNachEingabe = () => {
     const entsperren = () => { ton.entsperren(); for (const n of ['keydown', 'pointerdown', 'touchstart']) window.removeEventListener(n, entsperren, true); };
@@ -2085,6 +2180,7 @@ window.__alpineRally = {
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
   get rallyF() { return rallyF; }, get buehne() { return buehneSeite ? buehneSeite.buehne : null; }, // M13d, M13e (Tests): Rally, 3D-Bühne
+  schaden, wandTreffer, schadenHud, schadenFlug, schadenZeigen, get autoSchaden() { return autoSchaden; }, // M14 (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

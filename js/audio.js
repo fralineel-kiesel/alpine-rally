@@ -18,6 +18,7 @@ import { zufall } from './util.js';
 import { baueUmgebung, umgebungRezepte } from './umgebung.js';
 import { bauePlayer, musikRezepte } from './musik.js';
 import { baueBuehnenTon } from './buehnenton.js'; // M13f
+import { baueSchadenTon } from './schadenton.js'; // M14
 import { baueWetterTon } from './wetterton.js'; // M13c
 
 const begr = (w, a, b) => (w < a ? a : w > b ? b : w);
@@ -678,6 +679,7 @@ export function baueKlangwerk(ctx) {
   };
   const zu = { ...z0 };
   const buehnenWerk = baueBuehnenTon({ ctx, puffer, gain, filter, ziel: umgebung, merke, rnd: zufall(C.seed + 21) }); // M13f: Service-Park und Zielrampe
+  const schadenWerk = baueSchadenTon({ ctx, puffer, gain, filter, ziel: fahrzeug, merke, rnd: zufall(C.seed + 33) }); // M14
   let countdownStimme = null;
   let menueSperre = null;
 
@@ -714,6 +716,7 @@ export function baueKlangwerk(ctx) {
     umgebungWerk.aktualisiere(dt, z.modus, z);
     gleitenBild(z); // M11c.1: Skifahrer in der Nähe
     wetterTon.bild(z, dt); // M13c: Regen, nasse Reifen, Sturm
+    const schadenStottern = schadenWerk.bild(z, dt); // M14: Platten, Bremsen; Ergebnis = Pegel des Motors
     if (z.modus === 'pause') {
       // Pause: Motor stumm, Reifen und Umgebung gedämpft; nichts Neues auslösen (die Welt steht)
       setze(W_AUS, motorAus.gain, 0, C.pause.motorAus / 3); zu.motorAn = 0;
@@ -743,7 +746,7 @@ export function baueKlangwerk(ctx) {
     // Zünd-Unterbrechung: Hochschalten unter Last -> Motor fällt in der Schaltpause schnell auf schaltDip
     const dip = z.schaltet && zu.schaltHoch && zu.schaltLast > M.schaltLastAb;
     // M10c.2: neuer Wand-Treffer mit Motor-Strafe (z.motorStrafen zählt hoch): 2-3 Aussetzer mit Knall (vorhandener Pop)
-    const ausF = motorAussetzer(z, faehrt);
+    const ausF = motorAussetzer(z, faehrt) * schadenStottern; // (M14: Motor rot = stottert)
     const anteil = begr((rpm - leer) / (maxD - leer), 0, 1);
     const leerlaufig = (1 - begr(anteil * 5, 0, 1)) * (1 - gasTon);
     zu.zitterUhr -= dt;
@@ -1180,6 +1183,7 @@ export function baueKlangwerk(ctx) {
     musik: musikWerk, umgebung: umgebungWerk, setzeQuellen: (q) => umgebungWerk.setzeQuellen(q), // M7b
     blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, pfuetze: wetterTon.pfuetze, donner: wetterTon.donner, wischer: wetterTon.wischer, wetterTon, sprung,
     absturzTon, skifahrerTreffer, // M11c.1
+    schadenTon: (art, staerke, wann) => schadenWerk.einmal(art, staerke, wann), schadenWerk, // M14
     buehne: buehnenWerk, buehneStart: () => buehnenWerk.start(), buehnenTon: (art, staerke, pan) => buehnenWerk.einmal(art, staerke, pan), buehnenSchicht: (w) => buehnenWerk.schicht(w), buehneAus: () => buehnenWerk.aus(), // M13f
     get gleitenPegel() { return gleiten ? gleiten.wert : 0; },
     setzeKnallHoerer: (f) => { knallHoerer = f; }, // M8e
@@ -1232,7 +1236,7 @@ export function baueTon({ an = true } = {}) {
     musikStatus() { return werk ? werk.musik.status() : { laeuft: false, art: '', pegel: 0 }; },
   };
   // Alle Ereignisse: ohne Ton leer, Fehler im Ton stören das Spiel nie
-  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer', 'buehneStart', 'buehnenTon', 'buehnenSchicht', 'buehneAus']) {
+  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer', 'schadenTon', 'buehneStart', 'buehnenTon', 'buehnenSchicht', 'buehneAus']) {
     ton[name] = (a, b, c) => { if (!werk) return; try { werk[name](a, b, c); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
   }
   if (ton.an) {

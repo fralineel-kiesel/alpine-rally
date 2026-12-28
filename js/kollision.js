@@ -81,13 +81,13 @@ export function baueKollision(hindernisse, artVon = null, wand = null) {
   // 2. an diesem Punkt die Richtung der Hindernis-Oberfläche bestimmen. Dabei
   //    zählen auch Nachbarn mit (z. B. die Kreise eines liegenden Stamms) –
   //    so fühlt sich ein Stamm glatt an und nicht wie eine Perlenkette.
-  const kontakt = { tiefe: 0, nx: 0, nz: 0, i: -1 }; // i (M7a): welches Hindernis (für das Material des Tons)
+  const kontakt = { tiefe: 0, nx: 0, nz: 0, i: -1, v: 0, s: 0 }; // i (M7a): welches Hindernis (für das Material des Tons); v, s (M14): Druckpunkt im Auto (vorne +, links +)
   const band = k.glaetten;
   function finde(x, z, w) {
     masse();
     const fx = Math.sin(w), fz = Math.cos(w);   // vorne
     const lx = Math.cos(w), lz = -Math.sin(w);  // links
-    let tiefe = 0, px = 0, pz = 0, nx = 0, nz = 0, ti = -1;
+    let tiefe = 0, px = 0, pz = 0, nx = 0, nz = 0, ti = -1, pv = 0, ps = 0;
     inDerNaehe(x, z, umkreis, (i) => {
       // Hindernis im Auto-Koordinatensystem (v = vorne, s = links)
       const dx = hx[i] - x, dz = hz[i] - z;
@@ -108,7 +108,7 @@ export function baueKollision(hindernisse, artVon = null, wand = null) {
       }
       if (t <= tiefe) return;
       tiefe = t; ti = i;
-      px = x + kv * fx + ks * lx; pz = z + kv * fz + ks * lz;
+      px = x + kv * fx + ks * lx; pz = z + kv * fz + ks * lz; pv = kv; ps = ks;
       nx = nv * fx + ns * lx; nz = nv * fz + ns * lz;
     });
     if (tiefe <= 0) return null;
@@ -123,7 +123,7 @@ export function baueKollision(hindernisse, artVon = null, wand = null) {
     });
     const l = Math.hypot(sx, sz);
     if (l > 1e-9 && (sx * nx + sz * nz) / l > 0.3) { nx = sx / l; nz = sz / l; }
-    kontakt.tiefe = tiefe; kontakt.nx = nx; kontakt.nz = nz; kontakt.i = ti;
+    kontakt.tiefe = tiefe; kontakt.nx = nx; kontakt.nz = nz; kontakt.i = ti; kontakt.v = pv; kontakt.s = ps;
     return kontakt;
   }
 
@@ -147,11 +147,14 @@ export function baueKollision(hindernisse, artVon = null, wand = null) {
     return wn;
   }
 
+  const stossN = { nx: 0, nz: 0 }; // M14: Richtung des letzten Stosses (nur gemerkt)
   const kol = {
     anzahl,
     letzterAufprall: null, // { vorher, nachher } in m/s
     wucht: 0,              // M5b (Statistik): Tempo Richtung Hindernis beim letzten loese() (m/s, 0 = kein Kontakt)
     wuchtArt: 0,           // M7a (Ton): Material des Hindernisses mit der grössten Wucht beim letzten loese()
+    // M14 (Schäden, nur gelesen): stärkster Kontakt beim letzten loese(): Richtung vom Hindernis zum Auto, Druckpunkt im Auto, an einer Wand?
+    wuchtNx: 0, wuchtNz: 0, wuchtV: 0, wuchtS: 0, wuchtWand: false,
     kontaktArt: -1,        // M7a (Ton): Material beim letzten loese() berührt (-1 = kein Kontakt)
     art,                   // M7a: Material je Hindernis (Nummer in audio.aufprall.materialien)
 
@@ -189,10 +192,10 @@ export function baueKollision(hindernisse, artVon = null, wand = null) {
       kol.wuchtArt = art[treffer.i];
       // höchstens ein paar Runden, falls das Auto zwei Hindernisse zugleich berührt
       for (let runde = 0; runde < 4 && treffer; runde++) {
-        const ti = treffer.i;
+        const ti = treffer.i, tv = treffer.v, ts = treffer.s;
         const st = this.stoss(physik, treffer);
         if (runde === 0) winkel = st.winkel;
-        if (st.wucht > wucht) kol.wuchtArt = art[ti];
+        if (st.wucht > wucht) { kol.wuchtArt = art[ti]; kol.wuchtNx = stossN.nx; kol.wuchtNz = stossN.nz; kol.wuchtV = tv; kol.wuchtS = ts; kol.wuchtWand = !!istWand[ti]; }
         wucht = Math.max(wucht, st.wucht);
         treffer = finde(physik.x, physik.z, physik.richtung);
       }
@@ -208,10 +211,12 @@ export function baueKollision(hindernisse, artVon = null, wand = null) {
       // 1. aus dem Hindernis schieben (ein Hauch mehr, damit nichts klebt)
       physik.x += c.nx * (c.tiefe + 0.002);
       physik.z += c.nz * (c.tiefe + 0.002);
+      stossN.nx = c.nx; stossN.nz = c.nz; // M14
       // M10c.1: Wand = echte Strafe statt Entlanggleiten, keine Ausrichtung (js/wand.js). Richtung: senkrecht zur Wand
       // (aus den Nachbarkreisen), nicht vom Kreis zur Auto-Ecke – sonst wirkt ein flacher Streifer an der Ecke steil
       if (istWand[c.i]) {
         const n = wandNormale(c.i, c.nx, c.nz);
+        stossN.nx = n.nx; stossN.nz = n.nz; // M14
         const vor = physik.tempo, vn = physik.vx * n.nx + physik.vz * n.nz;
         const w = wand.stoss(physik, n.nx, n.nz);
         return { wucht: w, winkel: w > 0 && vor > 0 ? Math.acos(Math.min(1, -vn / vor)) * 180 / Math.PI : 90 };

@@ -23,6 +23,7 @@ export function baueFederung() {
 
   const f = {
     nicken: 0, rollen: 0, hub: 0, x, v,
+    weich: 0, // M14: kaputte Federung (0 heil bis 1): neigt sich stärker und schwingt länger nach (CONFIG.schaden.wirkung.federWeich)
     // dt: Sekunden seit dem letzten Bild; beschlVor/beschlSeit (m/s², aus physics.js), beschlSenk (m/s², Gelände)
     schritt(dt, beschlVor, beschlSeit, beschlSenk) {
       const F = CONFIG.autoOptik.feder;
@@ -31,13 +32,14 @@ export function baueFederung() {
       ziel[0] = -beschlVor * F.nicken;
       ziel[1] = beschlSeit * F.rollen;
       ziel[2] = -beschlSenk * F.hub;
+      if (f.weich > 0) { const m = 1 + CONFIG.schaden.wirkung.federWeich * f.weich; for (let k = 0; k < 3; k++) { ziel[k] *= m; grenze[k] *= 1 + 0.5 * f.weich; } }
       for (let k = 0; k < 3; k++) {
         if (!Number.isFinite(ziel[k])) ziel[k] = 0;
         ziel[k] = Math.max(-grenze[k], Math.min(grenze[k], ziel[k]));
         v[k] += schwung[k];
         schwung[k] = 0;
       }
-      const w = 2 * Math.PI * F.frequenz, d = 2 * F.daempfung * w, w2 = w * w;
+      const w = 2 * Math.PI * F.frequenz, d = 2 * F.daempfung * w * (1 - 0.6 * f.weich), w2 = w * w;
       let rest = Math.min(dt, 0.25);
       while (rest > 1e-9) {
         const h = Math.min(UNTERSCHRITT, rest);

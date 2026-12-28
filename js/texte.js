@@ -105,6 +105,9 @@ export const TEXTE = {
   'etappe.zeitHinweis': { de: 'NUR DAS AUSSEHEN, BESTZEITEN GEMEINSAM', en: 'LOOKS ONLY, SHARED BEST TIMES' },
   'etappe.zufallHinweis': { de: 'WIRD BEI JEDEM STARTEN GEWÜRFELT', en: 'ROLLED AT EVERY START' },
   // M13c: Wetter (im Skigebiet heisst Regen SCHNEESTURM)
+  // M14: Schäden in der Einzeletappe
+  'etappe.schaeden': { de: 'SCHÄDEN', en: 'DAMAGE' },
+  'etappe.schaedenHinweis': { de: 'CRASHS MACHEN DAS AUTO KAPUTT', en: 'CRASHES BREAK THE CAR' },
   'etappe.wetter': { de: 'WETTER', en: 'WEATHER' },
   'etappe.wetterHinweis': { de: 'NASS RUTSCHT ES MEHR, BESTZEITEN GEMEINSAM', en: 'LESS GRIP WHEN WET, SHARED BEST TIMES' },
   'wetter.trocken': { de: 'TROCKEN', en: 'DRY' },
@@ -227,6 +230,8 @@ export const TEXTE = {
   'einheit.kmh': { de: 'KM/H', en: 'KM/H' },
   'einheit.mph': { de: 'MPH', en: 'MPH' },
   // M6: Gruppe ANZEIGE
+  'einst.schaden': { de: 'SCHADENS-ANZEIGE', en: 'DAMAGE DISPLAY' }, // M14
+  'einst.schadenHinweis': { de: 'KLEINES AUTO, NUR WENN ETWAS KAPUTT IST', en: 'SMALL CAR, ONLY WHEN SOMETHING IS BROKEN' },
   'einst.minimap': { de: 'MINIMAP', en: 'MINIMAP' },
   'einst.hudGroesse': { de: 'HUD-GRÖSSE', en: 'HUD SIZE' }, // M9a.2
   'einst.hudGroesseHinweis': { de: 'ZEIT, ANSAGEN, KARTE UND TACHO IM RENNEN', en: 'TIME, NOTES, MAP AND GAUGES IN RACES' },
@@ -402,6 +407,26 @@ export const TEXTE = {
   'hud.ansagenAn': { de: 'ANSAGEN AN', en: 'PACE NOTES ON' },
   'hud.ansagenAus': { de: 'ANSAGEN AUS', en: 'PACE NOTES OFF' },
   'hud.ziel': { de: 'ZIEL!', en: 'FINISH!' },
+  // M14: Schäden (Teile, Warnlampen im Cockpit: Motor, Lenkung, Bremsen, Federung, Reifen, Scheinwerfer; Meldung bei neuem Schaden: 1 = gelb, 2 = rot)
+  'schaden.kuerzel': { de: 'MLBFRS', en: 'ESBDTL' },
+  'schaden.motor': { de: 'MOTOR', en: 'ENGINE' },
+  'schaden.lenkung': { de: 'LENKUNG', en: 'STEERING' },
+  'schaden.bremsen': { de: 'BREMSEN', en: 'BRAKES' },
+  'schaden.federung': { de: 'FEDERUNG', en: 'DAMPERS' },
+  'schaden.reifen': { de: 'REIFEN', en: 'TYRES' },
+  'schaden.licht': { de: 'SCHEINWERFER', en: 'LIGHTS' },
+  'schaden.motor.1': { de: 'MOTOR ANGESCHLAGEN', en: 'ENGINE DAMAGED' },
+  'schaden.motor.2': { de: 'MOTOR STOTTERT', en: 'ENGINE MISFIRING' },
+  'schaden.lenkung.1': { de: 'LENKUNG VERZOGEN', en: 'STEERING BENT' },
+  'schaden.lenkung.2': { de: 'LENKUNG STARK VERZOGEN', en: 'STEERING BADLY BENT' },
+  'schaden.bremsen.1': { de: 'BREMSEN SCHWACH', en: 'BRAKES WEAK' },
+  'schaden.bremsen.2': { de: 'BREMSEN SEHR SCHWACH', en: 'BRAKES VERY WEAK' },
+  'schaden.federung.1': { de: 'FEDERUNG WEICH', en: 'DAMPERS SOFT' },
+  'schaden.federung.2': { de: 'FEDERUNG GEBROCHEN', en: 'DAMPERS BROKEN' },
+  'schaden.reifen.1': { de: 'REIFEN BESCHÄDIGT', en: 'TYRE DAMAGED' },
+  'schaden.reifen.2': { de: 'REIFEN PLATT', en: 'FLAT TYRE' },
+  'schaden.licht.1': { de: 'SCHEINWERFER KAPUTT', en: 'HEADLIGHT BROKEN' },
+  'schaden.licht.2': { de: 'BEIDE SCHEINWERFER KAPUTT', en: 'BOTH HEADLIGHTS BROKEN' },
   'hud.absturz': { de: 'ABSTURZ!', en: 'OVER THE EDGE!' }, // M11c: über die Absturzkante (Zeit läuft weiter wie im Wasser)
   'hud.skifahrer': { de: 'SKIFAHRER +{s} S', en: 'SKIER +{s} S' }, // M11c: Skifahrer getroffen (Strafzeit)
   // M6: Live-Vergleich (kleines Etikett vor der Zahl) und Taste H
@@ -477,6 +502,25 @@ export const TEXTE = {
   'rally.kostetNeustart': { de: 'ETAPPE ABGEBROCHEN: KOSTET DEN NEUSTART', en: 'STAGE ABANDONED: COSTS YOUR RESTART' },
   'rally.kostetStrafe': { de: 'ETAPPE ABGEBROCHEN: KOSTET +30 S', en: 'STAGE ABANDONED: COSTS +30 S' },
   'rally.plan': { de: 'FAHRPLAN', en: 'ITINERARY' },
+  // M14: Reparatur im Service-Park
+  'rally.reparatur': { de: 'REPARATUR PLANEN', en: 'PLAN THE REPAIRS' },
+  'rally.teamZeit': { de: 'DAS TEAM HAT {n} MINUTEN', en: 'THE CREW HAS {n} MINUTES' },
+  'rally.verplant': { de: 'VERPLANT {n} VON {von} MIN', en: '{n} OF {von} MIN PLANNED' },
+  'rally.minuten': { de: '{n} MIN', en: '{n} MIN' },
+  'rally.panne.platten': { de: 'PLATTEN', en: 'FLAT' }, // Pech der Gegner (Zwischenstand, kleine Schrift)
+  'rally.panne.motor': { de: 'MOTOR', en: 'ENGINE' },
+  'rally.panne.lenkung': { de: 'LENKUNG', en: 'STEER' },
+  'rally.probeSchaden': { de: 'SCHADEN DAZU', en: 'ADD DAMAGE' }, // nur in der Proberally (?rallyprobe=1), Pause
+  'rally.probe.keiner': { de: 'KEINER', en: 'NONE' },
+  'rally.probe.leicht': { de: 'LEICHT', en: 'LIGHT' },
+  'rally.probe.schwer': { de: 'SCHWER', en: 'HEAVY' },
+  'rally.probe.alles': { de: 'ALLES KAPUTT', en: 'EVERYTHING' },
+  'rally.serviceRest': { de: 'FERTIG, DER REST MUSS HALTEN!', en: 'DONE, THE REST HAS TO HOLD!' },
+  'rally.heil': { de: 'HEIL', en: 'OK' },
+  'rally.nachher': { de: 'NACHHER', en: 'AFTER' },
+  'rally.teamStarten': { de: 'TEAM STARTEN', en: 'START THE CREW' },
+  'rally.reparaturHinweis': { de: 'OK = REPARIEREN AN / AUS', en: 'OK = REPAIR ON / OFF' },
+  'rally.reparaturVoll': { de: 'PASST NICHT MEHR IN DIE ZEIT', en: 'NOT ENOUGH TIME LEFT' },
   'rally.service': { de: 'SERVICE-PARK', en: 'SERVICE PARK' },
   'rally.serviceLaeuft': { de: 'DAS TEAM ARBEITET', en: 'THE CREW IS AT WORK' },
   'rally.serviceFertig': { de: 'FERTIG, ALLES BLITZBLANK!', en: 'READY AND SPOTLESS!' },

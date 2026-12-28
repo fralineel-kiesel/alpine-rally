@@ -1,15 +1,18 @@
 // Rally (M13d): Plan würfeln, Spielstand prüfen und speichern, Zwischenstand rechnen. Keine Anzeige, kein Spiel:
 // js/rallyfahrt.js führt durch die Rally, js/rallyseiten.js zeichnet die Seiten, js/gegner.js rechnet die Gegner.
 //
-// Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, faktor (Stärke der Gegner beim Start, M13e), auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
+// Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, faktor (Stärke der Gegner beim Start, M13e), pech (1 = Gegner können Pannen haben, M14; fehlt bei älteren), auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
 //   nr (laufende Etappe ab 0), phase, zeiten: [{ zeit, strafe }] (Hundertstel), neustart (1 = noch da), begonnen, strafe (für die laufende
-//   Etappe, Hundertstel), hinweis ('neustart' | 'strafe' nach einem Abbruch), schmutz (am Etappenstart), schmutzZiel }
+//   Etappe, Hundertstel), hinweis ('neustart' | 'strafe' nach einem Abbruch), schmutz (am Etappenstart), schmutzZiel,
+//   schaden (am Etappenstart), schadenZiel (M14, js/schaden.js; null oder nicht da = heil),
+//   reparatur (M14: Liste der Teile, die das Team repariert; null = noch nicht geplant) }
 //   phase: 'plan' (Fahrplan), 'fahrt' (Vorschau und Etappe), 'stand' (Etappe fertig, Zwischenstand), 'service', 'ende' (Siegerehrung)
 import { CONFIG } from './config.js';
 import { STRECKEN } from './strecken.js';
 import { AUTO_MODELLE } from './autos.js';
 import { FAHRER, etappenZeiten } from './gegner.js';
 import { zufall } from './util.js';
+import { TEILE, gueltigerSchaden, istKaputt, repariere, summeMinuten, vorauswahl } from './schaden.js'; // M14
 
 const R = CONFIG.rally, VERSION = 1;
 export const STUFEN = Object.keys(R.stufen), PHASEN = ['plan', 'fahrt', 'stand', 'service', 'ende'];
@@ -35,22 +38,25 @@ export function wuerflePlan(seed, laenge) {
 }
 
 export function neueRally({ laenge, stufe, auto, lack = null, batterie = 'auto', seed = Math.floor(Math.random() * 0xffffffff) }) {
-  return { v: VERSION, seed: seed >>> 0, laenge, stufe, faktor: R.stufen[stufe], auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
-    neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, eingetragen: null };
+  return { v: VERSION, seed: seed >>> 0, laenge, stufe, faktor: R.stufen[stufe], pech: 1, auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
+    neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, schaden: null, schadenZiel: null, reparatur: null, eingetragen: null };
 }
 
+// M14: Reparatur-Plan: nur im Service, nur kaputte Teile, jedes einmal, nie über der Zeit des Teams
+const gueltigerPlan = (r) => r.reparatur === null || r.reparatur === undefined || (Array.isArray(r.reparatur) && r.phase === 'service' && istKaputt(r.schadenZiel) && new Set(r.reparatur).size === r.reparatur.length && r.reparatur.every((t) => TEILE.includes(t)) && summeMinuten(r.schadenZiel, r.reparatur) <= R.reparatur.minuten);
 // Stimmt ein gespeicherter Stand? (kaputt, von Hand geändert oder aus einer anderen Version: nein)
 export function gueltig(r) {
   try {
     const ganz = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis, dreck = (d) => ['menge', 'r', 'g', 'b'].every((k) => Number.isFinite(d[k]) && d[k] >= 0 && d[k] <= 1);
     if (r.v !== VERSION || !ganz(r.seed, 0, 0xffffffff) || !R.laengen.includes(r.laenge) || !STUFEN.includes(r.stufe) || !Object.keys(AUTO_MODELLE).includes(r.auto)) return false;
     if (r.faktor !== undefined && !(Number.isFinite(r.faktor) && r.faktor > 0.5 && r.faktor < 2)) return false;
+    if (r.pech !== undefined && r.pech !== 1) return false;
     if (!(r.lack === null || typeof r.lack === 'string') || !['auto', 'an', 'aus'].includes(r.batterie) || !PHASEN.includes(r.phase)) return false;
     if (r.etappen.length !== r.laenge || !r.etappen.every((e) => STRECKEN.some((s) => s.id === e.strecke) && ZEITEN.includes(e.zeit) && ['trocken', 'regen'].includes(e.wetter))) return false;
     const fertig = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr : r.nr + 1;
     if (!ganz(r.nr, 0, r.laenge - 1) || r.zeiten.length !== fertig || (r.phase === 'ende') !== (fertig === r.laenge && r.phase !== 'stand')) return false;
     if (!r.zeiten.every((z) => ganz(z.zeit, 1, 1e8) && ganz(z.strafe, 0, 1e7)) || !ganz(r.neustart, 0, 1) || typeof r.begonnen !== 'boolean' || !ganz(r.strafe, 0, 1e7)) return false;
-    return [null, 'neustart', 'strafe'].includes(r.hinweis) && dreck(r.schmutz) && (r.schmutzZiel === null || dreck(r.schmutzZiel));
+    return [null, 'neustart', 'strafe'].includes(r.hinweis) && dreck(r.schmutz) && gueltigerSchaden(r.schaden) && gueltigerSchaden(r.schadenZiel) && gueltigerPlan(r) && (r.schmutzZiel === null || dreck(r.schmutzZiel));
   } catch { return false; }
 }
 
@@ -90,19 +96,25 @@ export function ladeWahl() {
 }
 export function merkeWahl(w) { try { window.localStorage.setItem(NAME_WAHL, JSON.stringify(w)); } catch { /* egal */ } }
 
+// --- Reparatur (M14) --------------------------------------------------------------------------------
+// Muss vor der Arbeit geplant werden? (etwas ist kaputt und TEAM STARTEN war noch nicht)
+export const planNoetig = (r) => r.phase === 'service' && istKaputt(r.schadenZiel) && !r.reparatur;
+export const planVorschlag = (r) => vorauswahl(r.schadenZiel, r.etappen.slice(r.nr + 1, r.nr + 1 + R.serviceNach).some((e) => e.zeit === 'nacht'));
+export const schadenNachher = (r) => repariere(r.schadenZiel || null, r.reparatur || []);
+
 // --- Ablauf (nur der Stand, gespeichert wird in js/rallyfahrt.js) ----------------------------------
 export const letzte = (r) => r.nr === r.laenge - 1;
 export const serviceFaellig = (r) => !letzte(r) && (r.nr + 1) % R.serviceNach === 0;
 export function beginne(r) { r.phase = 'fahrt'; r.begonnen = true; r.hinweis = null; }
 // Etappe im Ziel: Zeit in Sekunden, samt Strafsekunden der Fahrt; dazu die Strafe für einen Abbruch
-export function imZiel(r, sekunden, schmutz) {
+export function imZiel(r, sekunden, schmutz, schaden = null) {
   r.zeiten.length = r.nr; r.zeiten.push({ zeit: Math.floor(sekunden * 100), strafe: r.strafe });
-  r.begonnen = false; r.phase = 'stand'; r.schmutzZiel = { ...schmutz };
+  r.begonnen = false; r.phase = 'stand'; r.schmutzZiel = { ...schmutz }; r.schadenZiel = schaden;
 }
 // Der eine Neustart (Pause oder Zielbildschirm): nur die neue Zeit zählt
 export function nochmals(r) {
   if (r.neustart <= 0) return false;
-  r.neustart = 0; r.zeiten.length = r.nr; r.schmutzZiel = null; beginne(r); return true;
+  r.neustart = 0; r.zeiten.length = r.nr; r.schmutzZiel = null; r.schadenZiel = null; beginne(r); return true;
 }
 // Begonnene Etappe nicht beendet: kostet den Neustart, sonst Strafzeit (jedes Mal). Wird beim Fortsetzen gerechnet
 export function abbruchBuchen(r) {
@@ -112,21 +124,22 @@ export function abbruchBuchen(r) {
 }
 export function naechsteEtappe(r) {
   r.schmutz = r.phase === 'service' ? { ...SAUBER } : r.schmutzZiel || { ...SAUBER };
+  r.schaden = r.phase === 'service' ? schadenNachher(r) : r.schadenZiel || null; r.schadenZiel = null; r.reparatur = null; // (M14)
   r.schmutzZiel = null; r.nr++; r.phase = 'fahrt'; r.strafe = 0; r.hinweis = null; r.begonnen = false;
 }
 
 // --- Zwischenstand (Hundertstel) -----------------------------------------------------------------
 let merk = { seed: null };
 export function gegner(r) { // je Etappe die Liste aus js/gegner.js (einmal gerechnet)
-  if (merk.seed !== r.seed || merk.auto !== r.auto || merk.stufe !== r.stufe || merk.faktor !== r.faktor || merk.laenge !== r.laenge || merk.plan !== r.etappen) merk = { seed: r.seed, auto: r.auto, stufe: r.stufe, faktor: r.faktor, laenge: r.laenge, plan: r.etappen, l: r.etappen.map((_, i) => etappenZeiten(r, i)) };
+  if (merk.seed !== r.seed || merk.auto !== r.auto || merk.stufe !== r.stufe || merk.faktor !== r.faktor || merk.pech !== r.pech || merk.laenge !== r.laenge || merk.plan !== r.etappen) merk = { seed: r.seed, auto: r.auto, stufe: r.stufe, faktor: r.faktor, pech: r.pech, laenge: r.laenge, plan: r.etappen, l: r.etappen.map((_, i) => etappenZeiten(r, i)) };
   return merk.l;
 }
 const summe = (l) => l.reduce((a, b) => a + b, 0);
 // Tabelle nach n beendeten Etappen, schnellste Gesamtzeit zuerst (bei Gleichstand der Spieler vorn)
 export function tabelle(r, n = r.zeiten.length) {
   const G = gegner(r).slice(0, n), rang = (l, k) => l.forEach((z) => { z[`${k}Rang`] = 1 + l.filter((x) => x[k] < z[k]).length; });
-  const l = [{ du: true, name: null, land: '', auto: r.auto, etappe: r.zeiten[n - 1].zeit + r.zeiten[n - 1].strafe, strafe: r.zeiten[n - 1].strafe, dreher: 0, gesamt: summe(r.zeiten.slice(0, n).map((z) => z.zeit + z.strafe)) },
-    ...FAHRER.map((f, i) => ({ du: false, name: f.name, land: f.land, auto: f.auto, etappe: G[n - 1][i].zeit, strafe: 0, dreher: G[n - 1][i].dreher, gesamt: summe(G.map((e) => e[i].zeit)) }))];
+  const l = [{ du: true, name: null, land: '', auto: r.auto, etappe: r.zeiten[n - 1].zeit + r.zeiten[n - 1].strafe, strafe: r.zeiten[n - 1].strafe, dreher: 0, panne: null, gesamt: summe(r.zeiten.slice(0, n).map((z) => z.zeit + z.strafe)) },
+    ...FAHRER.map((f, i) => ({ du: false, name: f.name, land: f.land, auto: f.auto, etappe: G[n - 1][i].zeit, strafe: 0, dreher: G[n - 1][i].dreher, panne: G[n - 1][i].panne, gesamt: summe(G.map((e) => e[i].zeit)) }))];
   rang(l, 'etappe'); rang(l, 'gesamt');
   l.sort((a, b) => a.gesamt - b.gesamt || b.du - a.du);
   for (const z of l) z.rueck = z.gesamt - l[0].gesamt;

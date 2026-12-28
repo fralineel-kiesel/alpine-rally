@@ -68,6 +68,7 @@ export function bauePfad(A, xs, zs, profil) {
     const U = A.wetter ? A.wetter.boden(art) : A.CONFIG.untergrund[art]; // (M13c: nass fährt er nach dem nassen Halt)
     let grip = U.grip;
     bremst[i] = U.bremsen ?? 1;
+    if (A.schaden && A.schaden.kaputt) { grip *= A.schaden.W.plan; bremst[i] *= A.schaden.W.bremsen; } // (M14: mit Schaden fährt er nach dem kleineren Halt; ohne: keine Rechnung)
     // M10b.1: Schotter-Griff des Autos (auto.schotterGrip, nur Escorta > 1): der Fahrer nutzt den Griff in den Kurven aus.
     // Bei allen anderen Autos 1 = keine Rechnung (Zeiten bit-gleich wie vorher)
     const sg = A.CONFIG.auto.schotterGrip;

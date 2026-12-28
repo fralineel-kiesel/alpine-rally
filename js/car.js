@@ -206,8 +206,9 @@ function male(ctx, d, n, b, lack, m) {
 // ---------------------------------------------------------------------------------------------
 // Geometrie: Dreiecke mit flacher Normale, Farbe über UV (Atlas) oder Vertex-Farbe (Lichter)
 // ---------------------------------------------------------------------------------------------
+const LOS = { vorne: 1, hinten: 2, spiegel: 3, spoiler: 5, innen: 6 }; // M14: Nummer der abnehmbaren Teile (3 = Spiegel links, 4 = rechts); 6 = Radhaus (muss unter der Haube bleiben)
 function baueSammler() {
-  return { pos: [], nor: [], uv: [], col: [] };
+  return { pos: [], nor: [], uv: [], col: [], los: [] }; // (los, M14: je Dreieck die Nummer des abnehmbaren Teils, 0 = fest)
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -297,9 +298,10 @@ function flaechenVon(t) {
 }
 
 // Fläche (Polygon) in Dreiecke (Fächer; die Polygone sind konvex oder schon Dreiecke)
-function flaecheAnhaengen(s, f, uvVon, farbe) {
-  const p = f.punkte;
+function flaecheAnhaengen(s, f, uvVon, farbe, los = null) {
+  const p = f.punkte, vorher = s.pos.length;
   for (let i = 1; i + 1 < p.length; i++) dreieck(s, p[0], p[i], p[i + 1], f.aussen, uvVon, farbe);
+  const nr = los ? LOS[los] + (los === 'spiegel' && p.length && p[0][0] < 0 ? 1 : 0) : 0; for (let i = vorher; i < s.pos.length; i += 9) s.los.push(nr); // M14
 }
 
 // M12b: Fläche nur vor z = ab (in Fahrtrichtung): was dahinter liegt, wird abgeschnitten
@@ -464,11 +466,12 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   lackTex.magFilter = THREE.NearestFilter;
   lackTex.minFilter = THREE.NearestFilter;
   lackTex.generateMipmaps = false;
-  let lackName = null;
+  let lackName = null, nachLack = null;
   // (M8c: jede Lackierung gehört zu einem Auto: unbekannt oder von einem anderen Auto = die erste dieses Autos)
   function lackierung(name) {
     const lack = m.lackierungen.includes(name) && O.lackierungen[name] ? name : m.lackierungen[0];
     maleLack(ctx, m, A, O.lackierungen[lack], feldListe, detailBreite);
+    if (nachLack) nachLack(ctx); // M14: Kratzer und gesprungene Scheiben darüber
     lackTex.needsUpdate = true;
     lackName = lack;
     return lack;
@@ -513,12 +516,12 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     const flaechen = flaechenVon(t);
     if (t.licht) {
       const farbe = t.farbe ? new THREE.Color(farbeVon(t.farbe, O.lackierungen[lackName])) : null;
-      for (const f of flaechen) flaecheAnhaengen(lichter[t.licht], f, null, farbe);
+      for (const f of flaechen) flaecheAnhaengen(lichter[t.licht], f, null, farbe, t.los);
     } else {
       const uv = uvFuer(t.slot);
       for (const f of flaechen) {
-        flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
-        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv);
+        flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los || (t.slot === 'radhaus' ? 'innen' : null));
+        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los || (t.slot === 'radhaus' ? 'innen' : null));
       }
     }
   }
@@ -549,6 +552,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   const lackMat = new THREE.MeshLambertMaterial({ map: lackTex, flatShading: true });
   karosserieShader(lackMat, U);
   const hautMesh = anKarosse(zuGeometrie(karosserie), lackMat, 'auto-karosserie'), hautGanz = hautMesh.geometry, hautCockpit = haut ? zuGeometrie(haut) : null;
+  let hautJetzt = [hautGanz, hautCockpit]; // M14: verbeulte Haut statt der heilen (js/schadenbild.js)
   const F = O.farben;
   const farbe = (h) => new THREE.Color(h);
   const L = {
@@ -670,7 +674,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     karosse,
     blob, // M13a.1: dunkler Fleck unter dem Auto (im Sprung aus, sonst flöge er mit)
     // M12a.1: im Cockpit die Aussenhaut ohne Kabine zeigen (sonst immer die ganze)
-    cockpitHaut(an) { const g = an && hautCockpit ? hautCockpit : hautGanz; if (hautMesh.geometry !== g) hautMesh.geometry = g; },
+    cockpitHaut(an) { const g = an && hautJetzt[1] ? hautJetzt[1] : hautJetzt[0]; if (hautMesh.geometry !== g) hautMesh.geometry = g; },
     // M12a.2: Sicht aus dem Cockpit (Innenraum sichtbar, Aussenhaut ohne Kabine) oder von aussen (ganzes Auto, kein Innenraum).
     // Der einzige Schalter dafür: Spiel, Demofahrt und Garage benutzen ihn; get liest den Zustand (Garage: merken und zurück)
     cockpitSicht(an) { if (!innenraum) return; innenraum.gruppe.visible = an; if (flamme) flamme.layers.set(an ? 1 : 0); /* (M13c: die Auspuffflamme sieht man von innen nie, das spart den Zeichenaufruf für die Scheibe) */ this.cockpitHaut(an); },
@@ -771,6 +775,10 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     // Für Tests: Drehwinkel der Räder, Teile
     get radWinkel() { return radWinkel[0]; },
     raeder, teilMeshes,
+    // M14: für js/schadenbild.js: Netze mit der Nummer des abnehmbaren Teils je Dreieck, Tausch der Haut, Bemalung nach dem Lack
+    netze: { haut: hautGanz, cockpit: hautCockpit, los: { haut: karosserie.los, cockpit: haut ? haut.los : null, vorne: lichter.vorne.los, hinten: lichter.hinten.los, rueck: lichter.rueck.los } },
+    setzeHaut(g, c) { const innen = hautMesh.geometry === hautJetzt[1]; hautJetzt = [g || hautGanz, hautCockpit ? c || hautCockpit : null]; this.cockpitHaut(innen); },
+    bemaleNach(f) { nachLack = f; }, ansichten: A.def,
     // M8c: alles freigeben (Geometrien, Materialien, Texturen), z. B. beim Autowechsel in der Garage
     dispose() {
       if (auto.parent) auto.parent.remove(auto);
