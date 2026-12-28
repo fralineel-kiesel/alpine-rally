@@ -189,7 +189,7 @@ if (teil('b')) {
     TX.setzeSprache('de');
     const k = E.vorschauKarte(info, 64, 40), x = k.getContext('2d').getImageData(0, 0, k.width, k.height).data;
     let farbig = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - x[0]) + Math.abs(x[i + 1] - x[1]) + Math.abs(x[i + 2] - x[2]) > 30) farbig++; // (anders als der Hintergrund = Strasse, Start, Ziel)
-    A.zumMenue(); A.menue.oeffne(A.seiten.etappe); await new Promise((ok) => setTimeout(ok, 800));
+    A.zumMenue(); A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); await new Promise((ok) => setTimeout(ok, 800));
     const zeilen = A.menue.seite.eintraege().filter((e) => e.etappeId).map((e) => e.etappeId);
     return { namen, farbig, zeilen, revision: info.revision ?? null };
   });

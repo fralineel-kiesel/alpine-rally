@@ -120,7 +120,7 @@ if (teil('einstellung')) {
   await p.evaluate(() => { const A = window.__alpineRally; A.menue.oeffne(A.seiten.einstellungen); });
   // Zeiger mit der Tastatur bis TACHO
   for (let i = 0; i < 12; i++) {
-    const t = await p.evaluate(() => { const A = window.__alpineRally, o = A.menue.stapel[A.menue.stapel.length - 1]; const e = A.seiten.einstellungen.eintraege[o.wahl]; return e && e.text; });
+    const t = await p.evaluate(() => { const A = window.__alpineRally, o = A.menue.stapel[A.menue.stapel.length - 1]; const e = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege)[o.wahl]; return e && e.text; });
     if (t === 'einst.tacho') break;
     await p.keyboard.press('ArrowDown'); await p.waitForTimeout(120);
   }

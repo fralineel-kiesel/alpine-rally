@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { starteSpiel, WURZEL, zuZeile } from './spiel-browser.mjs';
+import { starteSpiel, WURZEL, zuZeile, losEinzel } from './spiel-browser.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const NUR = arg('--nur') ? arg('--nur').split(',') : null;
@@ -234,7 +234,7 @@ async function garageDurchgang(art) {
   // Titel -> Hauptmenü -> AUTO (gleiche Eingabeart)
   if (art === 'gamepad') await padKnopf(G.bestaetigen); else await p.keyboard.press('Enter');
   await bilder(5);
-  const runter = async () => { await E.runter(); await bilder(3); }; await zuZeile(p, 'menue.auto', runter); await E.bestaetigen(); await p.waitForTimeout(400); await bilder(3);
+  const runter = async () => { await E.runter(); await bilder(3); }; await zuZeile(p, 'menue.garage', runter); await E.bestaetigen(); await p.waitForTimeout(400); await bilder(3);
   let x = await z();
   pr(x.seite === 'auto' && x.zeiger === 'rt4' && x.auto === 'rt4', `Garage offen, Zeiger auf ${x.zeiger}, gewählt ${x.auto}`);
   const lackAudan = x.lacke.rt4 || 'werk';
@@ -276,7 +276,7 @@ async function garageDurchgang(art) {
   await E.bestaetigen(); await p.waitForTimeout(400); await bilder(3); x = await z();
   pr(x.seite === 'auto' && x.zeiger === 'delto' && x.gelb.join() === 'delto', `erneut geöffnet: Zeiger auf ${x.zeiger}, gelb ${x.gelb}`);
   // Rennen starten: zurück, STARTEN
-  await E.zurueck(); await p.waitForTimeout(400); await zuZeile(p, 'menue.starten', runter); await E.bestaetigen(); await p.waitForTimeout(1500); await bilder(3); x = await z();
+  await E.zurueck(); await p.waitForTimeout(400); await losEinzel(p, { runter, ok: () => E.bestaetigen(), seite: (r) => (r > 0 ? E.rechts() : art === 'gamepad' ? padStick(0, -1) : p.keyboard.press('ArrowLeft')) }); await p.waitForTimeout(1500); await bilder(3); x = await z();
   pr(['countdown', 'rennen'].includes(x.zustand) && x.auto === 'delto' && x.profil === 'delto' && x.modell === 'delto' && x.lack === lackDelto,
     `Rennen (${x.zustand}): ${x.modell} fährt mit Profil ${x.profil} und Lackierung ${x.lack}`);
   pr(s.fehler.length === 0, `Konsole ohne Fehler (${s.fehler.length})`);

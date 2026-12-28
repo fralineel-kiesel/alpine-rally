@@ -65,7 +65,7 @@ if (teil('kehre')) {
 if (teil('menue')) {
   const s = await oeffne('?ton=aus&strecke=finnland&aufloesung=640x360', { 'alpineRally.sprungRekorde': JSON.stringify({ finnland: { weite: 51.2, auto: 'rt4', datum: '2026-11-04T10:00:00.000Z' } }) });
   await s.page.evaluate(() => window.__bild(30, 1000 / 60));
-  await s.page.evaluate(() => { const A = window.__alpineRally; A.menue.zeige(A.seiten.etappe, true); });
+  await s.page.evaluate(() => { const A = window.__alpineRally; A.menue.zeige((A.seiten.einzel || A.seiten.etappe), true); });
   await s.page.evaluate(() => new Promise((ok) => setTimeout(ok, 500)));
   await s.page.evaluate(() => window.__bild(4, 1000 / 60));
   await bild(s, '04-menue-etappe');

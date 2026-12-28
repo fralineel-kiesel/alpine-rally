@@ -788,7 +788,7 @@ if (teil('q')) {
     const sp = { 'alpineRally.einstellungen': JSON.stringify(gesp === undefined ? { lautstaerke: 80 } : { sprungkamera: gesp }) };
     const s = await oeffne(WURZEL, '?menue=aus&ton=aus', { speicher: sp });
     await bereit(s);
-    const r = await s.page.evaluate(() => { const A = window.__alpineRally; const e = A.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.sprungkamera'); return { wert: A.einstellungen.sprungkamera, menue: e && e.lesen(), optionen: e && e.optionen ? e.optionen().map((o) => o.wert).join('/') : null }; });
+    const r = await s.page.evaluate(() => { const A = window.__alpineRally; const e = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.sprungkamera'); return { wert: A.einstellungen.sprungkamera, menue: e && e.lesen(), optionen: e && e.optionen ? e.optionen().map((o) => o.wert).join('/') : null }; });
     await s.schliessen();
     melde(r.wert === soll && r.menue === soll && r.optionen === 'aus/ruhig/normal', `gespeichert ${JSON.stringify(gesp)} → ${r.wert} (Menü ${r.menue}, Werte ${r.optionen})`);
   }

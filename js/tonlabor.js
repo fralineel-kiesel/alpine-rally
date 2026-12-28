@@ -21,6 +21,7 @@ import { Getriebe } from './getriebe.js';
 import { waehleFahrprofil, waehleMotorTon, aktivesProfil, tonWerte, motorReferenz } from './fahrprofil.js';
 import { AUTO_MODELLE } from './autos.js';
 import { baueTonFahrt, TON_FAHRT } from './tonfahrt.js';
+import { serviceKlang, rampeKlang, baueKlangRegie, profilVon } from './buehnenklang.js'; // M13f
 
 const G = CONFIG.getriebe, A = CONFIG.audio;
 const $ = (id) => document.getElementById(id);
@@ -254,6 +255,27 @@ $('vergleichStopp').addEventListener('click', () => {
 });
 window.__tonLabor.vergleich = { starten: vergleichStarten, get laeuft() { return vergleich; }, get zuletzt() { return zuletzt; }, AUTOS: VERGLEICH_AUTOS };
 
+// --- M13f: RALLY-BÜHNEN – die Geräusche von Service-Park und Zielrampe ohne Bild, mit derselben Regie wie im Spiel ---
+const BUEHNEN_NAMEN = { schrauber: 'Schlagschrauber', heber: 'Wagenheber', ablassen: 'Auto ablassen', klappern: 'Werkzeug', rad: 'Rad / Landen', haube: 'Haube zu', jubel: 'Jubel', jubelLang: 'Jubel lang', klatschen: 'Klatschen', korken: 'Korken', rakete: 'Rakete', knall: 'Feuerwerk' };
+let buehne = null; // { klang, uhr, fanfare }
+const regie = baueKlangRegie({ ton, motorKlang: (id) => { waehleMotorTon(id === null ? aktivesProfil() : profilVon(id)); ton.motorNeu(); } });
+function buehneStoppen() { if (!buehne) return; buehne = null; regie.aus(z); ton.allesAus(); $('buehneInfo').textContent = 'gestoppt'; }
+function buehneStarten(was) {
+  if (!ton.werk) return; buehneStoppen(); demo = null; const eigenes = AUTO_MODELLE[aktivesProfil()] ? aktivesProfil() : 'rt4';
+  buehne = { klang: was === 'service' ? serviceKlang(eigenes) : rampeKlang({ autos: [eigenes, ...VERGLEICH_AUTOS.filter((x) => x !== eigenes)].slice(0, 3), sieg: was === 'sieg' }), uhr: 0, fanfare: 0 };
+}
+function buehneBild(dt) {
+  const b = buehne; b.uhr += dt; regie.schritt(b.klang, b.uhr, z);
+  while (b.fanfare < b.klang.fanfaren.length && b.uhr >= b.klang.fanfaren[b.fanfare]) ton.fanfare(b.fanfare++ === 0, true);
+  let letzter = null; for (const e of b.klang.liste) if (e[0] <= b.uhr) letzter = e; else break;
+  $('buehneInfo').textContent = `${b.uhr.toFixed(1)} s · ${regie.motor.an ? `Motor ${autoName(regie.motor.id)}` : 'kein Motor'} · zuletzt: ${letzter ? BUEHNEN_NAMEN[letzter[1]] : '–'}${regie.schicht.wasser > 0.1 ? ' · Wasserstrahl' : ''}${regie.schicht.sprudel > 0.1 ? ' · Sprudel' : ''}`;
+  if (b.uhr >= b.klang.dauer) { buehneStoppen(); $('buehneInfo').textContent = 'fertig'; }
+}
+for (const [art, name] of Object.entries(BUEHNEN_NAMEN)) { const k = document.createElement('button'); k.textContent = name; k.addEventListener('click', () => { if (!ton.werk) return; if (!buehne) ton.werk.buehne.start(); ton.buehnenTon(art, 1, 0); }); $('buehneEinzeln').append(k); }
+for (const k of document.querySelectorAll('[data-buehne]')) k.addEventListener('click', () => buehneStarten(k.dataset.buehne));
+$('buehneStopp').addEventListener('click', buehneStoppen);
+window.__tonLabor.buehne = { starten: buehneStarten, stoppen: buehneStoppen, regie, get laeuft() { return buehne; }, serviceKlang, rampeKlang };
+
 // --- Jedes Bild: Regler -> Zustand -> Ton ---
 let letzte = performance.now();
 function bild(jetzt) {
@@ -306,8 +328,9 @@ function bild(jetzt) {
     if (vorbei.t > 8) vorbei = null;
   }
   hoererSetzen();
-  if (!vorbei && !demo && !vergleich) z.tempo = +$('tempo').value / 3.6;
+  if (!vorbei && !demo && !vergleich && !buehne) z.tempo = +$('tempo').value / 3.6;
   raumWerte(z.hx, z.hz, z.hyaw, 0, 0, uTyp(), raumAnzeige);
+  if (buehne) buehneBild(dt); else z.motorMal = 1; // M13f
   ton.aktualisiere(dt, z);
   // Anzeige
   w.spitzen(spitzen);

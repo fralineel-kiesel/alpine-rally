@@ -56,7 +56,7 @@ export function gueltig(r) {
 
 // --- Speicher ------------------------------------------------------------------------------------
 // Normal localStorage, Proberally (?rallyprobe=1) sessionStorage: sie berührt die echte Rally nie. Geht der Browser-Speicher nicht,
-// trägt window.name den Stand über das Neuladen zwischen den Etappen (bis der Tab zugeht).
+// trägt window.name den Stand über das Neuladen zwischen den Etappen (bis der Tab zugeht; 'alpineRally' = nichts mehr drin, js/profil.js).
 export function baueSpeicher(probe = false) {
   const name = probe ? `${NAME}Probe` : NAME, ort = () => (probe ? window.sessionStorage : window.localStorage);
   const imTab = () => (String(window.name).startsWith(`${name}=`) ? String(window.name).slice(name.length + 1) : null);
@@ -65,7 +65,7 @@ export function baueSpeicher(probe = false) {
     geht() { try { ort().setItem(`${name}Test`, '1'); ort().removeItem(`${name}Test`); return true; } catch { return false; } },
     schreibe(r) {
       const text = JSON.stringify(r);
-      try { ort().setItem(name, text); if (imTab() != null) window.name = ''; return true; } catch { /* voll oder gesperrt */ }
+      try { ort().setItem(name, text); if (imTab() != null) window.name = 'alpineRally'; return true; } catch { /* voll oder gesperrt */ }
       try { ort().removeItem(name); } catch { /* gesperrt */ }
       window.name = `${name}=${text}`; return false;
     },
@@ -77,7 +77,7 @@ export function baueSpeicher(probe = false) {
       try { const r = JSON.parse(text); if (gueltig(r)) return { rally: r, kaputt: false }; } catch { /* kein JSON */ }
       S.loesche(); return { rally: null, kaputt: true };
     },
-    loesche() { try { ort().removeItem(name); } catch { /* gesperrt */ } if (imTab() != null) window.name = ''; },
+    loesche() { try { ort().removeItem(name); } catch { /* gesperrt */ } if (imTab() != null) window.name = 'alpineRally'; },
   };
   return S;
 }

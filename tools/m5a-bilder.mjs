@@ -91,7 +91,7 @@ await zu(2); await taste('Enter'); // JA -> Hauptmenü
 await ruhe(1000);
 await alleSeiten('en');
 // zurück auf Deutsch
-await A(() => { const A = window.__alpineRally; A.seiten.einstellungen.eintraege.find((e) => e.text === 'einst.sprache' && e.typ === 'auswahl').setzen('de'); });
+await A(() => { const A = window.__alpineRally; (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((e) => e.text === 'einst.sprache' && e.typ === 'auswahl').setzen('de'); });
 
 // Pixelgrössen im Rennen: gleiche Stelle (Kehren), angehalten
 await A(() => window.__alpineRally.start());
@@ -100,7 +100,7 @@ for (const [nr, name] of [[0, '320x180'], [1, '480x270'], [2, '640x360']]) {
   await A((nr) => {
     const A = window.__alpineRally;
     A.anhalten = true;
-    A.seiten.einstellungen.eintraege.find((e) => e.text === 'einst.aufloesung').setzen(nr);
+    (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((e) => e.text === 'einst.aufloesung').setzen(nr);
     A.setzeAuf(1520);
     for (let i = 0; i < 240; i++) A.physikSchritt(A.SCHRITT, { gas: 0.6, bremse: 0, lenkung: 0, handbremse: false });
   }, nr);
@@ -108,6 +108,6 @@ for (const [nr, name] of [[0, '320x180'], [1, '480x270'], [2, '640x360']]) {
   await p.screenshot({ path: path.join(ORDNER, `rennen-pixelgroesse-${name}.png`) });
   console.log('   rennen', name, await A(() => window.__alpineRally.renderer.info.render.calls));
 }
-await A(() => window.__alpineRally.seiten.einstellungen.eintraege.find((e) => e.text === 'einst.aufloesung').setzen(0));
+await A(() => (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).find((e) => e.text === 'einst.aufloesung').setzen(0));
 if (spiel.fehler.length) console.log('Fehler im Spiel:', spiel.fehler);
 await spiel.schliessen();

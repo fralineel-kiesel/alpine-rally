@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.13e';
+export const VERSION = '0.13f';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -2662,15 +2662,17 @@ export const CONFIG = {
       front: ['#1c4a90', '#c8281e'], // Bühne und Zielbogen
       // Kamerafahrt: [Zeit, x, y, z, Blick auf x, y, z, Sichtfeld]; Zeit 0 bis 3 = ein Schritt je Auto, ab 10 = Sekunden nach dem Pokal (plus 10)
       kamera: [
-        [0, -5.5, 3.0, 13.5, 0.6, 2.1, -4, 38], [1, 2.4, 2.9, 11.6, 2.2, 1.9, -1, 36], [2, -2.6, 2.9, 11.4, -2.0, 1.9, -1, 36], [3, 0.6, 3.0, 11.0, 0, 2.0, 0, 36],
-        [10.4, 1.9, 3.6, 8.8, 0.1, 3.2, 0.6, 38], [12.4, 0.8, 3.6, 9.2, 0, 3.25, 0.6, 38], [16, 0, 3.7, 14.4, 0, 2.55, 0, 38],
+        [0, -5.5, 3.0, 13.5, 0.6, 2.5, -4, 39], [1, 2.4, 2.9, 12.4, 2.2, 2.45, -1, 38], [2, -2.6, 2.9, 12.2, -2.0, 2.45, -1, 38], [3, 0.6, 3.0, 11.8, 0, 2.5, 0, 38],
+        [10.4, 1.9, 3.6, 8.8, 0.1, 3.2, 0.6, 38], [12.4, 0.8, 3.6, 9.2, 0, 3.25, 0.6, 38], [16, 0, 4.6, 14.4, 0, 2.55, 0, 38], // (M13f: höher, damit das Publikum die Podestzahlen nicht verdeckt)
       ],
-      kameraDaneben: [16, 3.4, 3.5, 15.2, 2.9, 2.2, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
+      bildHoch: 10,            // M13f: so viele Pixel rückt das Bild nach oben (Platz für Namen und Leiste unten)
+      kameraDaneben: [16, 3.4, 4.8, 15.2, 2.9, 2.35, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
     },
     // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {
       einfahrt: 3.4,           // Sekunden, bis das Auto im Zelt steht
-      arbeit: 12,              // ... und so lange arbeiten die Mechaniker danach (WEITER überspringt alles)
+      arbeit: 12,              // ... und so lange arbeiten die Mechaniker danach (M13f: WEITER geht erst, wenn sie fertig sind)
+      sperre: 0.6,             // M13f: ... und so viele Sekunden danach (eine noch gedrückte Taste klickt nicht gleich weiter)
       hub: 0.24,               // so hoch wird das Auto aufgebockt (Meter)
       tropfen: 150, schaum: 60, // so viele Wassertropfen und Schaumflocken
       bildHoch: 15,            // so viele Pixel rückt das Bild nach oben (Platz für die Leiste)
@@ -2688,6 +2690,13 @@ export const CONFIG = {
     // licht: von oben, vom Boden, Stärke rundum, Sonnenfarbe, Stärke, Stärke der warmen Lampen im Zelt
     buehne: {
       lampe: '#ffd9a0', lampe2: '#ffc070',
+      // M13f: Wetter im Service-Park (nach der letzten Etappe). grau = so stark wird der Himmel grau (0..1), sonne = so viel Sonne bleibt, nass = so viel dunkler ist nasser Boden,
+      // hell = Helligkeit von Schnee und Wolken je Tageszeit, tropfen/flocken = Anzahl, wind = so schräg fällt es (Meter je Meter), tempo = Meter je Sekunde
+      wetter: {
+        himmel: ['#5c6874', '#6c7884', '#808c98', '#949ea8', '#a4acb4'], himmelSchnee: ['#8a94a4', '#9aa4b2', '#aab4c0', '#bac4ce', '#c8d0d8'], grau: 0.85, sonne: 0.35, nass: 0.62,
+        schnee: ['#dde5ee', '#c4d1e0', '#edf2f8', '#b4c4d8'], hell: { morgen: [1, 0.95, 0.92], tag: [1, 1, 1], abend: [0.74, 0.74, 0.9], nacht: [0.22, 0.27, 0.4] },
+        tropfen: 1100, traufe: 34, /* davon tropfen so viele von der Zeltkante */ flocken: 900, pfuetzen: 26, pfuetze: '#a8b8c8', regenFarbe: ['#c4d4e4', '#9cb0c4', '#dce8f2'], regenTempo: 11, schneeTempo: 2.6, regenWind: 0.12, schneeWind: 0.9,
+      },
       zeiten: {
         morgen: { himmel: ['#5a90c8', '#8ab4d8', '#b8d0dc', '#f0dcc0', '#f8e4c4'], wolke: ['#fff4e4', '#e0d0cc'], gestirn: [330, 92, 7, '#fff4d0', '#ffe0a0'], berg: ['#8494ac', '#6c7c98', '#f4eee8', '#c8ccd8'], huegel: ['#5c7a78', '#4c6868'], wald: ['#386444', '#2c5038', '#4a7a50', '#4a3624'], boden: ['#8c8a76', '#7e7c68', '#9a987f', '#73805a'], licht: { oben: '#dce8f4', unten: '#8a7c66', rund: 1.9, sonne: '#ffe4bc', stark: 2.0, lampen: 0.5, von: [-7, 6, 7] } },
         tag: { himmel: ['#2f78c8', '#4a94dc', '#74b0e8', '#a4d0f0', '#d0e8f4'], wolke: ['#ffffff', '#d4e4f0'], gestirn: [120, 24, 7, '#fffce8', '#fff0c0'], berg: ['#7e8ea4', '#66768e', '#fafcff', '#ccd8e8'], huegel: ['#4e7a58', '#406a4c'], wald: ['#2f6a38', '#24562e', '#44844a', '#4a3624'], boden: ['#908a74', '#827c66', '#a09a82', '#6f8450'], licht: { oben: '#eaf2ff', unten: '#8a8068', rund: 2.0, sonne: '#fff6e0', stark: 2.4, lampen: 0.3 } },
@@ -2709,10 +2718,10 @@ export const CONFIG = {
     bestzeitenName: 'alpineRally.bestzeiten',  // Bestzeiten bis 0.8g (eine Liste je Etappe; seit M8h nur gelesen, für die Übernahme)
     bestzeitenNameV2: 'alpineRally.bestzeiten2', // Bestzeiten seit M8h: Top 10 je Etappe und Auto (mit Fahrspur)
     letzterLaufName: 'alpineRally.letzterLauf', // der letzte fertige Lauf je Etappe (M6, für den Live-Vergleich)
-    // M10b: Etappenwahl (Seite ETAPPE): links die Liste, rechts die Vorschau-Karte (Draufsicht der Strecke)
-    // Tafel, Breite der Liste, Höhe der Karte (Pixel). M10c.1: Karte kleiner (Lino: „viel zu gross“): 74x62 statt 124x104
-    // (60 % der Kantenlänge); die Liste bekommt den Platz (spalte 228 statt 178)
-    etappenSeite: { breite: 312, spalte: 228, kartenHoehe: 62 },
+    // M13f: Seite EINZELETAPPE: links Strecken, Zeit, Wetter, Auto, Lack, LOS!, rechts die Karte und darunter das drehende Auto (Pixel)
+    etappenSeite: { breite: 312, spalte: 198, kartenHoehe: 62, autoHoehe: 68 },
+    rallySeite: { breite: 312, spalte: 190, autoHoehe: 78 }, // M13f: Rally-Menü: links die Zeilen, rechts das drehende Auto
+    kachelSeite: { breite: 316, hoehe: 122 }, // M13f: FAHREN: zwei grosse Kacheln (Breite der Tafel, Höhe der Kacheln)
     etappenKarte: { grund: '#141a20', rand: 6, strasse: '#e8d8a8', schatten: '#05080a', start: '#4cd060', ziel: '#f2f0e8' },
     // Standardwerte der Einstellungen (gelten beim ersten Start und mit "STANDARD")
     standard: {
@@ -2749,6 +2758,7 @@ export const CONFIG = {
       minimap: true,           // Minimap oben rechts an/aus
       vergleich: true,         // Live-Vergleich unter der Zeit an/aus
       vergleichMit: 'best',    // 'best' = Platz 1 der Bestzeiten, 'letzter' = der letzte fertige Lauf
+      modus: 'einzel',         // M13f: zuletzt benutzte Kachel unter FAHREN: 'einzel' oder 'rally'
       // Garage (M8c)
       tacho: 'auto',           // M8g: Tacho 'auto' (jedes Auto sein eigener) oder 'klassisch' (der Tacho bis 0.8f für alle)
       auto: 'rt4',             // gewähltes Auto (Id aus js/autos.js; unbekannt = Audan Quarto)
@@ -2812,10 +2822,16 @@ export const CONFIG = {
     farbeRegler: '#56606a',    // Regler: leerer Teil
     ecke: 2,                   // abgeschrägte Ecken der Tafeln (Pixel)
     zeile: 11,                 // Höhe einer Zeile (auch Trefferfläche für Maus/Touch)
+    knopfZeile: 17,            // M13f: Höhe eines grossen Knopfs (LOS!, RALLY STARTEN) ...
+    farbeFortschritt: '#2f7a4a', // ... Fortschrittsbalken in einem gesperrten Knopf (WEITER im Service-Park)
+    farbeKnopf: '#4a5664',     // ... und seine Farbe, wenn er nicht gewählt ist
     innen: 6,                  // Rand innen links/rechts
     abdunkeln: 0.32,           // Szene hinter Titel/Hauptmenü so stark abdunkeln (0..1)
     abdunkelnPause: 0.45,      // ... hinter der Pause (eingefrorenes Bild)
-    blende: 0.2,               // Übergang zwischen Seiten (Sekunden, aus- und einblenden zusammen)
+    blende: 0.2,               // Titel und 3D-Bühnen: aus- und einblenden zusammen (Sekunden)
+    gleiten: 0.18,             // M13f: Übergang zwischen Menüseiten: so lange gleiten sie (Sekunden), vorwärts von rechts, zurück von links
+    // M13f: Zielflaggen-Wischer beim Losfahren (LOS! und START der Rally-Etappe): zudecken, kurz ganz zu, aufdecken (Sekunden, zusammen höchstens 0.6)
+    flagge: { zu: 0.24, halten: 0.05, auf: 0.29, feld: 20, welle: 7 }, // feld = Grösse der Karos, welle = Ausschlag der Kante (Pixel)
     blinken: 0.55,             // "TASTE DRÜCKEN" blinkt so schnell (Sekunden an / aus)
     meldungDauer: 2.2,         // Warnung in der Tastenbelegung bleibt so lange stehen (Sekunden)
     rollenSchritt: 10,         // Textseiten (Credits): so viele Pixel rollt die Seite pro Tastendruck (M5a.1)
@@ -3391,6 +3407,15 @@ export const CONFIG = {
         heulen: 0.28,          // leiser Heulton (Anteil) ...
         heulenTon: [300, 700], // ... wandert langsam zwischen diesen Tonhöhen (Hz) ...
         heulenGuete: 22,       // ... schmal (Güte des Bandpasses)
+      },
+    },
+
+    // Service-Park und Zielrampe (M13f, js/buehnenton.js): Stärke je Klang (1 = voll). Wann was klingt: js/buehnenklang.js. Anhören: ton-labor.html, RALLY-BÜHNEN
+    buehne: {
+      aus: 0.012,              // beim Verlassen der Seite in so kurzer Zeit still (Zeitkonstante, Sekunden)
+      pegel: {
+        schrauber: 0.2, heber: 0.16, ablassen: 0.1, klappern: 0.11, rad: 0.3, haube: 0.3, wasser: 0.05, murmeln: 0.07, // Service-Park
+        jubel: 0.24, jubelLang: 0.3, klatschen: 0.34, korken: 0.4, sprudel: 0.06, rakete: 0.05, knall: 0.42,           // Zielrampe
       },
     },
 

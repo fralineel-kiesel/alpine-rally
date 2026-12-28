@@ -471,7 +471,7 @@ if (teil('h')) {
   await u.zu();
   // Einträge nur im Touch-Modus (Desktop: nicht da; TOUCH-STEUERUNG = AN: da)
   const d = await handy(1280, 720, { leicht: true, geraet: {} });
-  const lst = () => d.ev(() => window.__alpineRally.seiten.einstellungen.eintraege.map((e) => e.text));
+  const lst = () => d.ev(() => (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).map((e) => e.text));
   const l0 = await lst();
   await setzeE(d, { touch: 'an' }); await d.bild();
   const l1 = await lst();
@@ -635,7 +635,7 @@ if (teil('l')) {
   const p0 = await h.ev(HUD_ABDRUCK);
   const pz = await h.ev(async () => {
     const A = window.__alpineRally; A.menue.oeffne(A.seiten.einstellungen, true);
-    const e = A.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.hudGroesse');
+    const e = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.hudGroesse');
     e.setzen('klein');
     return { zustand: A.ablauf.zustand, g: A.einstellungen.hudGroesse };
   });
@@ -650,7 +650,7 @@ if (teil('l')) {
   await h.zu();
   // Unsinn im Speicher = MITTEL; Desktop zeigt den Eintrag
   const u = await handy(1280, 720, { geraet: {}, leicht: true, speicher: { 'alpineRally.einstellungen': JSON.stringify({ hudGroesse: 'riesig' }) } });
-  const uw = await u.ev(() => ({ g: window.__alpineRally.einstellungen.hudGroesse, e: window.__alpineRally.hud.ebenenAnzahl, da: window.__alpineRally.seiten.einstellungen.eintraege.some((x) => x.text === 'einst.hudGroesse'), dom: document.querySelectorAll('canvas.hud-ebene').length }));
+  const uw = await u.ev(() => ({ g: window.__alpineRally.einstellungen.hudGroesse, e: window.__alpineRally.hud.ebenenAnzahl, da: (window.__alpineRally.seiten.alleEinstellungen || window.__alpineRally.seiten.einstellungen.eintraege).some((x) => x.text === 'einst.hudGroesse'), dom: document.querySelectorAll('canvas.hud-ebene').length }));
   melde(uw.g === 'mittel' && uw.e === 0 && uw.dom === 0 && uw.da, `Unsinn im Speicher: HUD-GRÖSSE ${uw.g}, ${uw.dom} zusätzliche Leinwände; Eintrag am Desktop ${uw.da ? 'da' : 'fehlt'}`);
   await u.zu();
   // Bildzeit des HUD (hud.zeichne) MITTEL / KLEIN / GROSS gegen 0.9a.1
@@ -745,7 +745,7 @@ if (teil('c')) {
     const t = await h.ev(() => {
       const A = window.__alpineRally; window.__meldung = [];
       const alt = A.menue.zeigeMeldung; A.menue.zeigeMeldung = (tx, f) => { window.__meldung.push(tx); return alt(tx, f); };
-      const l = A.seiten.einstellungen.eintraege;
+      const l = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege);
       const e = l.find((x) => x.text === 'einst.haptikTesten'), hp = l.find((x) => x.text === 'einst.haptik');
       window.__vib = [];
       e.aktion();
@@ -776,7 +776,7 @@ if (teil('c')) {
     const z1 = await hz(h);
     const e = await h.ev(async () => {
       const A = window.__alpineRally, H = await import('/js/haptik.js');
-      const l = A.seiten.einstellungen.eintraege.map((x) => x.text);
+      const l = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).map((x) => x.text);
       return { touch: A.touch.an, haptik: l.includes('einst.haptik'), testen: l.includes('einst.haptikTesten'), autoGas: l.includes('einst.autoGas'), test: H.testTick() };
     });
     const fehler = h.s.fehler.length;

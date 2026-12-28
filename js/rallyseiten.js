@@ -15,7 +15,7 @@ import { zeichneEhrung } from './siegerehrung.js';
 
 // api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
 export function baueRallySeiten(api) {
-  const { menue, F } = api, M = CONFIG.menue, RC = CONFIG.rally, C = RC.farben, { textZeile, leer, frageSeite, zeichneWetter, ZURUECK } = api.seiten.teile;
+  const { menue, F } = api, M = CONFIG.menue, RC = CONFIG.rally, C = RC.farben, { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen } = api.seiten.teile;
   const BREITE = 312, knopf = (text, aktion, mehr = {}) => ({ typ: 'aktion', text, aktion, ...mehr });
   const info = (id) => ETAPPEN_INFO.find((i) => i.id === id), streckenName = (id) => (info(id).status === 'da' ? t(info(id).name) : id.toUpperCase());
   const nass = (e) => (e.strecke === 'skigebiet' ? 'schneesturm' : 'regen'), wetterText = (e) => t(`wetter.${e.wetter === 'regen' ? nass(e) : 'trocken'}`);
@@ -27,38 +27,44 @@ export function baueRallySeiten(api) {
   // --- Rally-Menü ---------------------------------------------------------------------------------
   let wahl = null, stand = null; // Vorwahl für eine neue Rally; gespeicherter Stand beim Öffnen
   const optionen = (l, text) => l.map((w) => ({ wert: w, text: () => text(w) }));
-  const fahrerZeile = () => knopf('rally.fahrer', () => menue.oeffne(api.seiten.profil), { wert: () => `${profilName()} (${profil.land})` }); // M13e: zum Profil
   const neuEintraege = () => [
     { typ: 'auswahl', text: 'rally.laenge', optionen: () => optionen(RC.laengen, (n) => t('rally.etappen', { n })), lesen: () => wahl.laenge, setzen: (w) => { wahl.laenge = w; RL.merkeWahl(wahl); } },
     { typ: 'auswahl', text: 'rally.stufe', optionen: () => optionen(RL.STUFEN, (s) => t(`rally.stufe.${s}`)), lesen: () => wahl.stufe, setzen: (w) => { wahl.stufe = w; RL.merkeWahl(wahl); } },
-    knopf('menue.auto', () => menue.oeffne(api.seiten.auto), { wert: () => { const a = api.auto(); return `${t(`auto.${a.auto}.name`)} (${t(`lack.${a.lack}`)})`; } }),
-    fahrerZeile(), leer(3),
-    knopf('rally.starten', () => F.neu(wahl.laenge, wahl.stufe)),
+    leer(2), ...autoWahlZeilen, leer(4), // (M13f: Auto und Lack direkt hier)
+    knopf('rally.starten', () => F.neu(wahl.laenge, wahl.stufe), { knopf: true }),
   ];
-  const ohneSpeicher = () => (F.probe ? [textZeile('rally.probe', C.dreher, true), leer(3)] : F.speicher.geht() ? [] : [textZeile('rally.ohneSpeicher', C.dreher, true), leer(3)]);
-  const neuSeite = { id: 'rallyNeu', titel: 'rally.neu', eintraege: () => [...ohneSpeicher(), ...neuEintraege(), leer(2), ZURUECK] };
+  // M13f: links die Zeilen, rechts das drehende Auto. Meldungen stehen oben über die ganze Tafel, das Auto beginnt darunter
+  const RS = M.rallySeite, meldung = (text, farbe = C.dreher) => ({ ...textZeile(text, farbe, true), breit: true, zeichne(c, x, y) { pixelText(c, typeof text === 'function' ? text() : t(text), 160, y + 1, 1, farbe, 'mitte'); } });
+  const mitAuto = (seite) => Object.assign(seite, {
+    breite: RS.breite, spalte: RS.spalte,
+    zeichneRechts(c, x, y, b, h) {
+      let oben = 0; for (const e of seite.eintraege()) if (e.breit) oben += e.hoehe; const frei = h - oben, hoch = Math.min(RS.autoHoehe, frei - 4);
+      autoRahmen(c, seite.bild3d, x + 2, y + oben + 1 + Math.floor((frei - 2 - hoch) / 2), (b - M.innen - 4) & ~1, hoch);
+    },
+  });
+  const ohneSpeicher = () => (F.probe ? [meldung('rally.probe')] : F.speicher.geht() ? [] : [meldung('rally.ohneSpeicher')]);
+  const neuSeite = mitAuto({ id: 'rallyNeu', titel: 'rally.neu', bild3d: autoBild(), eintraege: () => [...ohneSpeicher(), leer(3), ...neuEintraege(), leer(2), ZURUECK] });
   const neuFrage = frageSeite('rally.neuFrage', () => { menue.schliesse(); menue.oeffne(neuSeite); });
   const rangText = (r) => (r.zeiten.length ? t('rally.rang', { n: RL.meineZeile(r).gesamtRang }) : null);
-  const menueSeite = {
-    id: 'rally', titel: 'rally.titel',
+  const menueSeite = mitAuto({
+    id: 'rally', titel: 'rally.titel', bild3d: autoBild(() => (stand ? stand.auto : api.auto().auto), () => (stand ? stand.lack : null)), // (laufende Rally: ihr Auto)
     // beim Öffnen: gespeicherte Rally lesen (kaputt: freundlich verwerfen)
     get start() { const s = F.lies(); wahl = RL.ladeWahl(); stand = s.rally; menueSeite.kaputt = s.kaputt; return undefined; },
     kaputt: false,
     eintraege: () => {
       if (!wahl) wahl = RL.ladeWahl();
-      if (!stand) return [...(menueSeite.kaputt ? [textZeile('rally.kaputt', C.dreher, true), textZeile('rally.kaputt2', C.dreher, true), leer(3)] : []), ...ohneSpeicher(), ...neuEintraege(), leer(2), ZURUECK];
+      if (!stand) return [...(menueSeite.kaputt ? [meldung('rally.kaputt'), meldung('rally.kaputt2')] : []), ...ohneSpeicher(), leer(3), ...neuEintraege(), leer(2), ZURUECK];
       const r = stand, nr = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr + 1 : Math.min(r.laenge, r.nr + 2);
       return [
-        ...ohneSpeicher(),
-        textZeile(() => [t(`auto.${r.auto}.name`), t(`rally.stufe.${r.stufe}`)].join(' · '), M.farbeGruppe, true), leer(3),
+        ...ohneSpeicher(), ...(r.begonnen ? [meldung(r.neustart ? 'rally.kostetNeustart' : 'rally.kostetStrafe')] : []), leer(3),
+        textZeile(() => [t('rally.etappeVon', { n: nr, von: r.laenge }), rangText(r)].filter(Boolean).join(' · '), M.farbeText),
+        textZeile(() => [t(`auto.${r.auto}.name`), t(`rally.stufe.${r.stufe}`)].join(' · '), M.farbeGruppe), leer(6),
         knopf('rally.fortsetzen', () => { if (!F.fortsetzen() && !F.laedt) { menue.schliesse(); menue.oeffne(menueSeite); } }, // (Stand inzwischen weg, z. B. in einem anderen Tab beendet: Seite neu)
-          { wert: () => [t('rally.etappeVon', { n: nr, von: r.laenge }), rangText(r)].filter(Boolean).join(' · ') }),
-        knopf('rally.neu', () => menue.oeffne(neuFrage)), fahrerZeile(),
-        ...(r.begonnen ? [leer(3), textZeile(r.neustart ? 'rally.kostetNeustart' : 'rally.kostetStrafe', C.dreher, true)] : []),
-        leer(2), ZURUECK,
+          { knopf: true }), leer(6),
+        knopf('rally.neu', () => menue.oeffne(neuFrage)), leer(8), ZURUECK,
       ];
     },
-  };
+  });
 
   // --- Fahrplan: alle Etappen mit Zeit und Wetter -----------------------------------------------------
   const planZeile = (r, i, y0 = 0) => zeile(13, (c, x, y, b) => {
@@ -197,29 +203,34 @@ export function baueRallySeiten(api) {
   const naechste = (r) => r.etappen.slice(r.nr + 1, r.nr + 1 + RC.serviceNach);
   const band = (c, text, farbe, x = 4, y = 4) => { c.fillStyle = 'rgba(14, 20, 28, 0.82)'; c.fillRect(x, y, textBreite(text) + 10, 13); c.fillStyle = farbe; c.fillRect(x, y, 2, 13); pixelText(c, text, x + 6, y + 3, 1, farbe); };
   const service = {
-    id: 'rallyService', breite: 316, spalte: 158, oben: 143, takt: 0.25, buehne: null, zurueck: () => false,
+    id: 'rallyService', breite: 316, spalte: 158, oben: 139, takt: 0.1, buehne: null, zurueck: () => false,
     fertig: () => !!service.buehne && service.buehne.fertig,
+    // M13f: Warten ist Pflicht. WEITER bleibt grau, bis das Team fertig ist, und noch einen Moment länger (wer gerade drückt, klickt nicht gleich weiter)
+    frei: () => service.fertig() && service.buehne.uhr >= service.buehne.FERTIG + RC.service.sperre, gesprungen: false,
     baueBuehne(breite) {
-      const r = F.rally, a = api.auto(), autos = [...new Set(RL.tabelle(r).filter((z) => !z.du && z.auto !== r.auto).map((z) => z.auto))]; // (in den Nachbarzelten stehen die Autos der Schnellsten)
-      return baueService({ auto: a.auto, lack: a.lack, breite, schmutz: r.schmutzZiel, zeit: r.etappen[r.nr].zeit, look: profil.look, batterie: service.lampen(), nachbarn: autos });
+      service.gesprungen = false;
+      const r = F.rally, l = r.etappen[r.nr], schnee = l.strecke === 'skigebiet', regen = l.wetter === 'regen', a = api.auto(), autos = [...new Set(RL.tabelle(r).filter((z) => !z.du && z.auto !== r.auto).map((z) => z.auto))]; // (in den Nachbarzelten stehen die Autos der Schnellsten)
+      return baueService({ auto: a.auto, lack: a.lack, breite, schmutz: r.schmutzZiel, zeit: l.zeit, look: profil.look, batterie: service.lampen(), nachbarn: autos, nass: regen && !schnee, schnee, faellt: regen && schnee }); // (Wetter der letzten Etappe)
     },
-    get start() { holeInfos(); return 1; },
+    get start() { holeInfos(); return 0; },
     // Lampen am Auto: AN, oder AUTO und eine der nächsten Etappen ist in der Nacht
     lampenAn: (r, etappen) => r.batterie === 'an' || (r.batterie === 'auto' && etappen.some((e) => e.zeit === 'nacht')),
     lampen: () => { const r = F.rally; return !!r && service.lampenAn(r, naechste(r)); },
-    davor(c) { const fertig = service.fertig(); band(c, `${t('rally.service')} · ${t(fertig ? 'rally.serviceFertig' : 'rally.serviceLaeuft')}`, fertig ? C.fuehrt : M.farbeTitel); },
+    davor(c) {
+      const fertig = service.fertig(); if (fertig && !service.gesprungen) { service.gesprungen = true; menue.waehleZeile('rally.weiter', true); } // (fertig: der Zeiger wartet schon auf WEITER)
+      band(c, `${t('rally.service')} · ${t(fertig ? 'rally.serviceFertig' : 'rally.serviceLaeuft')}`, fertig ? C.fuehrt : M.farbeTitel);
+    },
     eintraege: () => {
       const r = F.rally; if (!r) return [ZURUECK];
       return [
         { typ: 'auswahl', text: 'rally.batterie', optionen: () => ['auto', 'an', 'aus'].map((w) => ({ wert: w, text: `wert.${w}` })), lesen: () => r.batterie, setzen: (w) => { F.setzeBatterie(w); if (service.buehne) service.buehne.batterie(service.lampen()); } },
-        // (wird noch gearbeitet: der erste Druck überspringt das, erst der nächste fährt weiter)
-        knopf('rally.weiter', () => { if (service.fertig()) F.naechste(); else if (service.buehne) { service.buehne.ende(); menue.neuZeichnen(); } }),
+        { ...knopf('rally.weiter', () => { if (service.frei()) F.naechste(); }, { knopf: true, gesperrt: () => !service.frei(), fortschritt: () => (service.buehne ? service.buehne.anteil : 0) }), beschriftung: () => { const B = service.buehne, s = B ? Math.ceil(B.FERTIG - B.uhr) : 0; return s > 0 ? `${t('rally.weiter')} · ${t('rally.nochSekunden', { s })}` : t('rally.weiter'); } },
       ];
     },
     // rechts die nächsten Etappen: Nummer, Strecke, Tageszeit, Wetterzeichen
     zeichneRechts(c, x, y, b) {
-      const r = F.rally; if (!r) return; c.fillStyle = M.farbeRand; c.globalAlpha = 0.35; c.fillRect(x, y, 1, 24); c.globalAlpha = 1;
-      naechste(r).forEach((e, i) => { const ty = y + 3 + i * 12; pixelText(c, `${r.nr + 2 + i}`, x + 7, ty, 1, M.farbeWert); pixelText(c, streckenName(e.strecke), x + 17, ty, 1, M.farbeText); if (e.wetter === 'regen') zeichneWetter(c, nass(e), x + b - 13, ty); pixelText(c, t(`zeit.${e.zeit}`), x + b - 18, ty, 1, CONFIG.tageszeit.zeichen[e.zeit], 'rechts'); });
+      const r = F.rally; if (!r) return; c.fillStyle = M.farbeRand; c.globalAlpha = 0.35; c.fillRect(x, y, 1, 28); c.globalAlpha = 1;
+      naechste(r).forEach((e, i) => { const ty = y + 4 + i * 13; pixelText(c, `${r.nr + 2 + i}`, x + 7, ty, 1, M.farbeWert); pixelText(c, streckenName(e.strecke), x + 17, ty, 1, M.farbeText); if (e.wetter === 'regen') zeichneWetter(c, nass(e), x + b - 13, ty); pixelText(c, t(`zeit.${e.zeit}`), x + b - 18, ty, 1, CONFIG.tageszeit.zeichen[e.zeit], 'rechts'); });
     },
   };
 
@@ -231,7 +242,7 @@ export function baueRallySeiten(api) {
     zeichne(c, uhr, blinkAn) {
       const R = ehrung.buehne; if (!R) return; ehrung.uhr = R.uhr; zeichneEhrung(c, R, { name: fahrerName, land, fahne: zeichneFahne }, blinkAn);
       // Fanfare, wenn der Sieger den Pokal hochhält; hast du gewonnen, jubeln später alle nochmals
-      if (gejubelt === 0 && R.uhr >= R.JUBEL) { gejubelt = 1; api.fanfare(true); } else if (gejubelt === 1 && R.sieg && R.uhr >= R.SPRUDEL + 1) { gejubelt = 2; api.fanfare(false); }
+      if (gejubelt === 0 && R.uhr >= R.JUBEL) { gejubelt = 1; api.fanfare(true, true); } else if (gejubelt === 1 && R.sieg && R.uhr >= R.SPRUDEL + 1) { gejubelt = 2; api.fanfare(false, true); }
     },
     // Erster Druck: direkt zum Pokal, der nächste zur Schlusstabelle (die ersten Sekunden kann man nicht aus Versehen wegdrücken)
     uhr: 0, taste: () => { const R = ehrung.buehne; if (!R || R.uhr < 1) return; if (R.uhr < R.JUBEL) R.springe(); else menue.zeige(schluss); },

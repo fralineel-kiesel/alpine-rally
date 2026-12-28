@@ -10,6 +10,8 @@ import { baueAuto } from './car.js';
 import { baueFigurenFeld, gegnerFigur, pokalTeile } from './figur3d.js';
 import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText } from './kulisse.js';
 
+import { rampenZeiten, rampeKlang } from './buehnenklang.js'; // M13f: Zeiten, die auch der Ton braucht
+
 const K = CONFIG.rally.ehrung, BU = CONFIG.rally.buehne, GRAD = Math.PI / 180;
 const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = klemme(x); return k * k * (3 - 2 * k); };
 const HOCH = 0.95, VORN = 3.3, HINTEN = -4.4, BREIT = 6.3; // Bühne: Höhe, Vorder- und Hinterkante, halbe Breite
@@ -75,7 +77,7 @@ export function baueZielrampe(opt) {
 
   // --- Autos und Fahrer. Der Reihe nach: Dritter, Zweiter, Sieger ---
   const pokalB = bausatz(); pokalTeile(pokalB); const pokal = pokalB.netz('pokal'); pokal.visible = false; szene.add(pokal);
-  const FAHRT = K.fahrt, faehrt = (p) => K.start + (2 - p) * K.takt, oben = (p) => faehrt(p) + FAHRT + K.aufsDach, JUBEL = oben(0) + 0.5, SPRUDEL = JUBEL + K.pokalZeit, ALLES = SPRUDEL + 1.6;
+  const FAHRT = K.fahrt, { faehrt, oben, JUBEL, SPRUDEL } = rampenZeiten(), ALLES = SPRUDEL + 1.6;
   const schmutz = opt.schmutz || { menge: 0, r: 0, g: 0, b: 0 }, autos = [], belegt = new Set([T[ich].auto + (opt.lack || AUTO_MODELLE[T[ich].auto].lackierungen[0])]);
   const bau = (z, dreckig) => { // eigenes Auto: gewählter Lack und echter Dreck; Gegner: ihr Werkslack (steht dasselbe Auto schon da: eine andere Farbe)
     const lacke = AUTO_MODELLE[z.auto].lackierungen, lack = z.du ? opt.lack : lacke.find((l) => !belegt.has(z.auto + l)) || lacke[0]; belegt.add(z.auto + lack); const a = baueAuto(z.auto, lack, opt.breite || 640); a.batterie(z.du && !!opt.batterie);
@@ -88,10 +90,10 @@ export function baueZielrampe(opt) {
   // --- Konfetti, Sprudel, Feuerwerk ---
   const nKon = sieg ? K.konfettiSieg : dabei ? K.konfettiMenge : Math.round(K.konfettiMenge * 0.7), konfetti = teilchen(szene, nKon, K.konfetti), sprudel = teilchen(szene, K.sprudel, ['#fffbe8', '#ffe9a8', '#ffffff']), feuer = sieg ? teilchen(szene, K.feuerwerk * 34, Array.from({ length: K.feuerwerk * 34 }, (_, i) => (i % 34 < 7 ? '#fff6c8' : K.konfetti[Math.floor(i / 34) % 5]))) : null, flecken = schattenFlecken(szene, 60);
   const schilder = T.slice(0, 3).map((z, p) => ({ z, p, x: 0, y: 0, da: false })); if (neben) schilder.push({ z: neben.z, p: ich, x: 0, y: 0, da: false });
-  const plan = (dabei ? K.kamera : [...K.kamera.slice(0, -1), K.kameraDaneben]).map((k) => [k[0] < 10 ? K.start + (k[0] / 3) * (3 * K.takt) : JUBEL + k[0] - 10, ...k.slice(1)]), fahrt = kamerafahrt(kamera, plan, 0), v = new THREE.Vector3();
+  const plan = (dabei ? K.kamera : [...K.kamera.slice(0, -1), K.kameraDaneben]).map((k) => [k[0] < 10 ? K.start + (k[0] / 3) * (3 * K.takt) : JUBEL + k[0] - 10, ...k.slice(1)]), fahrt = kamerafahrt(kamera, plan, K.bildHoch), v = new THREE.Vector3();
 
   const S = {
-    szene, kamera, feld, autos, neben, uhr: 0, sieg, rang, JUBEL, SPRUDEL, FERTIG: ALLES, schilder, fertig: false,
+    szene, kamera, feld, autos, neben, uhr: 0, sieg, rang, JUBEL, SPRUDEL, FERTIG: ALLES, schilder, fertig: false, klang: rampeKlang({ autos: T.slice(0, 3).map((z) => z.auto), sieg }),
     springe() { S.uhr = Math.max(S.uhr, JUBEL); S.schritt(0); }, // direkt zum Pokal
     schritt(dt) {
       S.uhr += dt; const u = S.uhr; S.fertig = u >= ALLES; wehen.value = u; flecken.setze(0, 0, -5, 0, 0);
@@ -137,8 +139,8 @@ export function baueZielrampe(opt) {
       }
       if (kegel) kegel.children.forEach((m, i) => { m.rotation.set(-0.62 + Math.sin(u * 0.7 + i) * 0.14, 0, Math.sin(u * 0.5 + i * 1.7) * 0.4); });
       flecken.fertig(); fahrt(u); kamera.updateMatrixWorld();
-      // Schilder: wo im 320x180-Bild steht der Name (unter dem Auto)?
-      for (const sch of schilder) { sch.da = sch.p < 3 ? u > oben(sch.p) : u > 0.6; v.set(sch.p < 3 ? PLATZ[sch.p][0] : 8.3, sch.p < 3 ? 0.46 : -0.35, sch.p < 3 ? VORN : 4.9).project(kamera); sch.x = (v.x + 1) * 160; sch.y = (1 - v.y) * 90; }
+      // Schilder: wo im 320x180-Bild steht der Name (M13f: unter der Podestzahl; neben der Rampe: über dem Auto)?
+      for (const sch of schilder) { sch.da = sch.p < 3 ? u > oben(sch.p) : u > 0.6; v.set(sch.p < 3 ? PLATZ[sch.p][0] : 9.1, sch.p < 3 ? 0.1 : 1.75, sch.p < 3 ? VORN + 0.05 : 3).project(kamera); sch.x = (v.x + 1) * 160; sch.y = (1 - v.y) * 90; }
     },
     dispose() { for (const A of autos) if (A) A.a.dispose(); if (neben) neben.a.dispose(); raeumeAuf(szene); },
   };

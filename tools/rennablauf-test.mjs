@@ -15,7 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { starteSpiel, WURZEL, AUTO } from './spiel-browser.mjs';
+import { starteSpiel, WURZEL, AUTO, losEinzel } from './spiel-browser.mjs';
 
 let fehlerZahl = 0;
 const pruefe = (ok, text, info = '') => {
@@ -125,7 +125,7 @@ console.log('(a) Countdown');
   const spiel = await lade();
   const p = spiel.page;
   // echte Spielschleife: STARTEN mit der Tastatur, Vollgas, Lenken, Handbremse, Rückwärts gehalten
-  await taste(p, 'Enter'); await zu(p, 0); await taste(p, 'Enter');
+  await taste(p, 'Enter'); await losEinzel(p);
   const z0 = await zustand(p);
   const pos0 = await A(p, () => { const A = window.__alpineRally; return { x: A.physik.x, z: A.physik.z, w: A.physik.richtung, s: A.rennen.letztesS }; });
   await p.keyboard.down('ArrowUp'); await p.keyboard.down('ArrowLeft'); await p.keyboard.down('Space');
@@ -211,7 +211,7 @@ console.log('(b) Pause im Countdown');
 {
   const spiel = await lade();
   const p = spiel.page;
-  await taste(p, 'Enter'); await zu(p, 0); await taste(p, 'Enter');
+  await taste(p, 'Enter'); await losEinzel(p);
   await p.waitForFunction(() => window.__alpineRally.lauf.countdown > 0.6, null, { timeout: 120000 });
   await taste(p, 'Escape'); await bilderAbwarten(p, 2);
   const c1 = await A(p, () => ({ z: window.__alpineRally.ablauf.zustand, cd: window.__alpineRally.lauf.countdown, s: window.__alpineRally.menue.seite.id }));
@@ -545,7 +545,7 @@ console.log('(h) Gamepad');
   const knopf = async (k) => { await A(p, (k) => { window.__knopf = k; }, k); await bilderAbwarten(p, 2); await A(p, () => { window.__knopf = -1; }); await bilderAbwarten(p, 2); };
   const G = await A(p, () => window.__alpineRally.CONFIG.menue.gamepad);
   await knopf(G.bestaetigen); // Titel -> Hauptmenü
-  await knopf(G.bestaetigen); // STARTEN
+  await losEinzel(p, { runter: () => knopf(G.runter), ok: () => knopf(G.bestaetigen), seite: (r) => knopf(r > 0 ? G.rechts : G.links) }); // (M13f: FAHREN, EINZELETAPPE, LOS!)
   const z1 = await zustand(p);
   const fehlerBild = () => A(p, () => document.getElementById('lade').style.display);
   pruefe(z1 === 'countdown' && (await fehlerBild()) === 'none' && spiel.fehler.length === 0,
@@ -602,7 +602,7 @@ console.log('(i) BESTZEITEN-Seite und Löschen, (k) altes Format');
   pruefe(z2.length === 3 && z2[1].neu && !z2[0].neu && !z2[2].neu && z2[1].t.startsWith('2. 02:48.00'), '(i) BESTZEITEN zeigt die Zeilen, der neue Lauf ist hervorgehoben', z2.map((z) => `${z.t}${z.neu ? ' (neu)' : ''}`).join(' | '));
   pruefe(/^1\. 02:45\.50 2026-10-02$/.test(en[0]), '(i) Datum auf Englisch 2026-10-02', en[0]);
   // nach einem neuen Start ist nichts mehr hervorgehoben
-  await taste(p, 'Escape'); await zu(p, 0); await taste(p, 'Enter'); await bilderAbwarten(p, 2);
+  await taste(p, 'Escape'); await losEinzel(p); await bilderAbwarten(p, 2);
   await taste(p, 'Escape'); await bilderAbwarten(p, 2); await zu(p, 3); await taste(p, 'Enter'); await zu(p, 2); await taste(p, 'Enter'); await bilderAbwarten(p, 2);
   await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
   const z3 = await zeilen();
@@ -610,7 +610,7 @@ console.log('(i) BESTZEITEN-Seite und Löschen, (k) altes Format');
   await taste(p, 'Escape');
   // Löschen: Einstellungen -> DATEN -> BESTZEITEN LÖSCHEN -> SICHER? (NEIN vorgewählt)
   await zu(p, await nrVon(p, 'menue.einstellungen')); await taste(p, 'Enter');
-  const gruppe = await A(p, () => window.__alpineRally.menue.seite.eintraege.some((e) => e.typ === 'gruppe' && e.text === 'einst.daten'));
+  await zu(p, await nrVon(p, 'einst.sonstiges')); await taste(p, 'Enter'); const gruppe = (await seite(p)) === 'einstSonstiges'; // (M13f: Untermenü SONSTIGES)
   await zu(p, await nrVon(p, 'einst.bestzeitenLoeschen')); await taste(p, 'Enter');
   const frage = { s: await seite(p), w: await wahl(p), text: await A(p, () => window.__alpineRally.menue.seite.eintraege[0].inhalt()) };
   await taste(p, 'Enter'); // NEIN
@@ -619,10 +619,10 @@ console.log('(i) BESTZEITEN-Seite und Löschen, (k) altes Format');
   await zu(p, 2); await taste(p, 'Enter'); // JA
   await bilderAbwarten(p, 3);
   const nachJa = { s: await seite(p), sp: await A(p, () => window.__T.speicher()) };
-  pruefe(gruppe && frage.s === 'frage' && frage.w === 3 && frage.text === 'ALLE BESTZEITEN (AUCH RALLY) WERDEN GELÖSCHT.', '(i) Einstellungen: Gruppe DATEN, Rückfrage SICHER? mit NEIN vorgewählt', frage.text);
-  pruefe(nachNein.s === 'einstellungen' && nachNein.n === 3, '(i) NEIN löscht nichts');
-  pruefe(nachJa.s === 'einstellungen' && nachJa.sp === null, '(i) JA löscht alle Bestzeiten (alle Etappen)');
-  await taste(p, 'Escape'); await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
+  pruefe(gruppe && frage.s === 'frage' && frage.w === 3 && frage.text === 'ALLE BESTZEITEN (AUCH RALLY) WERDEN GELÖSCHT.', '(i) Einstellungen: SONSTIGES, Rückfrage SICHER? mit NEIN vorgewählt', frage.text);
+  pruefe(nachNein.s === 'einstSonstiges' && nachNein.n === 3, '(i) NEIN löscht nichts');
+  pruefe(nachJa.s === 'einstSonstiges' && nachJa.sp === null, '(i) JA löscht alle Bestzeiten (alle Etappen)');
+  await taste(p, 'Escape'); await taste(p, 'Escape'); await zu(p, await nrVon(p, 'menue.bestzeiten')); await taste(p, 'Enter');
   const leer = await A(p, () => window.__alpineRally.menue.seite.eintraege().filter((e) => e.inhalt).map((e) => e.inhalt()));
   pruefe(leer.includes('NOCH KEINE ZEITEN'), '(i) danach: "NOCH KEINE ZEITEN"');
   pruefe(spiel.fehler.length === 0, 'keine Fehler in der Konsole', spiel.fehler.join(' | '));
@@ -638,7 +638,7 @@ console.log('(j) Texte');
   const erg = await A(p, async () => {
     const { TEXTE } = await import('/js/texte.js');
     const { SCHRIFT } = await import('/js/pixel.js');
-    const neu = ['bestzeiten.platz', 'bestzeiten.zeit', 'bestzeiten.datum', 'einst.daten', 'einst.bestzeitenLoeschen', 'einst.loeschenHinweis', 'einst.geloescht',
+    const neu = ['bestzeiten.platz', 'bestzeiten.zeit', 'bestzeiten.datum', 'einst.sonstiges', 'einst.bestzeitenLoeschen', 'einst.loeschenHinweis', 'einst.geloescht',
       'frage.loeschen', 'ziel.titel', 'ziel.neueBestzeit', 'ziel.platz', 'ziel.ersteZeit', 'ziel.cp', 'ziel.aufpralle', 'ziel.resets', 'ziel.hoechstTempo',
       'ziel.neuStarten', 'ziel.hauptmenue', 'ziel.nichtGespeichert'];
     const fehlt = neu.filter((k) => !(TEXTE[k] && TEXTE[k].de && TEXTE[k].en && TEXTE[k].de.trim() && TEXTE[k].en.trim()) || /ß/.test(TEXTE[k].de));

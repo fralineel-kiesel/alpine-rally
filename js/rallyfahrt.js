@@ -15,7 +15,7 @@ const parameter = () => new URLSearchParams(window.location.search);
 const VON_RALLY = parameter().get('rally') === '1';
 export const PROBE = parameter().get('rallyprobe') === '1'; // Probeschalter: ETAPPE ÜBERSPRINGEN, nichts wird dauerhaft gespeichert
 
-// api: { ablauf, menue, seiten (Menüseiten), starten(), autoWechseln(id, lack, merken), auto() -> { auto, lack }, setzeUmwelt(zeit, wetter),
+// api: { ablauf, menue, seiten (Menüseiten), starten(), losfahren(f) (Zielflagge, dahinter f), autoWechseln(id, lack, merken), auto() -> { auto, lack }, setzeUmwelt(zeit, wetter),
 //        normaleUmwelt(), weiter(), zumHauptmenue(), autoModell(), ergebnis(), batterie(), ueberspringen(sekunden, cps), dreck(), tonFrei(), vollbild(), fanfare(lang) }
 export function baueRallyFahrt(api) {
   const speicher = RL.baueSpeicher(PROBE), { ablauf, menue } = api;
@@ -73,7 +73,7 @@ export function baueRallyFahrt(api) {
     // Fahrplan gesehen
     planGesehen() { if (r.phase === 'plan') { r.phase = 'fahrt'; sichern(); } seit = performance.now(); zeige(F.seiten.vorschau); },
     // START im Vorschau-Bild: ab jetzt gilt die Etappe als begonnen
-    start() { if (laedt || performance.now() - seit < 400) return; api.tonFrei(); api.vollbild(); RL.beginne(r); sichern(); api.starten(); },
+    start() { if (laedt || performance.now() - seit < 400) return; api.tonFrei(); api.vollbild(); api.losfahren(() => { RL.beginne(r); sichern(); api.starten(); }); }, // (M13f: hinter der Zielflagge)
     // Der eine Neustart (Pause, Zielbildschirm)
     nochmals() { if (laedt || !RL.nochmals(r)) return false; sichern(); api.starten(); return true; },
     imZiel(sekunden) { RL.imZiel(r, sekunden, api.dreck()); sichern(); },

@@ -17,18 +17,23 @@ export const TEXTE = {
 
   // --- Hauptmenü ---
   'menue.haupt': { de: 'HAUPTMENÜ', en: 'MAIN MENU' },
-  'menue.starten': { de: 'STARTEN', en: 'START' },
+  // M13f: FAHREN mit den Kacheln EINZELETAPPE und RALLY
+  'menue.fahren': { de: 'FAHREN', en: 'DRIVE' },
+  'menue.garage': { de: 'GARAGE', en: 'GARAGE' },
+  'menue.lack': { de: 'LACK', en: 'PAINT' },
+  'menue.los': { de: 'LOS!', en: 'GO!' },
+  'fahren.einzel': { de: 'EINZELETAPPE', en: 'SINGLE STAGE' },
+  'fahren.einzelZeile': { de: 'DU GEGEN DIE UHR', en: 'YOU AGAINST THE CLOCK' },
+  'fahren.rally': { de: 'RALLY', en: 'RALLY' },
+  'fahren.rallyZeile': { de: 'ETAPPEN GEGEN 7 GEGNER', en: 'STAGES VS. 7 RIVALS' },
   'menue.rally': { de: 'RALLY', en: 'RALLY' }, // M13d
   'menue.auto': { de: 'AUTO', en: 'CAR' },
-  'menue.etappe': { de: 'ETAPPE', en: 'STAGE' },
   'menue.bestzeiten': { de: 'BESTZEITEN', en: 'BEST TIMES' },
   'menue.einstellungen': { de: 'EINSTELLUNGEN', en: 'SETTINGS' },
-  'menue.steuerung': { de: 'STEUERUNG', en: 'CONTROLS' },
   'menue.credits': { de: 'CREDITS', en: 'CREDITS' },
   'menue.zurueck': { de: 'ZURÜCK', en: 'BACK' },
 
   // --- Auto und Etappe ---
-  'auto.titel': { de: 'AUTO', en: 'CAR' },
   'auto.rt4.name': { de: 'AUDAN QUARTO', en: 'AUDAN QUARTO' }, // (Id rt4 bleibt: Bestzeiten)
   'auto.rt4.daten1': { de: 'ALLRAD · TURBO · 5 GÄNGE AUTOMATIK', en: 'AWD · TURBO · 5-SPEED AUTOMATIC' },
   'auto.rt4.daten2': { de: 'SCHWERES RALLYAUTO, VIEL TRAKTION', en: 'HEAVY RALLY CAR, LOTS OF TRACTION' },
@@ -82,9 +87,8 @@ export const TEXTE = {
   'lack.imprexaPolar': { de: 'POLAR', en: 'POLAR' },
   'lack.imprexaDunkel': { de: 'DUNKEL', en: 'DARK' },
   'lack.imprexaRot': { de: 'ROT', en: 'RED' }, // M8f
-  'etappe.titel': { de: 'ETAPPE', en: 'STAGE' },
+  'etappe.titel': { de: 'EINZELETAPPE', en: 'SINGLE STAGE' },
   // (Name und Beschreibung der Etappe kommen seit M10a aus der Streckendatei: strecke.<id>.name / .beschreibung)
-  'etappe.daten1': { de: '{km} KM · {cps} CHECKPOINTS', en: '{km} KM · {cps} CHECKPOINTS' },
   // Fehlerseite, wenn die Strecke nicht geladen werden kann (M10a, js/fehlerseite.js)
   'fehler.strecke.titel': { de: 'STRECKE KONNTE NICHT GELADEN WERDEN', en: 'THE STAGE COULD NOT BE LOADED' },
   'fehler.strecke.datei': { de: 'STRECKENDATEI FEHLT ODER IST KAPUTT', en: 'STAGE FILE MISSING OR BROKEN' },
@@ -92,9 +96,7 @@ export const TEXTE = {
   'fehler.strecke.laenge': { de: 'LÄNGE DER STRECKE PASST NICHT', en: 'STAGE LENGTH DOES NOT MATCH' },
   'fehler.strecke.zurueck': { de: 'TASTE ODER ANTIPPEN: ZUR STANDARD-ETAPPE', en: 'KEY OR TAP: BACK TO THE DEFAULT STAGE' }, // M10b
   'fehler.strecke.hinweis': { de: 'NEU LADEN. HILFT DAS NICHT: BITTE MELDEN.', en: 'RELOAD. IF THAT DOES NOT HELP: PLEASE REPORT.' },
-  'etappe.spaeter': { de: 'WEITERE ETAPPEN FOLGEN', en: 'MORE STAGES TO COME' },
   // M10b: Etappenwahl (Liste mit Vorschau-Karte)
-  'etappe.zeile': { de: '{km} KM  BESTZEIT {zeit}', en: '{km} KM  BEST {zeit}' },
   'etappe.sprung': { de: 'SPRUNG {weite} M', en: 'JUMP {weite} M' }, // M10c.1: Sprungrekord in der Etappen-Liste
   'etappe.keineZeit': { de: '-:--.--', en: '-:--.--' },
   'etappe.laedt': { de: 'LÄDT ...', en: 'LOADING ...' },
@@ -118,7 +120,8 @@ export const TEXTE = {
   'zeit.kurz.tag': { de: 'T', en: 'D' },
   'zeit.kurz.abend': { de: 'A', en: 'E' },
   'zeit.kurz.nacht': { de: 'N', en: 'N' },
-  'etappe.hinweis': { de: 'BESTÄTIGEN = WÄHLEN (KURZ NEU LADEN)', en: 'CONFIRM = SELECT (SHORT RELOAD)' },
+  'etappe.hinweis': { de: 'BESTÄTIGEN = DIESE STRECKE LADEN', en: 'CONFIRM = LOAD THIS STAGE' },
+  'etappe.gewaehlt': { de: 'DIESE STRECKE IST GEWÄHLT', en: 'THIS STAGE IS SELECTED' }, // M13f
   'etappe.wechsel': { de: 'ETAPPE WIRD GELADEN ...', en: 'LOADING STAGE ...' },
 
   // --- Bestzeiten ---
@@ -136,6 +139,19 @@ export const TEXTE = {
   // --- Einstellungen ---
   'einst.titel': { de: 'EINSTELLUNGEN', en: 'SETTINGS' },
   'einst.grafik': { de: 'GRAFIK', en: 'GRAPHICS' },
+  // M13f: Untermenüs und Zwischenüberschriften
+  'einst.grafikHinweis': { de: 'BILD, HUD, KAMERA', en: 'PICTURE, HUD, CAMERA' },
+  'einst.steuerungHinweis': { de: 'TASTEN, SYMBOLE, LENKUNG, TOUCH', en: 'KEYS, SYMBOLS, STEERING, TOUCH' },
+  'einst.steuerungHinweisTouch': { de: 'TOUCH-KNÖPFE, SYMBOLE, LENKUNG', en: 'TOUCH BUTTONS, SYMBOLS, STEERING' },
+  'einst.tonHinweis': { de: 'LAUTSTÄRKE, SIGNALE, MUSIK', en: 'VOLUME, SIGNALS, MUSIC' },
+  'einst.profilHinweis': { de: 'DEIN NAME, LAND UND LOOK', en: 'YOUR NAME, COUNTRY AND LOOK' },
+  'einst.sonstiges': { de: 'SONSTIGES', en: 'OTHER' },
+  'einst.sonstigesHinweis': { de: 'SPRACHE (LANGUAGE), DATEN', en: 'LANGUAGE (SPRACHE), DATA' },
+  'einst.bild': { de: 'BILD', en: 'PICTURE' },
+  'einst.hud': { de: 'HUD', en: 'HUD' },
+  'einst.kameraGruppe': { de: 'KAMERA', en: 'CAMERA' },
+  'einst.belegung': { de: 'BELEGUNG UND SYMBOLE', en: 'CONTROLS AND SYMBOLS' },
+  'einst.belegungHinweis': { de: 'WELCHE TASTE MACHT WAS? PACE-NOTES ERKLÄRT', en: 'WHICH KEY DOES WHAT? PACE NOTES EXPLAINED' },
   'einst.vollbild': { de: 'VOLLBILD', en: 'FULLSCREEN' },
   'einst.aufloesung': { de: 'PIXELGRÖSSE', en: 'PIXEL SIZE' },
   'meldung.aufloesung': { de: 'AUFLÖSUNG AUTOMATISCH GESENKT', en: 'RESOLUTION LOWERED AUTOMATICALLY' }, // M10c.1
@@ -211,7 +227,6 @@ export const TEXTE = {
   'einheit.kmh': { de: 'KM/H', en: 'KM/H' },
   'einheit.mph': { de: 'MPH', en: 'MPH' },
   // M6: Gruppe ANZEIGE
-  'einst.anzeige': { de: 'ANZEIGE', en: 'DISPLAY' },
   'einst.minimap': { de: 'MINIMAP', en: 'MINIMAP' },
   'einst.hudGroesse': { de: 'HUD-GRÖSSE', en: 'HUD SIZE' }, // M9a.2
   'einst.hudGroesseHinweis': { de: 'ZEIT, ANSAGEN, KARTE UND TACHO IM RENNEN', en: 'TIME, NOTES, MAP AND GAUGES IN RACES' },
@@ -222,7 +237,6 @@ export const TEXTE = {
   'wert.bestzeit': { de: 'BESTZEIT AUTO', en: 'CAR BEST' }, // M8h: Bestzeit des gefahrenen Autos
   'wert.letzterLauf': { de: 'LETZTER LAUF', en: 'LAST RUN' },
   // M5b: Gruppe DATEN
-  'einst.daten': { de: 'DATEN', en: 'DATA' },
   'einst.bestzeitenLoeschen': { de: 'BESTZEITEN LÖSCHEN', en: 'DELETE BEST TIMES' },
   'einst.loeschenHinweis': { de: 'ALLE ETAPPEN, NUR AUF DIESEM GERÄT', en: 'ALL STAGES, ONLY ON THIS DEVICE' },
   'einst.geloescht': { de: 'BESTZEITEN GELÖSCHT', en: 'BEST TIMES DELETED' },
@@ -417,6 +431,13 @@ export const TEXTE = {
   'profil.hilfe': { de: '↑↓ BUCHSTABE   → WEITER   ← LÖSCHEN', en: '↑↓ LETTER   → NEXT   ← DELETE' },
   'profil.loeschen': { de: 'LÖSCHEN', en: 'DELETE' },
   'profil.fertig': { de: 'FERTIG', en: 'DONE' },
+  // M13f: erster Start in drei Schritten
+  'profil.ueberspringen': { de: 'ÜBERSPRINGEN', en: 'SKIP' },
+  'erst.name': { de: 'WILLKOMMEN! WIE HEISST DU? (1/3)', en: 'WELCOME! ENTER YOUR NAME (1/3)' },
+  'erst.kaputt': { de: 'ALTES PROFIL UNLESBAR. WIE HEISST DU? (1/3)', en: 'OLD PROFILE UNREADABLE. YOUR NAME? (1/3)' },
+  'erst.land': { de: 'WOHER KOMMST DU? (2/3)', en: 'WHERE ARE YOU FROM? (2/3)' },
+  'erst.look': { de: 'WIE SIEHST DU AUS? (3/3)', en: 'WHAT DO YOU LOOK LIKE? (3/3)' },
+  'erst.weiter': { de: 'WEITER', en: 'NEXT' },
   'look.fahrer': { de: 'RENNFAHRER', en: 'DRIVER (M)' },
   'look.fahrerin': { de: 'RENNFAHRERIN', en: 'DRIVER (F)' },
   'look.helm': { de: 'HELM', en: 'HELMET' },
@@ -459,6 +480,7 @@ export const TEXTE = {
   'rally.service': { de: 'SERVICE-PARK', en: 'SERVICE PARK' },
   'rally.serviceLaeuft': { de: 'DAS TEAM ARBEITET', en: 'THE CREW IS AT WORK' },
   'rally.serviceFertig': { de: 'FERTIG, ALLES BLITZBLANK!', en: 'READY AND SPOTLESS!' },
+  'rally.nochSekunden': { de: 'NOCH {s} S', en: '{s} S LEFT' }, // M13f
   'rally.batterie': { de: 'LAMPENBATTERIE', en: 'LAMP POD' },
   'rally.weiter': { de: 'WEITER', en: 'CONTINUE' },
   'rally.start': { de: 'START', en: 'START' },

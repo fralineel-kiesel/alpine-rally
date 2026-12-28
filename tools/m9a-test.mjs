@@ -302,9 +302,8 @@ if (teil('d')) {
   // Einstellungen: A öffnet, D-Pad zum Regler LAUTSTÄRKE, → gehalten erhöht in mehreren Schritten, B zurück
   await h.ev(() => { const A = window.__alpineRally; A.menue.zeige(A.seiten.haupt, true); });
   await h.ruhig();
-  for (let i = 0; i < 4; i++) { await h.f.tippe(await h.dpadPunkt(180)); await h.ruhig(); }
-  await h.f.tippe(await h.mitte('a')); await h.bild();
-  const e0 = await M();
+  const hin = async (k) => { for (let i = 0; i < 12 && !(await h.ev((x) => { const m = window.__alpineRally.menue; return m.seite.eintraege[m.wahl].text === x; }, k)); i++) { await h.f.tippe(await h.dpadPunkt(180)); await h.ruhig(); } await h.f.tippe(await h.mitte('a')); await h.bild(); await h.ruhig(); };
+  await hin('menue.einstellungen'); const e0 = await M(); await hin('einst.ton'); // (M13f: über die Kennung, TON ist ein Untermenü)
   const ziel = await h.ev(() => { const s = window.__alpineRally.menue.seite; return (typeof s.eintraege === 'function' ? s.eintraege() : s.eintraege).findIndex((e) => e.text === 'einst.lautstaerke'); });
   await h.ruhig();
   for (let n = 0; n < 40 && (await M()).wahl !== ziel; n++) { await h.f.tippe(await h.dpadPunkt((await M()).wahl < ziel ? 180 : 0)); await h.ruhig(); }
@@ -314,7 +313,7 @@ if (teil('d')) {
   await h.f.auf(1, await h.dpadPunkt(90)); await warte(900); await h.f.ab(1); await h.bild();
   const laut2 = await h.ev(() => window.__alpineRally.einstellungen.lautstaerke);
   melde(e0.seite === 'einstellungen' && laut0 - laut1 >= 15 && laut2 - laut1 >= 15, `A öffnet EINSTELLUNGEN, Regler LAUTSTÄRKE gehalten: ${laut0} -> ${laut1} (←) -> ${laut2} (→)`);
-  await h.f.tippe(await h.mitte('b')); await h.bild();
+  await h.f.tippe(await h.mitte('b')); await h.bild(); await h.ruhig(); await h.f.tippe(await h.mitte('b')); await h.bild();
   const e1 = await M();
   melde(e1.seite === 'haupt', `B = zurück: ${e0.seite} -> ${e1.seite}`);
   // Garage: D-Pad markiert (Vorschau), A bestätigt das Auto
@@ -340,10 +339,10 @@ if (teil('d')) {
   // Eintrag direkt antippen (Hauptmenü: ETAPPE)
   await h.ev(() => { const A = window.__alpineRally; A.menue.zeige(A.seiten.haupt, true); });
   await h.bild();
-  const hit = await h.treffer('menue.etappe');
+  const hit = await h.treffer('menue.fahren');
   await h.f.tippe(await h.bildPunkt(hit.x + hit.b / 2, hit.y + hit.h / 2)); await h.bild();
   const d1 = await M();
-  melde(d1.seite === 'etappe', `ETAPPE direkt angetippt: Seite ${d1.seite}`);
+  melde(d1.seite === 'fahren', `FAHREN direkt angetippt: Seite ${d1.seite}`);
   // Pause: START = weiter, B = weiter
   await h.ev(() => { const A = window.__alpineRally; A.anhalten = true; A.start({ countdown: false }); A.pausieren(); });
   await h.bild();
@@ -368,14 +367,14 @@ if (teil('e')) {
   const r1 = await h.ev(() => ({ ...window.__m9a, z: window.__alpineRally.ablauf.zustand, tiefe: window.__alpineRally.menue.stapel.length }));
   melde(r1.wechsel.join() === 'menue' && r1.maus === 0, `Titel antippen: Wechsel ${r1.wechsel.join(',')} (genau einmal), ${r1.maus} Mausereignisse`);
   // Eintrag antippen öffnet genau eine Seite
-  const hit = await h.treffer('menue.steuerung');
+  const hit = await h.treffer('menue.einstellungen');
   await h.f.tippe(await h.bildPunkt(hit.x + hit.b / 2, hit.y + hit.h / 2)); await h.bild(); await warte(400);
   const r2 = await h.ev(() => ({ tiefe: window.__alpineRally.menue.stapel.length, seite: window.__alpineRally.menue.seite.id, maus: window.__m9a.maus }));
-  melde(r2.tiefe === r1.tiefe + 1 && r2.seite === 'steuerung' && r2.maus === 0, `STEUERUNG antippen: ${r2.tiefe - r1.tiefe} Seite geöffnet (${r2.seite}), ${r2.maus} Mausereignisse`);
+  melde(r2.tiefe === r1.tiefe + 1 && r2.seite === 'einstellungen' && r2.maus === 0, `EINSTELLUNGEN antippen: ${r2.tiefe - r1.tiefe} Seite geöffnet (${r2.seite}), ${r2.maus} Mausereignisse`);
   // A: ein Druck = ein Bestätigen (Steuerung -> Symbole)
   await h.f.tippe(await h.mitte('a')); await h.bild(); await warte(400);
   const r3 = await h.ev(() => ({ tiefe: window.__alpineRally.menue.stapel.length, seite: window.__alpineRally.menue.seite.id }));
-  melde(r3.tiefe === r2.tiefe + 1 && r3.seite === 'symbole', `A auf PACE-NOTES-SYMBOLE: ${r3.tiefe - r2.tiefe} Seite geöffnet (${r3.seite})`);
+  melde(r3.tiefe === r2.tiefe + 1 && r3.seite === 'einstGrafik', `A auf GRAFIK: ${r3.tiefe - r2.tiefe} Seite geöffnet (${r3.seite})`);
   // Mausklick nach einer Berührung (vom Browser nachgemacht) wird verworfen; nach der Sperre gilt die Maus wieder
   const r4 = await h.ev(async () => {
     const A = window.__alpineRally; A.menue.zeige(A.seiten.haupt, true);
@@ -663,7 +662,7 @@ if (teil('k')) {
     const A = window.__alpineRally, T = await import('/js/texte.js');
     A.menue.oeffne(A.seiten.auto, true);
     const garage = A.menue.seite.hinweis();
-    const pn = A.seiten.einstellungen.eintraege.find((e) => e.text === 'einst.paceNotes').hinweis();
+    const pn = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((e) => e.text === 'einst.paceNotes').hinweis();
     return { garage, pn, soll: [T.t('garage.hinweisTouch'), T.t('einst.paceNotesHinweisTouch')] };
   });
   melde(r.garage === r.soll[0] && r.pn === r.soll[1], `Hinweise im Touch-Modus: Garage "${r.garage}", Pace-Notes "${r.pn}"`);
@@ -811,7 +810,7 @@ if (teil('n')) {
     const r = await s.page.evaluate(async () => {
       const A = window.__alpineRally, T = await import('/js/texte.js'), TO = await import('/js/touch.js');
       A.zumMenue(); A.menue.oeffne(A.seiten.einstellungen, true);
-      const e = A.seiten.einstellungen.eintraege.find((x) => x.text === 'einst.vollbild');
+      const e = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((x) => x.text === 'einst.vollbild');
       const vor = A.einstellungen.vollbild;
       while (A.menue.seite.eintraege[A.menue.wahl] !== e && A.menue.wahl < 30) A.menue.runter();
       A.menue.bestaetigen();

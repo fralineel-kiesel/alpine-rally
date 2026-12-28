@@ -1,8 +1,8 @@
-// Etappenwahl (seit M10b): Infos aller Strecken für die Menüseite ETAPPE und die Bestzeiten-Seite.
+// Etappenwahl (seit M10b): Infos aller Strecken für die Menüseite EINZELETAPPE und die Bestzeiten-Seite.
 // Die gerade gebaute Strecke ist schon geladen (STRECKE); die anderen Streckendateien holt das Spiel erst, wenn die
-// Seite ETAPPE oder BESTZEITEN sie braucht (nur die Daten, ohne Welt). Vorschau-Karte: Draufsicht der Stützpunkte im
+// Seite EINZELETAPPE oder BESTZEITEN sie braucht (nur die Daten, ohne Welt). Vorschau-Karte: Draufsicht der Stützpunkte im
 // Pixel-Look, je Strecke einmal gemalt. Wählen = merken und die Seite neu laden (alle Bauteile entstehen beim Laden
-// aus genau einer Strecke); nach dem Neuladen geht es direkt ins Hauptmenü (Zeile ETAPPE).
+// aus genau einer Strecke); nach dem Neuladen geht es direkt zurück auf die Seite EINZELETAPPE (M13f).
 
 import { CONFIG } from './config.js';
 import { STRECKEN, dateiAdresse, merkeId } from './strecken.js';
@@ -95,7 +95,7 @@ export function vorschauKarte(info, b, h) {
 export function waehleEtappe(id, neuLaden = () => window.location.replace(adresseOhneStrecke())) {
   if (id === STRECKE.id) return false;
   merkeId(id);
-  try { window.sessionStorage.setItem(NACH_WAHL, '1'); } catch (e) { /* ohne Speicher: nach dem Laden der Titel */ }
+  try { window.sessionStorage.setItem(NACH_WAHL, 'einzel'); } catch (e) { /* ohne Speicher: nach dem Laden der Titel */ }
   neuLaden();
   return true;
 }
@@ -104,11 +104,11 @@ export function adresseOhneStrecke() {
   u.searchParams.delete('strecke');
   return u.href;
 }
-// Nach dem Neuladen: direkt ins Hauptmenü? (einmal)
+// Nach dem Neuladen direkt ins Menü? (einmal) 'einzel' = Seite EINZELETAPPE, '1' = Hauptmenü (aus der Rally), null = beim Titel beginnen
 export function nachEtappenwahl() {
   try {
-    const ja = window.sessionStorage.getItem(NACH_WAHL) === '1';
+    const wohin = window.sessionStorage.getItem(NACH_WAHL);
     window.sessionStorage.removeItem(NACH_WAHL);
-    return ja;
-  } catch (e) { return false; }
+    return wohin;
+  } catch (e) { return null; }
 }

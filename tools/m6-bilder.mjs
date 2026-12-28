@@ -89,7 +89,7 @@ async function einstellungenBild(name) {
     const A = window.__alpineRally;
     A.pausieren();
     A.menue.oeffne(A.seiten.einstellungen);
-    const l = A.seiten.einstellungen.eintraege;
+    const l = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege);
     A.menue.stapel[A.menue.stapel.length - 1].wahl = l.findIndex((e) => e.text === 'einst.vergleich');
     A.menue.neuZeichnen();
   });

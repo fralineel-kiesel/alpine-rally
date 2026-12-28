@@ -111,3 +111,22 @@ export async function zuZeile(page, kennung, runter = () => page.keyboard.press(
   }
   throw new Error(`Zeile ${kennung} nicht erreicht`);
 }
+
+// M13f: Wege durch das neue Menü (0.13f), immer über die Kennung der Zeile. Aufruf im Hauptmenü bzw. auf der Seite, auf der die erste Zeile steht.
+// runter, ok = eigene Eingabe (Gamepad, Touch), sonst Tastatur. Wartet nach jedem Schritt, bis die neue Seite da ist
+export async function menueWeg(page, kennungen, { runter, ok = () => page.keyboard.press('Enter') } = {}) {
+  for (const k of kennungen) { await zuZeile(page, k, runter); const alt = await page.evaluate(() => window.__alpineRally.menue.seite.id); await ok(); await page.waitForFunction((a) => window.__alpineRally.menue.seite.id !== a && window.__alpineRally.menue.blende >= 1, alt, { timeout: 30000 }); }
+}
+// Hauptmenü -> FAHREN -> Kachel ('einzel' oder 'rally')
+export async function zurKachel(page, art = 'einzel', { runter, ok = () => page.keyboard.press('Enter'), seite = (r) => page.keyboard.press(r > 0 ? 'ArrowRight' : 'ArrowLeft') } = {}) {
+  await menueWeg(page, ['menue.fahren'], { runter, ok });
+  for (let k = 0; k < 20 && await page.evaluate(() => window.__alpineRally.menue.stapel.at(-1).platz) !== (art === 'rally' ? 1 : 0); k++) { await seite(art === 'rally' ? 1 : -1); await page.waitForTimeout(120); }
+  await ok(); await page.waitForFunction((a) => window.__alpineRally.menue.seite.id === a && window.__alpineRally.menue.blende >= 1, art, { timeout: 30000 });
+}
+// Hauptmenü -> FAHREN -> EINZELETAPPE -> LOS! und warten, bis hinter der Zielflagge der Countdown läuft
+export async function losEinzel(page, opt = {}) {
+  await zurKachel(page, 'einzel', opt); await zuZeile(page, 'menue.los', opt.runter); await (opt.ok || (() => page.keyboard.press('Enter')))(); await page.waitForFunction(() => window.__alpineRally.ablauf.zustand !== 'menue', null, { timeout: 30000 });
+}
+// Auf welcher Unterseite der EINSTELLUNGEN steht diese Zeile?
+export const EINST_SEITE = (k) => (['einst.vollbild', 'einst.aufloesung', 'einst.schatten', 'einst.fps', 'einst.hudGroesse', 'einst.tacho', 'einst.einheiten', 'einst.minimap', 'einst.vergleich', 'einst.vergleichMit', 'einst.paceNotes', 'einst.kamera', 'einst.sprungkamera'].includes(k) ? 'einst.grafik'
+  : ['einst.lautstaerke', 'einst.signale', 'einst.musik'].includes(k) ? 'einst.ton' : ['einst.sprache', 'einst.bestzeitenLoeschen'].includes(k) ? 'einst.sonstiges' : 'einst.steuerung');

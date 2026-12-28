@@ -54,7 +54,7 @@ if (soll('einstellungen')) {
   const p = await seite(874, 402);
   await p.ev(() => {
     const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne(A.seiten.einstellungen, true);
-    const nr = A.seiten.einstellungen.eintraege.findIndex((e) => e.text === 'einst.haptik');
+    const nr = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).findIndex((e) => e.text === 'einst.haptik');
     while (A.menue.wahl !== nr) A.menue.runter();
   });
   await warte(1500); const L = await p.lay();

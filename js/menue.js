@@ -5,12 +5,15 @@
 // Eintrag-Typen:
 //   { typ: 'aktion', text, aktion(), wert?() }            Knopf (wert = Text rechts, optional)
 //   { typ: 'umschalter', text, lesen(), setzen(b) }        AN / AUS
-//   { typ: 'auswahl', text, optionen() -> [{ wert, text }], lesen(), setzen(w) }
+//   { typ: 'auswahl', text, optionen() -> [{ wert, text }], lesen(), setzen(w), ok?() }   (ok = statt weiterzuschalten, M13f)
 //   { typ: 'regler', text, min, max, schritt, lesen(), setzen(w), anzeige(w) }
 //   { typ: 'taste', aktion }                               Tastenbelegung (Taste 1 und Taste 2)
 //   { typ: 'gruppe', text }                                Überschrift (nicht wählbar)
 //   { typ: 'info', hoehe, breite, zeichne(ctx, x, y, b, gewaehlt), waehlbar? }  freie Zeile
 //   { typ: 'zurueck' }                                     "ZURÜCK" (immer der letzte Punkt)
+//   { typ: 'kacheln', hoehe, kacheln: [{ text, zeile, bild(c, x, y, b, h), aktion }] }  grosse Kacheln nebeneinander (M13f): links/rechts
+//                                                          wechselt, Zeigen und Antippen gehen; seite.startPlatz = Nummer der vorgewählten
+//   aktion mit knopf: true (M13f) = grosser Knopf (LOS!, RALLY STARTEN); fortschritt() = 0..1 füllt ihn als Balken, solange er gesperrt ist
 // text: Schlüssel aus js/texte.js oder eine Funktion, die den Text liefert. hinweis: ebenso (unten in der Tafel).
 // Eine Seite: { id, titel, eintraege (Liste oder Funktion), start?, oben?, logo?, zurueck?(), hinweis?, startKnopf?(), rollen?,
 //               zeichne?(ctx, uhr, blinkAn) + taste?() + blinkt für ganz eigene Seiten (Titelbildschirm),
@@ -54,13 +57,14 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   let bild = leinwand(), bildAlt = leinwand();
   const stapel = [];          // offene Seiten: { seite, wahl, scroll, platz }
   let schmutzig = true;       // neu zeichnen?
-  let blende = 1;             // Übergang zwischen Seiten: 0 = gerade gewechselt, 1 = fertig
+  let blende = 1;             // Übergang zwischen Seiten: 0 = gerade gewechselt, 1 = fertig (M13f: gleiten statt blenden, siehe wechselBild)
   let uhr = 0, blinkAn = true, gemalt = 0;
   let warten = null;          // Tastenbelegung: wartet auf eine Taste { aktion, platz }
   let meldung = null;         // Warnung unten { text, farbe, bis }
   let ziehen = null;          // Maus zieht gerade einen Regler { nr }
   let druckNr = -1;           // Maus gedrückt auf Eintrag Nr.
   let treffer = [];           // Trefferflächen der sichtbaren Einträge (für Maus und später Touch)
+  let eingabeZu = false; // M13f: Zielflagge wischt gerade: keine Eingaben mehr
   const padZustand = { richtung: 0, zeit: 0 };
   let letzteEingabe = 'tastatur'; // M8e: zuletzt benutzt ('tastatur', 'gamepad', seit M9a 'touch'), für die Hinweiszeile der Garage
   const eingabe = (art) => { if (art !== letzteEingabe) { letzteEingabe = art; schmutzig = true; } };
@@ -78,10 +82,17 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     return -1;
   }
 
-  // --- Seiten öffnen / schliessen (mit kurzem Aus- und Einblenden) ---
-  function wechselBild() {
-    // das bisherige Bild bleibt für das Ausblenden stehen
-    const a = bildAlt; bildAlt = bild; bild = a;
+  // --- Seiten öffnen / schliessen (M13f: die Seiten gleiten, vorwärts von rechts, zurück von links) ---
+  // Eingaben gehen sofort an die neue Seite, auch wenn sie noch gleitet. Beim Titel und bei den 3D-Bühnen wird wie bisher geblendet
+  let gleitet = 0, seiteAlt = null; // 1 = vorwärts, -1 = zurück, 0 = blenden; die Seite, die hinausgleitet
+  let frisch = false;               // zeigt "bild" schon die oberste Seite?
+  const blendet = (s) => !s || !!s.baueBuehne || (!!s.zeichne && !s.eingabe);
+  function wechselBild(richtung, neu) {
+    // das bisherige Bild bleibt für den Übergang stehen (ist die Seite dazwischen noch gar nicht gemalt, bleibt das davor)
+    const alt = oben() ? oben().seite : null;
+    if (frisch) { const a = bildAlt; bildAlt = bild; bild = a; seiteAlt = alt; }
+    frisch = false;
+    gleitet = blendet(alt) || blendet(neu) ? 0 : richtung;
     blende = 0;
     schmutzig = true;
     warten = null; meldung = null; ziehen = null; druckNr = -1;
@@ -90,22 +101,27 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   function oeffne(seite, ohneBlende = false) {
     const l = liste(seite);
     const start = seite.start != null && waehlbar(l[seite.start]) ? seite.start : erster(seite);
-    if (!ohneBlende) wechselBild(); else { schmutzig = true; treffer = []; }
-    stapel.push({ seite, wahl: start, scroll: 0, platz: 0, maxScroll: 0 });
+    if (!ohneBlende) wechselBild(1, seite); else { schmutzig = true; frisch = false; treffer = []; }
+    stapel.push({ seite, wahl: start, scroll: 0, platz: seite.startPlatz || 0, maxScroll: 0 });
   }
   function schliesse() {
     if (stapel.length <= 1) return false;
-    wechselBild();
+    wechselBild(-1, stapel[stapel.length - 2].seite);
     stapel.pop();
     return true;
   }
-  // ganzer Stapel neu (z. B. Pause, Hauptmenü)
-  function zeige(seite, ohneBlende = false) {
-    if (!ohneBlende && stapel.length) wechselBild();
+  // ganzer Stapel neu (z. B. Pause, Hauptmenü); richtung: 1 = vorwärts, -1 = zurück
+  function zeige(seite, ohneBlende = false, richtung = 1) {
+    if (!ohneBlende && stapel.length) wechselBild(richtung, seite);
     stapel.length = 0;
     oeffne(seite, true);
-    if (ohneBlende) blende = 1;
+    if (ohneBlende) { blende = 1; meldung = null; warten = null; }
   }
+  // Übergang einen Schritt weiter (main.js ruft das am Anfang jedes Bilds: 3D-Vorschau und Tafel stehen so immer am selben Ort)
+  let vorgerueckt = false;
+  function uebergang(dt) { vorgerueckt = true; if (blende < 1) blende = Math.min(1, blende + dt / (gleitet ? M.gleiten : M.blende)); if (blende >= 1) seiteAlt = null; }
+  // Lage der neuen (0) und der alten Seite (1) in ganzen Pixeln, weich gebremst
+  function versatz(alt) { if (!gleitet || blende >= 1) return 0; const e = 1 - (1 - blende) ** 3; return Math.round(gleitet * B * (alt ? -e : 1 - e)); }
 
   // --- Bedienung (für alle Eingabearten gleich) ---
   // M13e: Seite mit eigener Eingabe (z. B. Name): eingabe('hoch' | 'runter' | 'links' | 'rechts' | 'ok' | 'zurueck') gibt den Ton zurück (null = keiner)
@@ -166,6 +182,10 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       const p = r > 0 ? 1 : 0;
       if (oben().platz !== p) klang('tick');
       oben().platz = p;
+    } else if (e.typ === 'kacheln') { // M13f: kein Umlauf (links ist links)
+      const p = Math.max(0, Math.min(e.kacheln.length - 1, oben().platz + r));
+      if (oben().platz !== p) klang('tick');
+      oben().platz = p;
     } else return;
     schmutzig = true;
   }
@@ -177,10 +197,13 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     if (o.seite.zeichne) { if (o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return; }
     const e = eintrag();
     if (!e) return;
+    if (gesperrt(e)) return; // (M13f: der Zeiger kann schon auf einem noch gesperrten Knopf warten)
     // (der Ton kommt nach der Aktion: wird dabei weitergefahren, hat der Pausenton Vorrang)
     // (M8e: gibt die Aktion 'ohneTon' zurück, macht sie selbst einen Klang, z. B. Aufheulen in der Garage)
     if (e.typ === 'aktion' || (e.typ === 'info' && e.aktion)) { if (e.aktion() !== 'ohneTon') klang('bestaetigen'); } // (M10b: wählbare Info-Zeile mit Aktion, z. B. Etappe)
+    else if (e.typ === 'kacheln') { e.kacheln[o.platz].aktion(); klang('bestaetigen'); }
     else if (e.typ === 'zurueck') zurueck();
+    else if (e.typ === 'auswahl' && e.ok) { e.ok(); klang('bestaetigen'); } // M13f: OK wählt nicht das Nächste, sondern geht weiter
     else if (e.typ === 'umschalter' || e.typ === 'auswahl') aendern(e, 1);
     else if (e.typ === 'taste') { warten = { aktion: e.aktion, platz: o.platz }; meldung = null; klang('bestaetigen'); }
     schmutzig = true;
@@ -206,6 +229,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     eingabe(art);
     const o = oben();
     if (!o) return false;
+    if (eingabeZu) return true;
     if (warten) {
       if (wiederholt) return true;
       if (code === 'Escape') { warten = null; schmutzig = true; klang('zurueck'); return true; }
@@ -237,7 +261,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   // Gamepad (einmal pro Bild): Steuerkreuz/linker Stick mit Wiederholung, A = bestätigen, B = zurück
   function gamepad(dt, pad) {
     const o = oben();
-    if (!o || !pad.da) return;
+    if (!o || !pad.da || eingabeZu) return;
     if (pad.irgendeinNeu || Math.abs(pad.achseX) > M.stickSchwelle || Math.abs(pad.achseY) > M.stickSchwelle) eingabe('gamepad');
     const G = M.gamepad;
     if (warten) { if (pad.neu[G.abbrechen]) { warten = null; schmutzig = true; klang('zurueck'); } return; }
@@ -272,7 +296,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   }
   function maus(x, y, art, dy = 0) {
     const o = oben();
-    if (!o) return;
+    if (!o || eingabeZu) return;
     if (o.seite.eingabe) { if (art === 'rad') eigene(dy > 0 ? 'runter' : 'hoch'); else if (art === 'druecken') { const ton = o.seite.maus(x, y); schmutzig = true; if (ton) klang(ton); } return; }
     if (o.seite.zeichne) { if (art === 'druecken' && o.seite.taste) { o.seite.taste(); klang('bestaetigen'); } return; }
     if (art === 'rad') { if (!warten) schritt(dy > 0 ? 1 : -1); return; }
@@ -281,7 +305,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       if (ziehen) { reglerAuf(ziehen, x); return; }
       if (h && !warten) {
         waehle(h.nr);
-        if (h.platz != null && h.platz !== o.platz) { o.platz = h.platz; schmutzig = true; }
+        if (h.platz != null && h.platz !== o.platz) { o.platz = h.platz; schmutzig = true; if (h.kachel) klang('tick'); }
       }
       return;
     }
@@ -299,7 +323,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       if (h && h.nr === druckNr) {
         const e = liste(o.seite)[h.nr];
         if (e.typ === 'auswahl') aendern(e, x < h.mitte ? -1 : 1);
-        else if (e.typ === 'taste') { if (h.platz != null) { o.platz = h.platz; bestaetigen(); } }
+        else if (e.typ === 'taste' || e.typ === 'kacheln') { if (h.platz != null) { o.platz = h.platz; bestaetigen(); } }
         else if (e.typ !== 'regler') bestaetigen();
       }
       druckNr = -1;
@@ -307,7 +331,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
   }
 
   // --- Zeichnen ----------------------------------------------------------------------------------
-  const zeilenHoehe = (e) => e.hoehe ?? (e.typ === 'gruppe' ? 10 : M.zeile); // (M11a: ?? statt ||, damit Daten-Einträge ohne eigene Zeile die Höhe 0 haben dürfen)
+  const zeilenHoehe = (e) => e.hoehe ?? (e.typ === 'gruppe' ? 10 : e.knopf ? M.knopfZeile : M.zeile); // (M11a: ?? statt ||, damit Daten-Einträge ohne eigene Zeile die Höhe 0 haben dürfen)
   const SLOT = 56; // Breite eines Tasten-Felds in der Tastenbelegung
 
   function optionText(e, w) { const o = e.optionen().find((x) => x.wert === w); return o ? txt(o.text) : ''; }
@@ -347,6 +371,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       if (e.typ === 'gruppe') b = textBreite(txt(e.text));
       else if (e.typ === 'info') b = typeof e.breite === 'function' ? e.breite() : e.breite || 0;
       else if (e.typ === 'taste') b = 10 + tasteLabel + 8 + SLOT * 2 + 4;
+      else if (e.typ === 'kacheln') b = 0;
       else { const w = wertBreite(e); b = 10 + textBreite(e.typ === 'zurueck' ? t('menue.zurueck') : txt(e.text)) + (w ? 10 + w : 0); }
       if (b > inhalt) inhalt = b;
       if (e.hinweis) inhalt = Math.max(inhalt, textBreite(txt(e.hinweis)));
@@ -444,6 +469,31 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       if (e.waehlbar) treffer.push({ nr: i, x: x0, y, b: breite, h });
       return;
     }
+    if (e.typ === 'kacheln') { // M13f
+      const n = e.kacheln.length, luecke = 4, kb = Math.floor((xr - xi - luecke * (n - 1)) / n);
+      e.kacheln.forEach((k, nr) => {
+        const kx = xi + nr * (kb + luecke), an = gewaehlt && o.platz === nr;
+        c.fillStyle = an ? M.farbeAuswahl : M.farbeRegler; c.fillRect(kx, y, kb, h); // Rahmen
+        c.fillStyle = an ? '#3a2a18' : '#1a222c'; c.fillRect(kx + 2, y + 2, kb - 4, h - 4);
+        k.bild(c, kx + 2, y + 2, kb - 4, h - 4 - 31);
+        if (!an) { c.fillStyle = 'rgba(14, 20, 28, 0.45)'; c.fillRect(kx + 2, y + 2, kb - 4, h - 4 - 31); }
+        const text = txt(k.text), gross = textBreite(text, 2) <= kb - 4 ? 2 : 1;
+        pixelText(c, text, kx + kb / 2, y + h - 28 + (gross === 1 ? 4 : 0), gross, an ? M.farbeAuswahl : M.farbeText, 'mitte');
+        pixelText(c, txt(k.zeile), kx + kb / 2, y + h - 11, 1, an ? M.farbeText : M.farbeHinweis, 'mitte');
+        treffer.push({ nr: i, x: kx, y, b: kb, h, platz: nr, kachel: true });
+      });
+      return;
+    }
+    if (e.knopf) { // M13f: grosser Knopf
+      const text = e.beschriftung ? e.beschriftung() : txt(e.text), bx = x0 + 5, bb = breite - 10, gross = textBreite(text, 2) <= bb - 26 ? 2 : 1, zu = gesperrt(e);
+      c.fillStyle = zu ? M.farbeRegler : gewaehlt ? M.farbeAuswahl : M.farbeKnopf; c.fillRect(bx + 1, y, bb - 2, h - 1); c.fillRect(bx, y + 1, bb, h - 3);
+      if (zu && e.fortschritt) { c.fillStyle = M.farbeFortschritt; c.fillRect(bx + 1, y + 1, Math.round((bb - 2) * Math.max(0, Math.min(1, e.fortschritt()))), h - 3); }
+      const f = zu ? e.fortschritt ? M.farbeText : M.farbeHinweis : gewaehlt ? '#1c140a' : M.farbeText, bt = textBreite(text, gross), tx = Math.round(bx + bb / 2 - bt / 2);
+      pixelText(c, text, tx, y + Math.floor((h - 7 * gross) / 2), gross, f, 'links', gewaehlt && !zu ? null : '#101418');
+      if (gewaehlt && !zu) pixelText(c, ZEIGER, tx - 11, y + Math.floor((h - 7) / 2), 1, f, 'links', null);
+      if (!zu) treffer.push({ nr: i, x: x0, y, b: breite, h });
+      return;
+    }
     const farbe = gesperrt(e) ? M.farbeRegler : gewaehlt ? M.farbeAuswahl : e.farbeText ? e.farbeText() : M.farbeText; // (M8c: farbeText = eigene Farbe, z. B. gewähltes Auto)
     if (gewaehlt) {
       c.fillStyle = M.farbeAuswahlGrund;
@@ -506,6 +556,9 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     oeffne, schliesse, zeige, zurueck, bestaetigen, schritt, aendern, taste, gamepad, maus, zeigeMeldung,
     hoch: () => schritt(-1), runter: () => schritt(1), links: () => aendern(eintrag(), -1), rechts: () => aendern(eintrag(), 1),
     neuZeichnen() { schmutzig = true; },
+    // M13f: Zeiger auf die Zeile mit diesem Text-Schlüssel (ohne Ton)
+    // (auchGesperrt: der Zeiger wartet dort, bis die Zeile frei wird)
+    waehleZeile(text, auchGesperrt = false) { const o = oben(), i = o ? liste(o.seite).findIndex((e) => e.text === text) : -1; if (i >= 0 && (auchGesperrt || waehlbar(liste(o.seite)[i]))) { o.wahl = i; o.zeigeWahl = true; schmutzig = true; } },
     get seite() { const o = oben(); return o ? o.seite : null; },
     get wahl() { const o = oben(); return o ? o.wahl : -1; },
     get wartet() { return !!warten; },
@@ -517,7 +570,11 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     get treffer() { return treffer; },
     // M8c: wie weit ist die oberste Seite gerade eingeblendet (0..1; beim Seitenwechsel erst aus-, dann einblenden)
     get blende() { return blende; }, // M13e: Seitenwechsel 0 (gerade gewechselt) bis 1 (fertig)
-    get einblendung() { return blende < 0.5 ? 0 : blende * 2 - 1; },
+    get einblendung() { return gleitet ? blende : blende < 0.5 ? 0 : blende * 2 - 1; },
+    // M13f: Deckkraft der neuen Seite (beim Gleiten immer 1), ihre Lage und die der alten, die gerade hinausgleitet (Pixel nach rechts)
+    get deckung() { return gleitet ? 1 : blende < 0.5 ? 0 : blende * 2 - 1; },
+    get versatz() { return versatz(false); }, get versatzAlt() { return versatz(true); }, get seiteAlt() { return gleitet && blende < 1 ? seiteAlt : null; },
+    uebergang, get gesperrt() { return eingabeZu; }, set gesperrt(w) { eingabeZu = w; ziehen = null; druckNr = -1; },
     // Jedes Bild: Zeit weiter, bei Bedarf neu zeichnen, auf ctx kopieren (alpha = Sichtbarkeit 0..1)
     zeichne(ctx, dt, alpha = 1) {
       uhr += dt;
@@ -526,10 +583,13 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       if (blink !== blinkAn) { blinkAn = blink; if (warten || (s && s.blinkt)) schmutzig = true; }
       if (meldung && uhr > meldung.bis) { meldung = null; schmutzig = true; }
       if (s && s.takt && uhr - gemalt >= s.takt) schmutzig = true; // M13d
-      if (schmutzig) { render(); schmutzig = false; gemalt = uhr; }
-      if (blende < 1) blende = Math.min(1, blende + dt / M.blende);
+      if (schmutzig) { render(); schmutzig = false; frisch = true; gemalt = uhr; }
+      if (!vorgerueckt) uebergang(dt); vorgerueckt = false;
       if (alpha <= 0) return;
-      if (blende < 0.5) {
+      if (gleitet && blende < 1) {
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(bildAlt.c, versatz(true), 0); ctx.drawImage(bild.c, versatz(false), 0);
+      } else if (blende < 0.5) {
         ctx.globalAlpha = alpha * (1 - blende * 2);
         ctx.drawImage(bildAlt.c, 0, 0);
       } else {

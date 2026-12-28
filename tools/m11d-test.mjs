@@ -365,7 +365,7 @@ if (teil('c')) {
     A.start({ countdown: false }); const m0 = A.kams.modus;
     A.pausieren(); setze('kamera', 'vogel'); const mPause = A.kams.modus; A.weiter();
     // Einstellungen-Seite hat den Eintrag (de + en)
-    const eintrag = A.seiten.einstellungen.eintraege.find((e) => e.text === 'einst.kamera');
+    const eintrag = (A.seiten.alleEinstellungen || A.seiten.einstellungen.eintraege).find((e) => e.text === 'einst.kamera');
     const opt = eintrag ? eintrag.optionen().map((o) => o.wert).join('/') : '';
     setze('kamera', 'heck');
     return { std, gespeichert, m0, mPause, opt };

@@ -374,24 +374,24 @@ if (teil('t')) {
   titel('(t) Etappenwahl mit 3 Etappen: Layout in allen Fenstergrössen, Wählen mit Tastatur und Maus, gespeichert');
   for (const [b, h, touch] of FENSTER) {
     const s = await oeffne(WURZEL, '', { breite: b, hoehe: h, ...(touch ? { geraet: TOUCH } : {}) });
-    const r = await s.page.evaluate(MENUE_LAYOUT, ['etappe', 'bestzeiten']);
-    const ok = Object.values(r).every((m) => m.x >= 0 && m.y >= 0 && m.x + m.b <= 320 && m.y + m.h <= 180 && !m.rollen && m.ueber === 0) && r.etappe.zeilen.join() === 'alpen,finnland,skigebiet';
-    melde(ok, `${b}x${h}${touch ? ' Touch' : ''}: Etappe ${r.etappe.b}x${r.etappe.h} bei ${r.etappe.x},${r.etappe.y} (${r.etappe.zeilen.join(', ')})${r.etappe.rollen ? ' ROLLT' : ''}, Bestzeiten ${r.bestzeiten.b}x${r.bestzeiten.h}${r.bestzeiten.rollen ? ' ROLLT' : ''}${r.etappe.ueber + r.bestzeiten.ueber ? ' ÜBERLAPPT' : ''}`);
-    if (b === 640 && !touch) info(`Zeile Skigebiet: ${r.etappe.texte[2]}`);
+    const r = await s.page.evaluate(MENUE_LAYOUT, ['einzel', 'bestzeiten']);
+    const ok = Object.values(r).every((m) => m.x >= 0 && m.y >= 0 && m.x + m.b <= 320 && m.y + m.h <= 180 && !m.rollen && m.ueber === 0) && r.einzel.zeilen.join() === 'alpen,finnland,skigebiet';
+    melde(ok, `${b}x${h}${touch ? ' Touch' : ''}: Etappe ${r.einzel.b}x${r.einzel.h} bei ${r.einzel.x},${r.einzel.y} (${r.einzel.zeilen.join(', ')})${r.einzel.rollen ? ' ROLLT' : ''}, Bestzeiten ${r.bestzeiten.b}x${r.bestzeiten.h}${r.bestzeiten.rollen ? ' ROLLT' : ''}${r.einzel.ueber + r.bestzeiten.ueber ? ' ÜBERLAPPT' : ''}`);
+    if (b === 640 && !touch) info(`Zeile Skigebiet: ${r.einzel.texte[2]}`);
     await s.schliessen();
   }
-  // Tastatur: Menü ETAPPE, zweimal runter, Enter -> lädt neu mit Skigebiet, gespeichert
+  // Tastatur: Seite EINZELETAPPE, von LOS! über ZURÜCK zur dritten Strecke, Enter -> lädt neu mit Skigebiet, gespeichert
   const s = await oeffne(WURZEL, '');
-  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne(A.seiten.etappe); await new Promise((ok) => setTimeout(ok, 1500)); });
+  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); await new Promise((ok) => setTimeout(ok, 1500)); });
   const k0 = await s.page.evaluate(() => window.__alpineRally.menue.seite.id);
-  for (const t of ['ArrowDown', 'ArrowDown', 'Enter']) { await s.page.keyboard.press(t); await new Promise((ok) => setTimeout(ok, 300)); }
+  for (const t of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) { await s.page.keyboard.press(t); await new Promise((ok) => setTimeout(ok, 300)); }
   await s.page.waitForFunction(() => window.__alpineRally && window.__alpineRally.strecke && localStorage.getItem('alpineRally.etappe') === 'skigebiet', null, { timeout: 60000 }).catch(() => {});
   await new Promise((ok) => setTimeout(ok, 2000));
   const nach = await s.page.evaluate(() => ({ etappe: localStorage.getItem('alpineRally.etappe'), laenge: window.__alpineRally && window.__alpineRally.strecke.laenge, seite: window.__alpineRally && window.__alpineRally.menue.seite && window.__alpineRally.menue.seite.id }));
-  melde(nach.etappe === 'skigebiet' && Math.abs(nach.laenge - G_LAENGE) < 1, `Tastatur (Seite ${k0}: 2x runter, Enter): gespeichert "${nach.etappe}", neu geladen mit ${nach.laenge && nach.laenge.toFixed(1)} m, danach Seite ${nach.seite}`);
+  melde(nach.etappe === 'skigebiet' && Math.abs(nach.laenge - G_LAENGE) < 1, `Tastatur (Seite ${k0}: runter bis Skigebiet, Enter): gespeichert "${nach.etappe}", neu geladen mit ${nach.laenge && nach.laenge.toFixed(1)} m, danach Seite ${nach.seite}`);
   // Maus: Klick auf die Zeile ALPEN wählt die Alpen wieder
-  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne(A.seiten.etappe); await new Promise((ok) => setTimeout(ok, 1500)); A.menue.neuZeichnen(); await new Promise((ok) => setTimeout(ok, 300)); });
-  const ziel = await s.page.evaluate(() => { const A = window.__alpineRally, l = A.menue.seite.eintraege(), i = l.findIndex((e) => e.etappeId === 'alpen'), t = A.menue.treffer.find((x) => x.i === i) || A.menue.treffer[i]; const c = document.getElementById('menue') || document.getElementById('spiel'); const r = c.getBoundingClientRect(); return t ? { x: r.left + (t.x + t.b / 2) / 320 * r.width, y: r.top + (t.y + t.h / 2) / 180 * r.height } : null; });
+  await s.page.evaluate(async () => { const A = window.__alpineRally; A.zumMenue(); A.menue.oeffne((A.seiten.einzel || A.seiten.etappe)); await new Promise((ok) => setTimeout(ok, 1500)); A.menue.neuZeichnen(); await new Promise((ok) => setTimeout(ok, 300)); });
+  const ziel = await s.page.evaluate(() => { const A = window.__alpineRally, l = A.menue.seite.eintraege(), i = l.findIndex((e) => e.etappeId === 'alpen'), t = A.menue.treffer.find((x) => x.nr === i); const c = document.getElementById('menue') || document.getElementById('spiel'); const r = c.getBoundingClientRect(); return t ? { x: r.left + (t.x + t.b / 2) / 320 * r.width, y: r.top + (t.y + t.h / 2) / 180 * r.height } : null; });
   if (ziel) { await s.page.mouse.click(ziel.x, ziel.y); await new Promise((ok) => setTimeout(ok, 400)); await s.page.mouse.click(ziel.x, ziel.y); }
   await s.page.waitForFunction(() => localStorage.getItem('alpineRally.etappe') === 'alpen', null, { timeout: 30000 }).catch(() => {});
   const m2 = await s.page.evaluate(() => localStorage.getItem('alpineRally.etappe'));

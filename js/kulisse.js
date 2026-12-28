@@ -47,6 +47,51 @@ export function tafel(szene, b, h, bp, hp, male, x, y, z, ry = 0, hell = false) 
   const m = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new (hell ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map: bildTextur(c), side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry * Math.PI / 180; szene.add(m); return m;
 }
 
+// --- Wetter auf einer Bühne (M13f) --------------------------------------------------------------------------
+// Farben einer Tageszeit für nass (regen) oder Schnee (liegt; faellt = Schneesturm) umrechnen; Z bleibt unverändert
+export function wetterFarben(Z, zeit, { nass = false, schnee = false, faellt = false }) {
+  if (!nass && !schnee) return Z;
+  const W = K.wetter, hell = W.hell[zeit] || W.hell.tag, a = new THREE.Color(), b = new THREE.Color(), hex = () => `#${a.getHexString()}`;
+  const mische = (x, y, k) => { a.set(x).lerp(b.set(y), k); return hex(); }, licht = (x) => { a.set(x); a.convertLinearToSRGB(); a.r *= hell[0]; a.g *= hell[1]; a.b *= hell[2]; a.convertSRGBToLinear(); return hex(); };
+  const weiss = W.schnee.map(licht), neu = { ...Z, licht: { ...Z.licht } };
+  if (nass || faellt) { // Wolkendecke: keine Sonne, keine Sterne, weniger Licht
+    const wolke = (faellt ? W.himmelSchnee : W.himmel).map(licht); neu.himmel = Z.himmel.map((f, i) => mische(f, wolke[Math.min(i, wolke.length - 1)], W.grau)); neu.sterne = false; neu.gestirn = null; neu.wolke = [mische(wolke[3], '#ffffff', 0.12), wolke[1]];
+    neu.licht.stark = Z.licht.stark * W.sonne; neu.licht.sonne = mische(Z.licht.sonne, wolke[4], 0.7); neu.berg = Z.berg.map((f) => mische(f, wolke[2], 0.45)); neu.huegel = Z.huegel.map((f) => mische(f, wolke[2], 0.25));
+  }
+  if (nass) neu.boden = Z.boden.map((f) => { a.set(f).multiplyScalar(W.nass); return hex(); });
+  if (schnee) { neu.boden = weiss; neu.wald = [Z.wald[0], Z.wald[1], weiss[0], Z.wald[3]]; neu.berg = [neu.berg[0], neu.berg[1], weiss[0], weiss[3]]; neu.huegel = [weiss[1], weiss[3], weiss[2], weiss[0]]; neu.schnee = weiss; }
+  return neu;
+}
+// Regen oder Schneefall rund um die Bühne, nie unter ein Dach: daecher = [[x, z, halbe Breite, halbe Tiefe, Höhe], ...], kante = [x von, x bis, y, z]: dort tropft es herunter. schritt(uhr) ist eine reine Funktion der Uhr
+export function niederschlag(szene, art, feld, daecher, kante) {
+  const W = K.wetter, regnet = art === 'regen', zahl = regnet ? W.tropfen : W.flocken, T = teilchen(szene, zahl, regnet ? W.regenFarbe : ['#ffffff', '#e8f0f8']), [x0, x1, z0, z1, hoch] = feld, wind = regnet ? W.regenWind : W.schneeWind, tempo = regnet ? W.regenTempo : W.schneeTempo;
+  T.mesh.name = 'niederschlag'; T.mesh.material.transparent = true; T.mesh.material.opacity = regnet ? 0.55 : 0.95;
+  // Tiefster Punkt über dem Ort (x, z): Boden oder Dach
+  const D = Float64Array.from(daecher.flat()), VORN = daecher[0][1] + daecher[0][3], TIEF = z1 - VORN; // (feste Zahlenliste: kein neuer Speicher pro Bild)
+  const grund = (x, z) => { let y = 0; for (let k = 0; k < D.length; k += 5) if (D[k + 4] > y && Math.abs(x - D[k]) < D[k + 2] && Math.abs(z - D[k + 1]) < D[k + 3]) y = D[k + 4]; return y; };
+  return {
+    mesh: T.mesh, grund,
+    schritt(u, kamera) {
+      for (let i = 0; i < zahl; i++) {
+        if (regnet && i < W.traufe) { const q = u * 1.5 + fest(i), t = q % 1; T.setze(i, kante[0] + (kante[1] - kante[0]) * fest(i * 7 + Math.floor(q) * 13), Math.max(0.05, kante[2] - 4.6 * t * t), kante[3], 0.025, 0.1 + t * 0.12, 0.025); continue; }
+        const p = (u * tempo * (0.8 + fest(i) * 0.4) / hoch + fest(i + 40)) % 1, runde = Math.floor(u * tempo * (0.8 + fest(i) * 0.4) / hoch + fest(i + 40)), y = hoch * (1 - p);
+        // (vorn, wo die Kamera steht, doppelt so dicht)
+        const zv = fest(i * 3 + runde * 17 + 5), x = x0 + (x1 - x0) * fest(i * 5 + runde * 31 + 9) + (hoch - y) * wind + (regnet ? 0 : Math.sin(u * 1.7 + i) * 0.3), z = i % 2 ? VORN + 0.1 + zv * TIEF : z0 + (z1 - z0) * zv, g = grund(x, z);
+        if (y < g || (x - kamera.x) ** 2 + (y - kamera.y) ** 2 + (z - kamera.z) ** 2 < 15) { T.setze(i, 0, -5, 0, 0); continue; } // (unter dem Dach oder nah vor der Kamera: nichts, sonst sähe es im Zelt nass aus)
+        if (regnet) { if (y - g < 0.22) T.setze(i, x, g + 0.05, z, 0.12, 0.02, 0.12); /* aufspritzen */ else T.setze(i, x, y, z, 0.02, 0.5, 0.02); } else { const k = 0.045 + fest(i + 7) * 0.05; T.setze(i, x, y, z, k, k, k); }
+      }
+      T.fertig();
+    },
+  };
+}
+// Pfützen: flache, eckige Flächen, in denen sich der Himmel spiegelt; darin Ringe von den Tropfen
+export function pfuetzen(szene, orte, farbe) {
+  const g = new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0.5, depthWrite: false }), orte.length), o = new THREE.Object3D();
+  orte.forEach(([x, z, r], i) => { o.position.set(x, 0.012 + i * 0.0003, z); o.scale.set(r * (1 + fest(i) * 0.7), 1, r * (0.55 + fest(i + 3) * 0.3)); o.rotation.y = fest(i + 9) * 3; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.name = 'pfuetzen'; m.frustumCulled = false; szene.add(m);
+  const n = orte.length * 2, ringe = new THREE.InstancedMesh(new THREE.RingGeometry(0.8, 1, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false }), n), a = ringe.instanceMatrix.array; a.fill(0); for (let i = 0; i < n; i++) a[i * 16 + 15] = 1; ringe.frustumCulled = false; szene.add(ringe);
+  return { mesh: m, schritt(u) { for (let i = 0; i < n; i++) { const O = orte[i >> 1], x = O[0], z = O[1], r = O[2], p = u * 1.6 + fest(i + 60), t = p % 1, k = Math.floor(p), q = i * 16, s = t * 0.26; a[q] = s; a[q + 5] = 1; a[q + 10] = s; a[q + 12] = x + (fest(i + k * 7) - 0.5) * r; a[q + 13] = 0.03; a[q + 14] = z + (fest(i + k * 13 + 5) - 0.5) * r * 0.6; } ringe.instanceMatrix.needsUpdate = true; } };
+}
+
 // --- Himmel: Kuppel mit Verlauf, Wolken oder Sternen; dreht nicht mit ----------------------------------------
 export function baueHimmel(szene, Z, seed = 7) {
   const [c, x] = malbild(512, 128), rnd = zufall(seed), F = Z.himmel;
