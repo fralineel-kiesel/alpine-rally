@@ -1,7 +1,7 @@
 // Meilenstein 15 prüfen (Geisterauto, Wiederholung, Räder, Reparatur):  node tools/m15-test.mjs --alt <ordner 0.14> [--nur s,r,...]
 // (0.14: git worktree add <ordner> f6838fd). Chromium mit Software-Grafik; Gamepad, Touch und Handy-Formate nur emuliert.
 // s Räder einzeln und Schaden (Zufallsfolgen, Linos Fall, alte Spielstände); r Reparatur ohne Vorauswahl; a Aufzeichnung (Grösse, Genauigkeit, bit-gleiches Fahren);
-// p Speicher (Auswahl, voll, gesperrt, kaputt)
+// p Speicher (Auswahl, voll, gesperrt, kaputt); g Geist auf der Strasse; gb Fahren bit-gleich mit Geist
 import path from 'node:path';
 import { WURZEL } from './spiel-browser.mjs';
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; }, NUR = arg('--nur') ? arg('--nur').split(',') : null, teil = (k) => !NUR || NUR.includes(k), ALT = path.resolve(arg('--alt') || '../alt-0.14');
@@ -80,6 +80,18 @@ if (teil('p')) REIHE.push(async () => {
   const s = await still('strecke=alpen&aufloesung=320x180&baeume=aus'); await s.ruf('fahre', { stil: 'flott', auto: 'rt4' }, B); for (const [ok, t] of await s.ruf('speicherTest', {}, B)) melde(ok, t);
   for (const sekunden of [590, 1500]) { const g = await s.ruf('lang', { sekunden }, B); melde(!g.fehler && g.da && g.zeichen <= CONFIG.geist.zeichenMax && g.daneben < 1, `Fahrt von ${sekunden} s: ${(g.zeichen / 1024).toFixed(1)} KB, ${g.takt} Stellen je Sekunde, ${(g.daneben * 100).toFixed(0)} cm daneben ${g.fehler || ''}`); }
   melde(!s.fehler.length, `keine Fehlermeldung ${s.fehler.slice(0, 2)}`); await s.schliessen();
+});
+
+if (teil('g')) REIHE.push(async () => {
+  titel('(g) Geist auf der Strasse: fährt genau nach, Pause, Neustart, Durchsichtigkeit, Vergleich, Minimap');
+  const s = await still('strecke=alpen&aufloesung=320x180&baeume=aus'); await s.ruf('fahre', { stil: 'flott', auto: 'rt4', spur: true }, B); for (const [ok, t] of await s.ruf('geistTest', {}, B)) melde(ok, t); melde(!s.fehler.length, `keine Fehlermeldung ${s.fehler.slice(0, 2)}`); await s.schliessen();
+});
+
+if (teil('gb')) REIHE.push(async () => {
+  titel('(gb) Fahren mit Geist bit-gleich zu 0.14 ohne Geist (der Geist wird bei jedem zweiten Rechenschritt gezeichnet)');
+  await Promise.all(STRECKEN.map(async (strecke) => { const [neu, alt] = await Promise.all([WURZEL, ALT].map((wurzel) => still(`strecke=${strecke}&aufloesung=320x180&baeume=aus`, { wurzel }))), x = { stil: 'mittel', auto: 'delto', wetter: 'trocken' };
+    const [n, a] = await Promise.all([(async () => { await neu.ruf('fahre', { ...x, stil: 'flott' }, B); await neu.page.evaluate(() => { let k = 0; window.__bilder = 0; window.__proSchritt = () => { const A = window.__alpineRally; if (k++ % 2 === 0 && A.geist.aktiv) { A.geist.bild(1 / 60, A.aufnahme.zeit, A.rennen.zustand !== 'bereit', A.physik.x, A.physik.z, 0); if (A.geist.ort.an) window.__bilder++; } }; }); return neu.ruf('fahre', { ...x, geist: 'best' }, B); })(), alt.ruf('fahre', x, B)]);
+    const b = await neu.page.evaluate(() => window.__bilder); melde(n.hash === a.hash && n.schritte === a.schritte && b > 5000 && !neu.fehler.length, `${strecke}: ${n.schritte} Schritte, ${n.zeit.toFixed(2)} s, ${b} Bilder mit Geist, Fingerabdruck ${n.hash === a.hash ? 'gleich' : 'ANDERS'} ${neu.fehler.slice(0, 2)}`); await neu.schliessen(); await alt.schliessen(); }));
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }

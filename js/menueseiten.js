@@ -12,7 +12,7 @@ import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hunderts
 import { AUTOS, auswahl } from './inhalte.js';
 import { loescheBeste } from './rally.js'; // M13d
 import { baueProfilSeiten } from './profil.js'; // M13e
-import { loescheEigene } from './geistspeicher.js'; // M15
+import { loescheEigene, gewaehlt, freunde } from './geistspeicher.js'; // M15
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
 import { WETTER_WAHL, NASS_ART } from './wetter.js'; // M13c
@@ -175,7 +175,7 @@ export function baueSeiten(api) {
   const besteZeit = (info) => { const z = info.etappe ? ladeGesamtTop(info.etappe, 1)[0] : null; return z ? formatZeit(z.zeit) : t('etappe.keineZeit'); };
   const sprungText = (info) => { const r = info.etappeName ? ladeSprungRekord(info.etappeName) : null; return r ? t('etappe.sprung', { weite: Math.round(r.weite) }) : ''; }; // M10c.1
   const etappenZeile = (info) => ({
-    typ: 'info', waehlbar: true, hoehe: 17, etappeId: info.id, // (etappeId: für Tests)
+    typ: 'info', waehlbar: true, hoehe: ES.strecke, etappeId: info.id, // (etappeId: für Tests)
     breite: () => ES.spalte - 16, hinweis: () => t(info.id === aktuelleInfo().id ? 'etappe.gewaehlt' : 'etappe.hinweis'),
     inhalt: () => (info.status === 'da' ? `${t(info.name)} ${t(info.untergrund)} ${info.laengeKm.toFixed(1)} KM ${besteZeit(info)} ${sprungText(info)}`.trim() : info.id),
     zeichne(c, x, y, b, w) {
@@ -189,7 +189,8 @@ export function baueSeiten(api) {
       }
       pixelText(c, t(info.name), x + 10, y + 2, 1, farbe);
       pixelText(c, besteZeit(info), x + b, y + 2, 1, farbe, 'rechts');
-      pixelText(c, `${t(info.untergrund)} · ${info.laengeKm.toFixed(1)} KM`, x + 10, y + 10, 1, M.farbeHinweis);
+      const km = `${info.laengeKm.toFixed(1)} KM`, sprung = sprungText(info), lang = sprung && textBreite(`${t(info.untergrund)} · ${km}`) + textBreite(sprung) + 18 > b; // (M15: passt nicht nebeneinander: die Länge neben den Namen)
+      pixelText(c, lang ? t(info.untergrund) : `${t(info.untergrund)} · ${km}`, x + 10, y + 10, 1, M.farbeHinweis); if (lang) pixelText(c, km, x + 18 + textBreite(t(info.name)), y + 2, 1, M.farbeHinweis);
       pixelText(c, sprungText(info), x + b, y + 10, 1, M.farbeHinweis, 'rechts');
     },
     aktion: () => {
@@ -225,6 +226,17 @@ export function baueSeiten(api) {
   };
   // M14: Schäden am Auto, nur für die Einzeletappe (in der Rally immer)
   const schadenZeile = { typ: 'umschalter', text: 'etappe.schaeden', hinweis: 'etappe.schaedenHinweis', lesen: () => einstellungen.schaeden, setzen: (b) => setze('schaeden', b) };
+  // M15: Geisterauto: wer fährt mit? Links vom Wert seine Zeit, in der Hinweiszeile sein Auto. Freunde stehen nur bei ihrer Strecke
+  const geistEtappe = () => aktuelleInfo().etappe, geistNass = () => einstellungen.wetter === 'regen', geistJetzt = () => gewaehlt(einstellungen.geist, geistEtappe(), modellJetzt().id, geistNass());
+  const zeitKurz = (z) => formatZeit(z).replace(/^0/, ''), freundName = (g) => g.name || t('geist.freund');
+  const geistZeile = {
+    typ: 'auswahl', text: 'etappe.geist',
+    hinweis: () => { const { art, geist } = geistJetzt(); return art === 'aus' ? t('geist.hinweisAus') : art === 'best' && einstellungen.wetter === 'zufall' ? t('geist.hinweisWetter') : geist ? `${t(`auto.${geist.auto}.name`)} · ${t(`wetter.${geist.nass ? NASS_ART : 'trocken'}`)}` : t('geist.hinweisKeiner'); },
+    optionen: () => [...['aus', 'best', 'letzter'].map((w) => ({ wert: w, text: `geist.${w}` })), ...freunde(geistEtappe()).map((f) => ({ wert: f.name, text: () => freundName(f.geist) }))],
+    lesen: () => { const a = geistJetzt().art; return a === 'freund' ? einstellungen.geist : a; }, setzen: (w) => setze('geist', w),
+    neben: () => { const { art, geist } = geistJetzt(); return art === 'aus' || (art === 'best' && einstellungen.wetter === 'zufall') ? null : geist ? { text: zeitKurz(geist.zeit), farbe: M.farbeText } : { text: t('geist.keiner'), farbe: M.farbeHinweis }; },
+  };
+  const flach = (e) => ({ ...e, hoehe: ES.zeile });
   const einzelSeite = {
     id: 'einzel', titel: 'etappe.titel', breite: ES.breite, spalte: ES.spalte, bild3d: autoBild(),
     // beim Öffnen: die anderen Strecken laden (nur Daten), Zeiger auf LOS!
@@ -233,7 +245,7 @@ export function baueSeiten(api) {
       return einzelSeite.eintraege().findIndex((e) => e.text === 'menue.los');
     },
     eintraege: () => [
-      ...ETAPPEN_INFO.map(etappenZeile), leer(1), zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, leer(1),
+      ...ETAPPEN_INFO.map(etappenZeile), leer(1), ...[zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, geistZeile].map(flach), leer(1),
       { typ: 'aktion', knopf: true, text: 'menue.los', aktion: () => api.starten() }, ZURUECK,
     ],
     zeichneRechts: einzelRechts,

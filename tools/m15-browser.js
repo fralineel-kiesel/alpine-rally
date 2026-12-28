@@ -56,3 +56,24 @@ export async function lang({ sekunden }) {
   a.start(true); for (let i = 0; i < sekunden * 120; i++) { P.t = i / 120; a.schritt('laeuft'); } a.schritt('ziel'); const g = A.GS.machGeist({ strecke: 'alpen', etappe: 'alpen', auto: 'rt4', lack: 'werk', name: '', land: 'SUI', nass: 0, tag: 'tag', datum: new Date().toISOString(), zeit: sekunden, fahrt: a.zielZeit, cps: [] }, a, null);
   const l = A.GS.oeffne(g), o = l && l.bei(100, {}); return { takt: g.takt, zeichen: g.daten.length, fehler: A.GS.pruefe(g), da: !!l, daneben: l ? Math.hypot(o.x - (900 * Math.sin(2.5) + 3 * Math.sin(210)), o.z - (900 * Math.cos(100 / 33) + 3 * Math.cos(170))) : -1 };
 }
+// Geist auf der Strasse (nach einer Fahrt mit rt4): Ergebnis Liste [ok, Text]
+export async function geistTest() {
+  const l = [], ja = (ok, t) => l.push([!!ok, t]), g = A.geist, G = A.CONFIG.geist, leer = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, bild = (dt = 1 / 60) => g.bild(dt, A.aufnahme.zeit, A.rennen.zustand !== 'bereit', A.physik.x, A.physik.z, 0), schritte = (n) => { for (let i = 0; i < n; i++) A.rennSchritt(A.SCHRITT, leer); };
+  const wahr = window.__wahr.slice(), P = g; A.ablauf.wechsle('menue'); A.einstellungen.geist = 'best'; A.start(); bild(); ja(g.aktiv && g.art === 'best' && g.geist.auto === 'rt4' && !g.auto.objekt.visible, 'im Countdown: Geist bereit, noch nicht zu sehen'); ja(A.vergleich.ref.quelle === 'geist' && A.vergleich.ref.art === 'spur', 'Live-Vergleich bezieht sich auf den Geist');
+  while (A.ablauf.zustand === 'countdown') schritte(1); schritte(12); let max = 0; for (let k = 0; k < 160 * 6; k++) { schritte(20); bild(20 / 120); if (A.rennen.zustand !== 'laeuft') break; const i = A.aufnahme.schritte * 4; if (i + 3 >= wahr.length) break; const O = g.auto.objekt.position, d = Math.hypot(O.x - wahr[i], O.z - wahr[i + 1]); if (d > max) max = d; }
+  ja(max < 0.3, `das Modell fährt die wahre Fahrt nach, höchstens ${(max * 100).toFixed(1)} cm daneben (du stehst am Start)`);
+  // Pause friert ein, Neustart setzt zurück
+  A.starten; A.ablauf.wechsle('menue'); A.start(); while (A.ablauf.zustand === 'countdown') schritte(1); schritte(1200); bild(); const x0 = g.auto.objekt.position.x; A.pausieren(); const z0 = A.aufnahme.zeit; for (let i = 0; i < 60; i++) bild(0); ja(g.auto.objekt.position.x === x0 && A.aufnahme.zeit === z0 && A.ablauf.zustand === 'pause', 'Pause friert ihn ein'); A.weiter(); schritte(60); bild(); ja(g.auto.objekt.position.x !== x0, 'danach fährt er weiter');
+  A.neuStarten(); bild(); ja(A.aufnahme.zeit === 0 && !g.auto.objekt.visible && g.aktiv, 'Neustart: Geist wieder am Anfang');
+  // Durchsichtigkeit nach Abstand, in jeder Kamera
+  while (A.ablauf.zustand === 'countdown') schritte(1); schritte(1800); const K = A.kamera.position, alt = K.clone(), o = g.lage, reihe = []; bild(); for (const d of [1, 3, 5, 8, 12, 16, 40, 200, 800]) { K.set(o.x + d, o.y + 0.7, o.z); g.bild(0, A.aufnahme.zeit, true, o.x + 900, o.z, 0); reihe.push([d, g.auto.objekt.visible ? +g.deck.value.toFixed(2) : 0]); } K.copy(alt);
+  ja(reihe[0][1] === 0 && reihe[1][1] <= 0.08 && reihe[2][1] <= 0.08 && reihe[3][1] < 0.25 && reihe[5][1] === G.deckFern && reihe[7][1] === G.deckFern && reihe[8][1] === 0, `Sichtbarkeit nach Abstand (m): ${reihe.map((r) => r.join(': ')).join(', ')}`);
+  g.bild(0, A.aufnahme.zeit, true, o.x + 1, o.z, 0); ja(g.deck.value <= 0.08, 'gleich neben deinem Auto: fast unsichtbar');
+  // Ende: steht noch kurz da, dann weg
+  const D = g.leser.dauer; K.set(o.x + 30, o.y, o.z); const da = [0, G.bleibt - 1, G.bleibt + 0.1].map((t) => { g.bild(0, D + t, true, 0, 0, 0); K.set(o.x + 30, o.y, o.z); g.bild(0, D + t, true, 0, 0, 0); return [g.ort.an, g.auto.objekt.visible, +o.tempo.toFixed(2)].join('/'); }); K.copy(alt); ja(da[0] === 'true/true/0' && da[1] === 'true/true/0' && da[2].startsWith('false/false'), `nach seinem Ziel: ${da.join(', ')}`);
+  // Minimap: Punkt im Ausschnitt, sonst nichts
+  const c = document.createElement('canvas').getContext('2d'), M = A.hud.minimap; M.zeichne(c, o.x, o.z, 0, -Infinity, [], 0, -1); ja(M.punkt(c, o.x + 20, o.z) && !M.punkt(c, o.x + 5000, o.z), 'Minimap: Punkt nur im Ausschnitt');
+  // Wetter und Auto: passender Geist oder keiner; Rally: nie
+  const an = (w, a, wahl) => { A.ablauf.wechsle('menue'); A.wetterSetzen(w); A.autoWechseln(a); A.einstellungen.geist = wahl; A.start({ countdown: false }); return g.aktiv ? g.geist.auto : '-'; }; const r = [an('regen', 'rt4', 'best'), an('trocken', 'delto', 'best'), an('trocken', 'delto', 'letzter'), an('trocken', 'rt4', 'aus'), an('trocken', 'rt4', 'best')]; ja(r.join() === '-,-,rt4,-,rt4', `Regen ${r[0]}, anderes Auto ${r[1]}, letzter Lauf ${r[2]}, aus ${r[3]}, wieder Bestzeit ${r[4]}`); ja(A.vergleich.ref.quelle === 'geist', 'Vergleich wieder mit dem Geist'); an('trocken', 'rt4', 'aus'); ja(A.vergleich.ref.quelle === 'best', 'ohne Geist: Vergleich wie bisher');
+  return l;
+}

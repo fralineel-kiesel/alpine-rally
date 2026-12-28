@@ -2343,6 +2343,7 @@ export const CONFIG = {
       farbeCpDurch: '#5fe35a', // ... durchfahren (grün)
       farbeCpVerpasst: '#ff4a3a', // ... verpasst (rot)
       cpLaenge: 6,             // Checkpoint-Strich quer zur Strecke, so viele Pixel lang (2 Pixel dick)
+      farbeGeist: '#7fd4ff',   // M15: Geisterauto: Punkt 3x3 mit dunklem Rand
       farbeAuto: '#ffffff',    // Auto: Pfeil 5x5 Pixel in Blickrichtung (8 Richtungen), hell ...
       farbeAutoRand: '#101418', // ... mit dunklem Rand
     },
@@ -2606,6 +2607,14 @@ export const CONFIG = {
     dauerMax: 600,             // Platz für so viele Sekunden; wer länger braucht, wird gröber aufgezeichnet (10, 5 Stellen ...)
     ausrollen: 6,              // nach der Ziellinie höchstens so lange (s) weiter aufzeichnen
     zeichenMax: 38000,         // so lang darf der gepackte Text eines Geists werden, sonst wird er gröber (rund 40 KB je Geist)
+    // So sieht er aus: Anteil der Bildpunkte, die man sieht (0 bis 1). Abstand zu deinem Auto oder zur Kamera, was näher ist
+    deckFern: 0.75, deckNah: 0.07, // weit weg / ganz nah
+    nah: 5, fern: 16,          // bis 5 m fast unsichtbar, ab 16 m kräftig
+    wegAb: 2.8,                // so nah vor der Kamera (Cockpit, Haube) ganz weg
+    sichtweite: 700,           // weiter weg wird er nicht gezeichnet (m)
+    farbe: '#cfe8ff', farbeStark: 0.26, // ein Hauch Hellblau über dem Lack, damit man ihn nie für ein echtes Auto hält
+    bleibt: 4,                 // so lange (s) steht er nach seiner Fahrt noch da
+    schild: { ab: 9, bis: 320, hoch: 2.0, deckt: 0.9, farbe: '#e8f4ff' }, // Name mit Fahne: sichtbar von / bis Abstand (m), Höhe darüber (m)
   },
   schaden: {
     gelb: 15, rot: 60,         // ab so viel wird ein Teil gelb bzw. rot angezeigt (und muss in den Service)
@@ -2807,7 +2816,7 @@ export const CONFIG = {
     bestzeitenNameV2: 'alpineRally.bestzeiten2', // Bestzeiten seit M8h: Top 10 je Etappe und Auto (mit Fahrspur)
     letzterLaufName: 'alpineRally.letzterLauf', // der letzte fertige Lauf je Etappe (M6, für den Live-Vergleich)
     // M13f: Seite EINZELETAPPE: links Strecken, Zeit, Wetter, Auto, Lack, LOS!, rechts die Karte und darunter das drehende Auto (Pixel)
-    etappenSeite: { breite: 312, spalte: 198, kartenHoehe: 62, autoHoehe: 68 },
+    etappenSeite: { breite: 316, spalte: 213, kartenHoehe: 62, autoHoehe: 68, zeile: 10, strecke: 16 }, // (M15: Zeilen 10 statt 11 hoch, Strecken 16 statt 17: Platz für GEIST)
     rallySeite: { breite: 312, spalte: 190, autoHoehe: 78 }, // M13f: Rally-Menü: links die Zeilen, rechts das drehende Auto
     kachelSeite: { breite: 316, hoehe: 122 }, // M13f: FAHREN: zwei grosse Kacheln (Breite der Tafel, Höhe der Kacheln)
     etappenKarte: { grund: '#141a20', rand: 6, strasse: '#e8d8a8', schatten: '#05080a', start: '#4cd060', ziel: '#f2f0e8' },

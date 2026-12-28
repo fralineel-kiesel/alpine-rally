@@ -393,6 +393,15 @@ export const TEXTE = {
   'ziel.hoechstTempo': { de: 'HÖCHSTTEMPO', en: 'TOP SPEED' },
   'ziel.neuStarten': { de: 'NEU STARTEN', en: 'RESTART' },
   'ziel.hauptmenue': { de: 'HAUPTMENÜ', en: 'MAIN MENU' },
+  'etappe.geist': { de: 'GEIST', en: 'GHOST' }, // M15: Geisterauto
+  'geist.aus': { de: 'AUS', en: 'OFF' },
+  'geist.best': { de: 'BESTZEIT', en: 'BEST TIME' },
+  'geist.letzter': { de: 'LETZTER LAUF', en: 'LAST RUN' },
+  'geist.freund': { de: 'FREUND', en: 'FRIEND' },
+  'geist.keiner': { de: 'NOCH KEINER', en: 'NONE YET' },
+  'geist.hinweisAus': { de: 'DU FÄHRST ALLEIN', en: 'YOU DRIVE ALONE' },
+  'geist.hinweisKeiner': { de: 'ENTSTEHT BEI DEINER NÄCHSTEN FERTIGEN FAHRT', en: 'APPEARS WITH YOUR NEXT FINISHED RUN' },
+  'geist.hinweisWetter': { de: 'PASSEND ZUM GEWÜRFELTEN WETTER', en: 'MATCHES THE RANDOM WEATHER' },
   'geist.verdraengt': { de: 'SPEICHER VOLL: EIN GEIST WURDE GELÖSCHT', en: 'STORAGE FULL: ONE GHOST WAS DELETED' }, // M15
   'geist.voll': { de: 'SPEICHER VOLL: GEIST GILT NUR BIS ZUM NEULADEN', en: 'STORAGE FULL: GHOST LASTS UNTIL RELOAD' },
   'ziel.nichtGespeichert': { de: 'ZEIT WIRD NICHT GESPEICHERT', en: 'TIME IS NOT SAVED' },
@@ -433,6 +442,7 @@ export const TEXTE = {
   'hud.skifahrer': { de: 'SKIFAHRER +{s} S', en: 'SKIER +{s} S' }, // M11c: Skifahrer getroffen (Strafzeit)
   // M6: Live-Vergleich (kleines Etikett vor der Zahl) und Taste H
   'hud.vergleichBest': { de: 'BEST', en: 'BEST' },
+  'hud.vergleichGeist': { de: 'GEIST', en: 'GHOST' }, // M15
   'hud.vergleichLetzter': { de: 'LETZT', en: 'LAST' },
   'hud.hudAus': { de: 'HUD AUS', en: 'HUD OFF' },
   'hud.hudAn': { de: 'HUD AN', en: 'HUD ON' },

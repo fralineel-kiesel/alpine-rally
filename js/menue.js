@@ -31,6 +31,7 @@
 //      gesperrt?() (M13d) = Eintrag steht grau da und ist gerade nicht wählbar; seite.takt (M13d) = Sekunden, nach denen sich die Seite
 //      von selbst neu zeichnet (bewegte Seiten: Service-Park, Siegerehrung);
 //      M13e: davor malt ein eigenes Bild hinter und neben die Tafel, baueBuehne baut eine 3D-Bühne auf dem ganzen Bild (main.js)
+//      auswahl mit neben() -> { text, farbe } = Zusatz links vom Wert (M15);
 //      auswahl mit probe(wert) -> [Farbe, ...] = kleine Farbprobe vor dem Wert; farbeText() = Textfarbe, wenn nicht gewählt.
 // Seiten werden nur bei Änderung neu gezeichnet (auf ein eigenes Bild), sonst nur kopiert.
 // M7a: klang(art, wert) = Menü-Ton (tick, bestaetigen, zurueck, regler mit Wert 0..1, fehler); hängt an denselben
@@ -512,6 +513,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       // Pfeile zeigen: mit links/rechts umstellen
       if (gewaehlt) { pixelText(c, '<', xw - tb - PFEIL + 1, ty, 1, wf); pixelText(c, '>', xr - 5, ty, 1, wf); }
       h0.mitte = xw - tb / 2;
+      if (e.neben) { const n = e.neben(); if (n) pixelText(c, n.text, xw - tb - PFEIL - 4, ty, 1, n.farbe, 'rechts'); } // M15: kleiner Zusatz links vom Wert (Zeit des Geists)
       // M8c: Farbprobe (z. B. Lackierung): kleine Kästchen links vom Wert (und vom Pfeil)
       if (e.probe) {
         const farben = e.probe(e.lesen()) || [];

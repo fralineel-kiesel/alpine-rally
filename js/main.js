@@ -94,6 +94,7 @@ import { baueSchadenFlug } from './schadenflug.js';
 import { baueAufnahme } from './aufnahme.js'; // M15: Fahrt aufzeichnen (Geist, Wiederholung)
 import { BIT as FBIT } from './geistcode.js';
 import * as GS from './geistspeicher.js';
+import { baueGeist } from './geist.js';
 import { profil } from './profil.js';
 import { verlust as geistVerlust } from './speicher.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
@@ -519,6 +520,7 @@ function fahrtMessen(m) {
   m.bits = (L.handbremse || (L.bremse > 0.05 && !rueck) || (L.gas > 0.05 && physik.vVor < -0.5) ? FBIT.bremse : 0) | (L.handbremse ? FBIT.hand : 0) | (rueck ? FBIT.rueck : 0) | (flug.inLuft ? FBIT.luft : 0) | (getriebe.schaltet ? FBIT.schaltet : 0);
 }
 const aufnahme = baueAufnahme(fahrtMessen);
+const geist = baueGeist({ szene, kamera, renderer, hoehe: (x, z) => welt.gelaendeHoehe(x, z) }); // M15: Geisterauto
 // M10b.2: Wasserbad (zu tief ins Wasser): aktiv = Schwarzbild läuft, t = Zeit seitdem, sicherS = letzte sichere Stelle
 // auf der Strasse (dorthin geht es zurück, nicht zum nächsten Strassenpunkt über den See hinweg), anzahl (Tests)
 const wasserBad = { aktiv: false, t: 0, versetzt: false, sicherS: 0, plaetscher: 0, anzahl: 0, nass: false, spritzer: 0, art: 'wasser' };
@@ -586,7 +588,7 @@ function schadenMelden(dt) {
 }
 
 function neustart() {
-  geistFertig(); aufnahme.start(!(rallyF && rallyF.aktiv)); // M15: aufgezeichnet wird nur die Einzeletappe
+  geistFertig(); geist.waehle(null); aufnahme.start(!(rallyF && rallyF.aktiv)); // M15: aufgezeichnet wird nur die Einzeletappe
   kams.setze(einstellungen.kamera, false); // M11d: neues Rennen und Neustart beginnen mit der STANDARD-KAMERA
   setzeAuf(CONFIG.strasse.spawnBeiMeter);
   rennen.zustand = 'bereit';
@@ -629,6 +631,7 @@ const laufAuto = () => (aktivesProfil() === REFERENZ_PROFIL ? REFERENZ_PROFIL : 
 // der letzte Lauf gilt weiter egal mit welchem Auto
 function referenzLaden() {
   const etappe = ETAPPEN[auswahl.etappe].id;
+  if (geist.aktiv) { vergleich.setzeReferenz({ zeit: geist.geist.zeit, cps: geist.geist.cps, spur: GS.spurVon(geist.geist) }, 'geist'); return; } // M15: fährt ein Geist mit, zählt er
   const quelle = einstellungen.vergleichMit === 'letzter' ? 'letzter' : 'best';
   const eintrag = quelle === 'letzter' ? ladeLetztenLauf(etappe) : (ladeBestzeiten(etappe, laufAuto())[0] || null);
   vergleich.setzeReferenz(eintrag, quelle);
@@ -1413,6 +1416,7 @@ function starten({ countdown = true } = {}) {
   lauf.mitCountdown = countdown;
   lauf.markiert = null; // der hervorgehobene Lauf auf der Bestzeiten-Seite gilt nur bis zum nächsten Start
   neustart();
+  if (!(rallyF && rallyF.aktiv)) { const g = GS.gewaehlt(einstellungen.geist, ETAPPEN[auswahl.etappe].id, AUTOS[auswahl.auto].id, wetter.nass); if (geist.waehle(g.geist, g.art)) referenzLaden(); } // M15
   lampen.standard(); // M13b: nachts Abblendlicht, sonst Licht aus
   regen.start(); // M13c: Gewitter beginnt von vorn
   kollision.letzterAufprall = null;
@@ -1470,7 +1474,7 @@ function zielErreicht() {
   const erg = probe ? { platz: 0, bisher: null, anzahl: 0, gespeichert: true, datum: null, gesamtPlatz: 0, gesamtBisher: null } : speichereBestzeit(etappe.id, eintrag);
   if (!probe) speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
   // M15: der Geist dazu entsteht, sobald das Auto ausgerollt ist (geistFertig); Bestzeit und letzter Lauf sind da schon gespeichert
-  if (!probe && aufnahme.an && aufnahme.laeuft && AUTOS.some((a) => a.id === eintrag.auto)) lauf.geist = { spur, kopf: { strecke: STRECKE.id, etappe: etappe.id, auto: eintrag.auto, lack: auto.lackName, name: profil.name, land: profil.land, nass: wetter.nass ? 1 : 0, tag: tageszeit.zeit, datum: new Date().toISOString(), zeit: Math.round(rennen.endZeit * 1000) / 1000, fahrt: Math.round(aufnahme.zielZeit * 1000) / 1000, cps: cps.map((c) => (c === null ? null : Math.round(c * 1000) / 1000)) } };
+  if (!probe && aufnahme.an && aufnahme.laeuft && AUTOS.some((a) => a.id === eintrag.auto)) lauf.geist = { spur, kopf: { strecke: STRECKE.id, etappe: etappe.id, auto: eintrag.auto, lack: auto.lackName, name: profil.name, land: profil.land, nass: wetter.nass ? 1 : 0, tag: tageszeit.zeit, datum: new Date().toISOString(), zeit: rennen.endZeit, fahrt: Math.round(aufnahme.zielZeit * 1000) / 1000, cps } };
   lauf.ergebnis = {
     ...eintrag, platz: erg.platz, anzahl: erg.anzahl, bisher: erg.bisher, gespeichert: erg.gespeichert,
     neueBest: !!erg.bisher && hundertstel(eintrag.zeit) < hundertstel(erg.bisher.zeit), // nur echte Verbesserung (dieses Autos)
@@ -1869,6 +1873,7 @@ function hudUmschalten() {
   hudSchalter.an = !hudSchalter.an;
   hudSchalter.hinweis = CONFIG.hud.hudSchalter.hinweisDauer;
 }
+let geistSchild = false; // M15
 const nach = (w, ziel, schritt) => (w < ziel ? Math.min(ziel, w + schritt) : Math.max(ziel, w - schritt));
 
 function schleife(jetzt) {
@@ -1989,6 +1994,7 @@ function schleife(jetzt) {
     if (wetter.nass && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
     regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel'); // M13c
     lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
+    if (geist.aktiv) geist.bild(dtWelt, aufnahme.zeit, rennen.zustand !== 'bereit', physik.x, physik.z, auto.lampenStand); // M15
     renderer.render(szene, kamera);
     szeneInfo.calls = renderer.info.render.calls; szeneInfo.dreiecke = renderer.info.render.triangles; // M8c: nur die Szene
   }
@@ -2019,6 +2025,7 @@ function schleife(jetzt) {
       zwischenzeiten: rennen.zwischenzeiten, cpVergleich: rennen.cpVergleich, anzahlCps: checkpoints.length,
       // M6: Minimap, Live-Vergleich, Taste H
       maxS: vergleich.spur.maxS, cpNaechster: rennen.naechsterCp, vergleich: vgl, vergleichQuelle: vergleich.ref.quelle,
+      geist: geist.ort, // M15
       autoX: physik.x, autoZ: physik.z, richtung: physik.richtung, // M6.1: Minimap fährt mit dem Auto mit
       ohneTacho: kams.modus === 'cockpit', // M12a.1
       schaden: schadenHud, heckmotor: heckmotor(auto.modell.id), // M14
@@ -2028,6 +2035,7 @@ function schleife(jetzt) {
         ? { nummer: rennen.naechsterCp + 1, abstand: checkpoints[rennen.naechsterCp].s - rennen.letztesS }
         : { nummer: 0, abstand: strecke.zielS - rennen.letztesS },
     });
+    if (geist.aktiv && hudSchalter.an && ablauf.zustand !== 'ziel') geistSchild = true; // M15 (gemalt weiter unten, hinter allem)
     cockpitBild(dtWelt); // M12a: Tacho im Armaturenbrett (nur im Cockpit)
     // M5b: Countdown 3 - 2 - 1 und danach kurz GO! in der Bildmitte (in der Pause eingefroren)
     if (ablauf.zustand === 'countdown' || lauf.pauseVon === 'countdown' && ablauf.zustand === 'pause' || lauf.go > 0) {
@@ -2043,6 +2051,7 @@ function schleife(jetzt) {
       hudCtx.globalAlpha = 1;
       hudCtx.globalCompositeOperation = 'source-over';
     }
+    if (geistSchild) { geistSchild = false; geist.maleSchild(hudCtx); }
   } else { hudCtx.clearRect(0, 0, B, H); hud.leeren(); } // (M9a.2: auch die Ebenen von HUD-GRÖSSE KLEIN / GROSS)
   const k = dt / M.blende;
   dunkel = nach(dunkel, def.abdunkeln, k * 0.5);
@@ -2213,7 +2222,7 @@ window.__alpineRally = {
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
   get rallyF() { return rallyF; }, get buehne() { return buehneSeite ? buehneSeite.buehne : null; }, // M13d, M13e (Tests): Rally, 3D-Bühne
-  aufnahme, GS, geistFertig, geistMessung, // M15 (Tests)
+  aufnahme, GS, geistFertig, geistMessung, geist, // M15 (Tests)
   schaden, wandTreffer, schadenHud, schadenFlug, schadenZeigen, get autoSchaden() { return autoSchaden; }, // M14 (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer

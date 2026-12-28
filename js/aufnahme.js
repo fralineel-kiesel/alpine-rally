@@ -62,7 +62,7 @@ export function baueLeser(fahrt) {
       aus.w = (R.w[i] + (R.w[j] - R.w[i]) * f) * STUFE.w; aus.nx = (R.nx[i] + (R.nx[j] - R.nx[i]) * f) * STUFE.nx; aus.nz = (R.nz[i] + (R.nz[j] - R.nz[i]) * f) * STUFE.nz;
       aus.lenk = (R.lenk[i] + (R.lenk[j] - R.lenk[i]) * f) * STUFE.lenk; aus.gas = (R.gas[i] + (R.gas[j] - R.gas[i]) * f) * STUFE.gas; aus.lade = (R.lade[i] + (R.lade[j] - R.lade[i]) * f) * STUFE.lade;
       const q = f < 1 ? i : j; aus.gang = R.gang[q]; aus.bits = R.bits[q]; aus.dz = (R.gang[i] !== R.gang[j] ? R.dz[q] : R.dz[i] + (R.dz[j] - R.dz[i]) * f) * STUFE.dz;
-      aus.tempo = Math.sqrt(aus.vx * aus.vx + aus.vz * aus.vz); aus.ende = t * T >= n - 1; aus.stelle = i;
+      aus.ende = t * T >= n - 1; if (aus.ende) aus.vx = aus.vz = aus.vy = 0; aus.tempo = Math.sqrt(aus.vx * aus.vx + aus.vz * aus.vz); aus.stelle = i;
       return aus;
     },
   };
