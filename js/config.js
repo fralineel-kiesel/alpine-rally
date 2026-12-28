@@ -3645,26 +3645,25 @@ export const CONFIG = {
     // Lackierungen: Farben für die Bemalung in js/autos.js (null = diesen Teil nicht malen).
     // M8c: jede Lackierung gehört zu einem Auto (Liste "lackierungen" des Autos in js/autos.js; Namen eindeutig)
     lackierungen: {
-      // Werk: Weiss mit rotem Streifen und dunkelgrauem Unterteil (wie vor M8a)
+      // --- Audan Quarto --- (Muster dazu: js/autos/rt4.js. streifen0 / streifen1 = Farben des Musters, akzent = Leiste, Schürzenkante, Spiegel,
+      // endplatte = Feld auf den Endplatten des Flügels, heckband = Band zwischen den Rückleuchten)
+      // Werk: Weiss mit rotem Keil
       werk: {
-        lack: '#f1f1ec', unten: '#3b3e44', streifen0: '#c8202c', streifen1: null, akzent: '#c8202c', fluegel: '#f1f1ec',
-        lappen: '#c8202c', nummerFeld: '#f4f4ee', nummerRand: '#1c1c1e', nummerSchrift: '#1c1c1e',
-        sponsor0: '#c8202c', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#c8202c', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#c8202c', sponsorFeldSchrift: '#f4f4ee',
+        lack: '#f1f1ec', unten: '#3b3e44', streifen0: '#cc2430', streifen1: '#5b616b', akzent: '#cc2430', fluegel: '#f1f1ec', endplatte: '#3b3e44', heckband: '#c41e2a',
+        lappen: '#a81a24', nummerFeld: '#f8f8f4', nummerRand: '#1c1c1e', nummerSchrift: '#1c1c1e',
+        sponsor0: '#cc2430', sponsor1: '#3b3e44', sponsorHell: '#f4f4ee', banner: '#cc2430', bannerSchrift: '#f8f8f4',
       },
-      // Gletscher: Weiss mit hell- und dunkelblauem Streifen, gelbe Akzente
+      // Gletscher: Eisblau mit weissem Bergkamm und nachtblauem Sockel
       gletscher: {
-        lack: '#f1f1ec', unten: '#1f3a6e', streifen0: '#1f4f9a', streifen1: '#7cc0ea', akzent: '#f2c22e', fluegel: '#1f4f9a',
-        lappen: '#1f4f9a', nummerFeld: '#f2c22e', nummerRand: '#1f3a6e', nummerSchrift: '#1f3a6e',
-        sponsor0: '#1f4f9a', sponsor1: '#1f4f9a', sponsorHell: '#f2c22e', banner: '#1f4f9a', bannerSchrift: '#f2c22e',
-        sponsorFeld: '#f2c22e', sponsorFeldSchrift: '#1f3a6e',
+        lack: '#8fc4e4', unten: '#142a52', streifen0: '#f4f8fa', streifen1: '#1f4684', akzent: '#f2c22e', fluegel: '#f4f8fa', endplatte: '#1f4684', heckband: '#b81c26',
+        lappen: '#142a52', nummerFeld: '#f2c22e', nummerRand: '#142a52', nummerSchrift: '#142a52',
+        sponsor0: '#1f4684', sponsor1: '#1f4684', sponsorHell: '#f4f8fa', banner: '#1f4684', bannerSchrift: '#f2c22e',
       },
-      // Dunkel: Anthrazit mit orangem Streifen
+      // Dunkel: Anthrazit mit orangen Streifen, die immer dünner werden
       dunkel: {
-        lack: '#4c5058', unten: '#26282c', streifen0: '#ff8a1e', streifen1: null, akzent: '#ff8a1e', fluegel: '#ff8a1e',
-        lappen: '#ff8a1e', nummerFeld: '#f4f4ee', nummerRand: '#ff8a1e', nummerSchrift: '#1c1c1e',
-        sponsor0: '#ff8a1e', sponsor1: '#f4f4ee', sponsorHell: '#ff8a1e', banner: '#ff8a1e', bannerSchrift: '#1c1c1e',
-        sponsorFeld: null, sponsorFeldSchrift: '#ff8a1e',
+        lack: '#3d4149', unten: '#202227', streifen0: '#ff8a1e', streifen1: '#ff8a1e', akzent: '#ff8a1e', fluegel: '#3d4149', endplatte: '#ff8a1e', heckband: '#b81c26',
+        lappen: '#202227', nummerFeld: '#f4f4ee', nummerRand: '#ff8a1e', nummerSchrift: '#1c1c1e',
+        sponsor0: '#ff8a1e', sponsor1: '#f4f4ee', sponsorHell: '#ff8a1e', banner: '#ff8a1e', bannerSchrift: '#202227',
       },
       // --- Lanza Delto (M8c) ---
       // Werk: Weiss mit blauem und rotem Streifen, dunkles Unterteil
@@ -3775,7 +3774,8 @@ export const CONFIG = {
       scheinwerfer: '#fff6d8', zusatzscheinwerfer: '#fffbe6',
       ruecklichtAus: '#9a1612', ruecklichtAn: '#ff4a30', // Rücklicht (dunkelrot, von hinten gut sichtbar) und Bremslicht (hellrot)
       rueckfahrAus: '#4a4c50', rueckfahrAn: '#ffffff',   // Rückfahrlicht aus / an (nur im Rückwärtsgang)
-      reifen: '#222224', reifenProfil: '#38393c', reifenFlanke: '#5c5d61',
+      reifen: '#1e1e20', reifenProfil: '#38393c', reifenFlanke: '#4a4b50', reifenSeite: '#2b2b2e',
+      blinker: '#e8861e', gitterHell: '#8d929a', spiegelGlas: '#8fa4b4', // M15b
       felge: '#c9ccd0', felgeDunkel: '#4a4d52', felgeVerwischt: '#8c9095', felgeMitte: '#2a2c30',
     },
   },

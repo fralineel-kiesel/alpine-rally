@@ -16,6 +16,7 @@ import { CONFIG } from './config.js';
 import { baueInnenraum } from './innenraum.js'; // M12a: Cockpit
 import { autoModell } from './autos.js';
 import { pixelText, textBreite } from './pixel.js';
+import { maleRad, radGeometrie } from './autorad.js'; // M15b: Reifen und Felgen je Auto
 
 // ---------------------------------------------------------------------------------------------
 // Bildatlas: Ansichten (Seite links/rechts, oben, vorne, hinten, Flügel) und einfarbige Felder
@@ -35,6 +36,9 @@ function ansichtenAnlegen(m) {
     hinten: { k: t.hinten, b: 2 * X, h: Y, achsen: ['x', 'y'], px: (x, y) => [(X - x), (Y - y)] },
     fluegel: { k: t.fluegel, b: 2 * X, h: F0 - F1, achsen: ['x', 'z'], px: (x, z) => [(X - x), (F0 - z)] },
   };
+  // M15b: weitere Ansichten eines Autos (textur.zusatz: { name: { wie: 'vorne' / 'hinten' / 'seite', y: [von, bis], k, z / x: halbe Breite } }), für Flächen, die in
+  // derselben Blickrichtung hinter einer anderen liegen (Gitter im Heckflügel hinter der Heckscheibe). Gelesen wird wie in der Ansicht "wie"
+  for (const [name, q] of Object.entries(t.zusatz || {})) { const b = q.halb || X; def[name] = { k: q.k, b: 2 * b, h: q.y[1] - q.y[0], achsen: ['x', 'y'], wie: q.wie, px: q.wie === 'hinten' ? (x, y) => [b - x, q.y[1] - y] : (x, y) => [x + b, q.y[1] - y] }; }
   // einfache Regal-Packung in den Atlas
   const namen = Object.keys(def).sort((a, b) => def[b].h * def[b].k - def[a].h * def[a].k);
   let x = 0, y = 0, zeile = 0;
@@ -56,11 +60,12 @@ function farbeVon(name, lack) {
   if (name in lack) return lack[name];
   const f = CONFIG.autoOptik.farben;
   if (name in f) return f[name];
+  if (name[0] === '#') return name; // M15b: Farbe direkt in den Autodaten
   throw new Error(`Autofarbe unbekannt: ${name}`);
 }
 
 // Die Lack-Textur malen (auch beim Wechsel der Lackierung, gleiche Leinwand)
-function maleLack(ctx, m, A, lack, feldListe, detailBreite) {
+function maleLack(ctx, m, A, lack, feldListe, detailBreite, lackName) {
   const t = m.textur;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -76,8 +81,10 @@ function maleLack(ctx, m, A, lack, feldListe, detailBreite) {
     ctx.fillRect(A.felder.x0 + i * 4, A.felder.y0, 4, 4);
   });
   // Bemalung, für jede passende Ansicht
-  for (const b of m.bemalung) {
+  // M15b: zuerst das Muster dieser Lackierung (Streifen, Keile, Schrift), darüber das Auto selbst (Scheiben, Fugen, Grill)
+  for (const b of [...((m.muster && m.muster[lackName]) || []), ...m.bemalung]) {
     if (b.abBreite && detailBreite < b.abBreite) continue; // kleine Schrift erst bei feinerem Bild (sonst Pixelrauschen)
+    if (b.nichtBei && b.nichtBei.includes(lackName)) continue;
     const ziele = b.ansicht === 'seite' ? (b.nur === 'links' ? ['seiteL'] : b.nur === 'rechts' ? ['seiteR'] : ['seiteL', 'seiteR']) : [b.ansicht];
     for (const n of ziele) {
       male(ctx, A.def[n], n, b, lack, m);
@@ -105,20 +112,20 @@ function leseRichtung(n, b) {
 // Text (Pixelschrift) zentriert auf (u, v) der Ansicht malen, richtig herum für den Leser
 const textLeinwand = typeof document !== 'undefined' ? document.createElement('canvas') : null;
 function maleText(ctx, d, n, b, text, mitte, farbe) {
-  const w = textBreite(text), h = 7;
+  const w = textBreite(text), h = 7, g = b.gross || 1; // (gross: M15b, so viele Punkte je Schriftpunkt)
   textLeinwand.width = w; textLeinwand.height = h;
   const tc = textLeinwand.getContext('2d');
   tc.clearRect(0, 0, w, h);
   pixelText(tc, text, 0, 0, 1, farbe, 'links', null);
-  const { r, o } = leseRichtung(n, b);
+  const { r, o } = leseRichtung(d.wie || n, b);
   // Richtungen in Pixeln: wohin zeigt "rechts" und "unten" des Textes im Atlas?
   const [p0x, p0y] = zuPixel(d, mitte[0], mitte[1]);
   const [prx, pry] = zuPixel(d, mitte[0] + r[0], mitte[1] + r[1]);
   const [pox, poy] = zuPixel(d, mitte[0] + o[0], mitte[1] + o[1]);
   const rx = Math.sign(Math.round(prx - p0x)), ry = Math.sign(Math.round(pry - p0y));
   const ux = -Math.sign(Math.round(pox - p0x)), uy = -Math.sign(Math.round(poy - p0y)); // "unten" = gegen "oben"
-  const cx = Math.round(p0x - (rx * w + ux * h) / 2), cy = Math.round(p0y - (ry * w + uy * h) / 2);
-  ctx.setTransform(rx, ry, ux, uy, cx, cy);
+  const cx = Math.round(p0x - (rx * w + ux * h) * g / 2), cy = Math.round(p0y - (ry * w + uy * h) * g / 2);
+  ctx.setTransform(rx * g, ry * g, ux * g, uy * g, cx, cy);
   ctx.drawImage(textLeinwand, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -156,7 +163,20 @@ function male(ctx, d, n, b, lack, m) {
   const spx = (u, v) => zuPixel(d, b.gespiegelt ? -u : u, v);
   const farbe = b.farbe ? farbeVon(b.farbe, lack) : null;
   if (b.farbe && farbe === null) return; // (z. B. kein zweiter Streifen in dieser Lackierung)
-  if (b.art === 'rechteck' || b.art === 'polygon') {
+  if (b.deckt) { ctx.save(); ctx.globalAlpha = b.deckt; maleForm(ctx, d, n, b, lack, m, spx, farbe); ctx.restore(); } else maleForm(ctx, d, n, b, lack, m, spx, farbe); // (deckt, M15b: durchscheinend, für Schatten und Glanz)
+}
+function maleForm(ctx, d, n, b, lack, m, spx, farbe) {
+  if (b.art === 'linie') { // M15b: Linie durch Punkte, dick in Bildpunkten
+    const g = b.dick || 1; ctx.fillStyle = farbe; ctx.save(); ctx.beginPath(); ctx.rect(d.x0, d.y0, d.w, d.hp); ctx.clip(); const p = b.punkte.map(([u, v]) => spx(u, v)), schon = new Set();
+    for (let i = 0; i + 1 < p.length; i++) { const l = Math.max(1, Math.ceil(Math.max(Math.abs(p[i + 1][0] - p[i][0]), Math.abs(p[i + 1][1] - p[i][1])))); for (let q = 0; q <= l; q++) { const x = Math.floor(p[i][0] + (p[i + 1][0] - p[i][0]) * q / l - (g - 1) / 2), y = Math.floor(p[i][1] + (p[i + 1][1] - p[i][1]) * q / l - (g - 1) / 2), k = x * 4096 + y; if (!schon.has(k)) { schon.add(k); ctx.fillRect(x, y, g, g); } } }
+    ctx.restore();
+  } else if (b.art === 'kreis') {
+    const [mx, my] = spx(b.mitte[0], b.mitte[1]), r1 = b.r * d.k; fuellePixel(ctx, d, (x, y) => Math.hypot(x - mx, y - my) <= r1, farbe, [mx - r1, my - r1, mx + r1, my + r1]);
+  } else if (b.art === 'gitter') { // M15b: Feld mit Stäben (linie = Farbe, schritt in Bildpunkten, richtung 'h' waagrecht, 'v' senkrecht, 'x' beides)
+    const p = [spx(b.von[0], b.von[1]), spx(b.bis[0], b.bis[1])], x0 = Math.round(Math.min(p[0][0], p[1][0])), x1 = Math.round(Math.max(p[0][0], p[1][0])), y0 = Math.round(Math.min(p[0][1], p[1][1])), y1 = Math.round(Math.max(p[0][1], p[1][1]));
+    ctx.fillStyle = farbe; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.fillStyle = farbeVon(b.linie, lack); const k = b.schritt || 3, r = b.richtung || 'h';
+    if (r !== 'v') for (let y = y0 + 1; y < y1; y += k) ctx.fillRect(x0, y, x1 - x0, 1); if (r !== 'h') for (let x = x0 + 1; x < x1; x += k) ctx.fillRect(x, y0, 1, y1 - y0);
+  } else if (b.art === 'rechteck' || b.art === 'polygon') {
     const punkte = (b.art === 'rechteck'
       ? [[b.von[0], b.von[1]], [b.bis[0], b.von[1]], [b.bis[0], b.bis[1]], [b.von[0], b.bis[1]]] : b.punkte).map(([u, v]) => spx(u, v));
     fuellePixel(ctx, d, (x, y) => imPolygon(x, y, punkte), farbe, rahmen(punkte));
@@ -190,11 +210,11 @@ function male(ctx, d, n, b, lack, m) {
     const grund = farbeVon(nummer ? 'nummerFeld' : 'kennzeichen', lack);
     const rand = farbeVon(nummer ? 'nummerRand' : 'kennzeichenSchrift', lack);
     const schrift = farbeVon(nummer ? 'nummerSchrift' : 'kennzeichenSchrift', lack);
-    const { r } = leseRichtung(n, b);
+    const { r } = leseRichtung(d.wie || n, b);
     const [p0x, p0y] = spx(b.mitte[0], b.mitte[1]);
     const [prx, pry] = spx(b.mitte[0] + r[0], b.mitte[1] + r[1]);
     const waagrecht = Math.abs(prx - p0x) > Math.abs(pry - p0y);
-    const bw = textBreite(text) + (nummer ? 6 : 4), bh = 11;
+    const g = b.gross || 1, bw = textBreite(text) * g + (nummer ? 6 : 4) + (b.luft || 0) * 2, bh = 7 * g + 4 + (b.luft || 0) * 2;
     const w = waagrecht ? bw : bh, h = waagrecht ? bh : bw;
     const xa = Math.round(p0x - w / 2), ya = Math.round(p0y - h / 2);
     ctx.fillStyle = rand; ctx.fillRect(xa, ya, w, h);
@@ -236,7 +256,12 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Ein Teil als Liste von Flächen [{ punkte: [[x,y,z],...], aussen: Vector3 }] (Polygone, konvex oder triangulierbar)
 function flaechenVon(t) {
   const F = [];
-  if (t.art === 'quader') {
+  if (t.art === 'netz') return t.flaechen.map((f) => ({ ...f, aussen: f.aussen ? V(...f.aussen) : null })); // M15b (js/autoform.js)
+  if (t.art === 'scheibe' || t.art === 'rohr') { // M15b: runde Scheibe (schaut nach v = 1 vorn, -1 hinten) bzw. offenes Rohr nach vorn
+    const n = t.segmente || 12, r = t.radius, [mx, my, mz] = t.mitte, P = (k, z, rad = r) => { const w = (k + 0.5) / n * Math.PI * 2; return [mx + rad * Math.cos(w), my + rad * Math.sin(w), z]; };
+    if (t.art === 'scheibe') F.push({ punkte: Array.from({ length: n }, (_, k) => P(k, mz)), aussen: V(0, 0, t.v || 1) });
+    else for (let k = 0; k < n; k++) { const w = (k + 1) / n * Math.PI * 2; F.push({ punkte: [P(k, mz + t.laenge / 2), P(k + 1, mz + t.laenge / 2), P(k + 1, mz - t.laenge / 2), P(k, mz - t.laenge / 2)], aussen: V(Math.cos(w), Math.sin(w), 0) }); }
+  } else if (t.art === 'quader') {
     const [x0, y0, z0] = t.min, [x1, y1, z1] = t.max;
     const p = (i) => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0];
     F.push({ punkte: [p(1), p(3), p(7), p(5)], aussen: V(1, 0, 0) }, { punkte: [p(0), p(4), p(6), p(2)], aussen: V(-1, 0, 0) });
@@ -300,7 +325,8 @@ function flaechenVon(t) {
 // Fläche (Polygon) in Dreiecke (Fächer; die Polygone sind konvex oder schon Dreiecke)
 function flaecheAnhaengen(s, f, uvVon, farbe, los = null) {
   const p = f.punkte, vorher = s.pos.length;
-  for (let i = 1; i + 1 < p.length; i++) dreieck(s, p[0], p[i], p[i + 1], f.aussen, uvVon, farbe);
+  if (f.vieleck && p.length > 3) for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(p.map((q) => new THREE.Vector2(q[2], q[1])), [])) dreieck(s, p[i], p[j], p[k], f.aussen, uvVon, farbe); // (M15b: ebenes Vieleck von der Seite, auch mit Ausschnitten)
+  else for (let i = 1; i + 1 < p.length; i++) dreieck(s, p[0], p[i], p[i + 1], f.aussen, uvVon, farbe);
   const nr = los ? LOS[los] + (los === 'spiegel' && p.length && p[0][0] < 0 ? 1 : 0) : 0; for (let i = vorher; i < s.pos.length; i += 9) s.los.push(nr); // M14
 }
 
@@ -320,78 +346,6 @@ function zuGeometrie(s) {
   g.computeBoundingSphere();
   g.computeBoundingBox();
   return g;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Rad-Textur (64x64): Scheibe mit Speichen, Scheibe "verwischt", Lauffläche mit Profil
-// ---------------------------------------------------------------------------------------------
-function maleRad(ctx, r) {
-  const F = CONFIG.autoOptik.farben;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, 64, 64);
-  const felgeAnteil = r.felgeRadius / r.radius; // Felge im Verhältnis zum ganzen Rad
-  const scheibe = (x0, verwischt) => {
-    for (let y = 0; y < 32; y++) {
-      for (let x = 0; x < 32; x++) {
-        const dx = x + 0.5 - 16, dy = y + 0.5 - 16, d = Math.hypot(dx, dy) / 16, w = Math.atan2(dy, dx);
-        let f;
-        if (d > 1.02) f = F.reifen;
-        else if (d > felgeAnteil + 0.04) f = d > 0.93 ? F.reifen : F.reifenFlanke;        // Flanke (hell), Rand dunkel
-        else if (d > felgeAnteil - 0.06) f = F.felgeDunkel;                                 // Felgenhorn
-        else if (d < 0.14) f = F.felgeMitte;                                                 // Mittelmutter
-        else if (verwischt) f = d < 0.26 ? F.felge : F.felgeVerwischt;                     // drehende Speichen = Scheibe
-        else {
-          // Speichen: r.speichen Stück, je ca. 0.5 rad breit
-          const a = ((w * r.speichen) / (2 * Math.PI) % 1 + 1) % 1;
-          f = a < 0.32 || d < 0.26 ? F.felge : F.felgeDunkel;
-        }
-        ctx.fillStyle = f;
-        ctx.fillRect(x0 + x, y, 1, 1);
-      }
-    }
-  };
-  scheibe(0, false);
-  scheibe(32, true);
-  // Lauffläche (64 x 16): Profilblöcke
-  for (let y = 32; y < 48; y++) {
-    for (let x = 0; x < 64; x++) {
-      const rand = y === 32 || y === 47;
-      const block = ((x >> 2) + (y > 39 ? 1 : 0)) % 2 === 0 && y > 33 && y < 46 && (x & 3) !== 3;
-      ctx.fillStyle = rand ? F.reifenFlanke : block ? F.reifenProfil : F.reifen;
-      ctx.fillRect(x, y, 1, 1);
-    }
-  }
-  // dunkle Felder: Innenseite, Felgenwand
-  ctx.fillStyle = F.reifen; ctx.fillRect(0, 48, 8, 8);
-  ctx.fillStyle = F.felgeDunkel; ctx.fillRect(8, 48, 8, 8);
-}
-
-// Ein Rad (links, Aussenseite +x); rechts wird gespiegelt. UV in die Rad-Textur.
-function radGeometrie(r) {
-  const s = baueSammler();
-  const n = r.segmente, R = r.radius, rf = r.felgeRadius, h = r.breite / 2, tief = r.felgeTiefe;
-  const P = (x, rad, w) => [x, rad * Math.sin(w), rad * Math.cos(w)];
-  const scheibeUV = (rad, w) => [0.25 + 0.25 * (rad / R) * Math.cos(w), 0.75 + 0.25 * (rad / R) * Math.sin(w)];
-  const feld = (u, v) => () => [u, v];
-  // (um eine Viertelumdrehung versetzt: oben und unten liegt eine Ecke, das Rad ist genau 2 x Radius hoch)
-  for (let k = 0; k < n; k++) {
-    const w0 = (2 * Math.PI * k) / n + Math.PI / 2, w1 = (2 * Math.PI * (k + 1)) / n + Math.PI / 2, wm = (w0 + w1) / 2;
-    const radial = V(0, Math.sin(wm), Math.cos(wm));
-    // Lauffläche: u einmal rundherum (Profil), v über die Breite
-    const ua = k / n, ub = (k + 1) / n;
-    const lauf = [[h, R, w0, ua, 0.255], [h, R, w1, ub, 0.255], [-h, R, w1, ub, 0.495], [-h, R, w0, ua, 0.495]];
-    const uvLauf = new Map(lauf.map(([x, rad, w, u, v]) => [P(x, rad, w).join(), [u, v]]));
-    viereck(s, ...lauf.map(([x, rad, w]) => P(x, rad, w)), radial, (p) => uvLauf.get(p.join()));
-    // Flanke aussen (Ring zwischen Felge und Reifen)
-    const uvScheibe = (p) => { const rad = Math.hypot(p[1], p[2]), w = Math.atan2(p[1], p[2]); return scheibeUV(rad, w); };
-    viereck(s, P(h, rf, w0), P(h, R, w0), P(h, R, w1), P(h, rf, w1), V(1, 0, 0), uvScheibe);
-    // Felgenhorn (Wand nach innen) und Felge (Speichen), etwas vertieft
-    viereck(s, P(h, rf, w0), P(h, rf, w1), P(h - tief, rf, w1), P(h - tief, rf, w0), radial.clone().negate(), feld(0.19, 0.2));
-    dreieck(s, [h - tief, 0, 0], P(h - tief, rf, w0), P(h - tief, rf, w1), V(1, 0, 0), uvScheibe);
-    // Innenseite (dunkel)
-    dreieck(s, [-h, 0, 0], P(-h, R, w0), P(-h, R, w1), V(-1, 0, 0), feld(0.06, 0.2));
-  }
-  return zuGeometrie(s);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -451,7 +405,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
 
   // --- Farbfelder: alle Namen, die als "slot" vorkommen (Lack-Ansichten haben keinen) ---
   const feldListe = ['unterboden', 'fluegel', ...(m.innenFlaechen ? [m.innenFlaechen.farbe] : [])];
-  for (const t of m.teile) if (!t.licht && t.slot !== 'lack' && t.slot !== 'fluegel' && !feldListe.includes(t.slot)) feldListe.push(t.slot);
+  for (const t of m.teile) if (!t.licht) for (const n of [t.slot, ...(t.flaechen || []).map((f) => f.slot)]) if (n && n !== 'lack' && n !== 'fluegel' && !feldListe.includes(n)) feldListe.push(n);
   const feldUV = (name) => {
     const i = feldListe.indexOf(name);
     return [(A.felder.x0 + i * 4 + 2) / m.textur.breite, 1 - (A.felder.y0 + 2) / m.textur.hoehe];
@@ -470,7 +424,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   // (M8c: jede Lackierung gehört zu einem Auto: unbekannt oder von einem anderen Auto = die erste dieses Autos)
   function lackierung(name) {
     const lack = m.lackierungen.includes(name) && O.lackierungen[name] ? name : m.lackierungen[0];
-    maleLack(ctx, m, A, O.lackierungen[lack], feldListe, detailBreite);
+    maleLack(ctx, m, A, O.lackierungen[lack], feldListe, detailBreite, lack);
     if (nachLack) nachLack(ctx); // M14: Kratzer und gesprungene Scheiben darüber
     lackTex.needsUpdate = true;
     lackName = lack;
@@ -497,10 +451,13 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   const I = m.innenFlaechen;
   const innen = (a, b, c) => I && [a, b, c].every((q) => Math.abs(q[2]) < I.zBis && q[1] < I.yBis + 1e-9);
   // fest (M8d): Ansicht, die eine Fläche vorgibt (Scheiben der Kabine), statt der Richtung ihrer Normale
-  const uvFuer = (slot, fest) => (p, nrm, a, b, c) => {
-    const r = fest || richtung(nrm);
-    if (slot === 'lack' && (r === 'vorne' || r === 'hinten') && innen(a, b, c)) return feldUV(I.farbe);
+  // (M15b: 'seite' = die Seite, auf der die Fläche liegt; frei = schaut die Fläche ganz woandershin, gilt doch ihre Richtung)
+  const uvFuer = (slot, fest, frei) => (p, nrm, a, b, c) => {
+    if (frei && ((Math.abs(nrm.z) > 0.8 && !innen(a, b, c)) || (fest === 'seite' && Math.abs(nrm.x) < 0.35 && Math.abs(nrm.y) > Math.abs(nrm.z)) || (fest === 'oben' && nrm.y < 0.35))) fest = null;
+    const r = fest ? (fest === 'seite' ? (a[0] + b[0] + c[0] > 0 ? 'seiteL' : 'seiteR') : fest) : richtung(nrm);
+    if (slot === 'lack' && !fest && (r === 'vorne' || r === 'hinten') && innen(a, b, c)) return feldUV(I.farbe);
     if (slot === 'lack') return r === 'unten' ? feldUV('unterboden') : ansichtUV(r, p);
+    if (slot === 'fluegel' && fest) return ansichtUV(fest, p);
     if (slot === 'fluegel') return r === 'oben' ? ansichtUV('fluegel', p) : feldUV('fluegel');
     return feldUV(slot);
   };
@@ -518,10 +475,10 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
       const farbe = t.farbe ? new THREE.Color(farbeVon(t.farbe, O.lackierungen[lackName])) : null;
       for (const f of flaechen) flaecheAnhaengen(lichter[t.licht], f, null, farbe, t.los);
     } else {
-      const uv = uvFuer(t.slot);
       for (const f of flaechen) {
-        flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los || (t.slot === 'radhaus' ? 'innen' : null));
-        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los || (t.slot === 'radhaus' ? 'innen' : null));
+        const slot = f.slot || t.slot, uv = uvFuer(slot, f.ansicht, f.frei), los = t.los || (t.slot === 'radhaus' ? 'innen' : null);
+        flaecheAnhaengen(karosserie, f, uv, null, los);
+        if (haut && !t.nurAussen && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, uv, null, los);
       }
     }
   }
@@ -573,8 +530,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   // --- Räder: vorne lenkbar, alle drehen sich; bleiben am Boden (neigen sich nicht mit der Karosserie) ---
   const r = m.raeder;
   const radLeinwand = document.createElement('canvas');
-  radLeinwand.width = 64; radLeinwand.height = 64;
-  maleRad(radLeinwand.getContext('2d'), r);
+  maleRad(radLeinwand, r);
   const radTex = new THREE.CanvasTexture(radLeinwand);
   radTex.colorSpace = THREE.SRGBColorSpace;
   radTex.magFilter = THREE.NearestFilter;
@@ -582,13 +538,13 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   radTex.generateMipmaps = false;
   const radMat = new THREE.MeshLambertMaterial({ map: radTex, flatShading: true });
   radShader(radMat, U);
-  const radGeo = radGeometrie(r);
+  const BAU = { dreieck, viereck, sammler: baueSammler, fertig: zuGeometrie }, radGeo = radGeometrie(r, BAU);
   // M8e: breitere Hinterräder (raeder.breiteHinten, xHinten; fehlen = wie vorne): eigene Geometrie, gleiches Material
-  const radGeoHinten = r.breiteHinten && r.breiteHinten !== r.breite ? radGeometrie({ ...r, breite: r.breiteHinten }) : radGeo;
+  const radGeoHinten = r.breiteHinten && r.breiteHinten !== r.breite ? radGeometrie({ ...r, breite: r.breiteHinten }, BAU) : radGeo;
   const raeder = [];
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
     const lenk = new THREE.Group();
-    lenk.position.set(sx * (sz < 0 ? r.xHinten ?? r.x : r.x), r.radius, sz * r.z);
+    lenk.position.set(sx * (sz < 0 ? r.xHinten ?? r.x : r.x), r.radius, sz < 0 ? -(r.zHinten ?? r.z) : r.z); // (zHinten, M15b: Hinterachse näher oder weiter weg als die Vorderachse)
     const dreh = new THREE.Mesh(sz < 0 ? radGeoHinten : radGeo, radMat);
     dreh.name = 'auto-rad';
     if (sx < 0) dreh.scale.x = -1; // rechte Räder: gespiegelt (Aussenseite nach rechts)
@@ -713,7 +669,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
       const nicken = f.nicken, rollen = f.rollen;
       let hub = f.hub;
       // tiefster der vier Radläufe (vorne/hinten mal links/rechts), ohne neue Objekte
-      const tiefst = hub - Math.abs(r.z * Math.sin(nicken)) - Math.abs(r.x * Math.sin(rollen));
+      const tiefst = hub - Math.abs(Math.max(r.z, r.zHinten || 0) * Math.sin(nicken)) - Math.abs(r.x * Math.sin(rollen));
       if (tiefst < -r.radlaufLuft) hub += -r.radlaufLuft - tiefst;
       // (wie karosse.rotation.set(nicken, 0, rollen), Reihenfolge XYZ, aber direkt: kein Zahl-Objekt pro Bild)
       const sx = Math.sin(nicken / 2), cx = Math.cos(nicken / 2), sz = Math.sin(rollen / 2), cz = Math.cos(rollen / 2);
