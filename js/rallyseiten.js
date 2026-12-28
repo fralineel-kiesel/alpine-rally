@@ -12,6 +12,9 @@ import { profil, profilName, zeichneFahne } from './profil.js';
 import { baueService } from './service.js';
 import { baueZielrampe } from './zielrampe.js';
 import { zeichneEhrung } from './siegerehrung.js';
+import { TEILE, stufe, minuten, summeMinuten, repariere, heil, istKaputt } from './schaden.js'; // M14
+import { baueSchadenHud } from './schadenhud.js';
+import { heckmotor } from './autoteile.js';
 
 // api: wie js/rallyfahrt.js, dazu F = der Rally-Ablauf
 export function baueRallySeiten(api) {
@@ -199,6 +202,45 @@ export function baueRallySeiten(api) {
     eintraege: () => { const r = F.rally; return r && r.zeiten.length ? [...tabellenEintraege(r), leer(1), knopf('rally.weiter', () => { F.weiterNachStand(); }), knopf('ziel.hauptmenue', () => F.hinaus())] : [ZURUECK]; },
   };
 
+  // --- Reparatur planen (M14): vor der Arbeit im Service-Park, nur wenn etwas kaputt ist. Je Teil Zustand, Minuten und Häkchen, rechts das Auto, wie es nachher ist ---
+  const RP = RC.reparatur, plan2 = { fuer: null, liste: [] }, nachher = { z: heil(), nr: 0 }, bildNachher = baueSchadenHud(nachher), FS = CONFIG.hud.schaden.farben;
+  const planZustand = () => (F.rally && F.rally.schadenZiel) || nachher.z, frei = () => RP.minuten - summeMinuten(planZustand(), plan2.liste);
+  const passt = (n) => plan2.liste.includes(n) || minuten(planZustand(), n) <= frei();
+  const planNeu = () => { nachher.z = repariere(planZustand(), plan2.liste) || heil(); nachher.nr++; menue.neuZeichnen(); };
+  const teilZeile = (n) => {
+    const z = planZustand(), st = stufe(z[n]), kaputt = st > 0;
+    return {
+      typ: 'info', waehlbar: kaputt, hoehe: 13, teil: n, breite: 0, hinweis: () => t(passt(n) ? 'rally.reparaturHinweis' : 'rally.reparaturVoll'),
+      inhalt: () => `${t(`schaden.${n}`)} ${kaputt ? `${z[n]}% ${t('rally.minuten', { n: minuten(z, n) })} ${plan2.liste.includes(n) ? 'X' : '-'}` : t('rally.heil')}`,
+      zeichne(c, x, y, b, w) {
+        const an = plan2.liste.includes(n), geht = passt(n), f = !kaputt ? M.farbeHinweis : !geht ? C.gesperrt : w ? M.farbeAuswahl : M.farbeText, y0 = y + 3;
+        if (w) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(x - 4, y, b + 8, 13); }
+        if (kaputt) { c.fillStyle = f; c.fillRect(x + 2, y0 - 1, 9, 9); c.fillStyle = '#10161e'; c.fillRect(x + 3, y0, 7, 7); if (an) { c.fillStyle = C.fuehrt; for (const [i, j] of [[0, 3], [1, 4], [2, 5], [3, 4], [4, 3], [5, 2], [6, 1]]) c.fillRect(x + 3 + i, y0 + j - 1, 1, 2); } }
+        pixelText(c, t(`schaden.${n}`), x + 17, y0, 1, f);
+        const bx = x + 98, bb = 40; c.fillStyle = '#10161e'; c.fillRect(bx, y0, bb + 2, 7); c.fillStyle = FS[st]; if (!geht) c.globalAlpha = 0.45; c.fillRect(bx + 1, y0 + 1, Math.round(bb * (kaputt ? z[n] / 100 : 0)), 5); c.globalAlpha = 1; // Zustand als Balken
+        pixelText(c, kaputt ? t('rally.minuten', { n: minuten(z, n) }) : t('rally.heil'), x + b - 2, y0, 1, kaputt ? (geht ? (an ? C.fuehrt : f) : f) : M.farbeHinweis, 'rechts');
+      },
+      aktion: () => { if (!passt(n)) return 'ohneTon'; const i = plan2.liste.indexOf(n); if (i < 0) plan2.liste.push(n); else plan2.liste.splice(i, 1); planNeu(); return undefined; },
+    };
+  };
+  const reparatur = {
+    id: 'rallyReparatur', titel: 'rally.reparatur', breite: BREITE, spalte: 218, zurueck: () => false, plan: plan2,
+    // beim Öffnen: Vorauswahl setzen, Zeiger auf TEAM STARTEN
+    get start() { const r = F.rally; if (r) { plan2.liste = RL.planVorschlag(r); planNeu(); } return reparatur.eintraege().findIndex((e) => e.text === 'rally.teamStarten'); },
+    eintraege: () => {
+      const r = F.rally; if (!r || !r.schadenZiel) return [ZURUECK];
+      return [
+        textZeile(() => t('rally.teamZeit', { n: RP.minuten }), M.farbeGruppe), leer(2), ...TEILE.map(teilZeile), leer(3),
+        zeile(12, (c, x, y, b) => { const m = summeMinuten(planZustand(), plan2.liste); c.fillStyle = M.farbeRegler; c.fillRect(x, y + 1, b, 9); c.fillStyle = m > RP.minuten - 1 ? M.farbeWert : C.fuehrt; c.globalAlpha = 0.55; c.fillRect(x, y + 1, Math.round(b * m / RP.minuten), 9); c.globalAlpha = 1; pixelText(c, t('rally.verplant', { n: m, von: RP.minuten }), x + b / 2, y + 2, 1, M.farbeText, 'mitte'); }, () => t('rally.verplant', { n: summeMinuten(planZustand(), plan2.liste), von: RP.minuten })),
+        leer(3), knopf('rally.teamStarten', () => { F.teamStarten(plan2.liste); }, { knopf: true }),
+      ];
+    },
+    zeichneRechts(c, x, y, b) {
+      const r = F.rally; if (!r) return; const H = CONFIG.hud.schaden, bw = H.breite * 2, bh = H.hoehe * 2, xm = Math.round(x + (b - M.innen) / 2); pixelText(c, t('rally.nachher'), xm, y + 6, 1, M.farbeGruppe, 'mitte');
+      bildNachher.zeichne({ drawImage: (l) => c.drawImage(l, xm - bw / 2, y + 18, bw, bh) }, 0, 0, heckmotor(r.auto));
+    },
+  };
+
   // --- Service-Park (nach jeder zweiten Etappe): 3D-Bühne auf dem ganzen Bild (js/service.js), unten eine kompakte Leiste -----------
   const naechste = (r) => r.etappen.slice(r.nr + 1, r.nr + 1 + RC.serviceNach);
   const band = (c, text, farbe, x = 4, y = 4) => { c.fillStyle = 'rgba(14, 20, 28, 0.82)'; c.fillRect(x, y, textBreite(text) + 10, 13); c.fillStyle = farbe; c.fillRect(x, y, 2, 13); pixelText(c, text, x + 6, y + 3, 1, farbe); };
@@ -210,7 +252,7 @@ export function baueRallySeiten(api) {
     baueBuehne(breite) {
       service.gesprungen = false;
       const r = F.rally, l = r.etappen[r.nr], schnee = l.strecke === 'skigebiet', regen = l.wetter === 'regen', a = api.auto(), autos = [...new Set(RL.tabelle(r).filter((z) => !z.du && z.auto !== r.auto).map((z) => z.auto))]; // (in den Nachbarzelten stehen die Autos der Schnellsten)
-      return baueService({ auto: a.auto, lack: a.lack, breite, schmutz: r.schmutzZiel, zeit: l.zeit, look: profil.look, batterie: service.lampen(), nachbarn: autos, nass: regen && !schnee, schnee, faellt: regen && schnee }); // (Wetter der letzten Etappe)
+      return baueService({ auto: a.auto, lack: a.lack, breite, schmutz: r.schmutzZiel, zeit: l.zeit, look: profil.look, batterie: service.lampen(), nachbarn: autos, nass: regen && !schnee, schnee, faellt: regen && schnee, schaden: r.schadenZiel || null, danach: RL.schadenNachher(r) }); // (Wetter der letzten Etappe)
     },
     get start() { holeInfos(); return 0; },
     // Lampen am Auto: AN, oder AUTO und eine der nächsten Etappen ist in der Nacht
@@ -218,7 +260,7 @@ export function baueRallySeiten(api) {
     lampen: () => { const r = F.rally; return !!r && service.lampenAn(r, naechste(r)); },
     davor(c) {
       const fertig = service.fertig(); if (fertig && !service.gesprungen) { service.gesprungen = true; menue.waehleZeile('rally.weiter', true); } // (fertig: der Zeiger wartet schon auf WEITER)
-      band(c, `${t('rally.service')} · ${t(fertig ? 'rally.serviceFertig' : 'rally.serviceLaeuft')}`, fertig ? C.fuehrt : M.farbeTitel);
+      band(c, `${t('rally.service')} · ${t(!fertig ? 'rally.serviceLaeuft' : istKaputt(RL.schadenNachher(F.rally)) ? 'rally.serviceRest' : 'rally.serviceFertig')}`, fertig ? C.fuehrt : M.farbeTitel);
     },
     eintraege: () => {
       const r = F.rally; if (!r) return [ZURUECK];
@@ -238,7 +280,8 @@ export function baueRallySeiten(api) {
   let gejubelt = 0;
   const ehrung = {
     id: 'rallyEhrung', blinkt: true, takt: 0.05, buehne: null, get start() { gejubelt = 0; return undefined; },
-    baueBuehne(breite) { const r = F.rally, a = api.auto(), l = r.etappen[r.nr]; return baueZielrampe({ tabelle: RL.tabelle(r), lack: a.lack, breite, zeit: l.zeit, look: profil.look, schmutz: r.schmutzZiel, batterie: service.lampenAn(r, [l]) }); },
+    baueBuehne(breite) { const r = F.rally, a = api.auto(), l = r.etappen[r.nr]; return baueZielrampe({ tabelle: RL.tabelle(r), lack: a.lack, breite, zeit: l.zeit, look: profil.look, schmutz: r.schmutzZiel, batterie: service.lampenAn(r, [l]), schaden: r.schadenZiel || null }); // (M14: schaden)
+      },
     zeichne(c, uhr, blinkAn) {
       const R = ehrung.buehne; if (!R) return; ehrung.uhr = R.uhr; zeichneEhrung(c, R, { name: fahrerName, land, fahne: zeichneFahne }, blinkAn);
       // Fanfare, wenn der Sieger den Pokal hochhält; hast du gewonnen, jubeln später alle nochmals
@@ -271,5 +314,5 @@ export function baueRallySeiten(api) {
     },
   };
 
-  return { menue: menueSeite, neu: neuSeite, neuFrage, plan, planBlick, vorschau, pause, abbruchFrage, ziel, stand: standSeite, service, ehrung, schluss, besten };
+  return { menue: menueSeite, neu: neuSeite, neuFrage, plan, planBlick, vorschau, pause, abbruchFrage, ziel, stand: standSeite, reparatur, service, ehrung, schluss, besten };
 }

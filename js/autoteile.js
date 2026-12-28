@@ -27,16 +27,18 @@ function amRechteck(p, b, z0, z1) {
   return [q, aussen];
 }
 function netz(polys, tiefer = 0, wenden = false) {
-  const pos = [], nor = [], uv = [], s = wenden ? -1 : 1;
-  for (const p of polys) for (let i = 1; i + 1 < p.length; i++) for (const q of wenden ? [p[0], p[i + 1], p[i]] : [p[0], p[i], p[i + 1]]) { pos.push(q[0], q[1] - tiefer, q[2]); nor.push(q[3] * s, q[4] * s, q[5] * s); uv.push(q[6], q[7]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+  const pos = [], nor = [], uv = [], vor = [], nach = [], s = wenden ? -1 : 1;
+  for (const p of polys) for (let i = 1; i + 1 < p.length; i++) for (const q of wenden ? [p[0], p[i + 1], p[i]] : [p[0], p[i], p[i + 1]]) { pos.push(q[0], q[1] - tiefer, q[2]); nor.push(q[3] * s, q[4] * s, q[5] * s); uv.push(q[6], q[7]); if (q.length > 8) { vor.push(q[8], q[9], q[10], q[11]); nach.push(q[12], q[13], q[14]); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (vor.length) { g.setAttribute('aVor', new THREE.Float32BufferAttribute(vor, 4)); g.setAttribute('aNach', new THREE.Float32BufferAttribute(nach, 3)); } // M14: Wege der Beulen gehen mit (js/schadenbild.js)
+  return g;
 }
 
 // Gibt { deckel (Gruppe, dreht um die Kante), oeffne(0..1) } zurück und ändert das Netz der Karosserie dieses Modells
 export function schneideHaube(auto) {
   const H = HAUBEN[auto.modell.id]; if (!H) return { oeffne() {} };
-  const mesh = auto.teilMeshes.find((m) => m.name === 'auto-karosserie'), g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, [z0, z1] = H.z, INNEN = 0.43, BODEN = 0.42;
-  const dreiecke = []; for (let i = 0; i < P.count; i += 3) dreiecke.push([0, 1, 2].map((k) => [P.getX(i + k), P.getY(i + k), P.getZ(i + k), N.getX(i + k), N.getY(i + k), N.getZ(i + k), U.getX(i + k), U.getY(i + k)]));
+  const mesh = auto.teilMeshes.find((m) => m.name === 'auto-karosserie'), g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, A = g.attributes.aVor, D = g.attributes.aNach, [z0, z1] = H.z, INNEN = 0.43, BODEN = 0.42;
+  const dreiecke = []; for (let i = 0; i < P.count; i += 3) dreiecke.push([0, 1, 2].map((k) => [P.getX(i + k), P.getY(i + k), P.getZ(i + k), N.getX(i + k), N.getY(i + k), N.getZ(i + k), U.getX(i + k), U.getY(i + k), ...(A ? [A.getX(i + k), A.getY(i + k), A.getZ(i + k), A.getW(i + k), D.getX(i + k), D.getY(i + k), D.getZ(i + k)] : [])]));
   // Höhe der Haube an der Stelle z (am Rand gemessen, neben Hutzen und Buckeln)
   const PROBEN = 14, hoehen = Array.from({ length: PROBEN + 1 }, (_, i) => {
     const z = z0 + (z1 - z0) * Math.min(0.998, Math.max(0.002, i / PROBEN)), x = H.b - 0.03; let y = 0;

@@ -11,6 +11,7 @@
 //   prisma   Umriss in der Seitenansicht [[z, y], ...], quer von x[0] bis x[1] gezogen (spiegeln: auch auf der anderen Seite)
 //   quader   Kiste von min [x, y, z] bis max [x, y, z]
 //   trapez   Kiste mit schrägen Seiten: unten/oben je [y, halbe Breite, z vorne, z hinten] (Kabine, Flügel, Hutze)
+//            los (M14): 'vorne', 'hinten', 'spiegel', 'spoiler' = dieses Teil kann bei einem Crash abfallen (js/schadenbild.js)
 //            scheiben: ['vorne', 'hinten'] (M8d) = Front-/Heckfläche nimmt die Farbe immer aus der Ansicht vorne/hinten
 //            (für flache Scheiben, deren Normale eher nach oben zeigt; ohne die Option zählt die Richtung der Normale)
 //   zylinder Achse 'x' oder 'z', mitte [x, y, z], radius, laenge, segmente
@@ -96,23 +97,23 @@ export const AUTO_MODELLE = {
       // Dachlufthutze (Öffnung vorne wird schwarz gemalt)
       { art: 'trapez', slot: 'lack', unten: [1.34, 0.2, 0.22, -0.2], oben: [1.395, 0.17, 0.05, -0.2], ohne: ['unten'] },
       // Frontschürze mit Lufteinlässen, Splitter, Heckschürze
-      { art: 'quader', slot: 'lack', min: [-0.86, 0.2, 2.08], max: [0.86, 0.44, 2.2] },
-      { art: 'quader', slot: 'schwarz', min: [-0.88, 0.17, 2.06], max: [0.88, 0.2, 2.23] },
-      { art: 'quader', slot: 'lack', min: [-0.93, 0.18, -2.2], max: [0.93, 0.46, -2.08] },
+      { art: 'quader', los: 'vorne', slot: 'lack', min: [-0.86, 0.2, 2.08], max: [0.86, 0.44, 2.2] },
+      { art: 'quader', los: 'vorne', slot: 'schwarz', min: [-0.88, 0.17, 2.06], max: [0.88, 0.2, 2.23] },
+      { art: 'quader', los: 'hinten', slot: 'lack', min: [-0.93, 0.18, -2.2], max: [0.93, 0.46, -2.08] },
       // Aussenspiegel (Gehäuse und Fuss)
-      { art: 'quader', slot: 'akzent', spiegeln: true, min: [0.81, 0.93, 0.48], max: [0.92, 1.03, 0.57] },
-      { art: 'quader', slot: 'schwarz', spiegeln: true, min: [0.74, 0.96, 0.5], max: [0.81, 0.99, 0.55] },
+      { art: 'quader', los: 'spiegel', slot: 'akzent', spiegeln: true, min: [0.81, 0.93, 0.48], max: [0.92, 1.03, 0.57] },
+      { art: 'quader', los: 'spiegel', slot: 'schwarz', spiegeln: true, min: [0.74, 0.96, 0.5], max: [0.81, 0.99, 0.55] },
       // Heckflügel auf zwei Stützen, mit Endplatten
-      { art: 'trapez', slot: 'fluegel', unten: [1.12, 0.89, -1.8, -2.17], oben: [1.17, 0.89, -1.78, -2.17] },
-      { art: 'quader', slot: 'akzent', spiegeln: true, min: [0.89, 0.99, -2.19], max: [0.925, 1.23, -1.74] },
-      { art: 'quader', slot: 'schwarz', spiegeln: true, min: [0.48, 0.86, -2.04], max: [0.53, 1.12, -1.9] },
+      { art: 'trapez', los: 'spoiler', slot: 'fluegel', unten: [1.12, 0.89, -1.8, -2.17], oben: [1.17, 0.89, -1.78, -2.17] },
+      { art: 'quader', los: 'spoiler', slot: 'akzent', spiegeln: true, min: [0.89, 0.99, -2.19], max: [0.925, 1.23, -1.74] },
+      { art: 'quader', los: 'spoiler', slot: 'schwarz', spiegeln: true, min: [0.48, 0.86, -2.04], max: [0.53, 1.12, -1.9] },
       // Schlammlappen hinter den Rädern
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.62, 0.07, 0.83], max: [0.92, 0.46, 0.85] },
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.62, 0.07, -1.68], max: [0.92, 0.46, -1.66] },
       // Auspuff-Endrohr links (Fahrerseite = +x)
       { art: 'zylinder', slot: 'chrom', achse: 'z', mitte: [0.52, 0.25, -2.16], radius: 0.045, laenge: 0.16, segmente: 6 },
       // Abschlepp-Öse vorne rechts (rot)
-      { art: 'quader', slot: 'rot', min: [-0.48, 0.2, 2.18], max: [-0.42, 0.25, 2.235] },
+      { art: 'quader', los: 'vorne', slot: 'rot', min: [-0.48, 0.2, 2.18], max: [-0.42, 0.25, 2.235] },
       // Gehäuse der vier Zusatzscheinwerfer (Gruppe-B-Look)
       ...[0.15, 0.43].flatMap((x) => [x, -x]).map((x) => ({
         art: 'zylinder', slot: 'schwarz', achse: 'z', mitte: [x, 0.52, 2.165], radius: 0.1, laenge: 0.09, segmente: 8,
@@ -238,30 +239,30 @@ export const AUTO_MODELLE = {
       // (scheiben, M8d: die flache Frontscheibe holt ihre Farbe aus der Ansicht vorne, die Heckklappe aus hinten)
       { art: 'trapez', slot: 'lack', unten: [0.9, 0.8, 0.78, -1.92], oben: [1.41, 0.66, 0.14, -1.54], ohne: ['unten'], scheiben: ['vorne', 'hinten'] },
       // Dachspoiler an der Hinterkante des Dachs (von hinten klar zu sehen)
-      { art: 'trapez', slot: 'fluegel', unten: [1.39, 0.66, -1.36, -1.56], oben: [1.45, 0.7, -1.38, -1.74] },
+      { art: 'trapez', los: 'spoiler', slot: 'fluegel', unten: [1.39, 0.66, -1.36, -1.56], oben: [1.45, 0.7, -1.38, -1.74] },
       // Motorhaube mit Wölbung (Lüftungsschlitze werden aufgemalt)
       { art: 'trapez', slot: 'lack', unten: [0.86, 0.5, 1.78, 0.9], oben: [0.92, 0.38, 1.68, 0.96], ohne: ['unten'] },
       // Front- und Heckschürze
-      { art: 'quader', slot: 'lack', min: [-0.88, 0.18, 1.94], max: [0.88, 0.44, 2.0] },
-      { art: 'quader', slot: 'schwarz', min: [-0.86, 0.16, 1.93], max: [0.86, 0.19, 2.01] },
-      { art: 'quader', slot: 'lack', min: [-0.9, 0.18, -2.0], max: [0.9, 0.46, -1.94] },
+      { art: 'quader', los: 'vorne', slot: 'lack', min: [-0.88, 0.18, 1.94], max: [0.88, 0.44, 2.0] },
+      { art: 'quader', los: 'vorne', slot: 'schwarz', min: [-0.86, 0.16, 1.93], max: [0.86, 0.19, 2.01] },
+      { art: 'quader', los: 'hinten', slot: 'lack', min: [-0.9, 0.18, -2.0], max: [0.9, 0.46, -1.94] },
       // Aussenspiegel
-      { art: 'quader', slot: 'akzent', spiegeln: true, min: [0.79, 0.95, 0.5], max: [0.89, 1.04, 0.58] },
-      { art: 'quader', slot: 'schwarz', spiegeln: true, min: [0.72, 0.97, 0.52], max: [0.79, 1.0, 0.56] },
+      { art: 'quader', los: 'spiegel', slot: 'akzent', spiegeln: true, min: [0.79, 0.95, 0.5], max: [0.89, 1.04, 0.58] },
+      { art: 'quader', los: 'spiegel', slot: 'schwarz', spiegeln: true, min: [0.72, 0.97, 0.52], max: [0.79, 1.0, 0.56] },
       // Schlammlappen
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.6, 0.07, 0.8], max: [0.88, 0.44, 0.82] },
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.6, 0.07, -1.66], max: [0.88, 0.44, -1.64] },
       // Auspuff rechts (Beifahrerseite = -x)
       { art: 'zylinder', slot: 'chrom', achse: 'z', mitte: [-0.5, 0.24, -1.975], radius: 0.045, laenge: 0.06, segmente: 6 },
       // Abschlepp-Öse vorne links
-      { art: 'quader', slot: 'rot', min: [0.46, 0.2, 1.99], max: [0.52, 0.25, 2.02] },
+      { art: 'quader', los: 'vorne', slot: 'rot', min: [0.46, 0.2, 1.99], max: [0.52, 0.25, 2.02] },
       // Gehäuse der zwei runden Zusatzscheinwerfer in der Schürze
-      ...[0.36, -0.36].map((x) => ({ art: 'zylinder', slot: 'schwarz', achse: 'z', mitte: [x, 0.31, 2.0], radius: 0.085, laenge: 0.04, segmente: 8 })),
+      ...[0.36, -0.36].map((x) => ({ art: 'zylinder', los: 'vorne', slot: 'schwarz', achse: 'z', mitte: [x, 0.31, 2.0], radius: 0.085, laenge: 0.04, segmente: 8 })),
 
       // --- Lichter ---
       // zwei grosse Scheinwerfer (rechteckig, fast so breit wie die halbe Front)
       { art: 'quader', licht: 'vorne', farbe: 'scheinwerfer', spiegeln: true, min: [0.38, 0.53, 1.96], max: [0.78, 0.66, 1.968] },
-      ...[0.36, -0.36].map((x) => ({ art: 'zylinder', licht: 'vorne', farbe: 'zusatzscheinwerfer', achse: 'z', mitte: [x, 0.31, 2.022], radius: 0.068, laenge: 0.004, segmente: 8 })),
+      ...[0.36, -0.36].map((x) => ({ art: 'zylinder', los: 'vorne', licht: 'vorne', farbe: 'zusatzscheinwerfer', achse: 'z', mitte: [x, 0.31, 2.022], radius: 0.068, laenge: 0.004, segmente: 8 })),
       { art: 'quader', licht: 'hinten', spiegeln: true, min: [0.4, 0.6, -1.968], max: [0.84, 0.74, -1.96] },
       { art: 'quader', licht: 'rueck', min: [0.18, 0.62, -1.966], max: [0.32, 0.7, -1.96] },
     ],
@@ -370,13 +371,13 @@ export const AUTO_MODELLE = {
       // (scheiben, M8d: Front- und Heckscheibe holen ihre Farbe aus der Ansicht vorne bzw. hinten, egal wie flach)
       { art: 'trapez', slot: 'lack', unten: [0.84, 0.76, 0.86, -1.16], oben: [1.34, 0.64, 0.22, -0.66], ohne: ['unten'], scheiben: ['vorne', 'hinten'] },
       // kleine Spoilerlippe am Kofferraum (statt grossem Flügel)
-      { art: 'trapez', slot: 'fluegel', unten: [0.84, 0.74, -1.86, -1.98], oben: [0.9, 0.74, -1.9, -2.0] },
+      { art: 'trapez', los: 'spoiler', slot: 'fluegel', unten: [0.84, 0.74, -1.86, -1.98], oben: [0.9, 0.74, -1.9, -2.0] },
       // Stossstangen (verchromt) vorne und hinten, Frontschürze darunter
-      { art: 'quader', slot: 'chrom', min: [-0.86, 0.26, 1.97], max: [0.86, 0.36, 2.05] },
-      { art: 'quader', slot: 'chrom', min: [-0.86, 0.26, -2.05], max: [0.86, 0.36, -1.97] },
+      { art: 'quader', los: 'vorne', slot: 'chrom', min: [-0.86, 0.26, 1.97], max: [0.86, 0.36, 2.05] },
+      { art: 'quader', los: 'hinten', slot: 'chrom', min: [-0.86, 0.26, -2.05], max: [0.86, 0.36, -1.97] },
       { art: 'quader', slot: 'schwarz', min: [-0.8, 0.16, 1.9], max: [0.8, 0.24, 1.99] },
       // Aussenspiegel (rund, auf der Tür)
-      { art: 'quader', slot: 'chrom', spiegeln: true, min: [0.79, 0.88, 0.62], max: [0.86, 0.95, 0.7] },
+      { art: 'quader', los: 'spiegel', slot: 'chrom', spiegeln: true, min: [0.79, 0.88, 0.62], max: [0.86, 0.95, 0.7] },
       // Schlammlappen
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.58, 0.07, 0.76], max: [0.84, 0.42, 0.78] },
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.58, 0.07, -1.64], max: [0.84, 0.42, -1.62] },
@@ -503,15 +504,15 @@ export const AUTO_MODELLE = {
       // dazwischen die steile Rückwand der Kabine und tiefer der Deckel)
       { art: 'prisma', slot: 'lack', x: [0.55, 0.65], spiegeln: true, profil: [[-0.5, 1.0], [-0.5, 1.24], [-0.62, 1.232], [-0.9, 1.125], [-1.18, 1.005], [-1.32, 0.975], [-1.32, 0.9], [-0.75, 0.9]] },
       // M8f: Heckflügel auf zwei kurzen Stützen (Oberkante ca. 1.04 m), statt der kleinen Lippe
-      { art: 'trapez', slot: 'fluegel', unten: [0.995, 0.84, -1.74, -1.96], oben: [1.04, 0.84, -1.78, -2.0] },
-      { art: 'quader', slot: 'schwarz', spiegeln: true, min: [0.42, 0.82, -1.92], max: [0.47, 1.0, -1.86] },
+      { art: 'trapez', los: 'spoiler', slot: 'fluegel', unten: [0.995, 0.84, -1.74, -1.96], oben: [1.04, 0.84, -1.78, -2.0] },
+      { art: 'quader', los: 'spoiler', slot: 'schwarz', spiegeln: true, min: [0.42, 0.82, -1.92], max: [0.47, 1.0, -1.86] },
       // Lufteinlässe seitlich hinter den Türen (dunkle Kästen vor den Hinterkotflügeln)
       { art: 'quader', slot: 'gitter', spiegeln: true, min: [0.8, 0.58, -0.62], max: [0.86, 0.8, -0.5] },
       // Frontsplitter und Heckschürze
-      { art: 'quader', slot: 'schwarz', min: [-0.84, 0.16, 1.88], max: [0.84, 0.22, 2.0] },
-      { art: 'quader', slot: 'schwarz', min: [-0.9, 0.18, -2.0], max: [0.9, 0.42, -1.94] },
+      { art: 'quader', los: 'vorne', slot: 'schwarz', min: [-0.84, 0.16, 1.88], max: [0.84, 0.22, 2.0] },
+      { art: 'quader', los: 'hinten', slot: 'schwarz', min: [-0.9, 0.18, -2.0], max: [0.9, 0.42, -1.94] },
       // Aussenspiegel
-      { art: 'quader', slot: 'akzent', spiegeln: true, min: [0.78, 0.9, 0.58], max: [0.88, 0.98, 0.66] },
+      { art: 'quader', los: 'spiegel', slot: 'akzent', spiegeln: true, min: [0.78, 0.9, 0.58], max: [0.88, 0.98, 0.66] },
       // Schlammlappen
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.6, 0.07, 0.76], max: [0.84, 0.4, 0.78] },
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.62, 0.07, -1.67], max: [0.9, 0.42, -1.65] },
@@ -628,27 +629,27 @@ export const AUTO_MODELLE = {
       // Haubenhutze (Ladeluftkühler; Öffnung vorne wird schwarz gemalt)
       { art: 'trapez', slot: 'lack', unten: [0.84, 0.24, 1.62, 1.12], oben: [0.93, 0.2, 1.56, 1.12], ohne: ['unten'] },
       // grosser Heckflügel auf zwei Stützen
-      { art: 'trapez', slot: 'fluegel', unten: [1.1, 0.82, -1.8, -2.17], oben: [1.15, 0.82, -1.78, -2.17] },
-      { art: 'quader', slot: 'akzent', spiegeln: true, min: [0.82, 0.96, -2.19], max: [0.85, 1.2, -1.76] },
-      { art: 'quader', slot: 'schwarz', spiegeln: true, min: [0.5, 0.92, -2.06], max: [0.55, 1.1, -1.92] },
+      { art: 'trapez', los: 'spoiler', slot: 'fluegel', unten: [1.1, 0.82, -1.8, -2.17], oben: [1.15, 0.82, -1.78, -2.17] },
+      { art: 'quader', los: 'spoiler', slot: 'akzent', spiegeln: true, min: [0.82, 0.96, -2.19], max: [0.85, 1.2, -1.76] },
+      { art: 'quader', los: 'spoiler', slot: 'schwarz', spiegeln: true, min: [0.5, 0.92, -2.06], max: [0.55, 1.1, -1.92] },
       // Frontschürze (tief, mit Splitter) und Heckschürze
-      { art: 'quader', slot: 'lack', min: [-0.88, 0.18, 2.13], max: [0.88, 0.46, 2.21] },
-      { art: 'quader', slot: 'schwarz', min: [-0.86, 0.15, 2.12], max: [0.86, 0.18, 2.24] },
-      { art: 'quader', slot: 'lack', min: [-0.88, 0.18, -2.21], max: [0.88, 0.46, -2.15] },
+      { art: 'quader', los: 'vorne', slot: 'lack', min: [-0.88, 0.18, 2.13], max: [0.88, 0.46, 2.21] },
+      { art: 'quader', los: 'vorne', slot: 'schwarz', min: [-0.86, 0.15, 2.12], max: [0.86, 0.18, 2.24] },
+      { art: 'quader', los: 'hinten', slot: 'lack', min: [-0.88, 0.18, -2.21], max: [0.88, 0.46, -2.15] },
       // Aussenspiegel
-      { art: 'quader', slot: 'akzent', spiegeln: true, min: [0.79, 0.95, 0.66], max: [0.88, 1.03, 0.74] },
-      { art: 'quader', slot: 'schwarz', spiegeln: true, min: [0.72, 0.97, 0.68], max: [0.79, 1.0, 0.72] },
+      { art: 'quader', los: 'spiegel', slot: 'akzent', spiegeln: true, min: [0.79, 0.95, 0.66], max: [0.88, 1.03, 0.74] },
+      { art: 'quader', los: 'spiegel', slot: 'schwarz', spiegeln: true, min: [0.72, 0.97, 0.68], max: [0.79, 1.0, 0.72] },
       // Schlammlappen
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.6, 0.07, 0.81], max: [0.87, 0.42, 0.83] },
       { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.6, 0.07, -1.71], max: [0.87, 0.42, -1.69] },
       // ein Auspuff hinten rechts (Beifahrerseite = -x)
       { art: 'zylinder', slot: 'chrom', achse: 'z', mitte: [-0.5, 0.25, -2.2], radius: 0.05, laenge: 0.1, segmente: 6 },
       // Gehäuse der Zusatzleuchten in der Schürze
-      ...[0.58, -0.58].map((x) => ({ art: 'zylinder', slot: 'schwarz', achse: 'z', mitte: [x, 0.33, 2.21], radius: 0.085, laenge: 0.03, segmente: 8 })),
+      ...[0.58, -0.58].map((x) => ({ art: 'zylinder', los: 'vorne', slot: 'schwarz', achse: 'z', mitte: [x, 0.33, 2.21], radius: 0.085, laenge: 0.03, segmente: 8 })),
 
       // --- Lichter ---
       { art: 'quader', licht: 'vorne', farbe: 'scheinwerfer', spiegeln: true, min: [0.44, 0.6, 2.176], max: [0.78, 0.69, 2.182] },
-      ...[0.58, -0.58].map((x) => ({ art: 'zylinder', licht: 'vorne', farbe: 'zusatzscheinwerfer', achse: 'z', mitte: [x, 0.33, 2.227], radius: 0.066, laenge: 0.004, segmente: 8 })),
+      ...[0.58, -0.58].map((x) => ({ art: 'zylinder', los: 'vorne', licht: 'vorne', farbe: 'zusatzscheinwerfer', achse: 'z', mitte: [x, 0.33, 2.227], radius: 0.066, laenge: 0.004, segmente: 8 })),
       { art: 'quader', licht: 'hinten', spiegeln: true, min: [0.42, 0.72, -2.183], max: [0.84, 0.84, -2.176] },
       { art: 'quader', licht: 'rueck', min: [0.26, 0.74, -2.18], max: [0.38, 0.82, -2.176] },
     ],

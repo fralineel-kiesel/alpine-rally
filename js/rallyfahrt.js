@@ -33,10 +33,12 @@ export function baueRallyFahrt(api) {
     api.autoWechseln(r.auto, r.lack, false);
   }
   function neuLaden(adresse) { laedt = true; menue.zeigeMeldung(t('etappe.wechsel'), CONFIG.menue.farbeTitel); window.location.replace(adresse); }
+  // M14: Ist etwas kaputt, wird zuerst geplant. Ab TEAM STARTEN steht der Plan fest (gespeichert, auch nach Neuladen)
+  const zeigeService = () => zeige(RL.planNoetig(r) ? F.seiten.reparatur : F.seiten.service);
   // Zur passenden Seite: Fahrplan, Vorschau, Zwischenstand, Service oder Siegerehrung; für eine andere Strecke wird neu geladen
   function weiterBei() {
     if (r.phase === 'stand') { zeige(F.seiten.stand); return; }
-    if (r.phase === 'service') { zeige(F.seiten.service); return; }
+    if (r.phase === 'service') { zeigeService(); return; }
     if (r.phase === 'ende') { siegerehrung(); return; }
     const e = r.etappen[r.nr];
     if (e.strecke !== STRECKE.id) { const u = new URL(adresseOhneStrecke()); u.searchParams.set('strecke', e.strecke); u.searchParams.set('rally', '1'); neuLaden(u.href); return; }
@@ -86,9 +88,10 @@ export function baueRallyFahrt(api) {
     weiterNachZiel() { if (laedt) return; if (RL.letzte(r)) { r.phase = 'ende'; sichern(); siegerehrung(); } else zeige(F.seiten.stand); },
     weiterNachStand() {
       if (laedt) return;
-      if (RL.serviceFaellig(r)) { r.phase = 'service'; sichern(); zeige(F.seiten.service); } else F.naechste();
+      if (RL.serviceFaellig(r)) { r.phase = 'service'; r.reparatur = null; sichern(); zeigeService(); } else F.naechste();
     },
     naechste() { if (laedt) return; RL.naechsteEtappe(r); sichern(); weiterBei(); },
+    teamStarten(liste) { if (laedt || !RL.planNoetig(r)) return; r.reparatur = [...liste]; sichern(); zeige(F.seiten.service); }, // M14
     setzeBatterie(w) { r.batterie = w; sichern(); },
     // Zurück ins Hauptmenü, der Stand bleibt gespeichert. Gehört die gebaute Strecke nicht zur gemerkten Etappe: neu laden
     hinaus() {

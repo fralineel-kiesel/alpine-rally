@@ -4,14 +4,15 @@
 // Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, faktor (Stärke der Gegner beim Start, M13e), auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
 //   nr (laufende Etappe ab 0), phase, zeiten: [{ zeit, strafe }] (Hundertstel), neustart (1 = noch da), begonnen, strafe (für die laufende
 //   Etappe, Hundertstel), hinweis ('neustart' | 'strafe' nach einem Abbruch), schmutz (am Etappenstart), schmutzZiel,
-//   schaden (am Etappenstart), schadenZiel (M14, js/schaden.js; null oder nicht da = heil) }
+//   schaden (am Etappenstart), schadenZiel (M14, js/schaden.js; null oder nicht da = heil),
+//   reparatur (M14: Liste der Teile, die das Team repariert; null = noch nicht geplant) }
 //   phase: 'plan' (Fahrplan), 'fahrt' (Vorschau und Etappe), 'stand' (Etappe fertig, Zwischenstand), 'service', 'ende' (Siegerehrung)
 import { CONFIG } from './config.js';
 import { STRECKEN } from './strecken.js';
 import { AUTO_MODELLE } from './autos.js';
 import { FAHRER, etappenZeiten } from './gegner.js';
 import { zufall } from './util.js';
-import { gueltigerSchaden } from './schaden.js'; // M14
+import { TEILE, gueltigerSchaden, istKaputt, repariere, summeMinuten, vorauswahl } from './schaden.js'; // M14
 
 const R = CONFIG.rally, VERSION = 1;
 export const STUFEN = Object.keys(R.stufen), PHASEN = ['plan', 'fahrt', 'stand', 'service', 'ende'];
@@ -38,9 +39,11 @@ export function wuerflePlan(seed, laenge) {
 
 export function neueRally({ laenge, stufe, auto, lack = null, batterie = 'auto', seed = Math.floor(Math.random() * 0xffffffff) }) {
   return { v: VERSION, seed: seed >>> 0, laenge, stufe, faktor: R.stufen[stufe], auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
-    neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, schaden: null, schadenZiel: null, eingetragen: null };
+    neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, schaden: null, schadenZiel: null, reparatur: null, eingetragen: null };
 }
 
+// M14: Reparatur-Plan: nur im Service, nur kaputte Teile, jedes einmal, nie über der Zeit des Teams
+const gueltigerPlan = (r) => r.reparatur === null || r.reparatur === undefined || (Array.isArray(r.reparatur) && r.phase === 'service' && istKaputt(r.schadenZiel) && new Set(r.reparatur).size === r.reparatur.length && r.reparatur.every((t) => TEILE.includes(t)) && summeMinuten(r.schadenZiel, r.reparatur) <= R.reparatur.minuten);
 // Stimmt ein gespeicherter Stand? (kaputt, von Hand geändert oder aus einer anderen Version: nein)
 export function gueltig(r) {
   try {
@@ -52,7 +55,7 @@ export function gueltig(r) {
     const fertig = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr : r.nr + 1;
     if (!ganz(r.nr, 0, r.laenge - 1) || r.zeiten.length !== fertig || (r.phase === 'ende') !== (fertig === r.laenge && r.phase !== 'stand')) return false;
     if (!r.zeiten.every((z) => ganz(z.zeit, 1, 1e8) && ganz(z.strafe, 0, 1e7)) || !ganz(r.neustart, 0, 1) || typeof r.begonnen !== 'boolean' || !ganz(r.strafe, 0, 1e7)) return false;
-    return [null, 'neustart', 'strafe'].includes(r.hinweis) && dreck(r.schmutz) && gueltigerSchaden(r.schaden) && gueltigerSchaden(r.schadenZiel) && (r.schmutzZiel === null || dreck(r.schmutzZiel));
+    return [null, 'neustart', 'strafe'].includes(r.hinweis) && dreck(r.schmutz) && gueltigerSchaden(r.schaden) && gueltigerSchaden(r.schadenZiel) && gueltigerPlan(r) && (r.schmutzZiel === null || dreck(r.schmutzZiel));
   } catch { return false; }
 }
 
@@ -92,6 +95,12 @@ export function ladeWahl() {
 }
 export function merkeWahl(w) { try { window.localStorage.setItem(NAME_WAHL, JSON.stringify(w)); } catch { /* egal */ } }
 
+// --- Reparatur (M14) --------------------------------------------------------------------------------
+// Muss vor der Arbeit geplant werden? (etwas ist kaputt und TEAM STARTEN war noch nicht)
+export const planNoetig = (r) => r.phase === 'service' && istKaputt(r.schadenZiel) && !r.reparatur;
+export const planVorschlag = (r) => vorauswahl(r.schadenZiel, r.etappen.slice(r.nr + 1, r.nr + 1 + R.serviceNach).some((e) => e.zeit === 'nacht'));
+export const schadenNachher = (r) => repariere(r.schadenZiel || null, r.reparatur || []);
+
 // --- Ablauf (nur der Stand, gespeichert wird in js/rallyfahrt.js) ----------------------------------
 export const letzte = (r) => r.nr === r.laenge - 1;
 export const serviceFaellig = (r) => !letzte(r) && (r.nr + 1) % R.serviceNach === 0;
@@ -114,7 +123,7 @@ export function abbruchBuchen(r) {
 }
 export function naechsteEtappe(r) {
   r.schmutz = r.phase === 'service' ? { ...SAUBER } : r.schmutzZiel || { ...SAUBER };
-  r.schaden = r.phase === 'service' ? null : r.schadenZiel || null; r.schadenZiel = null; // (M14: im Service wird es wieder heil)
+  r.schaden = r.phase === 'service' ? schadenNachher(r) : r.schadenZiel || null; r.schadenZiel = null; r.reparatur = null; // (M14)
   r.schmutzZiel = null; r.nr++; r.phase = 'fahrt'; r.strafe = 0; r.hinweis = null; r.begonnen = false;
 }
 

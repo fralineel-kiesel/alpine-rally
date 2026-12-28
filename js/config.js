@@ -2635,6 +2635,19 @@ export const CONFIG = {
       reifenGelb: 0.05,        // Reifen: so viel weniger Halt bis kurz vor dem Platten
       platt: { halt: 0.09, zug: 0.03, bremst: 0.1, tempo: [140, 162] }, // Platten (ab rot): weniger Halt, leichtes Ziehen, bremst (m/s²), ab / bis km/h kein Antrieb mehr
     },
+    // So sieht es aus (js/schadenbild.js), Masse in Metern
+    bild: {
+      beule: {
+        kante: 0.55,            // so lang dürfen die Kanten der Karosserie nach dem Unterteilen höchstens sein (kleiner = feinere Beulen, mehr Dreiecke)
+        vorneTief: 1.15, vorne: 0.2, vorneMehr: 0.26, // vorne: so weit hinten beginnt es; so weit geht die Nase zurück; auf der getroffenen Seite dazu
+        hintenTief: 0.85, hinten: 0.14, hintenMehr: 0.16, seite: 0.17, falte: 0.17, // Heck, Türen, Falten in Haube und Kofferraum
+        fluegelSchief: 0.22,   // so schief hängt der Flügel, bevor er abfällt
+      },
+      glasAb: 35,              // ab so vielen Beulen springen die Scheiben dieser Seite
+      kratzer: { je: { seiteL: 46, seiteR: 46, vorne: 40, oben: 34, hinten: 34, fluegel: 0 }, farben: ['#b4b8bc', '#3a3c40', '#8a8e92', '#5a4a3c'], glas: '#dfe8ee', glasDunkel: '#8ea2b4' },
+      lampeAus: '#1c1e22',     // Glas eines kaputten Scheinwerfers
+      stand: { platt: 0.8, neigung: 1.5, federNeigung: 2.2, tiefer: 0.05 }, // platter Reifen (Höhe), Neigung (Grad), kaputte Federung: Neigung (Grad), tiefer (m)
+    },
     // Aussehen: Beulen und Kratzer je Seite (0 bis 100)
     beule: {
       je: 85, kratzer: 70,     // Zuwachs bei einem vollen Treffer
@@ -2719,6 +2732,12 @@ export const CONFIG = {
       ],
       bildHoch: 10,            // M13f: so viele Pixel rückt das Bild nach oben (Platz für Namen und Leiste unten)
       kameraDaneben: [16, 3.4, 4.8, 15.2, 2.9, 2.35, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
+    },
+    // Reparatur im Service-Park (M14): So viele Minuten hat das Team (Spielzeit, nur Anzeige); aufwand = Minuten für ein Teil mit 100 % Schaden, sonst anteilig.
+    // wert = so wichtig ist ein Teil für die Vorauswahl (etwa Sekunden je Etappe bei 100 %); licht: [am Tag, wenn bis zum nächsten Service eine Nacht kommt]
+    reparatur: {
+      minuten: 45, aufwand: { motor: 25, lenkung: 15, federung: 15, bremsen: 10, reifen: 5, licht: 5 },
+      wert: { motor: 3.2, lenkung: 3, bremsen: 3.4, federung: 1.7, reifen: 5, licht: [0.6, 5] },
     },
     // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {

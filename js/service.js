@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { baueAuto } from './car.js';
 import { schneideHaube, losesRad, bremsen, heckmotor } from './autoteile.js';
+import { baueSchadenbild, sammleWege } from './schadenbild.js'; // M14
 import { baueFigurenFeld, spiele } from './figur3d.js';
 import { bausatz, leuchtend, tafel, baueHimmel, berge, waldBogen, wald, boden, schattenFlecken, teilchen, fest, licht, kamerafahrt, zuschauerReihe, absperrband, fahnen, raeumeAuf, pixelText, wetterFarben, niederschlag, pfuetzen } from './kulisse.js';
 
@@ -19,7 +20,8 @@ const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = kl
 const VON = -21, STEIL = 0.3, BOGEN = 0.028, ENDWINKEL = Math.atan2(1, STEIL);
 const X = 5.8, Z = 4.1, TRAUFE = 3.05, FIRST = 4.35; // halbe Breite und Tiefe des Zelts, Höhe von Rand und First
 
-// opt: { auto, lack, breite (Pixel, für die Schrift am Auto), schmutz, zeit, look, batterie, nachbarn: [Auto-Id, ...], nass (es regnet), schnee (liegt), faellt (Schneesturm) }
+// opt: { auto, lack, breite (Pixel, für die Schrift am Auto), schmutz, zeit, look, batterie, nachbarn: [Auto-Id, ...], nass (es regnet), schnee (liegt), faellt (Schneesturm),
+//        schaden, danach (M14: Zustand bei der Ankunft und nach der Arbeit, js/schaden.js; null = heil) }
 export function baueService(opt) {
   const szene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 260), ZT = wetterFarben(BU.zeiten[opt.zeit] || BU.zeiten.tag, opt.zeit, opt), nacht = opt.zeit === 'nacht', dunkel = nacht || opt.zeit === 'abend';
   const feld = baueFigurenFeld(1900); szene.add(feld.mesh);
@@ -137,10 +139,13 @@ export function baueService(opt) {
   leute.push([spieler, [{ ab: 0, ...am(1.0, 0.1, 0), pose: 'steht' }, { ab: T0 + 0.7, ...am(1.95, 1.7, 150), pose: 'steht' }, { ab: T0 + 2.4, x: 4.0, z: 0.1, blick: -80, pose: 'schaut' }, { ab: FERTIG - 0.8, x: 4.0, z: 0.1, blick: -60, pose: 'daumen', ding: 'daumen' }]]);
 
   // --- Zerlegen: Haube, Bremsen, Räder (alt und neu), Wagenheber, Böcke ---
-  const haube = schneideHaube(auto); bremsen(auto);
+  // M14: Kommt es kaputt an, wird es unter den Händen des Teams wieder heil (nur, was repariert wird): Beulen gehen heraus, Lampen und Stossstangen sind wieder da
+  const bild = opt.schaden ? baueSchadenbild(auto) : null; if (bild) { bild.zeige(opt.schaden); if (bild.an) bild.fuerService(opt.danach); }
+  const haube = schneideHaube(auto), beulen = bild && bild.an ? sammleWege(auto.karosse) : null, platt = opt.schaden && opt.schaden.reifen >= CONFIG.schaden.rot ? opt.schaden.platt : -1, bleibtPlatt = platt >= 0 && !!opt.danach && opt.danach.reifen >= CONFIG.schaden.rot; let geheilt = null; if (beulen) beulen(0); bremsen(auto);
   // Räder: Reihenfolge wie auto.raeder (0 vorn drüben, 1 vorn hier, 2 hinten drüben, 3 hinten hier). ab = Sekunde, in der das alte abgeht
   const raeder = auto.raeder.map((r, i) => {
     const s = r.lenk.position.x > 0 ? 1 : -1, z = r.lenk.position.z, x = r.lenk.position.x, hier = s < 0, vorn = z > 0, ab = hier ? (vorn ? RAD_AB.hierVorn : RAD_AB.hierHinten) : (vorn === HM > 0 ? RAD_AB.drueben2 : RAD_AB.drueben1), a = losesRad(auto, i, false), n = losesRad(auto, i, true), seit = Math.sign(z), R = m.raeder.radius;
+    if (i === platt) { a.scale.set(1.12, CONFIG.schaden.bild.stand.platt, 1); if (bleibtPlatt) n.scale.copy(a.scale); } // M14
     for (const g of [a, n]) { halter.add(g); g.visible = false; } const weg = s * 1.62, liegtA = [weg, 0.14, z + seit * 0.64, 90 * s], liegtN = [weg, 0.14, z - seit * 0.62, 90 * s], dran = [x, R + K.hub, z, 0], hand = [s * 1.24, R + 0.18, z, 0];
     return { r, a, n, traeger: hier ? (vorn ? M0 : M1) : null, holt: q(1.25), bringt: q(vorn ? 7.2 : 7.5), ablage: vorn ? [4.66, 3.2] : [-4.79, 1.84],
       alt: [[q(ab), ...dran], [q(ab + 0.55), ...hand], [q(ab + 1.05), ...liegtA]], neu: [[q(ab + 1.15), ...liegtN], [q(ab + 1.7), ...hand], [q(ab + 2.2), ...dran]] };
@@ -168,7 +173,16 @@ export function baueService(opt) {
   const lachen = opt.nass ? pfuetzen(szene, Array.from({ length: BU.wetter.pfuetzen }, (_, i) => (i < 9 ? [-5.5 + i * 1.5, 5.0 + fest(i + 20) * 3.4, 0.45 + fest(i) * 0.6] : i < 17 ? [-20 + (i - 9) * 1.7, -4.6 + fest(i + 20) * 7.5, 0.5 + fest(i) * 0.6] : [7.4 + (i - 17) * 1.25, -0.6 + fest(i + 20) * 5, 0.4 + fest(i) * 0.6])), ZT.wolke ? new THREE.Color(ZT.himmel[4] || ZT.himmel[3]).lerp(new THREE.Color(BU.wetter.pfuetze), nacht ? 0.05 : 0.4) : BU.wetter.pfuetze) : null;
   const duese = new THREE.Vector3(), ziel = new THREE.Vector3();
 
+  // M14: ausbeulen (zwischen Räderwechsel und Haube zu), Rauch aus dem Motorraum bis zur Reparatur
+  const HEIL = [4.6, 8.4], raucht = opt.schaden && opt.schaden.motor >= CONFIG.schaden.gelb ? (opt.schaden.motor >= CONFIG.schaden.rot ? 1 : 0.55) : 0, bleibt = opt.danach && opt.danach.motor >= CONFIG.schaden.gelb ? raucht : 0;
+  const rauch = raucht ? teilchen(szene, 26, raucht === 1 ? ['#4a4c50', '#5c5e62', '#6e7074'] : ['#c8ccd0', '#b4b8bc', '#dcdfe2']) : null;
+  function schadenSchritt(u, nick) {
+    const k = klemme((u - q(HEIL[0])) / (q(HEIL[1]) - q(HEIL[0]))); beulen(k); if (k >= 0.5 !== geheilt) { geheilt = k >= 0.5; bild.fertig(geheilt ? opt.danach : opt.schaden); }
+    const s = bild.schief; auto.karosse.rotation.x = nick + s.nicken; auto.karosse.rotation.z = s.rollen; auto.karosse.position.y = m.schwerpunktHoehe + s.hub;
+    if (rauch) { const st = u < q(5) ? raucht : bleibt, c = Math.cos(halter.rotation.y), si = Math.sin(halter.rotation.y); for (let i = 0; i < rauch.zahl; i++) { const t = (u * 0.45 + fest(i)) % 1, x = (fest(i + 40) - 0.5) * 0.7, z = HM * (ende - 0.75) + (fest(i + 80) - 0.5) * 0.5; rauch.setze(i, halter.position.x + x * c + z * si - t * 0.5, 0.95 + auto.objekt.position.y + t * 1.5, halter.position.z - x * si + z * c - t * 0.2, st > 0 && i < rauch.zahl * (0.4 + 0.6 * st) ? (0.05 + t * 0.16) * (t > 0.8 ? (1 - t) * 5 : 1) : 0); } rauch.fertig(); }
+  }
   const S = {
+    HEIL: HEIL.map((x) => q(x)), bild, // M14 (Tests): von wann bis wann ausgebeult wird
     raeder, haube, leute, q, klang: serviceKlang(opt.auto),
     szene, kamera, auto, feld, halter, uhr: 0, fertig: false, dreck, T0, FERTIG, faellt, lachen, daecher, get anteil() { return klemme(S.uhr / FERTIG); },
     batterie(an) { auto.batterie(an); },
@@ -177,7 +191,7 @@ export function baueService(opt) {
       // Einfahrt: bremst weich ab; Räder drehen mit dem Weg
       const e = 1 - (1 - klemme(u / T0)) ** 2, x = VON * (1 - e), steht = u >= T0, w = Math.atan2(1, STEIL + 2 * BOGEN * x); halter.position.set(x, 0.05 * weich((x + X + 2) / 2), STEIL * x + BOGEN * x * x); halter.rotation.y = w;
       for (const r of auto.raeder) { r.dreh.rotation.x = -x * 1.07 / m.raeder.radius * -1; if (r.vorne) r.lenk.rotation.y = -0.26 * (1 - weich((u - T0 * 0.75) / (T0 * 0.25))) * -1; }
-      const nick = steht ? Math.sin((u - T0) * 9) * Math.exp(-(u - T0) * 4) * -0.022 : 0.012 * klemme(u / T0 * 3); auto.karosse.rotation.x = nick; auto.lichter(u < T0 + 0.4 && u > T0 * 0.35, false); scheinwerfer.intensity = u < T0 + 0.6 ? 12 : 0; auto.lampen(u < T0 + 0.6 ? (dunkel ? 3 : 1) : dunkel ? 2 : 0);
+      const nick = steht ? Math.sin((u - T0) * 9) * Math.exp(-(u - T0) * 4) * -0.022 : 0.012 * klemme(u / T0 * 3); auto.karosse.rotation.x = nick; if (beulen) schadenSchritt(u, nick); auto.lichter(u < T0 + 0.4 && u > T0 * 0.35, false); scheinwerfer.intensity = u < T0 + 0.6 ? 12 : 0; auto.lampen(u < T0 + 0.6 ? (dunkel ? 3 : 1) : dunkel ? 2 : 0);
       for (const [f, s] of leute) spiele(f, s, u); // (vor den Rädern: getragene Räder folgen den Leuten)
       // Aufbocken, Haube, Räder
       const hoch = weich((u - q(1.25)) / (q(2.3) - q(1.25))) * (1 - weich((u - q(9.7)) / (q(10.3) - q(9.7)))), pumpt = u > q(1.2) && u < q(2.3); auto.objekt.position.y = hoch * K.hub;
@@ -208,7 +222,7 @@ export function baueService(opt) {
       flecken.setze(0, halter.position.x, 0.06, halter.position.z, 2.3, 1.25); let i = 1; for (const f of feld.liste) if (i < 60) { flecken.setze(i, f.x, f.y > 0 ? 0.06 : 0.055, f.z, f.sichtbar ? 0.3 : 0); i++; } flecken.fertig();
       fahrt(u); if (faellt) faellt.schritt(u, kamera.position); if (lachen) lachen.schritt(u);
     },
-    dispose() { auto.dispose(); for (const a of andere) a.dispose(); raeumeAuf(szene); },
+    dispose() { if (bild) bild.dispose(); auto.dispose(); for (const a of andere) a.dispose(); raeumeAuf(szene); },
   };
   S.schritt(0);
   return S;

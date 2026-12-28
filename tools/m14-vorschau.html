@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>M14 Vorschau: Auto mit Schaden</title><style>body{margin:0;background:#3a4650}canvas{image-rendering:pixelated;width:100vw}</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script><canvas id="c"></canvas>
+<script type="module">
+// Hilfsseite (nur Werkzeug): alle Autos mit einem Schaden aus mehreren Blicken. ?schaden=motor:80&autos=rt4,delto
+import * as THREE from 'three'; import { baueAuto } from '../js/car.js'; import { baueSchadenbild } from '../js/schadenbild.js'; import { leseProbe } from '../js/schaden.js';
+const q = new URLSearchParams(location.search), autos = (q.get('autos') || 'rt4,delto,escorta,l073,imprexa').split(','), W = +(q.get('b') || 320), H = Math.round(W * 0.5625), blicke = [[4.2, 2.0, 4.6], [-4.6, 1.6, 2.6], [-3.6, 2.2, -5]];
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W * blicke.length, H * autos.length, false); r.setScissorTest(true);
+const s = new THREE.Scene(); s.background = new THREE.Color('#5a6a78'); s.add(new THREE.HemisphereLight('#dfe8f0', '#6a6050', 1.6)); const l = new THREE.DirectionalLight('#fff4e0', 2.2); l.position.set(3, 6, 4); s.add(l); const b = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#767c80' })); s.add(b);
+window.__info = []; autos.forEach((id, j) => { const a = baueAuto(id, null, 640), S = baueSchadenbild(a), z = leseProbe(location.search), t0 = performance.now(); S.zeige(z); const ms = performance.now() - t0, t1 = performance.now(); S.zeige({ ...z, k_vorne: 3 }); const ms2 = performance.now() - t1; S.zeige(z); a.federung(S.federung({ nicken: 0, rollen: 0, hub: 0 })); a.lampen(1); s.add(a.objekt); let n = 0; a.objekt.traverse((o) => { if (o.isMesh && o.visible) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); window.__info.push([id, Math.round(n), +ms.toFixed(1), +ms2.toFixed(1)]);
+  blicke.forEach((v, i) => { const k = new THREE.PerspectiveCamera(32, W / H, 0.1, 100); k.position.set(...v); k.lookAt(0, 0.6, 0); r.setViewport(i * W, H * (autos.length - 1 - j), W, H); r.setScissor(i * W, H * (autos.length - 1 - j), W, H); r.render(s, k); }); s.remove(a.objekt); });
+window.__fertig = true;
+</script>

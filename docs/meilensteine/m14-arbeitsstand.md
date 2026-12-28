@@ -6,4 +6,6 @@
 - **B fertig:** Wirkung in `js/schaden.js` (`W`, `antrieb`, `ziehen`, `haltJetzt`, `bremst`), Schrauben `CONFIG.schaden.wirkung`. 720 Fahrten: nie schneller, alles auf 100 % kostet höchstens 10.9 %,
   Crash vorne 3.4 s (Alpen nur 2.3), seitlich 6.1 s, schräg 3.4 s im Mittel. Messen: `node tools/m14-messung.mjs`.
 - **C fertig:** `js/schadenhud.js` (kleines Auto unten links, Warnlampen über dem Tripmaster), `js/schadenton.js`, Meldungen, Einstellung SCHADENS-ANZEIGE, Ton-Labor Bereich SCHÄDEN. Ton nur gemessen.
-- Offen: D Service-Plan, E Optik, F Gegner-Pech, G Tests, Bericht, Version 0.14, Pull Request.
+- **D fertig:** Seite REPARATUR PLANEN (`rallyseiten.js`, id `rallyReparatur`), Regeln in `js/schaden.js` (`vorauswahl`, `repariere`), Stand `r.reparatur`; Szene beult das Auto aus (`js/schadenbild.js`, `fuerService`, `sammleWege`).
+  Vorschau aller Autos: `tools/m14-vorschau.html?schaden=motor:85,...`.
+- Offen: E Optik, F Gegner-Pech, G Tests, Bericht, Version 0.14, Pull Request.

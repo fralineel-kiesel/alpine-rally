@@ -26,6 +26,24 @@ export function gueltigerSchaden(z) {
   const ganz = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis;
   return typeof z === 'object' && HUNDERT.every((f) => ganz(z[f], 0, 100)) && Math.abs(z.zug) === 1 && Math.abs(z.lampe) === 1 && ganz(z.platt, 0, 3) && ganz(z.ab, 0, 31);
 }
+// --- Reparatur im Service-Park --------------------------------------------------------------------
+const RE = () => CONFIG.rally.reparatur;
+export const kaputteTeile = (z) => (z ? TEILE.filter((t) => stufe(z[t]) > 0) : []);
+export const minuten = (z, teil) => Math.max(1, Math.ceil(RE().aufwand[teil] * z[teil] / 100));
+export const summeMinuten = (z, liste) => liste.reduce((a, t) => a + minuten(z, t), 0);
+// Was sich am meisten lohnt und in die Zeit passt (alle Möglichkeiten durchprobiert, bei Gleichstand die kürzere Arbeit)
+export function vorauswahl(z, nacht = false) {
+  const l = kaputteTeile(z), W = RE().wert, wert = (t) => (t === 'licht' ? W.licht[nacht ? 1 : 0] : W[t]) * z[t] / 100; let best = [], bw = -1, bm = 0;
+  for (let k = 0; k < 1 << l.length; k++) { const q = l.filter((_, i) => k >> i & 1), m = summeMinuten(z, q); if (m > RE().minuten) continue; const w = q.reduce((a, t) => a + wert(t), 0); if (w > bw + 1e-9 || (w > bw - 1e-9 && m < bm)) { best = q; bw = w; bm = m; } }
+  return best;
+}
+// Zustand nach der Arbeit: die gewählten Teile sind ganz, Kleinigkeiten (noch grün) auch. Beulen verschwinden mit den Teilen dieser Seite
+export function repariere(z, liste) {
+  if (!z) return null; const n = kopiere(z), B = CONFIG.schaden.beule, bleibt = (t) => stufe(z[t]) > 0 && !liste.includes(t); for (const t of TEILE) if (!bleibt(t)) n[t] = 0;
+  const rest = (teile) => { let da = 0, noch = 0; for (const [t, w] of teile) if (stufe(z[t])) { da += w; if (bleibt(t)) noch += w; } return da ? noch / da : 0; }, setze = (s, k) => { n[s] = Math.round(z[s] * k); n[`k_${s}`] = Math.round(z[`k_${s}`] * k); };
+  setze('vorne', rest([['motor', 0.6], ['licht', 0.4]])); const s = rest([['lenkung', 0.7], ['reifen', 0.3]]); setze('links', s); setze('rechts', s); setze('hinten', rest([['bremsen', 1]]));
+  n.ab = 0; abfallen(n, B); n.ab &= z.ab; return istUnberuehrt(n) ? null : n;
+}
 // Fertiger Schaden aus Prozenten (Probeschalter, ETAPPE ÜBERSPRINGEN): Beulen und abgefallene Teile passend dazu
 export function ausProzent(p) {
   const z = heil(), B = CONFIG.schaden.beule; for (const t of TEILE) z[t] = klemme(Math.round(p[t] || 0), 0, 100);
