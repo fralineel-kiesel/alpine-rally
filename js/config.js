@@ -3684,27 +3684,24 @@ export const CONFIG = {
         lappen: '#123322', nummerFeld: '#efe6cc', nummerRand: '#123322', nummerSchrift: '#123322',
         sponsor0: '#e0b03a', sponsor1: '#efe6cc', sponsorHell: '#e0b03a', banner: '#1d5236', bannerSchrift: '#e0b03a',
       },
-      // --- Fard Escorta (M8c) --- (haube: Farbe der Motorhaube, dach: Farbe des Dachs; null = wie der Lack)
-      // Werk: Weiss mit blauem Streifen und blauer Haube
+      // --- Fard Escorta --- (Muster: js/autos/escorta.js)
+      // Werk: Königsblau mit weissem Dach und weissem Knickstreifen
       escortaWerk: {
-        lack: '#f1f1ec', unten: '#1f3a6e', streifen0: '#1f4f9a', streifen1: null, akzent: '#1f4f9a', fluegel: '#1f4f9a',
-        lappen: '#1f4f9a', nummerFeld: '#f4f4ee', nummerRand: '#1f3a6e', nummerSchrift: '#1f3a6e',
-        sponsor0: '#f4f4ee', sponsor1: '#1f4f9a', sponsorHell: '#f4f4ee', banner: '#1f4f9a', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#1f4f9a', sponsorFeldSchrift: '#f4f4ee', haube: '#1f4f9a', dach: null,
+        lack: '#1f4fae', unten: '#132c62', streifen0: '#f3f3ee', streifen1: '#8cc4ec', akzent: '#f3f3ee', fluegel: '#1c1c1e',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#132c62', nummerSchrift: '#132c62',
+        sponsor0: '#1f4fae', sponsor1: '#1f4fae', sponsorHell: '#f4f4ee', banner: '#132c62', bannerSchrift: '#f4f4ee',
       },
-      // Kanarie: Gelb mit schwarzem Unterteil
+      // Kanarie: Gelb mit schwarzer Haube und schwarzem Streifen
       kanarie: {
-        lack: '#f2c81e', unten: '#18191b', streifen0: '#18191b', streifen1: null, akzent: '#18191b', fluegel: '#18191b',
-        lappen: '#18191b', nummerFeld: '#f4f4ee', nummerRand: '#18191b', nummerSchrift: '#18191b',
-        sponsor0: '#18191b', sponsor1: '#18191b', sponsorHell: '#f2c81e', banner: '#18191b', bannerSchrift: '#f2c81e',
-        sponsorFeld: '#18191b', sponsorFeldSchrift: '#f2c81e', haube: null, dach: null,
+        lack: '#f4c81c', unten: '#1b1c1f', streifen0: '#1b1c1f', streifen1: null, akzent: '#1b1c1f', fluegel: '#1c1c1e',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1b1c1f', nummerSchrift: '#1b1c1f',
+        sponsor0: '#1b1c1f', sponsor1: '#1b1c1f', sponsorHell: '#f4c81c', banner: '#1b1c1f', bannerSchrift: '#f4c81c',
       },
-      // Tannengrün: Hellgrün mit weissem Dach
+      // Tannengrün: Grün mit weissem Dach und Schachbrett-Band
       tannengruen: {
-        lack: '#6fae4a', unten: '#2e5a24', streifen0: '#f1f1ec', streifen1: '#2e5a24', akzent: '#f1f1ec', fluegel: '#f1f1ec',
-        lappen: '#2e5a24', nummerFeld: '#f4f4ee', nummerRand: '#2e5a24', nummerSchrift: '#2e5a24',
-        sponsor0: '#2e5a24', sponsor1: '#f4f4ee', sponsorHell: '#f4f4ee', banner: '#2e5a24', bannerSchrift: '#f4f4ee',
-        sponsorFeld: null, sponsorFeldSchrift: '#2e5a24', haube: null, dach: '#f1f1ec',
+        lack: '#3f8f4a', unten: '#1f4a28', streifen0: '#f3f3ee', streifen1: '#1c1c1e', akzent: '#f3f3ee', fluegel: '#1c1c1e',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1f4a28', nummerSchrift: '#1f4a28',
+        sponsor0: '#1f4a28', sponsor1: '#f4f4ee', sponsorHell: '#f4f4ee', banner: '#1f4a28', bannerSchrift: '#f4f4ee',
       },
       // --- Lanza 073 (M8e) --- (streifen0: breiter Schrägstreifen und Haubenstreifen, streifen1: schmaler Streifen davor)
       // Werk: Weiss mit grün-gelbem Schrägstreifen, grüne Akzente

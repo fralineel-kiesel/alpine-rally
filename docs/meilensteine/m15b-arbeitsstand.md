@@ -6,4 +6,5 @@ Ziel: fünf Autos neu nach Fotos, Geist besser sichtbar. Version 0.15b, ein Comm
 - **Teil B (Audan): fertig.** Neuer Baukasten `js/autoform.js` (haut, kabine, huelle, radbogen, brett, rundlampe), Räder `js/autorad.js` (felge je Auto), Auto in `js/autos/rt4.js` (Form, Bemalung, Muster je Lack), Farben in `js/config.js`. Hinterachse eigen: `raeder.zHinten`.
 - Prüfen: `node tools/m15b-schau.mjs --auto rt4 --lack alle` (Blatt), `node tools/m15b-bilder.mjs --nur spiel-rt4,service-rt4,rampe-rt4 --klein --ort <ordner>`.
 - **Teil C (Delto): fertig** (`js/autos/delto.js`, gemeinsame Bemalungs-Helfer am Ende von `js/autoform.js`).
-- Teil D bis G: offen. Alte Tests, die das Aussehen festschreiben (auto-test a, m8c c, m8e c, m8f a), erst in Teil G anpassen.
+- **Teil D (Escorta): fertig** (`js/autos/escorta.js`, runde Kotflügel mit `radbogen`).
+- Teil E bis G: offen. Alte Tests, die das Aussehen festschreiben (auto-test a, m8c c, m8e c, m8f a), erst in Teil G anpassen.

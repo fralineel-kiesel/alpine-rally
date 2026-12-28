@@ -24,6 +24,7 @@
 //   Schweller), sind dunkel (radhaus) statt bemalt.
 
 import { rt4 } from './autos/rt4.js';
+import { escorta } from './autos/escorta.js';
 import { delto } from './autos/delto.js';
 
 const bogen = (zMitte, yMitte, r, n) => {
@@ -48,126 +49,8 @@ const L073_KAMM = [[-1.9, 0.865], [-1.72, 0.925], [-1.5, 0.96], [-1.25, 0.985], 
 export const AUTO_MODELLE = {
   rt4,
   delto,
-  // Fard Escorta (Id escorta, M8c): kastiges Rallye-Coupé der 70er/80er mit Hinterradantrieb (Escort-Typ, eigenes
-  // Design). Drei Kästen (flache Haube, Kabine, Kofferraum), gerade schmale Karosserie mit dezent verbreiterten
-  // Kotflügeln, zwei runde Scheinwerfer und zwei Zusatzscheinwerfer im Kühlergrill, kleine Spoilerlippe, keine Dachhutze,
-  // verchromte Stossstangen, Auspuff hinten links.
-  escorta: {
-    id: 'escorta',
-    name: 'FARD ESCORTA',
-    fahrprofil: 'escorta',
-    nummer: '5',
-    kennzeichen: 'FE 5',
-    kurz: 'ESCORTA',
-    lackierungen: ['escortaWerk', 'kanarie', 'tannengruen'],
-    masse: { laenge: 4.1, breite: 1.76, radstand: 2.4, spur: 1.48, radRadius: 0.325 },
-    kollision: { laenge: 4.02, breite: 1.7 },
-    staub: { hinten: 1.24, seite: 0.69 },
-    schwerpunktHoehe: 0.48,
-    batterie: { y: 0.690, z: [1.99, 2.09], x: [0.14, 0.395], radius: 0.122 }, // M13b: Lampenbatterie: Höhe, von/bis vorne, Mitten der Lampen (auf beiden Seiten), Radius
-    auspuff: [{ x: 0.52, y: 0.2, z: -2.05 }], // M8e: Enden der Auspuffrohre (dort kommt beim Poppen die Flamme heraus)
-    raeder: {
-      x: 0.74, z: 1.2,
-      radius: 0.325, breite: 0.22, felgeRadius: 0.19, felgeTiefe: 0.03, segmente: 14, speichen: 4,
-      radlaufLuft: 0.08,
-    },
-    textur: { breite: 512, hoehe: 128, seite: 32, oben: 32, vorne: 48, hinten: 48, fluegel: 32, hoeheBis: 1.38, fluegelZ: [-1.86, -2.02] },
-    schatten: { breite: 1.9, laenge: 4.1 },
-    innenFlaechen: { zBis: 1.9, yBis: 0.82, farbe: 'radhaus' },
-    werte: { beschleunigung: 3, tempo: 2, grip: 6, drift: 10 },
-
-    teile: [
-      // --- Unterbau: flache Haube und flacher Kofferraum auf gleicher Höhe (Stufenheck) ---
-      {
-        art: 'prisma', slot: 'lack', x: [-0.82, 0.82],
-        profil: [
-          [1.98, 0.22], [1.62, 0.22], ...bogen(1.2, 0.33, 0.41, 6), [0.79, 0.22],
-          [-0.79, 0.22], ...bogen(-1.2, 0.33, 0.41, 6), [-1.62, 0.22],
-          [-1.98, 0.22], [-1.98, 0.8], [-1.9, 0.84], [1.9, 0.84], [1.98, 0.8],
-        ],
-      },
-      { art: 'quader', slot: 'radhaus', min: [-0.44, 0.22, 0.82], max: [0.44, 0.7, 1.58] },
-      { art: 'quader', slot: 'radhaus', min: [-0.44, 0.22, -1.58], max: [0.44, 0.7, -0.82] },
-      // dezent verbreiterte Kotflügel (schmaler als beim Audan, runde Radläufe)
-      { art: 'prisma', slot: 'lack', x: [0.82, 0.88], spiegeln: true, profil: kotfluegel(1.2, 0.42, 1.68, 0.72, 0.26, 0.68, 0.68) },
-      { art: 'prisma', slot: 'lack', x: [0.82, 0.88], spiegeln: true, profil: kotfluegel(-1.2, 0.42, -0.72, -1.7, 0.26, 0.68, 0.68) },
-      // Kabine: Frontscheibe, gerades Dach, schräge Heckscheibe zum Kofferraum
-      // (scheiben, M8d: Front- und Heckscheibe holen ihre Farbe aus der Ansicht vorne bzw. hinten, egal wie flach)
-      { art: 'trapez', slot: 'lack', unten: [0.84, 0.76, 0.86, -1.16], oben: [1.34, 0.64, 0.22, -0.66], ohne: ['unten'], scheiben: ['vorne', 'hinten'] },
-      // kleine Spoilerlippe am Kofferraum (statt grossem Flügel)
-      { art: 'trapez', los: 'spoiler', slot: 'fluegel', unten: [0.84, 0.74, -1.86, -1.98], oben: [0.9, 0.74, -1.9, -2.0] },
-      // Stossstangen (verchromt) vorne und hinten, Frontschürze darunter
-      { art: 'quader', los: 'vorne', slot: 'chrom', min: [-0.86, 0.26, 1.97], max: [0.86, 0.36, 2.05] },
-      { art: 'quader', los: 'hinten', slot: 'chrom', min: [-0.86, 0.26, -2.05], max: [0.86, 0.36, -1.97] },
-      { art: 'quader', slot: 'schwarz', min: [-0.8, 0.16, 1.9], max: [0.8, 0.24, 1.99] },
-      // Aussenspiegel (rund, auf der Tür)
-      { art: 'quader', los: 'spiegel', slot: 'chrom', spiegeln: true, min: [0.79, 0.88, 0.62], max: [0.86, 0.95, 0.7] },
-      // Schlammlappen
-      { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.58, 0.07, 0.76], max: [0.84, 0.42, 0.78] },
-      { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.58, 0.07, -1.64], max: [0.84, 0.42, -1.62] },
-      // Auspuff links (Fahrerseite = +x)
-      { art: 'zylinder', slot: 'chrom', achse: 'z', mitte: [0.52, 0.2, -1.99], radius: 0.04, laenge: 0.12, segmente: 6 },
-      // Gehäuse der runden Scheinwerfer und der Zusatzscheinwerfer im Grill
-      ...[0.58, -0.58].map((x) => ({ art: 'zylinder', slot: 'schwarz', achse: 'z', mitte: [x, 0.6, 1.98], radius: 0.12, laenge: 0.03, segmente: 10 })),
-      ...[0.27, -0.27].map((x) => ({ art: 'zylinder', slot: 'schwarz', achse: 'z', mitte: [x, 0.6, 1.985], radius: 0.08, laenge: 0.03, segmente: 8 })),
-
-      // --- Lichter ---
-      ...[0.58, -0.58].map((x) => ({ art: 'zylinder', licht: 'vorne', farbe: 'scheinwerfer', achse: 'z', mitte: [x, 0.6, 1.997], radius: 0.1, laenge: 0.004, segmente: 10 })),
-      ...[0.27, -0.27].map((x) => ({ art: 'zylinder', licht: 'vorne', farbe: 'zusatzscheinwerfer', achse: 'z', mitte: [x, 0.6, 2.002], radius: 0.064, laenge: 0.004, segmente: 8 })),
-      { art: 'quader', licht: 'hinten', spiegeln: true, min: [0.5, 0.48, -1.988], max: [0.8, 0.76, -1.98] },
-      { art: 'quader', licht: 'rueck', spiegeln: true, min: [0.38, 0.5, -1.986], max: [0.48, 0.58, -1.98] },
-    ],
-
-    bemalung: [
-      // --- Seite ---
-      { art: 'rechteck', ansicht: 'seite', von: [-2.1, 0], bis: [2.1, 0.36], farbe: 'unten' },
-      { art: 'rechteck', ansicht: 'seite', von: [-2.1, 0.6], bis: [2.1, 0.7], farbe: 'streifen0' },
-      { art: 'rechteck', ansicht: 'seite', von: [-2.1, 0.54], bis: [2.1, 0.57], farbe: 'streifen1' },
-      { art: 'ring', ansicht: 'seite', mitte: [1.2, 0.33], r: [0.38, 0.46], farbe: 'kante' },
-      { art: 'ring', ansicht: 'seite', mitte: [-1.2, 0.33], r: [0.38, 0.46], farbe: 'kante' },
-      // lange Coupé-Tür mit Griff
-      { art: 'rechteck', ansicht: 'seite', von: [0.7, 0.38], bis: [0.73, 0.82], farbe: 'fuge' },
-      { art: 'rechteck', ansicht: 'seite', von: [-0.52, 0.38], bis: [-0.49, 1.3], farbe: 'fuge' },
-      { art: 'rechteck', ansicht: 'seite', von: [-0.44, 0.76], bis: [-0.32, 0.79], farbe: 'chrom' },
-      // Seitenscheiben: Türscheibe und kleines Seitenfenster hinten
-      { art: 'polygon', ansicht: 'seite', farbe: 'glas', punkte: [[0.76, 0.88], [0.26, 1.29], [-0.44, 1.29], [-0.44, 0.88]] },
-      { art: 'polygon', ansicht: 'seite', farbe: 'glas', punkte: [[-0.58, 0.88], [-0.58, 1.29], [-0.7, 1.29], [-1.06, 0.88]] },
-      { art: 'rechteck', ansicht: 'seite', von: [-0.44, 1.25], bis: [0.3, 1.28], farbe: 'glasHell' },
-      // Helme (dezent, nur seitlich und vorne)
-      { art: 'helm', ansicht: 'seite', nur: 'links', mitte: [-0.2, 1.05], r: 0.08, farbe: 'helmFahrer', visier: 'vorne', schulter: [1.3, 1.6] },
-      { art: 'helm', ansicht: 'seite', nur: 'rechts', mitte: [-0.2, 1.05], r: 0.08, farbe: 'helmBeifahrer', visier: 'vorne', schulter: [1.3, 1.6] },
-      { art: 'nummer', ansicht: 'seite', mitte: [0.2, 0.65] },
-      { art: 'text', ansicht: 'seite', text: 'SENNHOF', mitte: [0, 0.27], farbe: 'sponsorHell', abBreite: 480 }, // zwischen den Radläufen
-
-      // --- Oben ---
-      { art: 'rechteck', ansicht: 'oben', von: [-0.88, 0.84], bis: [0.88, 1.99], farbe: 'haube' },  // Haube (Werk: blau)
-      { art: 'rechteck', ansicht: 'oben', von: [-0.66, 0.24], bis: [0.66, -0.68], farbe: 'dach' },  // Dach (Tannengrün: weiss)
-      { art: 'nummer', ansicht: 'oben', mitte: [0, 1.4], lesbarVon: 'vorne' },
-      { art: 'nummer', ansicht: 'oben', mitte: [0, -0.24], lesbarVon: 'hinten' },
-      { art: 'text', ansicht: 'oben', text: 'MURMELI', mitte: [0, 1.82], lesbarVon: 'vorne', farbe: 'sponsor0', abBreite: 480 },
-      { art: 'rechteck', ansicht: 'oben', von: [-0.7, -1.3], bis: [0.7, -1.75], farbe: 'sponsorFeld' },  // Kofferraum
-      { art: 'text', ansicht: 'oben', text: 'SENNHOF', mitte: [0, -1.52], lesbarVon: 'hinten', farbe: 'sponsorFeldSchrift', abBreite: 640 },
-
-      // --- Vorne ---
-      { art: 'polygon', ansicht: 'vorne', farbe: 'glas', punkte: [[-0.7, 0.88], [0.7, 0.88], [0.6, 1.3], [-0.6, 1.3]] },
-      { art: 'helm', ansicht: 'vorne', mitte: [0.32, 1.02], r: 0.075, farbe: 'helmFahrer', visier: 'mitte', schulter: [1.3, 1.6] },
-      { art: 'helm', ansicht: 'vorne', mitte: [-0.32, 1.02], r: 0.075, farbe: 'helmBeifahrer', visier: 'mitte', schulter: [1.3, 1.6] },
-      { art: 'rechteck', ansicht: 'vorne', von: [-0.62, 1.16], bis: [0.62, 1.3], farbe: 'banner' },
-      { art: 'text', ansicht: 'vorne', text: 'BERGBLICK', mitte: [0, 1.23], farbe: 'bannerSchrift', abBreite: 480 },
-      { art: 'rechteck', ansicht: 'vorne', von: [-0.8, 0.44], bis: [0.8, 0.76], farbe: 'gitter' },        // breiter Kühlergrill
-      { art: 'rechteck', ansicht: 'vorne', von: [-0.9, 0], bis: [0.9, 0.26], farbe: 'unten' },
-
-      // --- Hinten ---
-      { art: 'polygon', ansicht: 'hinten', farbe: 'glas', punkte: [[-0.68, 0.88], [0.68, 0.88], [0.6, 1.3], [-0.6, 1.3]] },
-      { art: 'rechteck', ansicht: 'hinten', von: [-0.48, 1.25], bis: [0.48, 1.275], farbe: 'glasHell' },
-      { art: 'rechteck', ansicht: 'hinten', von: [-0.84, 0.46], bis: [0.84, 0.78], farbe: 'schwarz' },     // Heckblende mit Lichtern
-      { art: 'rechteck', ansicht: 'hinten', von: [-0.9, 0], bis: [0.9, 0.26], farbe: 'unten' },
-      { art: 'kennzeichen', ansicht: 'hinten', mitte: [0, 0.62] },                                       // zwischen den Rücklichtern
-
-      // --- Spoilerlippe oben ---
-      { art: 'rechteck', ansicht: 'fluegel', von: [-0.74, -1.97], bis: [0.74, -2.0], farbe: 'akzent' },
-    ],
-  },  // Lanza 073 (Id l073, M8e): flaches, kurzes Mittelmotor-Coupé der Gruppe B (037-Typ, eigenes Design, kein Nachbau).
+  escorta,
+  // Lanza 073 (Id l073, M8e): flaches, kurzes Mittelmotor-Coupé der Gruppe B (037-Typ, eigenes Design, kein Nachbau).
   // Niedrige Keilnase, Kabine weit vorne mit grossen Scheiben, dahinter der Motordeckel mit Lüftungsschlitzen,
   // Lufteinlässe seitlich hinter den Türen, deutlich breitere Hinterkotflügel und Hinterräder, Doppelauspuff in der
   // Mitte hinten, kein Heckfenster. M8f: Heck als Keil statt Pritsche – der Deckel fällt nach hinten ab (ca. 9°), die
