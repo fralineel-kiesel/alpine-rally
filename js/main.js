@@ -1549,6 +1549,7 @@ const seiten = baueSeiten({
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
   vollbildGeht: () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen), // M9a (iPhone: nein)
   rallySeiten: () => rallyF.seiten, // M13d
+  dateiErlaubt: () => ablauf.ist('titel', 'menue') && !menue.gesperrt, // M15: Geister laden nur im Menü
 });
 // M13d: Rally. Zeit, Wetter, Auto und Batterie stellt sie nur für sich ein, die gemerkte Wahl der einzelnen Etappe bleibt
 rallyF = baueRallyFahrt({

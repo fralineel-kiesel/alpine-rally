@@ -170,6 +170,15 @@ export function trageEin(r, datum = new Date().toISOString()) {
   if (!schreibe(NAME_BESTEN, JSON.stringify(d))) return 0;
   return i < BESTEN_ANZAHL ? i + 1 : 0;
 }
+// Sicherung (M15): alles herausgeben, prüfen, zusammenführen (keine doppelten)
+export const alleBesten = () => besteLesen();
+export const bestenOk = (d) => !!d && typeof d === 'object' && !Array.isArray(d) && Object.entries(d).every(([k, l]) => R.laengen.some((n) => STUFEN.some((s) => schluessel(n, s) === k)) && Array.isArray(l) && l.length <= BESTEN_ANZAHL
+  && l.every((e) => e && typeof e === 'object' && Number.isInteger(e.gesamt) && e.gesamt > 0 && e.gesamt < 1e9 && Number.isInteger(e.rang) && e.rang > 0 && e.rang < 100 && Object.hasOwn(AUTO_MODELLE, e.auto) && typeof e.datum === 'string' && e.datum.length < 30 && !Number.isNaN(Date.parse(e.datum))));
+export function nimmBesteDazu(d) {
+  const da = besteLesen(); let neu = 0;
+  for (const [k, l] of Object.entries(d)) { const alt = Array.isArray(da[k]) ? da[k] : [], dazu = l.filter((e) => !alt.some((a) => a.gesamt === e.gesamt && a.datum === e.datum)).map(({ gesamt, rang, auto, datum }) => ({ gesamt, rang, auto, datum })); if (dazu.length) { da[k] = [...alt, ...dazu].sort((a, b) => a.gesamt - b.gesamt).slice(0, BESTEN_ANZAHL); neu += dazu.length; } }
+  return neu ? schreibe(NAME_BESTEN, JSON.stringify(da)) : true;
+}
 export function loescheBeste() { try { window.localStorage.removeItem(NAME_BESTEN); } catch { /* gesperrt */ } }
 
 // Zeit als Text: 2:23.58 (ohne führende Null, für die schmale Tabelle), Abstand +3.42 / +1:03.42

@@ -12,7 +12,7 @@
 //   { typ: 'info', hoehe, breite, zeichne(ctx, x, y, b, gewaehlt), waehlbar? }  freie Zeile
 //   { typ: 'zurueck' }                                     "ZURÜCK" (immer der letzte Punkt)
 //   { typ: 'kacheln', hoehe, kacheln: [{ text, zeile, bild(c, x, y, b, h), aktion }] }  grosse Kacheln nebeneinander (M13f): links/rechts
-//                                                          wechselt, Zeigen und Antippen gehen; seite.startPlatz = Nummer der vorgewählten
+//                                                          wechselt, Zeigen und Antippen gehen; seite.startPlatz = Nummer der vorgewählten; flach: true (M15) = kleine Textknöpfe in einer Zeile
 //   aktion mit knopf: true (M13f) = grosser Knopf (LOS!, RALLY STARTEN); fortschritt() = 0..1 füllt ihn als Balken, solange er gesperrt ist
 // text: Schlüssel aus js/texte.js oder eine Funktion, die den Text liefert. hinweis: ebenso (unten in der Tafel).
 // Eine Seite: { id, titel, eintraege (Liste oder Funktion), start?, oben?, logo?, zurueck?(), hinweis?, startKnopf?(), rollen?,
@@ -219,8 +219,8 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     else if (schliesse()) klang('zurueck');
   }
 
-  function zeigeMeldung(text, farbe = M.farbeWarnung) {
-    meldung = { text, farbe, bis: uhr + M.meldungDauer };
+  function zeigeMeldung(text, farbe = M.farbeWarnung, dauer = M.meldungDauer) {
+    meldung = { text, farbe, bis: uhr + dauer };
     schmutzig = true;
     if (farbe === M.farbeWarnung) klang('fehler'); // "SCHON BELEGT", "RESERVIERT" ...
   }
@@ -372,7 +372,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       if (e.typ === 'gruppe') b = textBreite(txt(e.text));
       else if (e.typ === 'info') b = typeof e.breite === 'function' ? e.breite() : e.breite || 0;
       else if (e.typ === 'taste') b = 10 + tasteLabel + 8 + SLOT * 2 + 4;
-      else if (e.typ === 'kacheln') b = 0;
+      else if (e.typ === 'kacheln') b = e.flach ? e.kacheln.reduce((a, k) => a + textBreite(txt(k.text)) + 14, 0) : 0;
       else { const w = wertBreite(e); b = 10 + textBreite(e.typ === 'zurueck' ? t('menue.zurueck') : txt(e.text)) + (w ? 10 + w : 0); }
       if (b > inhalt) inhalt = b;
       if (e.hinweis) inhalt = Math.max(inhalt, textBreite(txt(e.hinweis)));
@@ -472,6 +472,11 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
     }
     if (e.typ === 'kacheln') { // M13f
       const n = e.kacheln.length, luecke = 4, kb = Math.floor((xr - xi - luecke * (n - 1)) / n);
+      if (e.flach) { // M15: kleine Knöpfe nebeneinander in einer Zeile, so breit wie ihr Text
+        const w = e.kacheln.map((k) => textBreite(txt(k.text)) + 14), frei = Math.max(0, xr - xi - w.reduce((a, b) => a + b, 0)); let kx = xi;
+        e.kacheln.forEach((k, nr) => { const an = gewaehlt && o.platz === nr; if (an) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(kx - 3, y, w[nr], h); pixelText(c, ZEIGER, kx, ty, 1, M.farbeAuswahl); } pixelText(c, txt(k.text), kx + 10, ty, 1, an ? M.farbeAuswahl : M.farbeText); treffer.push({ nr: i, x: kx - 3, y, b: w[nr] + 3, h, platz: nr, kachel: true }); kx += w[nr] + frei / Math.max(1, n - 1); });
+        return;
+      }
       e.kacheln.forEach((k, nr) => {
         const kx = xi + nr * (kb + luecke), an = gewaehlt && o.platz === nr;
         c.fillStyle = an ? M.farbeAuswahl : M.farbeRegler; c.fillRect(kx, y, kb, h); // Rahmen

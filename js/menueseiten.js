@@ -12,6 +12,7 @@ import { ladeBestzeiten, ladeGesamtTop, loescheBestzeiten, formatDatum, hunderts
 import { AUTOS, auswahl } from './inhalte.js';
 import { loescheBeste } from './rally.js'; // M13d
 import { baueProfilSeiten } from './profil.js'; // M13e
+import { baueGeistSeiten } from './geistseiten.js';
 import { loescheEigene, gewaehlt, freunde } from './geistspeicher.js'; // M15
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos, vorschauKarte, waehleEtappe } from './etappenwahl.js';
 import { ZEITEN, HEUTE } from './tageszeit.js'; // M13a
@@ -365,7 +366,7 @@ export function baueSeiten(api) {
         autoWahlZeile,
         top10Kopf, // (M13d: steht in der Zeile AUTO, so hat unten der Weg zur Rally-Bestenliste Platz)
         ...block(liste.map((z, i) => zeitZeile(z, i + 1, neu(z), false)), 'bestzeiten.leerAuto', BESTZEITEN_ANZAHL),
-        { typ: 'aktion', text: 'rally.bestenliste', aktion: () => menue.oeffne(api.rallySeiten().besten) }, // M13d
+        { typ: 'kacheln', flach: true, text: 'rally.bestenliste', hoehe: 11, kacheln: [{ text: 'rally.bestenliste', aktion: () => menue.oeffne(api.rallySeiten().besten) }, { text: 'datei.knopf', aktion: () => menue.oeffne(geistSeiten.seite) }] }, // M13d, M15: zwei Knöpfe nebeneinander
         ZURUECK,
       ];
     },
@@ -931,7 +932,10 @@ export function baueSeiten(api) {
     },
   };
 
+  const geistSeiten = baueGeistSeiten({ menue, bausteine: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK }, autoId: () => modellJetzt().id, darf: () => (api.dateiErlaubt ? api.dateiErlaubt() : false) }); // M15
+
   return {
+    geistSeiten, dateien: geistSeiten.seite,
     teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)

@@ -1,7 +1,8 @@
 // Meilenstein 15 prüfen (Geisterauto, Wiederholung, Räder, Reparatur):  node tools/m15-test.mjs --alt <ordner 0.14> [--nur s,r,...]
 // (0.14: git worktree add <ordner> f6838fd). Chromium mit Software-Grafik; Gamepad, Touch und Handy-Formate nur emuliert.
 // s Räder einzeln und Schaden (Zufallsfolgen, Linos Fall, alte Spielstände); r Reparatur ohne Vorauswahl; a Aufzeichnung (Grösse, Genauigkeit, bit-gleiches Fahren);
-// p Speicher (Auswahl, voll, gesperrt, kaputt); g Geist auf der Strasse; gb Fahren bit-gleich mit Geist
+// p Speicher (Auswahl, voll, gesperrt, kaputt); g Geist auf der Strasse; gb Fahren bit-gleich mit Geist; d Dateien (teilen, laden, böse, Sicherung);
+// m Menüwege mit Tastatur, Gamepad, Maus, Touch hoch und quer
 import path from 'node:path';
 import { WURZEL } from './spiel-browser.mjs';
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; }, NUR = arg('--nur') ? arg('--nur').split(',') : null, teil = (k) => !NUR || NUR.includes(k), ALT = path.resolve(arg('--alt') || '../alt-0.14');
@@ -92,6 +93,48 @@ if (teil('gb')) REIHE.push(async () => {
   await Promise.all(STRECKEN.map(async (strecke) => { const [neu, alt] = await Promise.all([WURZEL, ALT].map((wurzel) => still(`strecke=${strecke}&aufloesung=320x180&baeume=aus`, { wurzel }))), x = { stil: 'mittel', auto: 'delto', wetter: 'trocken' };
     const [n, a] = await Promise.all([(async () => { await neu.ruf('fahre', { ...x, stil: 'flott' }, B); await neu.page.evaluate(() => { let k = 0; window.__bilder = 0; window.__proSchritt = () => { const A = window.__alpineRally; if (k++ % 2 === 0 && A.geist.aktiv) { A.geist.bild(1 / 60, A.aufnahme.zeit, A.rennen.zustand !== 'bereit', A.physik.x, A.physik.z, 0); if (A.geist.ort.an) window.__bilder++; } }; }); return neu.ruf('fahre', { ...x, geist: 'best' }, B); })(), alt.ruf('fahre', x, B)]);
     const b = await neu.page.evaluate(() => window.__bilder); melde(n.hash === a.hash && n.schritte === a.schritte && b > 5000 && !neu.fehler.length, `${strecke}: ${n.schritte} Schritte, ${n.zeit.toFixed(2)} s, ${b} Bilder mit Geist, Fingerabdruck ${n.hash === a.hash ? 'gleich' : 'ANDERS'} ${neu.fehler.slice(0, 2)}`); await neu.schliessen(); await alt.schliessen(); }));
+});
+
+if (teil('d')) REIHE.push(async () => {
+  titel('(d) Dateien: teilen, laden, böse Dateien, Sicherung und Zurückholen');
+  const [s, q] = await Promise.all(['alpen', 'finnland'].map((x) => still(`strecke=${x}&aufloesung=320x180&baeume=aus`))); const [, fremd] = await Promise.all([s.ruf('fahre', { stil: 'flott', auto: 'rt4' }, B), (async () => { await q.ruf('fahre', { stil: 'flott', auto: 'imprexa' }, B); return q.page.evaluate(async () => { const D = await import('/js/geistdatei.js'), G = window.__alpineRally.GS; (await import('/js/profil.js')).profil.name = 'MIA'; return D.geistText(G.lade(G.namen('alpineRally.geist:').find((n) => !n.endsWith('letzter')))); }); })()]);
+  for (const [ok, t] of await s.ruf('dateiTest', { fremd }, B)) melde(ok, t); melde(!s.fehler.length && !q.fehler.length, `keine Fehlermeldung ${s.fehler.slice(0, 2)}`); await s.schliessen(); await q.schliessen();
+});
+
+// Eine Seite mit eigener Eingabeart: drueck(was) geht auf die Zeile (Text-Schlüssel oder Geist-Name) und bestätigt, seiten(n) wechselt nach rechts/links
+const PAD = () => { window.__kn = []; navigator.getGamepads = () => [{ connected: true, id: 'x', mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, q) => ({ pressed: window.__kn.includes(q), value: window.__kn.includes(q) ? 1 : 0 })) }]; };
+const TOUCH = { hasTouch: true, isMobile: true, deviceScaleFactor: 1 }, GERAETE = { tastatur: {}, pad: { vor: PAD }, maus: {}, hoch: { breite: 402, hoehe: 874, geraet: TOUCH }, quer: { breite: 874, hoehe: 402, geraet: TOUCH } };
+async function bediene(art, adresse, lager) {
+  const s = await oeffne(adresse, GERAETE[art]), p = s.page, touch = art === 'hoch' || art === 'quer'; await s.laden(); await s.A((x) => { for (const k in x) localStorage.setItem(k, x[k]); }, lager); await s.laden(); await s.warte('titel'); s.p = p; s.touch = touch;
+  const lage = (was, platz) => s.A(([x, pl]) => { const m = window.__alpineRally.menue, l = typeof m.seite.eintraege === 'function' ? m.seite.eintraege() : m.seite.eintraege, i = l.findIndex((e) => e.text === x || e.geistName === x), h = m.treffer.find((q) => q.nr === i && (pl === null || q.platz === pl)), r = document.getElementById('hud').getBoundingClientRect(); return { i, wahl: m.wahl, platz: m.stapel.at(-1).platz, h: h && [h.x, h.y, h.b, h.h, h.mitte], r: [r.left, r.top, r.width, r.height] }; }, [was, platz]);
+  s.druck = async (n) => { await s.A((x) => { window.__kn = [x]; }, n); await p.waitForTimeout(70); await s.A(() => { window.__kn = []; }); await p.waitForTimeout(70); };
+  const punkt = async (q, x) => { const X = q.r[0] + x / 320 * q.r[2], Y = q.r[1] + (q.h[1] + q.h[3] / 2) / 180 * q.r[3]; if (touch) await p.touchscreen.tap(X, Y); else { await p.mouse.move(X, Y); await p.mouse.click(X, Y); } await p.waitForTimeout(170); };
+  const richtung = { hoch: ['ArrowUp', 12], runter: ['ArrowDown', 13], links: ['ArrowLeft', 14], rechts: ['ArrowRight', 15] }, taste = async (r) => { if (art === 'pad') await s.druck(richtung[r][1]); else await p.keyboard.press(richtung[r][0]); await p.waitForTimeout(40); };
+  s.hin = async (was, platz = null) => { for (let k = 0; k < 60; k++) { const q = await lage(was, platz); if (q.i < 0) throw new Error(`${art}: ${was} fehlt auf ${await s.seite()}`); if (art === 'maus' || touch) { if (q.h) return q; await p.waitForTimeout(60); continue; } if (q.wahl === q.i) { if (platz === null || q.platz === platz) return q; await taste('rechts'); continue; } await taste(q.wahl < q.i ? 'runter' : 'hoch'); } throw new Error(`${art}: ${was} nicht erreicht`); };
+  s.ok = async () => { if (art === 'pad') await s.druck(0); else await p.keyboard.press('Enter'); await p.waitForTimeout(170); };
+  s.drueck = async (was, platz = null) => { const q = await s.hin(was, platz); if (art === 'maus' || touch) await punkt(q, q.h[0] + Math.min(platz === null ? 40 : q.h[2] / 2, q.h[2] / 2)); else await s.ok(); };
+  s.weiter = async (was, wie = 1) => { const q = await s.hin(was); if (art === 'maus' || touch) await punkt(q, q.h[4] + 20 * wie); else await taste(wie > 0 ? 'rechts' : 'links'); };
+  s.zurueck = async () => { if (art === 'pad') await s.druck(1); else await p.keyboard.press('Escape'); await p.waitForTimeout(450); };
+  return s;
+}
+async function fahrtLager() { const s = await still('strecke=alpen&aufloesung=320x180&baeume=aus'); await s.ruf('fahre', { stil: 'flott', auto: 'rt4' }, B); const l = await s.ruf('speicher', {}, B); await s.schliessen(); delete l['alpineRally.einstellungen']; return l; }
+if (teil('m')) REIHE.push(async () => {
+  titel('(m) Menüwege mit jeder Eingabeart: Zeile GEIST, Geist teilen, Datei laden, Sicherung, Freund löschen, WIEDERHOLUNG');
+  const lager = await fahrtLager(), gn = Object.keys(lager).find((k) => k.endsWith(':rt4:t')), datei = (name, x) => ({ name, mimeType: 'application/json', buffer: Buffer.from(x) }), fremd = JSON.stringify({ alpineRally: 'geist', v: 1, geist: { ...JSON.parse(lager[gn]), name: 'MIA', land: 'SWE' } });
+  await Promise.all(Object.keys(GERAETE).map(async (art) => {
+    const s = await bediene(art, '', lager), p = s.page, zeig = async (seite) => { await s.A((x) => { const A = window.__alpineRally; if (!A.ablauf.ist('menue')) A.zumMenue(); A.menue.zeige(A.seiten.haupt, true); A.menue.oeffne(A.seiten[x]); }, seite); await p.waitForTimeout(700); }, w = () => s.A(() => window.__alpineRally.einstellungen.geist), text = (x) => s.A((q) => { const e = window.__alpineRally.menue.seite.eintraege().find((y) => y.text === q); return [e.neben() && e.neben().text, e.hinweis()].join(' | '); }, x);
+    await zeig('einzel'); const a = [await w()], n = []; for (let i = 0; i < 3; i++) { await s.weiter('etappe.geist'); a.push(await w()); n.push(await text('etappe.geist')); } const rollt = await s.A(() => window.__alpineRally.menue.rollen.max); melde(a.join() === 'best,letzter,aus,best' && rollt === 0, `${art}: Zeile GEIST ${a.join(' > ')} (${n[0]}), Seite passt ohne Rollen`);
+    // Bestzeiten: die zwei kleinen Knöpfe, dann teilen
+    await zeig('bestzeiten'); const passt = await s.A(() => window.__alpineRally.menue.rollen.max); await s.drueck('rally.bestenliste', 1); await s.warte('dateien'); await s.drueck('datei.teilen'); await s.warte('geistTeilen'); const [d] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), s.drueck(gn)]), fs = await import('node:fs'), inhalt = JSON.parse(fs.readFileSync(await d.path(), 'utf8'));
+    melde(passt === 0 && inhalt.alpineRally === 'geist' && inhalt.geist.auto === 'rt4' && /^alpine-geist-alpen-[a-z0-9-]+\.json$/.test(d.suggestedFilename()), `${art}: GEIST TEILEN speichert ${d.suggestedFilename()}`);
+    await s.zurueck(); await s.warte('dateien'); const [b] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), s.drueck('datei.sichern')]), si = fs.readFileSync(await b.path(), 'utf8'); melde(JSON.parse(si).alpineRally === 'sicherung', `${art}: ${b.suggestedFilename()} (${(si.length / 1024).toFixed(0)} KB)`);
+    // Laden: Auswahlfenster (Gamepad: Hinweis), danach in der Zeile GEIST, löschen
+    if (art === 'pad') { let auf = false; p.on('filechooser', () => { auf = true; }); await s.drueck('datei.laden'); await p.waitForTimeout(500); const h = await s.A(() => window.__alpineRally.menue.seite.eintraege()[2].hinweis()); melde(!auf && /MAUS/.test(h), `pad: statt der Dateiauswahl der Hinweis „${h}“`); await s.A((x) => window.__alpineRally.seiten.geistSeiten.nimm(new File([x], 'g.json')), fremd); } else { const [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 15000 }), s.drueck('datei.laden')]); await fc.setFiles(datei('mia.json', fremd)); }
+    await p.waitForFunction(() => window.__alpineRally.seiten.geistSeiten.letztes, null, { timeout: 15000 }); const e = await s.A(() => { const l = window.__alpineRally.seiten.geistSeiten.letztes; return [l.ok, l.name]; }); await s.drueck('datei.freunde'); await s.warte('geistFreunde'); await s.drueck(e[1]); await s.warte('frage'); await s.drueck('frage.ja'); await s.warte('geistFreunde'); const weg = await s.A((x) => localStorage.getItem(x), e[1]); melde(e[0] && weg === null && !s.fehler.length, `${art}: Freund-Geist geladen, wieder gelöscht ${s.fehler.slice(0, 2)}`);
+    if (art === 'maus') { // ins Fenster ziehen
+      await zeig('einzel'); await s.A((x) => { window.__alpineRally.seiten.geistSeiten.letztes = null; const dt = new DataTransfer(); dt.items.add(new File([x], 'mia.json', { type: 'application/json' })); for (const n of ['dragover', 'drop']) window.dispatchEvent(new DragEvent(n, { dataTransfer: dt, bubbles: true, cancelable: true })); }, fremd); await s.warte('dateien'); await p.waitForFunction(() => window.__alpineRally.seiten.geistSeiten.letztes); melde(await s.A(() => window.__alpineRally.seiten.geistSeiten.letztes.ok), 'maus: Datei ins Fenster gezogen, geladen'); }
+    await s.schliessen();
+  }));
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }

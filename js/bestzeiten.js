@@ -168,6 +168,39 @@ export function speichereBestzeit(etappe, eintrag) {
   }
 }
 
+// --- Sicherung (M15, js/geistdatei.js): alles herausgeben, strenge Prüfung, zusammenführen ---------------------------
+const zahlOk = (x, von, bis) => typeof x === 'number' && Number.isFinite(x) && x >= von && x <= bis, nullOder = (x, f) => x === null || x === undefined || f(x), datumOk = (x) => typeof x === 'string' && x.length < 30 && !Number.isNaN(Date.parse(x));
+export const etappeOk = (n) => /^[a-z][a-z0-9-]{1,59}$/.test(n) && !(n in {}), autoOk = (n) => typeof n === 'string' && /^[a-z0-9_]{1,20}$/i.test(n);
+const eintragOk = (e) => istObjekt(e) && zahlOk(e.zeit, 1, 36000) && Array.isArray(e.cps) && e.cps.length <= 30 && e.cps.every((c) => c === null || zahlOk(c, 0, 36000)) && nullOder(e.datum, datumOk) && nullOder(e.auto, autoOk)
+  && ['aufpralle', 'resets'].every((k) => nullOder(e[k], (x) => Number.isInteger(x) && x >= 0 && x < 1e6)) && nullOder(e.hoechstTempo, (x) => zahlOk(x, 0, 300)) && nullOder(e.tageszeit, (x) => CONFIG.tageszeit.zeiten.includes(x)) && nullOder(e.wetter, (x) => x === 'regen' || x === 'schneesturm')
+  && nullOder(e.spur, (l) => Array.isArray(l) && l.length > 1 && l.length < 3000 && l.every((x, i) => zahlOk(x, 0, 36000) && (!i || x > l[i - 1])));
+// Alles zum Sichern
+export const alles = () => { let d = {}; try { d = alleLesen(); } catch { /* nichts da */ } const b = {}, l = {}, s = {};
+  const gut = (e) => (eintragOk(e) ? e : eintragOk({ ...e, spur: null }) ? { ...e, spur: null } : null); // (eine kaputte Zeile verdirbt nie die ganze Sicherung)
+  for (const [et, je] of Object.entries(d)) if (etappeOk(et) && istObjekt(je)) for (const n of Object.keys(je)) { const liste = listeVon(d, et, n).map(gut).filter((e) => e && behaelter(e.auto) === n); if (liste.length) (b[et] ||= {})[n] = liste; }
+  for (const [et, e] of Object.entries(letzteLesen())) { const g = etappeOk(et) && istObjekt(e) && gut(e); if (g) l[et] = g; }
+  for (const [et, r] of Object.entries(leseSprungRekorde())) if (etappeOk(et) && istObjekt(r) && zahlOk(r.weite, 0, 1000)) s[et] = r;
+  return { bestzeiten: b, letzte: l, spruenge: s }; };
+// Stimmt das alles? (d wie von alles())
+export function allesOk(d) {
+  return istObjekt(d) && istObjekt(d.bestzeiten) && istObjekt(d.letzte) && istObjekt(d.spruenge)
+    && Object.entries(d.bestzeiten).every(([et, je]) => etappeOk(et) && istObjekt(je) && Object.entries(je).every(([b, l]) => (b === OHNE_AUTO || behaelter(b) === b) && Array.isArray(l) && l.length <= BESTZEITEN_ANZAHL && l.every((e) => eintragOk(e) && behaelter(e.auto) === b)))
+    && Object.entries(d.letzte).every(([et, e]) => etappeOk(et) && eintragOk(e)) && Object.entries(d.spruenge).every(([et, r]) => etappeOk(et) && istObjekt(r) && zahlOk(r.weite, 0, 1000) && nullOder(r.auto, autoOk) && nullOder(r.datum, datumOk));
+}
+// Dazunehmen: nie eine Zeit verlieren, keine doppelten (gleiche Zeit und gleiches Datum), je Liste die schnellsten 10. Ergebnis: { neu (Zeiten), gespeichert }
+export function nimmDazu(d) {
+  const da = alleLesen(); let neu = 0;
+  for (const [et, je] of Object.entries(d.bestzeiten)) for (const [b, l] of Object.entries(je)) {
+    const alt = listeVon(da, et, b), kennt = new Set(alt.map((e) => `${e.zeit}|${e.datum}`)), dazu = l.map(sauber).filter((e) => !kennt.has(`${e.zeit}|${e.datum}`) && kennt.add(`${e.zeit}|${e.datum}`)), liste = ordne([...alt, ...dazu]);
+    if (!dazu.length) continue; const ziel = etappeVon(da, et); da[et] = ziel; ziel[b] = liste; neu += liste.filter((e) => dazu.some((x) => x.zeit === e.zeit && x.datum === e.datum)).length;
+  }
+  const gespeichert = neu ? alleSchreiben(da) : true, L = letzteLesen(), S = leseSprungRekorde(); let l2 = false, s2 = false;
+  for (const [et, e] of Object.entries(d.letzte)) if (!L[et] || !(Date.parse(L[et].datum) >= Date.parse(e.datum))) { L[et] = { zeit: e.zeit, cps: e.cps, spur: sauberSpur(e.spur), datum: e.datum ?? null }; l2 = true; }
+  for (const [et, r] of Object.entries(d.spruenge)) if (!S[et] || !(S[et].weite >= r.weite)) { S[et] = { weite: r.weite, auto: r.auto ?? null, datum: r.datum ?? null }; s2 = true; }
+  if (l2 && !schreibe(LETZTER_SCHLUESSEL, JSON.stringify(L))) ersatzLetzter = L; if (s2) schreibe(SPRUNG_SPEICHER, JSON.stringify(S));
+  return { neu, gespeichert };
+}
+
 // Alle Bestzeiten löschen (alle Etappen, alle Autos, auch der alte Schlüssel bis 0.8g). Ergebnis: true = geklappt
 export function loescheBestzeiten() {
   ersatz = null;

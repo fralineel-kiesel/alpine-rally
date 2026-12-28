@@ -7,3 +7,4 @@
 - **B fertig:** `js/aufnahme.js` (20 Stellen je s, Leser), `js/geistcode.js` (packen), `js/geistspeicher.js` (Auswahl, Prüfung), `js/speicher.js` (`schreibe()`: Bestzeiten haben Vorrang).
   Rund 10 KB je Geist, im Mittel 3.5 mm daneben, Fahren bit-gleich. `einstellungen.geist` ('best' Standard). Tests a, p grün.
 - **C fertig:** `js/geist.js` (Muster-Durchsichtigkeit, Schildchen, Minimap-Punkt), Zeile GEIST auf EINZELETAPPE (Zeilen 10 statt 11 hoch), Vergleich gegen den Geist. Tests g, gb grün (bit-gleich mit Geist).
+- **D fertig:** `js/geistdatei.js` (teilen, sichern, streng prüfen), `js/geistseiten.js` (Seite GEISTER UND SICHERUNG hinter BESTZEITEN → GEISTER, DATEIEN), Zusammenführen in `js/bestzeiten.js` und `js/rally.js`. Tests d, m grün.

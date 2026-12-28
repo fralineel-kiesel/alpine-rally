@@ -2613,6 +2613,7 @@ export const CONFIG = {
     wegAb: 2.8,                // so nah vor der Kamera (Cockpit, Haube) ganz weg
     sichtweite: 700,           // weiter weg wird er nicht gezeichnet (m)
     farbe: '#cfe8ff', farbeStark: 0.26, // ein Hauch Hellblau über dem Lack, damit man ihn nie für ein echtes Auto hält
+    datei: { hoechstens: 4000000, geistHoechstens: 120000, weitWeg: 150 }, // Dateien: grösste Sicherung und grösster Geist (Zeichen), so weit (m) darf eine fremde Fahrt neben Start, Ziel und Strecke liegen
     bleibt: 4,                 // so lange (s) steht er nach seiner Fahrt noch da
     schild: { ab: 9, bis: 320, hoch: 2.0, deckt: 0.9, farbe: '#e8f4ff' }, // Name mit Fahne: sichtbar von / bis Abstand (m), Höhe darüber (m)
   },
