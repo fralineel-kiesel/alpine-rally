@@ -402,6 +402,14 @@ export const TEXTE = {
   'geist.hinweisAus': { de: 'DU FÄHRST ALLEIN', en: 'YOU DRIVE ALONE' },
   'geist.hinweisKeiner': { de: 'ENTSTEHT BEI DEINER NÄCHSTEN FERTIGEN FAHRT', en: 'APPEARS WITH YOUR NEXT FINISHED RUN' },
   'geist.hinweisWetter': { de: 'PASSEND ZUM GEWÜRFELTEN WETTER', en: 'MATCHES THE RANDOM WEATHER' },
+  // M15: Wiederholung
+  'ziel.wiederholung': { de: 'WIEDERHOLUNG', en: 'REPLAY' },
+  'wieder.titel': { de: 'WIEDERHOLUNG', en: 'REPLAY' },
+  'wieder.kamera': { de: 'KAMERA', en: 'CAMERA' },
+  'wieder.beenden': { de: 'BEENDEN', en: 'STOP' },
+  'wieder.tv': { de: 'FERNSEHEN', en: 'TV' },
+  'wieder.hinweis': { de: '{kamera} = KAMERA · {pause} = PAUSE', en: '{kamera} = CAMERA · {pause} = PAUSE' },
+  'wieder.hinweisTouch': { de: 'KAM = KAMERA · TIPPEN = PAUSE', en: 'KAM = CAMERA · TAP = PAUSE' },
   // M15: Geister als Datei, Sicherung (Seite DATEIEN hinter BESTZEITEN)
   'datei.knopf': { de: 'GEISTER, DATEIEN', en: 'GHOSTS, FILES' },
   'datei.titel': { de: 'GEISTER UND SICHERUNG', en: 'GHOSTS AND BACKUP' },

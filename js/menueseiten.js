@@ -911,6 +911,7 @@ export function baueSeiten(api) {
       const e = erg();
       const knoepfe = [
         { typ: 'aktion', text: 'ziel.neuStarten', aktion: () => api.neuStarten() },
+        ...(api.wiederholung && api.wiederholung.geht() ? [{ typ: 'aktion', text: 'ziel.wiederholung', aktion: () => api.wiederholung.los() }] : []), // M15
         { typ: 'aktion', text: 'ziel.hauptmenue', aktion: () => api.zumHauptmenue() },
       ];
       if (!e) return knoepfe;
@@ -932,10 +933,19 @@ export function baueSeiten(api) {
     },
   };
 
+  // Pause in der Wiederholung (M15): schmale Tafel unten, das Bild bleibt gut zu sehen
+  const wiederPause = {
+    id: 'wiederPause', titel: 'wieder.titel', oben: 112, breite: 190, zurueck: () => api.wiederholung.weiter(), startKnopf: () => api.wiederholung.weiter(), kurztaste: (code) => { const T = einstellungen.tasten.kamera; if (code === T[0] || code === T[1]) api.wiederholung.kamera(); },
+    eintraege: () => [
+      { typ: 'aktion', text: 'pause.weiter', aktion: () => api.wiederholung.weiter() },
+      { typ: 'auswahl', text: 'wieder.kamera', optionen: () => api.wiederholung.kameras().map((k) => ({ wert: k, text: k === 'tv' ? 'wieder.tv' : `kamera.${k}` })), lesen: () => api.wiederholung.wahl(), setzen: (k) => api.wiederholung.kamera(k) },
+      { typ: 'aktion', text: 'wieder.beenden', aktion: () => api.wiederholung.beenden() },
+    ],
+  };
   const geistSeiten = baueGeistSeiten({ menue, bausteine: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK }, autoId: () => modellJetzt().id, darf: () => (api.dateiErlaubt ? api.dateiErlaubt() : false) }); // M15
 
   return {
-    geistSeiten, dateien: geistSeiten.seite,
+    geistSeiten, dateien: geistSeiten.seite, wiederPause,
     teile: { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen }, // M13d: Bausteine für js/rallyseiten.js
     ziel: zielSeite,
     garage, // M8c: Vorschau-Rahmen der Garage (main.js)

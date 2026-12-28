@@ -47,12 +47,12 @@ import { Flugphase } from './sprung.js'; // M10c: Sprünge mit Flugphase
 import { Getriebe } from './getriebe.js';
 import { baueAufheulen } from './tonfahrt.js';
 import { waehleFahrprofil, waehleMotorTon, profilAusAdresse, aktivesProfil, REFERENZ_PROFIL, tonWerte } from './fahrprofil.js';
-import { leseEingabe, aktualisierePad, pad, setzeAbfangen, eingabeLeeren, tastenName } from './input.js';
+import { leseEingabe, aktualisierePad, pad, setzeAbfangen, eingabeLeeren, tastenName, knopfName } from './input.js';
 import { baueTouch, beiTouchWechsel } from './touch.js'; // M9a: Touch-Knöpfe fürs Handy
 import { spielTick } from './haptik.js'; // M9a.1: Haptik bei Spielereignissen (nur Touch, Einstellung VOLL)
 import { baueHud, formatZeit } from './hud.js';
 import { baueTachos } from './tacho.js';
-import { pixelText } from './pixel.js';
+import { pixelText, textBreite } from './pixel.js';
 import { baueKollision } from './kollision.js';
 import { baueWand } from './wand.js'; // M10c.1
 import { baueAutoAufloesung } from './aufloesung.js'; // M10c.1
@@ -91,10 +91,12 @@ import { baueSchadenHud } from './schadenhud.js';
 import { heckmotor } from './autoteile.js';
 import { baueSchadenbild } from './schadenbild.js';
 import { baueSchadenFlug } from './schadenflug.js';
-import { baueAufnahme } from './aufnahme.js'; // M15: Fahrt aufzeichnen (Geist, Wiederholung)
+import { baueAufnahme, baueLeser } from './aufnahme.js'; // M15: Fahrt aufzeichnen (Geist, Wiederholung)
 import { BIT as FBIT } from './geistcode.js';
 import * as GS from './geistspeicher.js';
 import { baueGeist } from './geist.js';
+import { baueWiederholung } from './wiederholung.js';
+import { KAMERA_MODI } from './kameras.js';
 import { profil } from './profil.js';
 import { verlust as geistVerlust } from './speicher.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
@@ -588,7 +590,7 @@ function schadenMelden(dt) {
 }
 
 function neustart() {
-  geistFertig(); geist.waehle(null); aufnahme.start(!(rallyF && rallyF.aktiv)); // M15: aufgezeichnet wird nur die Einzeletappe
+  geistFertig(); geist.waehle(null); FE.schaden = -1; aufnahme.start(!(rallyF && rallyF.aktiv)); // M15: aufgezeichnet wird nur die Einzeletappe
   kams.setze(einstellungen.kamera, false); // M11d: neues Rennen und Neustart beginnen mit der STANDARD-KAMERA
   setzeAuf(CONFIG.strasse.spawnBeiMeter);
   rennen.zustand = 'bereit';
@@ -828,7 +830,7 @@ function physikSchritt(dt, e, nurFahren = false) {
       if (rennen.zustand === 'laeuft') {
         const st = CONFIG.querung.strafe * n;
         rennen.zeit += st; stat.skifahrer += n; stat.strafzeit += st;
-        zeigeMeldung(t('hud.skifahrer', { s: st }), 'rot');
+        zeigeMeldung(t('hud.skifahrer', { s: st }), 'rot'); aufnahme.ereignis({ art: 'strafe', s: st }); // (M15)
       }
       tonW = Math.max(tonW, 4); tonArt = WEICH; // (dumpfer, weicher Aufprall über den vorhandenen Aufprall-Ton)
       ton.skifahrerTreffer(); // M11c.1: dazu ein kurzer „Hoppla“-Ton
@@ -869,6 +871,7 @@ function physikSchritt(dt, e, nurFahren = false) {
   if (schaden.an && rennen.zustand === 'laeuft') schadenSchritt(dt, felsW, felsX, felsZ); // M14
   // M7a: für den Ton merken (stärkster Kontakt im Bild; die unsichtbaren Grenzen machen keinen Ton)
   if (tonW > tonInfo.wucht) { tonInfo.wucht = tonW; tonInfo.art = tonArt; }
+  if (tonW > 1) aufnahme.stoss(tonW, tonArt); // M15
   if (tonKontakt >= 0) { tonInfo.kontaktArt = tonKontakt; tonInfo.kontaktTempo = physik.tempo; }
   tonEingabe.gas = eingabe.gas; tonEingabe.bremse = eingabe.bremse; tonEingabe.handbremse = eingabe.handbremse;
 
@@ -976,7 +979,7 @@ function wasserSchritt(dt, q) {
     const ns = nahSee(welt.wasser, physik.x, physik.z);
     if (ns && ns.see.zurueck != null && ns.d < 2 && wasserBad.sicherS > ns.see.zurueck && wasserBad.sicherS < ns.see.zurueck + 250) wasserBad.sicherS = ns.see.zurueck;
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
-    ton.platsch(1);
+    ton.platsch(1); aufnahme.ereignis({ art: 'platsch', y: b.h + tiefe }); // (M15)
     schaden.wasser(); // M14
     staub.spritzer(physik.x, b.h + tiefe, physik.z, W.spritzer, 1);
     return;
@@ -1015,7 +1018,7 @@ function absturzSchritt(dt, q) {
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
     zeigeMeldung(t('hud.absturz'), 'rot');
     schaden.absturz(); // M14
-    ton.absturzTon(); // M11c.1: fallendes Pfeifen, dumpfer Aufschlag
+    ton.absturzTon(); aufnahme.ereignis({ art: 'absturz' }); // M11c.1: fallendes Pfeifen, dumpfer Aufschlag (M15)
     return;
   }
   if (q.abstand <= netz.halbBei(q.s)) wasserBad.sicherS = q.s; // sichere Stelle: auf der Fahrbahn der Etappe
@@ -1446,7 +1449,7 @@ function countdownSchritt(dt) {
 // Auch GO! und die Wartezeit bis zum Zielbildschirm laufen hier (genau auf 1/120 s, in der Pause eingefroren).
 function rennSchritt(dt, e) {
   if (ablauf.zustand === 'countdown') { countdownSchritt(dt); aufnahme.schritt(rennen.zustand); return; }
-  physikSchritt(dt, e); aufnahme.schritt(rennen.zustand);
+  physikSchritt(dt, e); aufnahme.schritt(rennen.zustand); fahrtEreignisse(); // M15
   if (lauf.go > 0) lauf.go = Math.max(0, lauf.go - dt);
   // Ziel erreicht -> Zeit eintragen; nach rennablauf.zielSchirmNach Sekunden kommt der Zielbildschirm
   if (rennen.zustand === 'ziel') {
@@ -1504,6 +1507,77 @@ function geistFertig() {
   if (!r.gespeichert && lauf.ergebnis) { lauf.ergebnis.geistHinweis = 'geist.voll'; menue.neuZeichnen(); }
 }
 window.addEventListener('pagehide', () => geistFertig());
+// Ereignisse der Fahrt für die Wiederholung merken: Landung und jeder neue Schaden (nach jedem Rechenschritt, meistens nichts zu tun)
+const FE = { schaden: -1, landung: 0, treffer: 0 };
+function fahrtEreignisse() {
+  if (!aufnahme.laeuft || !aufnahme.an) { FE.schaden = -1; return; }
+  if (FE.schaden < 0) { FE.schaden = schaden.nr; FE.landung = flug.ereignis.landung; FE.treffer = schaden.treffer; FE.anfang = schaden.stand(); return; }
+  if (FE.schaden !== schaden.nr) { const L = schaden.letzter, neu = schaden.treffer !== FE.treffer; FE.schaden = schaden.nr; FE.treffer = schaden.treffer; aufnahme.ereignis({ art: 'schaden', z: schaden.stand(), neuAb: neu ? L.neuAb : 0, scheibe: neu && L.art === 'aufprall' ? Math.max(L.vorne, L.links, L.rechts, L.hinten) : 0 }); }
+  if (FE.landung !== flug.ereignis.landung) { const L = flug.letzteLandung; FE.landung = flug.ereignis.landung; aufnahme.ereignis({ art: 'landung', haerte: L.haerte, klasse: L.klasse }); }
+}
+
+// --- Wiederholung (M15): Die Aufzeichnung wird in Fahrphysik, Getriebe und Flug eingetragen, alles andere (Auto, Staub, Ton, Kameras) läuft wie beim Fahren.
+// Die Zeitmessung läuft nicht, danach steht alles wieder genau wie im Zielbildschirm. Die Bildregie steht in js/wiederholung.js
+const wieder = baueWiederholung({
+  strecke, kamera, boden: bodenHoehe, fels: (x, z) => welt.felsHoehe(x, z), halb: (s) => netz.halbBei(s), frei: (x, z, r) => kollision.frei(x, z, r),
+  wasser: (x, z) => (welt.wasser.an ? wasserTiefe(welt.wasser, x, z, bodenHoehe(x, z)) : -1), baeume: () => [...deko.nadelbaeume, ...(pflanzen.laubbaeume || [])], bauten: () => [...leben.belegt, ...(startZiel.belegt || [])],
+  dinge: () => [...(pflanzen.steine || []), ...(pflanzen.felsen || []), ...(pflanzen.staemme || [])].map((h) => ({ x: h.x, z: h.z, y: h.y, h: h.h || 1.4, r: (h.b || 1.6) / 2 })).concat(kuehe.hindernisse.map((h) => ({ x: h.x, z: h.z, r: h.r, h: 1.7 }))),
+  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
+});
+const WE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, WO = {}, wq = {}; let wiederVorher = null, wiederNr = 0, wiederLeser = null, wiederLaut = 1, wiederStrafe = 0, wiederUhr = 0, wiederSchnitt = -1, wiederVV = 0, wiederVS = 0, wiederAlt = -1;
+const wiederKameras = () => ['tv', ...KAMERA_MODI.filter((k) => k !== 'cockpit' || auto.innenraum)];
+const zahlenVon = (o) => Object.fromEntries(Object.entries(o).filter(([, w]) => typeof w !== 'object' && typeof w !== 'function'));
+function wiederStart() {
+  if (ablauf.zustand !== 'ziel' || !aufnahme.brauchbar) return; geistFertig(); aufnahme.ende(); geist.waehle(null); const L = flug.letzteLandung;
+  wiederVorher = { physik: zahlenVon(physik), getriebe: zahlenVon(getriebe), flug: zahlenVon(flug), landung: { ...L }, licht: { ...lichtEin }, ton: { ...tonEingabe }, untergrund, s: rennen.letztesS, dreck: { ...dreck }, schaden: schaden.stand(), schadenAn: schaden.an, kamera: kams.modus, hell: umgebungslicht.intensity };
+  schaden.setze(FE.anfang || null, false); schadenFlug.leeren(); dreck.menge = 0; dreck.hoch = false; wand.strafeAus(); querungen.zuruecksetzen(); staub.leeren(); gischt.leeren(); federung.reset();
+  if (tageszeit.zeit === 'nacht') umgebungslicht.intensity *= CONFIG.wiederholung.nachtHell;
+  wiederNr = 0; wiederStrafe = 0; wiederUhr = 0; wiederSchnitt = -1; wiederAlt = -1; wiederLeser = baueLeser({ reihen: aufnahme.reihen, n: aufnahme.n, takt: aufnahme.takt }); wieder.wahl = 'tv'; wieder.start(wiederLeser, Math.min(wiederLeser.dauer, aufnahme.zielZeit + CONFIG.wiederholung.ausrollen)); ablauf.wechsle('wiederholung');
+}
+function wiederEnde() {
+  if (!wieder.an) return; const V = wiederVorher; wieder.stopp(); wiederLeser = null; Object.assign(physik, V.physik); Object.assign(getriebe, V.getriebe); Object.assign(lichtEin, V.licht); Object.assign(tonEingabe, V.ton); Object.assign(dreck, V.dreck); Object.assign(flug.letzteLandung, V.landung); untergrund = V.untergrund; rennen.letztesS = V.s;
+  umgebungslicht.intensity = V.hell; schaden.setze(V.schaden, V.schadenAn); schadenFlug.leeren(); staub.leeren(); gischt.leeren(); schadenBild.treffer = 0; schadenBild.wartet = false; schadenHud.seit = 99; wiederVorher = null; kams.setze(V.kamera, false); kamera.fov = CONFIG.kamera.sichtfeld; kamera.updateProjectionMatrix(); kameraSofort(); ablauf.wechsle('ziel');
+}
+function wiederPausieren() { if (ablauf.zustand === 'wiederholung') { ablauf.wechsle('wiederPause'); ton.pauseTon(true); } }
+// Nächste Kamera (oder eine bestimmte): Fernsehen, HECK, VOGEL, HAUBE, COCKPIT
+function wiederKamera(k) { const l = wiederKameras(); wieder.wahl = k || l[(l.indexOf(wieder.wahl) + 1) % l.length]; wiederSchnitt = -1; menue.neuZeichnen(); }
+// Ein Bild: Zeit weiter, Zustand eintragen, Ereignisse auslösen. Ergebnis: vergangene Zeit in der Welt
+function wiederBild(dt) {
+  const d = wieder.weiter(dt), zeit = wieder.zeit, o = wiederLeser.bei(zeit, WO), si = Math.sin(o.w), co = Math.cos(o.w), p = physik; wiederUhr += dt; if (wieder.fertig) { wiederEnde(); return 0; }
+  p.x = o.x; p.z = o.z; p.richtung = Math.atan2(si, co); p.vx = o.vx; p.vz = o.vz; p.vVor = o.vx * si + o.vz * co; p.vSeit = o.vx * co - o.vz * si; p.lenkwinkel = o.lenk; p.driftWinkel = o.tempo > 2 ? Math.atan2(p.vSeit, Math.abs(p.vVor)) * 180 / Math.PI : 0;
+  if (d > 0) { const k = 1 - Math.exp(-14 * d), ein = wiederAlt < 0; p.beschlVor += ((ein ? 0 : begrenze((p.vVor - wiederVV) / d, -20, 20)) - p.beschlVor) * k; p.beschlSeit += ((ein ? 0 : begrenze(((o.vx - wiederVxAlt.x) * co - (o.vz - wiederVxAlt.z) * si) / d, -20, 20)) - p.beschlSeit) * k; }
+  wiederVV = p.vVor; wiederVxAlt.x = o.vx; wiederVxAlt.z = o.vz; const g = getriebe, luft = (o.bits & FBIT.luft) !== 0; g.gang = o.gang; g.schaltet = (o.bits & FBIT.schaltet) !== 0; g.zielGang = o.gang; g.drehzahl = o.dz; g.ladedruck = o.lade;
+  if (g.schaltet) { const G = wiederLeser.fahrt.reihen.gang; for (let i = o.stelle; i < Math.min(wiederLeser.fahrt.n, o.stelle + 14); i++) if (G[i] !== o.gang) { g.zielGang = G[i]; break; } }
+  if (luft && !flug.inLuft) flug.ereignis.abheben++; if (!luft && flug.inLuft) flug.ereignis.landung++; flug.inLuft = luft; flug.y = o.y; flug.nick = o.nx; flug.ueberBoden = luft ? Math.max(0, o.y - bodenHoehe(o.x, o.z)) : 0;
+  const hand = (o.bits & FBIT.hand) !== 0; WE.gas = lichtEin.gas = tonEingabe.gas = o.gang < 0 ? 0 : o.gas; WE.handbremse = lichtEin.handbremse = tonEingabe.handbremse = hand; WE.bremse = lichtEin.bremse = tonEingabe.bremse = !hand && o.bits & FBIT.bremse ? 1 : 0;
+  untergrund = welt.bodenBei(o.x, o.z).art; strecke.abfrage(o.x, o.z, wq); rennen.letztesS = wq.s;
+  if (querungen.an) { const n = querungen.schritt(zeit, wq.s, wq.abstand, o.tempo, o.x, o.z, si, co, CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, luft); if (n) ton.skifahrerTreffer(); }
+  for (const E = aufnahme.ereignisse; wiederNr < E.length && E[wiederNr].t <= zeit; wiederNr++) {
+    const x = E[wiederNr];
+    if (x.art === 'stoss') { if (x.wucht > tonInfo.wucht) { tonInfo.wucht = x.wucht; tonInfo.art = x.stoff; } if (x.wucht > 4) wolken().stoss(o.x, bodenHoehe(o.x, o.z), o.z, Math.round(Math.min(10, x.wucht)), 0.3 + Math.min(0.7, x.wucht / 20), untergrund); kams.stoss(Math.min(1, x.wucht / CONFIG.kamera.modi.haube.ruckWucht)); }
+    else if (x.art === 'schaden') { schaden.setze(x.z, false); if (x.scheibe > 0.35) ton.schadenTon('scheibe', 0.4 + 0.6 * x.scheibe); if (x.neuAb) { schadenZeigen(0, true); ton.schadenTon('teil', 0.8, 0.12); schadenFlug.wirf(x.neuAb, autoSchaden, auto, p.vx, p.vz); } }
+    else if (x.art === 'landung') { flug.letzteLandung.haerte = x.haerte; flug.letzteLandung.klasse = x.klasse; } else if (x.art === 'strafe') wiederStrafe += x.s;
+    else if (x.art === 'platsch') { ton.platsch(1); staub.spritzer(o.x, x.y, o.z, CONFIG.wasser.bad.spritzer, 1); } else if (x.art === 'absturz') ton.absturzTon();
+  }
+  wiederAlt = zeit; return d;
+}
+const wiederVxAlt = { x: 0, z: 0 };
+// Nach dem Zeichnen des Autos: Drehzahl kommt fertig aus der Aufzeichnung; beim Absturz fällt es wie aufgezeichnet
+function wiederNachher() { sk.frei = 0; const P = auto.objekt.position; if (P.y - WO.y > 0.35) { P.y = WO.y; auto.objekt.rotation.x = -WO.nx; } }
+function wiederKameraBild(dt) {
+  const art = wieder.art, hart = wiederSchnitt !== wieder.schnitt || wiederAlt === 0, P = auto.objekt.position;
+  if (hart) { wiederSchnitt = wieder.schnitt; if (art !== 'tv') { kams.setze(art, false); kam.yaw = physik.richtung; kameraZiel(); kam.pos.copy(kam.ziel); kams.sofort(); } else kams.setze('heck', false); }
+  if (art !== 'tv') { if (hart) { kamera.fov = CONFIG.kamera.sichtfeld; kamera.updateProjectionMatrix(); } kameraFuehren(dt); wiederLaut = 1; return; }
+  ruckSetzen(0); auto.cockpitSicht(false); staub.abstand(0); gischt.abstand(0); schadenFlug.innen = false; schadenFlug.rauch.abstand(0); wieder.kamera(dt, P.x, P.y, P.z, physik.vx, physik.vz, hart); const T = CONFIG.wiederholung.ton;
+  kam.pos.copy(kamera.position); kam.yaw = Math.atan2(P.x - kam.pos.x, P.z - kam.pos.z); welt.himmel.position.copy(kamera.position); const f = begrenze((wieder.abstand - T.nah) / (T.fern - T.nah), 0, 1); wiederLaut = 1 + (T.leise - 1) * Math.sqrt(f);
+}
+// Einblendung: Zeit und kleiner Schriftzug, am Anfang kurz die Tasten
+function wiederZeit(c, dt) {
+  const zeit = wieder.zeit >= aufnahme.zielZeit ? rennen.endZeit : wieder.zeit + wiederStrafe, s = t('wieder.titel'), b = textBreite(s) + 18; c.fillStyle = 'rgba(14, 20, 28, 0.72)'; c.fillRect(6, 6, b, 12); if (Math.floor(wiederUhr * 1.4) % 2 === 0) { c.fillStyle = '#ff3c30'; c.fillRect(11, 9, 5, 5); c.fillRect(10, 10, 7, 3); c.fillRect(12, 8, 3, 7); } pixelText(c, s, 20, 8, 1, '#ffffff');
+  const z = formatZeit(zeit); c.fillStyle = 'rgba(14, 20, 28, 0.72)'; c.fillRect(6, 19, textBreite(z) + 10, 12); pixelText(c, z, 11, 21, 1, CONFIG.menue.farbeTitel);
+  const H0 = CONFIG.wiederholung.hinweis; if (ablauf.zustand === 'wiederholung' && wiederUhr < H0) { const x = touch.an ? t('wieder.hinweisTouch') : t('wieder.hinweis', { kamera: pad.da && menue.letzteEingabe === 'gamepad' ? knopfName(einstellungen.kameraKnopf) : tastenName(einstellungen.tasten.kamera[0]), pause: pad.da && menue.letzteEingabe === 'gamepad' ? knopfName(CONFIG.menue.gamepad.bestaetigen) : tastenName('Escape') }), w = textBreite(x) + 12; c.globalAlpha = Math.min(1, (H0 - wiederUhr) * 2); c.fillStyle = 'rgba(14, 20, 28, 0.72)'; c.fillRect(160 - w / 2, 164, w, 12); pixelText(c, x, 160, 166, 1, CONFIG.menue.farbeText, 'mitte'); c.globalAlpha = 1; }
+}
+
 // Pause aus dem Rennen oder dem Countdown (nicht im Zielbildschirm); Weiter geht dorthin zurück
 function pausieren() {
   if (!ablauf.ist('rennen', 'countdown')) return;
@@ -1549,6 +1623,7 @@ const seiten = baueSeiten({
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
   vollbildGeht: () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen), // M9a (iPhone: nein)
   rallySeiten: () => rallyF.seiten, // M13d
+  wiederholung: { geht: () => aufnahme.brauchbar, los: () => wiederStart(), weiter: () => { ablauf.wechsle('wiederholung'); }, beenden: () => wiederEnde(), kameras: () => wiederKameras(), wahl: () => wieder.wahl, kamera: (k) => wiederKamera(k) }, // M15
   dateiErlaubt: () => ablauf.ist('titel', 'menue') && !menue.gesperrt, // M15: Geister laden nur im Menü
 });
 // M13d: Rally. Zeit, Wetter, Auto und Batterie stellt sie nur für sich ein, die gemerkte Wahl der einzelnen Etappe bleibt
@@ -1641,10 +1716,14 @@ ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.a
 ablauf.registriere('rally', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => { if (alt !== 'menue') { neustart(); demoStarten(); } menue.zeige(seite); } });
 // M5b: Countdown (Welt läuft, Auto gesperrt, HUD ohne Menü) und Zielbildschirm (Welt läuft weiter, abgedunkelt)
 ablauf.registriere('countdown', { welt: 'rennen', hud: true, betreten: () => { eingabeLeeren(); akku = 0; } });
+// M15: Wiederholung: die Welt läuft nach der Aufzeichnung, kein HUD ausser Zeit und Schriftzug; in ihrer Pause steht alles still
+ablauf.registriere('wiederholung', { welt: 'wiederholung', betreten: () => { eingabeLeeren(); } });
+ablauf.registriere('wiederPause', { welt: null, menue: true, betreten: () => menue.zeige(seiten.wiederPause, true) });
 ablauf.registriere('ziel', {
   welt: 'rennen', hud: true, menue: true, abdunkeln: RA.abdunkeln,
   // M7a: lange Fanfare bei neuer Bestzeit (M8h: dieselbe beim Gesamtrekord)
-  betreten: () => {
+  betreten: (alt) => {
+    if (alt === 'wiederholung' || alt === 'wiederPause') { menue.zeige(seiten.ziel, true); return; } // (M15: zurück aus der Wiederholung, ohne Fanfare)
     if (rallyF.aktiv) { menue.zeige(rallyF.seiten.ziel, true); if (rallyF.etappensieg || (lauf.ergebnis && lauf.ergebnis.neueBest)) ton.fanfare(true); return; } // M13d
     menue.zeige(seiten.ziel, true); if (lauf.ergebnis && (lauf.ergebnis.neueBest || lauf.ergebnis.gesamtRekord)) ton.fanfare(true); },
 });
@@ -1676,9 +1755,13 @@ document.addEventListener('fullscreenchange', () => {
   if (!an) pausieren();
 });
 // Tastatur im Menü (im Rennen geht alles wie bisher an die Fahr-Eingabe)
-setzeAbfangen((code, wiederholt) => (ablauf.def && ablauf.def.menue ? menue.taste(code, wiederholt) : false));
+setzeAbfangen((code, wiederholt) => {
+  if (ablauf.zustand === 'wiederholung' && ['Space', 'Enter', 'NumpadEnter', 'Backspace'].includes(code)) { if (!wiederholt) wiederPausieren(); return true; } // M15
+  return ablauf.def && ablauf.def.menue ? menue.taste(code, wiederholt) : false;
+});
 // Maus im Menü: Punkt im 320x180-Raster
 function mausAnMenue(ev, art) {
+  if (ablauf.zustand === 'wiederholung' && art === 'druecken' && ev.button === 0 && !touch.mausIgnorieren(ev) && !(ev.target && ev.target.closest && ev.target.closest('button, .touch'))) { wiederPausieren(); return; } // M15: Klick ins Bild = Pause
   if (!ablauf.def || !ablauf.def.menue) return;
   if (fahrlabor && ev.target && fahrlabor.panel.contains(ev.target)) return; // M8a: Klicks im Fahr-Labor gehören dem Panel
   if (touch.mausIgnorieren(ev)) return; // M9a: vom Browser nachgemachte Klicks nach einer Berührung, Maus auf einem Touch-Knopf
@@ -1686,13 +1769,14 @@ function mausAnMenue(ev, art) {
   const r = hudLeinwand.getBoundingClientRect();
   menue.maus((ev.clientX - r.left) / r.width * B, (ev.clientY - r.top) / r.height * H, art);
 }
+window.addEventListener('touchstart', (ev) => { if (ablauf.zustand === 'wiederholung' && [...ev.changedTouches].some((f) => !touch.probe(f.clientX, f.clientY, true).el)) wiederPausieren(); }, { passive: true }); // M15: neben die Knöpfe tippen = Pause
 window.addEventListener('mousemove', (ev) => mausAnMenue(ev, 'bewegen'));
 window.addEventListener('mousedown', (ev) => mausAnMenue(ev, 'druecken'));
 window.addEventListener('mouseup', (ev) => mausAnMenue(ev, 'loslassen'));
 window.addEventListener('wheel', (ev) => { if (ablauf.def && ablauf.def.menue && ev.deltaY) menue.maus(0, 0, 'rad', ev.deltaY); }, { passive: true });
 // Fenster verlässt den Fokus oder Tab wird gewechselt: automatisch Pause
-window.addEventListener('blur', pausieren);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausieren(); });
+window.addEventListener('blur', () => { pausieren(); wiederPausieren(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pausieren(); wiederPausieren(); } });
 
 // M13f: Losfahren (LOS! und START der Rally-Etappe): die Zielflagge wischt übers Bild, dahinter beginnt der Countdown. Bis dahin nimmt das Menü nichts mehr an
 const flagge = baueFlagge(buehne);
@@ -1896,6 +1980,9 @@ function schleife(jetzt) {
   // Eingabe nur, wenn gefahren wird (Rennen, Countdown, Zielbildschirm; im Menü gehen Tasten an das Menü).
   // Hat sich der Zustand in diesem Bild erst geändert (Gamepad im Menü), gilt eine leere Eingabe.
   let e = LEER;
+  if (zustandVorher === ablauf.zustand && ablauf.zustand === 'wiederholung') { // M15: Pause, Kamera wechseln
+    e = leseEingabe(dt); if (e.kamera) wiederKamera(); if (e.pause || pad.neu[M.gamepad.bestaetigen] || pad.neu[M.gamepad.abbrechen]) wiederPausieren();
+  }
   if (zustandVorher === ablauf.zustand && ablauf.def.welt === 'rennen') {
     e = leseEingabe(dt);
     // nur für automatische Tests: Eingabe von aussen
@@ -1941,6 +2028,8 @@ function schleife(jetzt) {
       demo.schritt(SCHRITT);
       akku -= SCHRITT;
     }
+  } else if (def.welt === 'wiederholung') { // M15
+    dtWelt = anhalten ? 0 : wiederBild(dt); e = WE; akku = 0;
   } else {
     dtWelt = 0; // Pause: Physik, Zeit, R-Countdown, Staub, Zuschauer, Rauch stehen still
     akku = 0;
@@ -1948,10 +2037,10 @@ function schleife(jetzt) {
 
   if (dtWelt > 0) {
     const weg = Math.hypot(physik.x - xVor, physik.z - zVor) * Math.sign(physik.vVor || 1);
-    autoZeichnen(dt, weg);
-    if (flug.zonen.length) sprungBild(dt, def.welt === 'rennen' && ablauf.zustand === 'rennen'); // M10c
-    dreckSchritt(dt); // M8a
-    schadenZeigen(dt, def.welt === 'rennen'); if (def.welt === 'rennen') schadenMelden(dt); // M14
+    autoZeichnen(dtWelt, weg);
+    if (flug.zonen.length) sprungBild(dtWelt, (def.welt === 'rennen' && ablauf.zustand === 'rennen') || def.welt === 'wiederholung'); // M10c
+    dreckSchritt(dtWelt); // M8a
+    schadenZeigen(dtWelt, def.welt !== 'demo'); if (def.welt === 'wiederholung') wiederNachher(); if (def.welt === 'rennen') schadenMelden(dt); // M14
     // Staub (nur auf Schotter und Wiesenweg): Werte ohne neue Objekte übergeben
     const ea = def.welt === 'demo' ? demo.eingabe : e;
     staubAuto.x = physik.x; staubAuto.z = physik.z; staubAuto.y = auto.objekt.position.y;
@@ -1959,16 +2048,17 @@ function schleife(jetzt) {
     staubAuto.tempo = physik.tempo; staubAuto.drift = physik.driftWinkel;
     staubAuto.gas = ea.gas; staubAuto.handbremse = ea.handbremse; staubAuto.belag = untergrund;
     staubAuto.schotter = !wetter.regen && !!(CONFIG.staub.belaege && CONFIG.staub.belaege[untergrund]) && !flug.inLuft; // (M10c: in der Luft kein Reifenstaub)
-    staub.aktualisiere(dt, staubAuto);
+    staub.aktualisiere(dtWelt, staubAuto);
     if (wetter.regen || gischt.zustand.aktiv) { // M13c: Gischt hinter den Rädern, Pfützen spritzen
-      staubAuto.schotter = wetter.regen && !flug.inLuft && physik.tempo > 4; gischt.aktualisiere(dt, staubAuto);
-      if (wetter.regen && !flug.inLuft) { const p = regen.inPfuetze(physik.x, physik.z, physik.richtung, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS); if (p) pfuetze(p, def.welt === 'rennen'); }
+      staubAuto.schotter = wetter.regen && !flug.inLuft && physik.tempo > 4; gischt.aktualisiere(dtWelt, staubAuto);
+      if (wetter.regen && !flug.inLuft) { const p = regen.inPfuetze(physik.x, physik.z, physik.richtung, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS); if (p) pfuetze(p, def.welt !== 'demo'); }
     }
   }
   let schwarz = 0;
   if (buehneAn) buehnenBild(dt); // M13e: Service-Park oder Zielrampe statt der Welt
   else {
     if (def.welt === 'rennen') kameraFuehren(dt);
+    else if (def.welt === 'wiederholung') wiederKameraBild(dt); // M15
     else if (def.welt === 'demo') {
       auto.cockpitSicht(false); staub.abstand(0); gischt.abstand(0); schadenFlug.rauch.abstand(0); schadenFlug.innen = false; kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
       schwarz = demo.bild(dt, auto.objekt.position.y);
@@ -1991,7 +2081,7 @@ function schleife(jetzt) {
     himmel.aktualisiere(dtWelt, renderer.domElement.height, kamera);
     nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
     nachtwelt.aktualisiere(dtWelt, kamera, renderer.domElement.height, auto.objekt); // M13b
-    if (regen.gewitter(dtWelt) && def.welt === 'rennen') ton.donner(1);
+    if (regen.gewitter(dtWelt) && (def.welt === 'rennen' || def.welt === 'wiederholung')) ton.donner(1);
     if (wetter.nass && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
     regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel'); // M13c
     lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
@@ -2053,7 +2143,7 @@ function schleife(jetzt) {
       hudCtx.globalCompositeOperation = 'source-over';
     }
     if (geistSchild) { geistSchild = false; geist.maleSchild(hudCtx); }
-  } else { hudCtx.clearRect(0, 0, B, H); hud.leeren(); } // (M9a.2: auch die Ebenen von HUD-GRÖSSE KLEIN / GROSS)
+  } else { hudCtx.clearRect(0, 0, B, H); hud.leeren(); if (wieder.an) wiederZeit(hudCtx, dt); /* M15 */ } // (M9a.2: auch die Ebenen von HUD-GRÖSSE KLEIN / GROSS)
   const k = dt / M.blende;
   dunkel = nach(dunkel, def.abdunkeln, k * 0.5);
   sicht = nach(sicht, def.menue ? 1 : 0, k);
@@ -2083,7 +2173,7 @@ function paceSignal(notes, imRennen) {
 }
 
 // --- Ton (M7a): einmal pro Bild die Zahlen aus dem Spiel an js/audio.js (keine neuen Objekte) ---
-const TON_MODUS = { rennen: 'rennen', countdown: 'countdown', pause: 'pause', ziel: 'ziel' };
+const TON_MODUS = { wiederholung: 'rennen', wiederPause: 'pause', rennen: 'rennen', countdown: 'countdown', pause: 'pause', ziel: 'ziel' };
 // M7b: Musik auf Titel und Menü (auch mit der Demo-Fahrt dahinter), leise in der Pause und auf dem Zielbildschirm
 const MUSIK_MODUS = { titel: 'menue', menue: 'menue', rally: 'menue', pause: 'pause', ziel: 'ziel' };
 const tonZ = {
@@ -2121,6 +2211,7 @@ function tonBild(dt) {
   hapSchaltet = getriebe.schaltet;
   tonZ.modus = TON_MODUS[ablauf.zustand] || 'aus'; // Titel, Menü, Demo-Fahrt: stumm (nur Musik)
   tonZ.musikModus = MUSIK_MODUS[ablauf.zustand] || 'aus';
+  tonZ.motorMal = wieder.an ? wiederLaut : 1; // M15: Fernsehkamera: weiter weg ist der Motor leiser
   tonZ.hx = kam.pos.x; tonZ.hz = kam.pos.z; tonZ.hyaw = kam.yaw; tonZ.s = rennen.letztesS;
   tonZ.drehzahl = anzeigeDrehzahl(); tonZ.inLuft = flug.inLuft; tonZ.gang = getriebe.gang; // inLuft: Motor dreht in der Luft frei (M10c)
   tonZ.zielGang = getriebe.zielGang; tonZ.schaltet = getriebe.schaltet; // Schaltton (M10d: war seit M10c versehentlich auskommentiert)
@@ -2223,7 +2314,7 @@ window.__alpineRally = {
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
   get rallyF() { return rallyF; }, get buehne() { return buehneSeite ? buehneSeite.buehne : null; }, // M13d, M13e (Tests): Rally, 3D-Bühne
-  aufnahme, GS, geistFertig, geistMessung, geist, // M15 (Tests)
+  aufnahme, GS, geistFertig, geistMessung, geist, wieder, wiederStart, wiederEnde, wiederBild, wiederNachher, wiederKamera, wiederKameraBild, wiederPausieren, // M15 (Tests)
   schaden, wandTreffer, schadenHud, schadenFlug, schadenZeigen, get autoSchaden() { return autoSchaden; }, // M14 (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer

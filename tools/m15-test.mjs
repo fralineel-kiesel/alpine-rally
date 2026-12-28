@@ -2,7 +2,7 @@
 // (0.14: git worktree add <ordner> f6838fd). Chromium mit Software-Grafik; Gamepad, Touch und Handy-Formate nur emuliert.
 // s Räder einzeln und Schaden (Zufallsfolgen, Linos Fall, alte Spielstände); r Reparatur ohne Vorauswahl; a Aufzeichnung (Grösse, Genauigkeit, bit-gleiches Fahren);
 // p Speicher (Auswahl, voll, gesperrt, kaputt); g Geist auf der Strasse; gb Fahren bit-gleich mit Geist; d Dateien (teilen, laden, böse, Sicherung);
-// m Menüwege mit Tastatur, Gamepad, Maus, Touch hoch und quer
+// m Menüwege mit Tastatur, Gamepad, Maus, Touch hoch und quer; w Wiederholung (Kameraplätze, trägt nichts ein, Schaden); wm Wiederholung bedienen mit jeder Eingabeart
 import path from 'node:path';
 import { WURZEL } from './spiel-browser.mjs';
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; }, NUR = arg('--nur') ? arg('--nur').split(',') : null, teil = (k) => !NUR || NUR.includes(k), ALT = path.resolve(arg('--alt') || '../alt-0.14');
@@ -119,7 +119,7 @@ async function bediene(art, adresse, lager) {
 }
 async function fahrtLager() { const s = await still('strecke=alpen&aufloesung=320x180&baeume=aus'); await s.ruf('fahre', { stil: 'flott', auto: 'rt4' }, B); const l = await s.ruf('speicher', {}, B); await s.schliessen(); delete l['alpineRally.einstellungen']; return l; }
 if (teil('m')) REIHE.push(async () => {
-  titel('(m) Menüwege mit jeder Eingabeart: Zeile GEIST, Geist teilen, Datei laden, Sicherung, Freund löschen, WIEDERHOLUNG');
+  titel('(m) Menüwege mit jeder Eingabeart: Zeile GEIST, Geist teilen, Datei laden, Sicherung, Freund löschen');
   const lager = await fahrtLager(), gn = Object.keys(lager).find((k) => k.endsWith(':rt4:t')), datei = (name, x) => ({ name, mimeType: 'application/json', buffer: Buffer.from(x) }), fremd = JSON.stringify({ alpineRally: 'geist', v: 1, geist: { ...JSON.parse(lager[gn]), name: 'MIA', land: 'SWE' } });
   await Promise.all(Object.keys(GERAETE).map(async (art) => {
     const s = await bediene(art, '', lager), p = s.page, zeig = async (seite) => { await s.A((x) => { const A = window.__alpineRally; if (!A.ablauf.ist('menue')) A.zumMenue(); A.menue.zeige(A.seiten.haupt, true); A.menue.oeffne(A.seiten[x]); }, seite); await p.waitForTimeout(700); }, w = () => s.A(() => window.__alpineRally.einstellungen.geist), text = (x) => s.A((q) => { const e = window.__alpineRally.menue.seite.eintraege().find((y) => y.text === q); return [e.neben() && e.neben().text, e.hinweis()].join(' | '); }, x);
@@ -135,6 +135,26 @@ if (teil('m')) REIHE.push(async () => {
       await zeig('einzel'); await s.A((x) => { window.__alpineRally.seiten.geistSeiten.letztes = null; const dt = new DataTransfer(); dt.items.add(new File([x], 'mia.json', { type: 'application/json' })); for (const n of ['dragover', 'drop']) window.dispatchEvent(new DragEvent(n, { dataTransfer: dt, bubbles: true, cancelable: true })); }, fremd); await s.warte('dateien'); await p.waitForFunction(() => window.__alpineRally.seiten.geistSeiten.letztes); melde(await s.A(() => window.__alpineRally.seiten.geistSeiten.letztes.ok), 'maus: Datei ins Fenster gezogen, geladen'); }
     await s.schliessen();
   }));
+});
+
+if (teil('w')) REIHE.push(async () => {
+  titel('(w) Wiederholung: Kameraplätze, freie Sicht, Schaden im richtigen Moment, nichts wird eingetragen, alles steht danach wie vorher');
+  await Promise.all(STRECKEN.map(async (strecke) => { const s = await still(`strecke=${strecke}&aufloesung=320x180`); await s.ruf('fahre', { stil: 'flott', auto: strecke === 'finnland' ? 'escorta' : 'rt4', skifahrer: true }, B); const l = await s.ruf('wiederTest', {}, B);
+    if (strecke === 'alpen') { await s.page.evaluate(() => { const A = window.__alpineRally; window.__proSchritt = () => { const S = A.schaden, z = A.rennen.zeit; if (z > 25 && S.treffer < 1) S.aufprall(55, 0, 1, 1, 1); if (z > 28 && S.treffer < 2) S.aufprall(85, 0.5, -0.8, -1, 1); }; }); await s.ruf('fahre', { stil: 'mittel', auto: 'delto', schaden: true }, B); l.push(...await s.ruf('wiederTest', { mitSchaden: true }, B)); }
+    for (const [ok, t] of l) melde(ok, `${strecke}: ${t}`); melde(!s.fehler.length, `${strecke}: keine Fehlermeldung ${s.fehler.slice(0, 2)}`); await s.schliessen(); }));
+});
+if (teil('wm')) REIHE.push(async () => {
+  titel('(wm) Wiederholung mit jeder Eingabeart: Knopf im Zielbildschirm (NEU STARTEN bleibt vorgewählt), Kamera wechseln, Pause, Weiter, Beenden');
+  await Promise.all(Object.keys(GERAETE).map(async (art) => {
+    const s = await bediene(art, '', {}), p = s.page, z = () => s.A(() => [window.__alpineRally.ablauf.zustand, window.__alpineRally.wieder.wahl]), warte = (x) => p.waitForFunction((q) => window.__alpineRally.ablauf.zustand === q, x, { timeout: 20000 });
+    await s.A(async () => { const A = window.__alpineRally; A.anhalten = true; A.zumMenue(); (await import('/tools/m15-browser.js')).fahre({ stil: 'flott', auto: 'rt4' }); A.ablauf.wechsle('ziel'); A.anhalten = false; }); await s.warte('ziel'); const vor = await s.A(() => { const A = window.__alpineRally, l = A.menue.seite.eintraege(); return [l[A.menue.wahl].text, A.menue.rollen.max, localStorage['alpineRally.bestzeiten2'].length]; });
+    await s.drueck('ziel.wiederholung'); await warte('wiederholung'); await p.waitForTimeout(500); const a = await z();
+    const knopf = async (n) => { const o = await s.A((x) => { const r = window.__alpineRally.touch.layoutJetzt.el[x].v; return Array.isArray(r) ? [r[0] + r[2] / 2, r[1] + r[3] / 2] : [r.x + (r.b ?? r.w) / 2, r.y + (r.h ?? r.w) / 2]; }, n); await p.touchscreen.tap(...o); await p.waitForTimeout(200); };
+    if (s.touch) await knopf('kamera'); else if (art === 'pad') await s.druck(8); else await p.keyboard.press('KeyC'); await p.waitForTimeout(300); const b = await z();
+    if (art === 'tastatur') await p.keyboard.press('Escape'); else if (art === 'pad') await s.druck(9); else if (art === 'maus') await p.mouse.click(320, 200); else { const r = await s.A(() => { const q = document.getElementById('hud').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.4]; }); await p.touchscreen.tap(...r); } await warte('wiederPause'); await p.waitForTimeout(400);
+    const t0 = await s.A(() => window.__alpineRally.wieder.zeit); await p.waitForTimeout(400); const t1 = await s.A(() => window.__alpineRally.wieder.zeit); await s.weiter('wieder.kamera'); const c = await z(); await s.drueck('pause.weiter'); await warte('wiederholung'); await p.waitForTimeout(400); const t2 = await s.A(() => window.__alpineRally.wieder.zeit);
+    if (art === 'pad') await s.druck(1); else if (art === 'tastatur') await p.keyboard.press('Space'); else await s.A(() => window.__alpineRally.wiederPausieren()); await warte('wiederPause'); await p.waitForTimeout(400); await s.drueck('wieder.beenden'); await s.warte('ziel'); const nach = await s.A(() => localStorage['alpineRally.bestzeiten2'].length);
+    melde(vor[0] === 'ziel.neuStarten' && vor[1] === 0 && a[1] === 'tv' && b[1] === 'heck' && t1 === t0 && c[1] === 'vogel' && t2 > t1 && nach === vor[2] && !s.fehler.length, `${art}: vorgewählt ${vor[0]}, Kamera ${a[1]} > ${b[1]} > ${c[1]}, Pause hält an, danach weiter, BEENDEN zurück ins Ziel, Zeit nicht doppelt ${s.fehler.slice(0, 2)}`); await s.schliessen(); }));
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }

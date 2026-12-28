@@ -11,14 +11,16 @@ const STUFE = Object.fromEntries(REIHEN.map(([n, s]) => [n, s]));
 export function baueAufnahme(messen) {
   const platz = G.dauerMax * G.proSekunde + 2, reihen = {}; for (const [n] of REIHEN) reihen[n] = new Int32Array(platz);
   const m = { x: 0, z: 0, y: 0, w: 0, nx: 0, nz: 0, lenk: 0, dz: 0, gas: 0, lade: 0, gang: 0, bits: 0 };
-  let schnitt = false, wAlt = 0, wDazu = 0;
+  let schnitt = false, wAlt = 0, wDazu = 0, letzterStoss = null;
   const S = {
     an: false, laeuft: false, reihen, n: 0, schritte: 0, teiler: JE_SEKUNDE / G.proSekunde, zielSchritte: 0, voll: false,
     ereignisse: [],    // [{ t, art, ... }] für die Wiederholung (Aufprall, Schaden); nur bei einem Ereignis kommt etwas dazu
     get takt() { return JE_SEKUNDE / S.teiler; }, get zeit() { return S.schritte / JE_SEKUNDE; }, get zielZeit() { return S.zielSchritte / JE_SEKUNDE; },
-    start(an) { S.an = an; S.laeuft = false; S.n = 0; S.schritte = 0; S.zielSchritte = 0; S.teiler = JE_SEKUNDE / G.proSekunde; S.voll = false; S.ereignisse.length = 0; schnitt = false; wDazu = 0; },
+    start(an) { S.an = an; S.laeuft = false; S.n = 0; S.schritte = 0; S.zielSchritte = 0; S.teiler = JE_SEKUNDE / G.proSekunde; S.voll = false; S.ereignisse.length = 0; letzterStoss = null; schnitt = false; wDazu = 0; },
     schnitt() { schnitt = true; },
-    ereignis(e) { if (S.laeuft) { e.t = S.zeit; S.ereignisse.push(e); } },
+    ereignis(e) { if (S.laeuft && S.an) { e.t = S.zeit; S.ereignisse.push(e); } },
+    // Aufprall (wucht, Material): Schleifen an der Wand meldet sich in jedem Schritt, davon zählt nur das Stärkste alle 0.12 s
+    stoss(wucht, art) { if (!S.laeuft || !S.an || !(wucht > 1)) return; const l = letzterStoss; if (l && S.zeit - l.t < 0.12) { if (wucht > l.wucht) { l.wucht = wucht; l.stoff = art; } return; } letzterStoss = { t: S.zeit, art: 'stoss', wucht, stoff: art }; S.ereignisse.push(letzterStoss); },
     // Nach jedem festen Schritt: zustand = rennen.zustand. Der erste Aufruf mit laufender Zeit ist die Zeit 0
     schritt(zustand) {
       if (zustand === 'bereit') return;
@@ -28,7 +30,8 @@ export function baueAufnahme(messen) {
     },
     // Ziel erreicht und ausgerollt (oder lange genug gewartet)?
     ausgerollt(tempo) { return S.laeuft && S.zielSchritte > 0 && ((tempo < 0.2 && S.schritte > S.zielSchritte + 60) || S.schritte > S.zielSchritte + G.ausrollen * JE_SEKUNDE); },
-    ende() { S.laeuft = false; if (S.n && S.schritte % S.teiler) { /* der letzte Rest zwischen zwei Stellen zählt nicht */ } },
+    ende() { S.laeuft = false; },
+    get brauchbar() { return S.an && !S.voll && S.n > 40 && S.zielSchritte > 0; }, // (genug für eine Wiederholung?)
   };
   function merke() {
     if (S.n >= platz) { if (S.teiler >= 48) { S.voll = true; return; } S.n = halbiere(reihen, S.n); S.teiler *= 2; if (S.schritte % S.teiler) return; } // (sehr lange Fahrt: gröber weiter)

@@ -2601,6 +2601,24 @@ export const CONFIG = {
 
   // --- Schäden am Auto (M14, js/schaden.js) ------------------------------
   // In der Rally immer, in der Einzeletappe wählbar. Jedes Teil geht von 0 (heil) bis 100 (ganz kaputt)
+  // Wiederholung nach dem Ziel (M15, js/wiederholung.js): Fernsehkameras am Streckenrand
+  wiederholung: {
+    laenge: [4.2, 6.8],        // so lang (s) ist eine Einstellung
+    muster: ['tv', 'tv', 'tv', 'vogel', 'tv', 'tv', 'heck', 'tv', 'tv', 'tv', 'heck', 'tv', 'tv', 'vogel'], // Reihenfolge: Fernsehkamera, von hinten, von oben
+    quer: [6.5, 9, 12, 16, 23], laengs: [-20, -8, 4, 16, 28], hoch: [1.4, 2.6, 5.2, 8.5], // hier wird ein Platz gesucht (m): neben der Fahrlinie, entlang, über dem Boden
+    luft: 1.3, strasseLuft: 1.6, // so viel Platz (m) braucht die Kamera ringsum und bis zum Strassenrand
+    sicht: 0.8,                // das Auto muss in so viel Anteil der Zeit frei zu sehen sein
+    nah: 5, schoen: 9, weit: 150, // so nah darf es höchstens kommen, so nah ist schön, weiter weg zählt es nicht als zu sehen (m)
+    hausHoch: 8,               // so hoch gelten Häuser und Zelte bei der Suche (m)
+    voraus: 0.1, schwenk: 9,   // Schwenk: schaut so viele Sekunden voraus, so schnell folgt er
+    bildHoch: 3.6, zoom: [11, 56], zoomRate: 3.2, // Zoom: so viele Meter über und unter dem Auto sind im Bild, kleinstes und grösstes Sichtfeld (Grad), Tempo
+    jeBild: 6,                 // so viele Plätze werden je Bild geprüft
+    ausrollen: 2.6,            // so lange (s) nach der Ziellinie geht es weiter
+    sprung: { ab: 0.55, vor: 1.3, nach: 1.5, zeitlupe: 0.42, weich: 9, quer: [6.5, 8, 11, 15, 21], laengs: [-10, -3, 4, 12, 20], hoch: [1.0, 1.7, 3.2, 6], tief: 0.7, bildHoch: 4.4 }, // Sprung: tief = so gern steht die Kamera unten (man soll die Luft unter den Rädern sehen); ab so viel Flugzeit (s) eine eigene Einstellung; Vorlauf, Nachlauf, Tempo der Zeitlupe
+    ton: { nah: 14, fern: 110, leise: 0.16 }, // Motor: bis 14 m voll, ab 110 m nur noch so laut
+    hinweis: 5,                // so lange (s) stehen die Tasten im Bild
+    nachtHell: 5,              // nachts sieht die Fernsehkamera mehr als das Auge: so viel Mal helleres Umgebungslicht
+  },
   // Geisterauto (M15, js/geist.js, js/aufnahme.js, js/geistspeicher.js)
   geist: {
     proSekunde: 20,            // so viele Stellen je Sekunde werden aufgezeichnet (Teiler von 120), dazwischen wird weich gerechnet

@@ -44,4 +44,17 @@ Object.assign(BILDER, {
   '09': async () => { const s = await mitFreunden(NORMAL); await seite(s, ['dateien'], null, '09-geister-und-sicherung'); await seite(s, ['bestzeiten'], 'rally.bestenliste', '10-bestzeiten'); await seite(s, ['dateien', 'geistSeiten.freunde'], null, '11-freunde'); await s.schliessen(); },
   '12': async () => { const s = await mitFreunden(HOCH); await seite(s, ['dateien'], 'datei.sichern', '12-handy-hoch-sicherung'); await s.schliessen(); },
 });
+// Wiederholung: eine Fahrt aufzeichnen, dann an die Stelle vorspulen, die wann(A) liefert (Sekunden), und knipsen
+export async function wiederholung({ strecke = 'alpen', auto = 'rt4', zeit = null, wetter = 'trocken', wann, warte = 500, kamera = null, opt = NORMAL, schaden = false }) {
+  const s = await fahrt({ strecke, auto, kmh: 0, zeit, wetter, opt });
+  await s.A(async (j) => { const A = window.__alpineRally, M = await import('/tools/m15-browser.js'); window.__mal = 0; if (j.schaden) window.__proSchritt = () => { if (A.rennen.zeit > 25 && A.schaden.treffer < 1) A.schaden.aufprall(85, 0.8, 0.6, 1, 1); if (A.rennen.zeit > 28 && A.schaden.treffer < 2) A.schaden.aufprall(80, 0.1, -1, -1, 1); }; M.fahre({ stil: 'flott', auto: j.auto, wetter: j.wetter || 'trocken', schaden: j.schaden }); A.ablauf.wechsle('ziel'); }, { auto, wetter, schaden });
+  s.spule = async (f, w = warte) => { await s.A(([q, k]) => { const A = window.__alpineRally; A.anhalten = true; window.__mal = 0; if (A.wieder.an) A.wiederEnde(); A.wiederStart(); if (k) A.wiederKamera(k); const t = new Function('A', `return ${q}`)(A); while (A.wieder.an && A.wieder.zeit < t) { const d = A.wiederBild(1 / 60); A.autoZeichnen(d, 0); A.wiederNachher(); A.schadenZeigen(d, true); A.wiederKameraBild(1 / 60); } window.__mal = 1; A.anhalten = false; }, [String(f), kamera]); await s.page.waitForTimeout(w); };
+  if (wann !== undefined) await s.spule(wann); return s;
+}
+Object.assign(BILDER, {
+  '13': async () => { const s = await wiederholung({ strecke: 'finnland', auto: 'escorta', zeit: 'abend', wann: 'A.wieder.fluege()[0].von + 0.3', warte: 120 }); await knips(s, '13-wiederholung-sprung'); await s.schliessen(); },
+  '14': async () => { const s = await wiederholung({ strecke: 'alpen', auto: 'l073', wetter: 'regen', schaden: true, wann: '91', warte: 300 }); await knips(s, '14-wiederholung-regen-schaden'); await s.schliessen(); },
+  '15': async () => { const s = await wiederholung({ strecke: 'skigebiet', auto: 'imprexa', wann: 'A.wieder.fluege()[1].von + 0.35', warte: 120 }); await knips(s, '15-wiederholung-schnee-sprung'); await s.A(() => window.__alpineRally.wiederPausieren()); await s.page.waitForTimeout(500); await knips(s, '16-wiederholung-pause'); await s.A(() => window.__alpineRally.wiederEnde()); await s.page.waitForTimeout(900); await knips(s, '17-zielbildschirm'); await s.schliessen(); },
+  '18': async () => { const s = await wiederholung({ strecke: 'alpen', auto: 'delto', wann: '128', opt: QUER }); await knips(s, '18-handy-quer-wiederholung'); await s.schliessen(); },
+});
 if (process.argv[1].endsWith('m15-bilder.mjs')) { const l = Object.entries(BILDER).filter(([n]) => !NUR || NUR.includes(n)); await Promise.all([0, 1, 2].map(async () => { while (l.length) { const [n, f] = l.shift(); try { await f(); } catch (e) { console.log('FEHLER', n, String(e).slice(0, 300)); process.exitCode = 1; } } })); process.exit(); }

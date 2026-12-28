@@ -8,3 +8,5 @@
   Rund 10 KB je Geist, im Mittel 3.5 mm daneben, Fahren bit-gleich. `einstellungen.geist` ('best' Standard). Tests a, p grün.
 - **C fertig:** `js/geist.js` (Muster-Durchsichtigkeit, Schildchen, Minimap-Punkt), Zeile GEIST auf EINZELETAPPE (Zeilen 10 statt 11 hoch), Vergleich gegen den Geist. Tests g, gb grün (bit-gleich mit Geist).
 - **D fertig:** `js/geistdatei.js` (teilen, sichern, streng prüfen), `js/geistseiten.js` (Seite GEISTER UND SICHERUNG hinter BESTZEITEN → GEISTER, DATEIEN), Zusammenführen in `js/bestzeiten.js` und `js/rally.js`. Tests d, m grün.
+- **E fertig:** `js/wiederholung.js` (Bildregie: Plätze suchen, freie Sicht, Zeitlupe beim Sprung), Zustände `wiederholung` und `wiederPause`, `wiederBild()` in `js/main.js` trägt die Aufzeichnung in die Fahrphysik ein. Tests w, wm grün.
+- Offen: F (Garbage, Ladezeit, Zeichenaufrufe, Regression, Bilder, Bericht, STAND, KONZEPT, Version 0.15, PR).
