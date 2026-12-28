@@ -9,13 +9,14 @@ import { CONFIG } from './config.js';
 import { AB, heil, kopiere, istUnberuehrt } from './schaden.js';
 
 const klemme = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), weich = (x) => { const k = klemme(x); return k * k * (3 - 2 * k); };
-const BIT = [0, AB.stossVorne, AB.stossHinten, AB.spiegelLinks, AB.spiegelRechts, AB.spoiler]; // Nummer in los -> Bit in z.ab
+const BIT = [0, AB.stossVorne, AB.stossHinten, AB.spiegelLinks, AB.spiegelRechts, AB.spoiler, 0]; // Nummer in los -> Bit in z.ab
 // feste "Zufallszahl" (-1..1) je Stelle im Auto (Raster 12 cm: Punkte an derselben Stelle bekommen denselben Wert, das Blech reisst nicht auf)
 const rau = (x, y, z, n) => { const s = Math.sin(Math.round(x * 50) * 12.9898 + Math.round(y * 50) * 78.233 + Math.round(z * 50) * 37.719 + n * 17.1) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
 
 // Weg eines Punktes durch die Beulen: z = Zustand, L = halbe Länge des Autos. Ergebnis in weg[0..2]
 const weg = [0, 0, 0];
 function delle(z, L, x, y, l, los) {
+  if (los === 6) { const k = l > 0 ? z.vorne : z.hinten; weg[0] = 0; weg[1] = y > 0.4 ? -0.14 * k / 100 : 0; weg[2] = 0; return; } // (Radhaus: duckt sich unter das eingedrückte Blech)
   const V = z.vorne / 100, H = z.hinten / 100, seite = x > 0 ? z.links / 100 : z.rechts / 100, D = CONFIG.schaden.bild.beule; let dx = 0, dy = 0, dz = 0;
   const v0 = L - D.vorneTief, h0 = L - D.hintenTief;
   if (V > 0 && l > v0) { // vorne: Nase eingedrückt, am meisten auf der getroffenen Seite; die Haube wirft Falten

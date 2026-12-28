@@ -188,6 +188,7 @@ export function baueLampen({ kamera, auto, zeit, batterie, nass = () => false })
   const hellLinear = (h) => Math.pow(h, 2.2) / LUM(farbe);
   const S = {
     werte: KEGEL, // (Tests)
+    defekt: 0, seite: 1, // M14: 0 heil, 1 = ein Scheinwerfer kaputt (seite 1 = links, -1 = rechts), 2 = beide
     naesse: 0, blitz: 0, // (M13c, js/regen.js: so nass ist der Boden, so hell ist gerade ein Blitz)
     licht: 'aus', karte: false, // (karte: js/nachtwelt.js hat die Lichtkarte gemalt)
     montiert() { const b = batterie(); return b === 'an' || (b === 'auto' && zeit() === 'nacht'); }, // Lampenbatterie am Auto?
@@ -230,6 +231,8 @@ export function baueLampen({ kamera, auto, zeit, batterie, nass = () => false })
         punkt(e, o.vorne, 0); KEGEL[3] = hell * hellLinear(L.hell * K.helligkeit); KEGEL[7] = L.weit; KEGEL[11] = L.breit; KEGEL[15] = L.hoch;
         KEGEL[16] = farbe.r; KEGEL[17] = farbe.g; KEGEL[18] = farbe.b; KEGEL[19] = o.halb;
         KEGEL[27] = hell * L.reflektor;
+        // M14: kaputte Scheinwerfer: nur noch der Kegel auf der heilen Seite, oder ein schwacher in der Mitte
+        if (S.defekt) { const D = CONFIG.schaden.bild.licht, h = S.defekt === 2 ? D.schwach : D.einer; if (S.defekt === 1) { V.set(-S.seite * o.halb, o.vorne[1], o.vorne[2]); punkt(e, [V.x, V.y, V.z], 0); } KEGEL[19] = 0; KEGEL[3] *= h; KEGEL[87] *= h; KEGEL[27] *= h; }
       }
       if (nachts) {
         const R = K.ruecklicht, fl = a.flammeSichtbar ? K.flamme : 0, s = bremse ? R.bremse : S.licht === 'aus' ? 0 : R.schein, w = rueck ? R.rueckfahr : 0;

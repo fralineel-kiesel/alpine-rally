@@ -2646,6 +2646,15 @@ export const CONFIG = {
       glasAb: 35,              // ab so vielen Beulen springen die Scheiben dieser Seite
       kratzer: { je: { seiteL: 46, seiteR: 46, vorne: 40, oben: 34, hinten: 34, fluegel: 0 }, farben: ['#b4b8bc', '#3a3c40', '#8a8e92', '#5a4a3c'], glas: '#dfe8ee', glasDunkel: '#8ea2b4' },
       lampeAus: '#1c1e22',     // Glas eines kaputten Scheinwerfers
+      // Rauch (js/staub.js, wie der Staub): gelb hell und dünn, rot dunkel und dick. ab = Höhe über dem Boden (m)
+      rauch: {
+        an: true, max: 90, seed: 414, farbe: '#c8ccd0', ab: 0.78, proSekunde: 46, ruhig: 1, drift: 0, handbremse: 0, anfahren: 0, leben: [0.8, 1.7], groesse: [0.35, 2.1], deckkraft: 1.25,
+        mitnehmen: 0.8, streuung: 0.5, driftSeitlich: 0, aufsteigen: 2.3, bremsen: 0.55, belaege: { hell: { farbe: '#e4e7e8', staerke: 0.35 }, dunkel: { farbe: '#2c2d30', staerke: 1.15 }, innenHell: { farbe: '#e4e7e8', staerke: 0.05 }, innenDunkel: { farbe: '#4a4b4e', staerke: 0.12 } }, // (innen: Cockpit und Haube, nur ein paar Fetzen, man muss die Strasse sehen)
+      },
+      funken: { max: 40, ab: 6, proSekunde: 70, leben: 0.45, gross: 0.05, farben: ['#fff2b0', '#ffc83c', '#ff8a1e'] }, // am platten Rad, ab so viel m/s
+      teile: { mit: 0.55, hoch: 3.6, springt: 0.38 }, // abgefallene Teile: Anteil vom Autotempo, Wurf nach oben (m/s), Sprungkraft am Boden
+      licht: { einer: 0.55, schwach: 0.42 }, // Scheinwerfer: Helligkeit mit einem und mit keinem heilen (nie ganz dunkel)
+      riss: { ort: [-0.34, 0.24], lang: 0.36, breit: 0.0045, farbe: '#e4ecf2' }, // Sprung in der Frontscheibe im Cockpit: Beifahrerseite, unten (m)
       stand: { platt: 0.8, neigung: 1.5, federNeigung: 2.2, tiefer: 0.05 }, // platter Reifen (Höhe), Neigung (Grad), kaputte Federung: Neigung (Grad), tiefer (m)
     },
     // Aussehen: Beulen und Kratzer je Seite (0 bis 100)

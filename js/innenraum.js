@@ -325,7 +325,7 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
     trip.name = 'innenraum-trip'; trip.position.set(...im(tm.bild[0] + tm.anzeige[0] + tb / 2, tm.bild[1] + tm.anzeige[1] + th / 2, tm.abstand - 0.003)); trip.quaternion.copy(tacho.quaternion); gruppe.add(trip);
   }
   // M14: Warnlampen oben auf dem Tripmaster (Leinwand aus js/schadenhud.js), nur sichtbar, wenn etwas kaputt ist
-  let warn = null;
+  let warn = null, rissNetz = null;
   if (tm) {
     const W = CONFIG.hud.schaden.warn, md = meterJePixel(tm.abstand - 0.004), mat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, map: null }); warn = new THREE.Mesh(new THREE.PlaneGeometry(W.breite * md, W.hoehe * md), mat);
     warn.name = 'innenraum-warnlampen'; warn.position.set(...im(tm.bild[0] + tm.bild[2] / 2, tm.bild[1] + tm.bild[3] + W.hoehe / 2 + 1, tm.abstand - 0.004)); warn.quaternion.copy(tacho.quaternion); warn.visible = false; gruppe.add(warn);
@@ -351,6 +351,14 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
     // M13c: Regen oder Schneesturm: Tropfen auf der Scheibe, Wischer laufen (nass = false: alles wie gebaut)
     nass(an, ...rest) { const p = geo.attributes.position; if (an !== scheibe.mesh.visible) { if (an) p.array.fill(0, wischerAb, wischerBis); else p.array.set(wischerRuhe, wischerAb); p.needsUpdate = true; } scheibe.setze(an, ...rest); }, scheibe,
     warn, // M14
+    // M14: Sprung in der Frontscheibe (an = zeigen): dünne Striche auf der Beifahrerseite unten, gebaut beim ersten Mal, ein Zeichenaufruf
+    riss(an) {
+      if (!an && !rissNetz) return; if (rissNetz) { rissNetz.visible = an; return; }
+      const R = CONFIG.schaden.bild.riss, [y0, z0] = su, [y1, z1] = so, hoch = Math.hypot(y1 - y0, z1 - z0), p = [], punkt = (x, h) => [x, y0 + (y1 - y0) * h / hoch - 0.002, z0 + (z1 - z0) * h / hoch - 0.004], zahl = (n) => { const s = Math.sin(n * 127.1 + 3.3) * 43758.5453; return s - Math.floor(s); };
+      const strich = (a, b, c, d) => { const l = Math.hypot(c - a, d - b) || 1, nx = -(d - b) / l * R.breit / 2, ny = (c - a) / l * R.breit / 2, q = [punkt(a + nx, b + ny), punkt(c + nx, d + ny), punkt(c - nx, d - ny), punkt(a - nx, b - ny)]; for (const i of [0, 1, 2, 0, 2, 3]) p.push(...q[i]); };
+      for (let i = 0; i < 9; i++) { let w = (i + 0.7 * zahl(i)) / 9 * Math.PI * 2, x = R.ort[0], h = R.ort[1]; for (let t = 0; t < 4; t++) { const l = R.lang / 4 * (0.6 + 0.8 * zahl(i * 5 + t)), u = x + Math.cos(w) * l, v = Math.max(0.01, h + Math.sin(w) * l * 0.8); strich(x, h, u, v); if (t === 1 && i % 2) strich(x, h, x + Math.cos(w + 0.8) * l * 0.7, Math.max(0.01, h + Math.sin(w + 0.8) * l * 0.7)); x = u; h = v; w += (zahl(i * 11 + t) - 0.5) * 0.9; } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); rissNetz = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: R.farbe, fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })); rissNetz.name = 'innenraum-riss'; rissNetz.renderOrder = 4; rissNetz.frustumCulled = false; gruppe.add(rissNetz);
+    },
     gruppe, lenkrad, hebel, lose, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
     dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
     tachoGroesse: [KI.breite * mp, KI.hoehe * mp], kombi: KI, // (M12b: Uhren dieses Autos, js/main.js cockpitTacho)

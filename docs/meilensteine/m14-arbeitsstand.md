@@ -8,4 +8,5 @@
 - **C fertig:** `js/schadenhud.js` (kleines Auto unten links, Warnlampen über dem Tripmaster), `js/schadenton.js`, Meldungen, Einstellung SCHADENS-ANZEIGE, Ton-Labor Bereich SCHÄDEN. Ton nur gemessen.
 - **D fertig:** Seite REPARATUR PLANEN (`rallyseiten.js`, id `rallyReparatur`), Regeln in `js/schaden.js` (`vorauswahl`, `repariere`), Stand `r.reparatur`; Szene beult das Auto aus (`js/schadenbild.js`, `fuerService`, `sammleWege`).
   Vorschau aller Autos: `tools/m14-vorschau.html?schaden=motor:85,...`.
-- Offen: E Optik, F Gegner-Pech, G Tests, Bericht, Version 0.14, Pull Request.
+- **E fertig:** `js/schadenbild.js` (Beulen, Kratzer, Risse, Lampen, Stand) und `js/schadenflug.js` (Rauch, Funken, Teile), Scheinwerfer-Kegel (`lampen.defekt`), Riss im Cockpit, Zielrampe. Ohne Schaden 360 Bilder pixelgleich zu 0.13f.
+- Offen: F Gegner-Pech, G Tests, Bericht, Version 0.14, Pull Request.

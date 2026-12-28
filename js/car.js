@@ -206,7 +206,7 @@ function male(ctx, d, n, b, lack, m) {
 // ---------------------------------------------------------------------------------------------
 // Geometrie: Dreiecke mit flacher Normale, Farbe über UV (Atlas) oder Vertex-Farbe (Lichter)
 // ---------------------------------------------------------------------------------------------
-const LOS = { vorne: 1, hinten: 2, spiegel: 3, spoiler: 5 }; // M14: Nummer der abnehmbaren Teile (3 = Spiegel links, 4 = rechts)
+const LOS = { vorne: 1, hinten: 2, spiegel: 3, spoiler: 5, innen: 6 }; // M14: Nummer der abnehmbaren Teile (3 = Spiegel links, 4 = rechts); 6 = Radhaus (muss unter der Haube bleiben)
 function baueSammler() {
   return { pos: [], nor: [], uv: [], col: [], los: [] }; // (los, M14: je Dreieck die Nummer des abnehmbaren Teils, 0 = fest)
 }
@@ -520,8 +520,8 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     } else {
       const uv = uvFuer(t.slot);
       for (const f of flaechen) {
-        flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los);
-        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los);
+        flaecheAnhaengen(karosserie, f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los || (t.slot === 'radhaus' ? 'innen' : null));
+        if (haut && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, f.ansicht ? uvFuer(t.slot, f.ansicht) : uv, null, t.los || (t.slot === 'radhaus' ? 'innen' : null));
       }
     }
   }
