@@ -62,6 +62,7 @@ function uebernimm(d) {
   if (Number.isFinite(d.musik)) einstellungen.musik = Math.max(0, Math.min(100, Math.round(d.musik))); // M7b (fehlt = 60)
   if (d.sprache === 'de' || d.sprache === 'en') einstellungen.sprache = d.sprache;
   // M6: Anzeige
+  if (typeof d.schadenAnzeige === 'boolean') einstellungen.schadenAnzeige = d.schadenAnzeige; // M14 (fehlt = an)
   if (typeof d.minimap === 'boolean') einstellungen.minimap = d.minimap;
   if (typeof d.vergleich === 'boolean') einstellungen.vergleich = d.vergleich;
   if (d.vergleichMit === 'best' || d.vergleichMit === 'letzter') einstellungen.vergleichMit = d.vergleichMit;

@@ -171,6 +171,7 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
   }
 
   let zeitB = 0; // Breite der Zeit-Tafel (der Live-Vergleich ist seit M6.1 genau so breit)
+  const lageSchaden = { y: -1 }; // M14 (Tests): Oberkante auf der Leinwand des Tachos, -1 = nicht zu sehen
   let lageVergleichY = -1, lageMeldungY = 0, lageMeldungSichtbar = false; // (für Tests)
 
   // --- Live-Vergleich (M6): kleine Tafel unter den Checkpoint-Punkten, "BEST -0.8" -------------------
@@ -306,7 +307,7 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
     // (nur Tests) nur einen Teil malen ('zeit', 'meldung', 'notes', 'karte', 'tacho', 'haupt' = Hilfezeilen …) oder null = alle;
     // Leinwand eines Teils mit Grösse
     zeigeNur(n) { nurTeil = n; },
-    teilLeinwand(n) { const e = n === 'haupt' ? haupt : teil[n === 'meldung' ? 'zeit' : n]; return { c: e.c, b: e.b, h: e.h }; },
+    teilLeinwand(n) { const e = n === 'haupt' ? haupt : teil[n === 'meldung' ? 'zeit' : n === 'schaden' ? 'tacho' : n]; return { c: e.c, b: e.b, h: e.h }; },
     get ebenenAnzahl() { return aktiveEbenen.length; },
     // für Tests und Bilder: Minimap mit den aktuellen Werten aus config.js neu bauen (z. B. anderer Zoom)
     minimapNeuBauen() { if (strecke) minimap = baueMinimap(strecke, checkpoints); return minimap; },
@@ -316,7 +317,7 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
         zeit: { x: CONFIG.hud.zeit.links, y: CONFIG.hud.zeit.oben, b: zeitB, h: CONFIG.hud.zeit.hoehe },
         notes: { x: Math.round(pnLinks) - PN.innen - 1, b: Math.round(pnRechts) - (Math.round(pnLinks) - PN.innen - 1) + PN.innen, y: PN.oben, h: pnH },
         vergleich: { x: CONFIG.hud.zeit.links, y: lageVergleichY, b: vglStand.breite, h: Z.hoehe },
-        meldungY: lageMeldungY,
+        meldungY: lageMeldungY, schadenY: lageSchaden.y,
         meldung: { x: CONFIG.hud.zeit.links, y: lageMeldungY, b: meldungStand.breite, h: Z.hoehe, sichtbar: lageMeldungSichtbar },
       };
     },
@@ -360,6 +361,11 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
           tachos.zeichne(z.dt, z.kmh, z.drehzahl, z.gang, z); // (M8g: z.ladedruck, z.gas, z.schaltet für Schaltlicht und Lader)
           versatz(teil.tacho, 0, 0);
         }
+        // M14: Schäden unten links (auch im Cockpit); vor dem Start über den Hilfezeilen
+        if (z.schaden && z.schaden.sichtbar && einstellungen.schadenAnzeige && zeig('schaden')) {
+          const D = CONFIG.hud.schaden, e = teil.tacho, oben = z.zustand === 'bereit' && z.hilfe ? Math.floor((hilfeY - 3) * e.h / H) : e.h - D.unten;
+          lageSchaden.y = oben - D.hoehe; z.schaden.zeichne(ctx, D.links, lageSchaden.y, z.heckmotor);
+        } else lageSchaden.y = -1;
         ctx = haupt.ctx;
 
         if (z.zustand === 'bereit' && z.hilfe && zeig('haupt')) {

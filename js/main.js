@@ -86,7 +86,9 @@ import { baueRegen } from './regen.js'; // M13c
 import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN, REGEN, SCHNEESTURM
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
-import { baueSchaden, leseProbe } from './schaden.js'; // M14: Schäden am Auto
+import { baueSchaden, leseProbe, stufe as schadenStufe } from './schaden.js'; // M14: Schäden am Auto
+import { baueSchadenHud } from './schadenhud.js';
+import { heckmotor } from './autoteile.js';
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
 import { baueLookVorschau, erststartNoetig } from './profil.js'; // M13e: Name, Land, Look
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
@@ -264,7 +266,7 @@ strassenrand.hindernisse.push(...seilbahn.hindernisse);
 const wand = baueWand();
 const kollision = baueKollision([...pflanzen.hindernisse, ...strassenrand.hindernisse, ...kuehe.hindernisse], materialVon, wand);
 // M14: Schäden am Auto (js/schaden.js). Probeschalter ?schaden=motor:80,reifen:100: so beginnt jeder Start, gespeichert wird dann nichts
-const schaden = baueSchaden(), PROBE_SCHADEN = leseProbe(window.location.search);
+const schaden = baueSchaden(), PROBE_SCHADEN = leseProbe(window.location.search), schadenHud = baueSchadenHud(schaden);
 const checkpoints = baueCheckpointTore(szene, strecke, netz);
 const staub = baueStaub(szene); // Staub auf Schotter (M3a) und Wiesenweg (M3b)
 const gischt = baueStaub(szene, CONFIG.wetter.gischt, 'gischt'); // M13c: Gischt bei Regen
@@ -508,7 +510,7 @@ function setzeAuf(s, seite = 0) {
 function schadenStart() {
   if (rallyF && rallyF.aktiv) schaden.setze(rallyF.schaden, true);
   else schaden.setze(PROBE_SCHADEN, einstellungen.schaeden || !!PROBE_SCHADEN);
-  wandTreffer.tempo = 0; wandTreffer.strafen = wand.strafen;
+  wandTreffer.tempo = 0; wandTreffer.strafen = wand.strafen; schadenBild.treffer = 0; schadenBild.wartet = false; schadenHud.seit = 99;
 }
 // Titel, Menü, Demofahrt: immer das heile Auto
 function demoStarten() { schaden.setze(null, false); demo.start(); }
@@ -533,6 +535,19 @@ function schadenSchritt(dt, felsW, felsX, felsZ) {
     }
   }
   if (neu) { if (W.tempo > 0) schaden.aufprall(W.tempo, W.vor, W.links, W.seite, W.laengs); W.tempo = 0; W.strafen = wand.strafen; }
+}
+
+// Jedes Bild im Rennen: neuer Schaden? Dann Meldung und Klang (nach einem Absturz erst, wenn das Auto wieder auf der Strasse steht)
+const schadenBild = { treffer: 0, wartet: false };
+function schadenMelden(dt) {
+  schadenHud.schritt(dt); const B = schadenBild, L = schaden.letzter;
+  if (schaden.treffer < B.treffer) B.treffer = schaden.treffer; // (neu gestartet)
+  if (schaden.treffer !== B.treffer) {
+    B.treffer = schaden.treffer; B.wartet = !!L.schlimmer; schadenHud.neu(); const v = Math.max(L.vorne, L.links, L.rechts, L.hinten);
+    if (L.art === 'aufprall' && v > 0.35) ton.schadenTon('scheibe', 0.4 + 0.6 * v);
+    if (L.neuAb) ton.schadenTon('teil', 0.6 + 0.4 * v, 0.12);
+  }
+  if (B.wartet && !(wasserBad.aktiv && !wasserBad.versetzt)) { B.wartet = false; zeigeMeldung(t(`schaden.${L.schlimmer}.${L.stufe}`), L.stufe === 2 ? 'rot' : 'gelb'); }
 }
 
 function neustart() {
@@ -1766,6 +1781,7 @@ function cockpitBild(dt) {
   if (cockpitTacho.kombi !== I.kombi) cockpitTacho.setze(I.kombi); // M12b
   if (I.tachoMaterial.map !== cockpitTacho.textur) { I.tachoMaterial.map = cockpitTacho.textur; I.tachoMaterial.needsUpdate = true; cockpitTacho.neu(); }
   cockpitTacho.malen(dt);
+  if (I.warn) { I.warn.visible = schadenHud.sichtbar; if (schadenHud.sichtbar) { schadenHud.warnlampen(); if (I.warn.material.map !== schadenHud.textur) { I.warn.material.map = schadenHud.textur; I.warn.material.needsUpdate = true; } } } // M14
   if (I.tripMaterial.map !== tripAnzeige.textur) { I.tripMaterial.map = tripAnzeige.textur; I.tripMaterial.needsUpdate = true; }
   tripAnzeige.malen();
 }
@@ -1878,6 +1894,7 @@ function schleife(jetzt) {
     autoZeichnen(dt, weg);
     if (flug.zonen.length) sprungBild(dt, def.welt === 'rennen' && ablauf.zustand === 'rennen'); // M10c
     dreckSchritt(dt); // M8a
+    if (def.welt === 'rennen') schadenMelden(dt); // M14
     // Staub (nur auf Schotter und Wiesenweg): Werte ohne neue Objekte übergeben
     const ea = def.welt === 'demo' ? demo.eingabe : e;
     staubAuto.x = physik.x; staubAuto.z = physik.z; staubAuto.y = auto.objekt.position.y;
@@ -1953,6 +1970,7 @@ function schleife(jetzt) {
       maxS: vergleich.spur.maxS, cpNaechster: rennen.naechsterCp, vergleich: vgl, vergleichQuelle: vergleich.ref.quelle,
       autoX: physik.x, autoZ: physik.z, richtung: physik.richtung, // M6.1: Minimap fährt mit dem Auto mit
       ohneTacho: kams.modus === 'cockpit', // M12a.1
+      schaden: schadenHud, heckmotor: heckmotor(auto.modell.id), // M14
       // (M13d: hinter Zwischenstand, Service-Park und Siegerehrung kein HUD)
       hudAus: !hudSchalter.an || (rallyF.aktiv && ablauf.zustand === 'ziel' && menue.seite !== rallyF.seiten.ziel), hudHinweis: hudSchalter.hinweis,
       naechsterCp: rennen.naechsterCp < checkpoints.length
@@ -2049,6 +2067,8 @@ function tonBild(dt) {
   tonZ.tempo = physik.tempo; tonZ.vVor = physik.vVor; tonZ.untergrund = untergrund; tonZ.drift = physik.driftWinkel;
   tonZ.regen = wetter.regen; tonZ.sturm = wetter.sturm; tonZ.boe = regen.boe; tonZ.innen = kams.imCockpit; // M13c
   tonZ.motorStrafen = wand.strafen; // M10c.2: neuer Wand-Treffer mit Motor-Strafe = Aussetzer im Motor-Ton
+  // M14: Motor stottert bei Rot, Platten flattert, kaputte Bremsen quietschen
+  tonZ.schadenMotor = schadenStufe(schaden.z.motor) === 2 ? 1 : 0; tonZ.schadenPlatt = schaden.W.platt ? 1 : 0; tonZ.schadenBremse = schadenStufe(schaden.z.bremsen) ? 0.5 + schaden.z.bremsen / 200 : 0;
   tonZ.ladedruck = anzeigeLadedruck(); tonZ.turboAn = !!CONFIG.getriebe.turbo.an; // M8b
   tonZ.turboMal = tonWerte.turboMal; tonZ.knallMal = tonWerte.knallMal; // M8c: Ton je Auto (Fahrprofil, Block "ton")
   tonZ.motorAus = wasserBad.aktiv && !wasserBad.versetzt; // M10b.2: im tiefen Wasser abgewürgt
@@ -2142,7 +2162,7 @@ window.__alpineRally = {
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
   get rallyF() { return rallyF; }, get buehne() { return buehneSeite ? buehneSeite.buehne : null; }, // M13d, M13e (Tests): Rally, 3D-Bühne
-  schaden, wandTreffer, // M14 (Tests)
+  schaden, wandTreffer, schadenHud, // M14 (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

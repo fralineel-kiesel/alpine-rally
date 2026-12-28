@@ -476,6 +476,7 @@ export function baueSeiten(api) {
         lesen: () => einstellungen.einheit, setzen: (w) => setze('einheit', w),
       },
       { typ: 'umschalter', text: 'einst.minimap', lesen: () => einstellungen.minimap, setzen: (b) => setze('minimap', b) },
+      { typ: 'umschalter', text: 'einst.schaden', hinweis: 'einst.schadenHinweis', lesen: () => einstellungen.schadenAnzeige, setzen: (b) => setze('schadenAnzeige', b) }, // M14
       { typ: 'umschalter', text: 'einst.vergleich', hinweis: 'einst.vergleichHinweis', lesen: () => einstellungen.vergleich, setzen: (b) => setze('vergleich', b) },
       {
         typ: 'auswahl', text: 'einst.vergleichMit',

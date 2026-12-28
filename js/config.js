@@ -2284,6 +2284,12 @@ export const CONFIG = {
   // Masse in Pixeln des 320x180-Bildes.
   hud: {
     // M10c.2: MOTOR-Warnleuchte (Motor-Strafe nach Wand-Treffer) links neben dem Drehzahlmesser; blinken: kollision.wandStrafe
+    // M14: Schadens-Anzeige (kleines Auto von oben, unten links, js/schadenhud.js) und Warnlampen im Cockpit. farben = heil, gelb, rot
+    schaden: {
+      breite: 27, hoehe: 41, links: 4, unten: 4, blinkt: 1.6, // Grösse und Lage (Pixel); so lange (s) blinkt der Rand nach neuem Schaden
+      farben: ['#5c6874', '#ffd23c', '#ff3a2a'], blech: '#8a949e', innen: '#232b34', glas: '#46586a', randNeu: '#ffffff',
+      warn: { breite: 37, hoehe: 9, grund: '#0c0d10', farben: ['#1e2126', '#ffc21e', '#ff3018'], schrift: '#3c424a' },
+    },
     motorLeuchte: { abstand: 3, rand: '#101418', tafel: '#2a1a14', farbeAn: '#ff8a1e', farbeAus: '#6a2a18' },
     // M9a.2: Einstellung HUD-GRÖSSE: Faktor je HUD-Teil (zeit = Zeit-Tafel, Live-Vergleich und Meldung; notes = Pace-Notes
     // mit R-Countdown; karte = Minimap; tacho = Tachos). MITTEL = 1 = wie bisher. Ein Teil mit Faktor f malt auf eine
@@ -2801,6 +2807,7 @@ export const CONFIG = {
         licht: ['KeyL', null],      // M13b: Licht (ABBLENDLICHT → FERNLICHT → AUS)
       },
       // Anzeige (M6)
+      schadenAnzeige: true,    // M14: kleines Auto mit den Schäden unten links (nur zu sehen, wenn etwas kaputt ist)
       minimap: true,           // Minimap oben rechts an/aus
       vergleich: true,         // Live-Vergleich unter der Zeit an/aus
       vergleichMit: 'best',    // 'best' = Platz 1 der Bestzeiten, 'letzter' = der letzte fertige Lauf
@@ -3455,6 +3462,12 @@ export const CONFIG = {
         heulenTon: [300, 700], // ... wandert langsam zwischen diesen Tonhöhen (Hz) ...
         heulenGuete: 22,       // ... schmal (Güte des Bandpasses)
       },
+    },
+
+    // --- Schäden (M14, js/schadenton.js) ---
+    schaden: {
+      pegel: { scheibe: 0.3, teil: 0.42, platten: 0.5, bremsen: 0.2 },
+      stottern: { takt: [0.37, 0.53], dauer: 0.075, tief: 0.2 }, // Motor rot: zwei schiefe Takte (s), so lange (s) setzt er aus, so viel bleibt vom Pegel
     },
 
     // Service-Park und Zielrampe (M13f, js/buehnenton.js): Stärke je Klang (1 = voll). Wann was klingt: js/buehnenklang.js. Anhören: ton-labor.html, RALLY-BÜHNEN

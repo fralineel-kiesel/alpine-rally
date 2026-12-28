@@ -324,6 +324,12 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
     const [tb, th] = [I.trip.breite, I.trip.hoehe], md = meterJePixel(tm.abstand - 0.003), trip = new THREE.Mesh(new THREE.PlaneGeometry(tb * md, th * md), tripMaterial);
     trip.name = 'innenraum-trip'; trip.position.set(...im(tm.bild[0] + tm.anzeige[0] + tb / 2, tm.bild[1] + tm.anzeige[1] + th / 2, tm.abstand - 0.003)); trip.quaternion.copy(tacho.quaternion); gruppe.add(trip);
   }
+  // M14: Warnlampen oben auf dem Tripmaster (Leinwand aus js/schadenhud.js), nur sichtbar, wenn etwas kaputt ist
+  let warn = null;
+  if (tm) {
+    const W = CONFIG.hud.schaden.warn, md = meterJePixel(tm.abstand - 0.004), mat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, map: null }); warn = new THREE.Mesh(new THREE.PlaneGeometry(W.breite * md, W.hoehe * md), mat);
+    warn.name = 'innenraum-warnlampen'; warn.position.set(...im(tm.bild[0] + tm.bild[2] / 2, tm.bild[1] + tm.bild[3] + W.hoehe / 2 + 1, tm.abstand - 0.004)); warn.quaternion.copy(tacho.quaternion); warn.visible = false; gruppe.add(warn);
+  }
   // Schalthebel: Gruppe mit dem Drehpunkt unten (am Tunnel), darin Stange und Knauf (Lage in Pixeln)
   const hebel = new THREE.Group(), HS = sammler(), hd = D.hebel;
   if (hd) {
@@ -344,6 +350,7 @@ S.viereck(im(xa, y0 - 12, dT + 0.001), im(xb, y0 - 12, dT + 0.001), im(xb, yb, d
   return {
     // M13c: Regen oder Schneesturm: Tropfen auf der Scheibe, Wischer laufen (nass = false: alles wie gebaut)
     nass(an, ...rest) { const p = geo.attributes.position; if (an !== scheibe.mesh.visible) { if (an) p.array.fill(0, wischerAb, wischerBis); else p.array.set(wischerRuhe, wischerAb); p.needsUpdate = true; } scheibe.setze(an, ...rest); }, scheibe,
+    warn, // M14
     gruppe, lenkrad, hebel, lose, tachoMaterial, tripMaterial, tacho, dreiecke, details: detailMesh, detailBild: bild,
     dispose() { dTex.dispose(); }, // (Geometrien und Materialien räumt js/car.js auf)
     tachoGroesse: [KI.breite * mp, KI.hoehe * mp], kombi: KI, // (M12b: Uhren dieses Autos, js/main.js cockpitTacho)
