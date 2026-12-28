@@ -174,22 +174,22 @@ export function baueSeiten(api) {
   const besteZeit = (info) => { const z = info.etappe ? ladeGesamtTop(info.etappe, 1)[0] : null; return z ? formatZeit(z.zeit) : t('etappe.keineZeit'); };
   const sprungText = (info) => { const r = info.etappeName ? ladeSprungRekord(info.etappeName) : null; return r ? t('etappe.sprung', { weite: Math.round(r.weite) }) : ''; }; // M10c.1
   const etappenZeile = (info) => ({
-    typ: 'info', waehlbar: true, hoehe: 19, etappeId: info.id, // (etappeId: für Tests)
+    typ: 'info', waehlbar: true, hoehe: 17, etappeId: info.id, // (etappeId: für Tests)
     breite: () => ES.spalte - 16, hinweis: () => t(info.id === aktuelleInfo().id ? 'etappe.gewaehlt' : 'etappe.hinweis'),
     inhalt: () => (info.status === 'da' ? `${t(info.name)} ${t(info.untergrund)} ${info.laengeKm.toFixed(1)} KM ${besteZeit(info)} ${sprungText(info)}`.trim() : info.id),
     zeichne(c, x, y, b, w) {
       const gewaehlt = info.id === aktuelleInfo().id, farbe = w ? M.farbeAuswahl : gewaehlt ? M.farbeWert : M.farbeText;
-      if (gewaehlt) { c.fillStyle = M.farbeWert; c.fillRect(x + 5 - 9, y + 1, 2, 17); } // gelber Balken = diese Strecke ist geladen
+      if (gewaehlt) { c.fillStyle = M.farbeWert; c.fillRect(x + 5 - 9, y + 1, 2, 15); } // gelber Balken = diese Strecke ist geladen
       if (w) pixelText(c, '▶', x, y + 2, 1, M.farbeAuswahl);
       if (info.status !== 'da') {
         pixelText(c, info.id.toUpperCase(), x + 10, y + 2, 1, farbe);
-        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + 10, y + 11, 1, M.farbeHinweis);
+        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + 10, y + 10, 1, M.farbeHinweis);
         return;
       }
       pixelText(c, t(info.name), x + 10, y + 2, 1, farbe);
       pixelText(c, besteZeit(info), x + b, y + 2, 1, farbe, 'rechts');
-      pixelText(c, `${t(info.untergrund)} · ${info.laengeKm.toFixed(1)} KM`, x + 10, y + 11, 1, M.farbeHinweis);
-      pixelText(c, sprungText(info), x + b, y + 11, 1, M.farbeHinweis, 'rechts');
+      pixelText(c, `${t(info.untergrund)} · ${info.laengeKm.toFixed(1)} KM`, x + 10, y + 10, 1, M.farbeHinweis);
+      pixelText(c, sprungText(info), x + b, y + 10, 1, M.farbeHinweis, 'rechts');
     },
     aktion: () => {
       if (info.status !== 'da') return 'ohneTon';
@@ -222,6 +222,8 @@ export function baueSeiten(api) {
     optionen: () => WETTER_WAHL.map((w) => ({ wert: w, text: `wetter.${w === 'regen' ? NASS_ART : w}` })),
     lesen: () => einstellungen.wetter, setzen: (w) => setze('wetter', w),
   };
+  // M14: Schäden am Auto, nur für die Einzeletappe (in der Rally immer)
+  const schadenZeile = { typ: 'umschalter', text: 'etappe.schaeden', hinweis: 'etappe.schaedenHinweis', lesen: () => einstellungen.schaeden, setzen: (b) => setze('schaeden', b) };
   const einzelSeite = {
     id: 'einzel', titel: 'etappe.titel', breite: ES.breite, spalte: ES.spalte, bild3d: autoBild(),
     // beim Öffnen: die anderen Strecken laden (nur Daten), Zeiger auf LOS!
@@ -230,7 +232,7 @@ export function baueSeiten(api) {
       return einzelSeite.eintraege().findIndex((e) => e.text === 'menue.los');
     },
     eintraege: () => [
-      ...ETAPPEN_INFO.map(etappenZeile), leer(2), zeitWahlZeile, wetterWahlZeile, leer(2), ...autoWahlZeilen, leer(3),
+      ...ETAPPEN_INFO.map(etappenZeile), leer(1), zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, leer(1),
       { typ: 'aktion', knopf: true, text: 'menue.los', aktion: () => api.starten() }, ZURUECK,
     ],
     zeichneRechts: einzelRechts,

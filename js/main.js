@@ -86,6 +86,7 @@ import { baueRegen } from './regen.js'; // M13c
 import { wetter, wuerfleWetter, NASS_ART } from './wetter.js'; // M13c: TROCKEN, REGEN, SCHNEESTURM
 import { baueTageszeit, nebelShader, zeitenHier, HEUTE } from './tageszeit.js'; // M13a: MORGEN, TAG, ABEND
 import { STRECKE } from './streckenlader.js';
+import { baueSchaden, leseProbe } from './schaden.js'; // M14: Schäden am Auto
 import { baueRallyFahrt } from './rallyfahrt.js'; // M13d: Rally-Modus
 import { baueLookVorschau, erststartNoetig } from './profil.js'; // M13e: Name, Land, Look
 import { umgebungsQuellen, raumWerte } from './umgebung.js'; // (M11c.1: raumWerte für den Skifahrer-Ton)
@@ -262,6 +263,8 @@ strassenrand.hindernisse.push(...seilbahn.hindernisse);
 // M10c.1: Wand-Strafe (js/wand.js) für Leitplanken, Zäune, Geländer, Absperr-Wände und die Felswand
 const wand = baueWand();
 const kollision = baueKollision([...pflanzen.hindernisse, ...strassenrand.hindernisse, ...kuehe.hindernisse], materialVon, wand);
+// M14: Schäden am Auto (js/schaden.js). Probeschalter ?schaden=motor:80,reifen:100: so beginnt jeder Start, gespeichert wird dann nichts
+const schaden = baueSchaden(), PROBE_SCHADEN = leseProbe(window.location.search);
 const checkpoints = baueCheckpointTore(szene, strecke, netz);
 const staub = baueStaub(szene); // Staub auf Schotter (M3a) und Wiesenweg (M3b)
 const gischt = baueStaub(szene, CONFIG.wetter.gischt, 'gischt'); // M13c: Gischt bei Regen
@@ -392,6 +395,11 @@ function sprungZaehlen() {
   stat.spruenge++;
   stat.weitester = Math.max(stat.weitester, L.weite); stat.hoechster = Math.max(stat.hoechster, L.hoehe); stat.laengste = Math.max(stat.laengste, L.zeit);
 }
+// M14: harte Landung nach einem Sprung: Schaden an der Federung
+function landungSchaden() {
+  const L = CONFIG.schaden.landung, v = flug.letzteLandung.vSenk;
+  if (schaden.an && rennen.zustand === 'laeuft' && v >= L.ab) schaden.landung((v - L.ab) / (L.voll - L.ab));
+}
 const statResets = () => rueck.anzahl - stat.resetsBasis;
 // Aufprall melden: wucht = Tempo Richtung Hindernis (m/s). Zählt einmal, dann rennablauf.aufprallSperre Ruhe
 function aufprallZaehlen(wucht) {
@@ -496,6 +504,37 @@ function setzeAuf(s, seite = 0) {
   kameraSofort();
 }
 
+// M14: Schaden vom Start: Rally = Stand vom Etappenstart (Neustart und Abbruch holen ihn zurück), Einzeletappe = heil, nur mit SCHÄDEN AN
+function schadenStart() {
+  if (rallyF && rallyF.aktiv) schaden.setze(rallyF.schaden, true);
+  else schaden.setze(PROBE_SCHADEN, einstellungen.schaeden || !!PROBE_SCHADEN);
+  wandTreffer.tempo = 0; wandTreffer.strafen = wand.strafen;
+}
+// Titel, Menü, Demofahrt: immer das heile Auto
+function demoStarten() { schaden.setze(null, false); demo.start(); }
+// Stärkster Stoss im laufenden Wandkontakt (Tempo km/h, Richtung im Auto): Er zählt, wenn die Wand ihre Motor-Strafe auslöst
+const wandTreffer = { tempo: 0, vor: 0, links: 0, seite: 0, laengs: 0, strafen: 0, seit: 99 };
+// Ein Schritt im Rennen: felsW, nx, nz = Stoss an der Felswand (m/s, Richtung vom Fels zum Auto)
+function schadenSchritt(dt, felsW, felsX, felsZ) {
+  schaden.schritt(dt);
+  const k = kollision, W = wandTreffer; W.seit += dt;
+  if (wasserBad.aktiv) { W.tempo = 0; W.strafen = wand.strafen; return; }
+  const amFels = felsW > k.wucht, tempo = Math.max(k.wucht, felsW) * 3.6, neu = wand.strafen !== W.strafen || (wand.strafe && wand.epDauer > 0);
+  if (W.seit > CONFIG.kollision.wandStrafe.trennung) W.tempo = 0;
+  if (wand.kontakt) W.seit = 0;
+  if (tempo > 0) {
+    const nx = amFels ? felsX : k.wuchtNx, nz = amFels ? felsZ : k.wuchtNz, sx = Math.sin(physik.richtung), sz = Math.cos(physik.richtung);
+    const vor = -(nx * sx + nz * sz), links = -(nx * sz - nz * sx), seite = amFels ? links : k.wuchtS, laengs = amFels ? vor : k.wuchtV;
+    if (!amFels && !k.wuchtWand) { // Baum, Stein, Stamm
+      if (tempo >= CONFIG.schaden.abTempo) schaden.aufprall(tempo, vor, links, seite, laengs); else if (physik.tempo * 3.6 > CONFIG.schaden.abTempo) schaden.streifen(vor, links);
+    } else {
+      if (tempo > W.tempo) { W.tempo = tempo; W.vor = vor; W.links = links; W.seite = seite; W.laengs = laengs; }
+      if (!neu && physik.tempo * 3.6 > CONFIG.schaden.abTempo) schaden.streifen(vor, links);
+    }
+  }
+  if (neu) { if (W.tempo > 0) schaden.aufprall(W.tempo, W.vor, W.links, W.seite, W.laengs); W.tempo = 0; W.strafen = wand.strafen; }
+}
+
 function neustart() {
   kams.setze(einstellungen.kamera, false); // M11d: neues Rennen und Neustart beginnen mit der STANDARD-KAMERA
   setzeAuf(CONFIG.strasse.spawnBeiMeter);
@@ -523,6 +562,7 @@ function neustart() {
   dreck.menge = 0; dreck.hoch = false;
   if (rallyF && rallyF.aktiv) Object.assign(dreck, rallyF.schmutz); // M13d: in der Rally bleibt der Schmutz bis zum Service
   auto.dreck(dreck);
+  schadenStart(); // M14
   tonInfo.wucht = 0; tonInfo.kontaktArt = -1; tonEingabe.gas = 0; tonEingabe.bremse = 0; tonEingabe.handbremse = false;
   pnStand = paceNotes.anzeige.erschienen;
 }
@@ -684,6 +724,7 @@ function physikSchritt(dt, e, nurFahren = false) {
   // Wer von der Wiese her auf Anfang oder Ende der Wand zufährt (also schon "hinter" der Wandfläche ist),
   // wurde früher in einem Schritt Meter weit auf die Strasse geworfen; jetzt hält ihn der Fels wie ein Hang auf.
   const wk = wandKontakt(q2, xAlt, zAlt, wAlt);
+  let felsW = 0, felsX = 0, felsZ = 0; // M14: für die Schäden
   // (M5b: vor der Felswand das Tempo hinein messen, für die Statistik; die Wand selbst ist unverändert.
   //  Die unsichtbaren Grenzen weiter unten zählen nicht als Aufprall, Linos Wunsch)
   if (wk.strasse > 0) {
@@ -691,12 +732,14 @@ function physikSchritt(dt, e, nurFahren = false) {
     wucht = Math.max(wucht, gw);
     if (gw > tonW) { tonW = gw; tonArt = FELS; } // M7a: Wand = Felswand-Ton
     tonKontakt = FELS;
+    felsW = gw; felsX = -rx * q2.wandSeite; felsZ = -rz * q2.wandSeite;
     felsWand(rx * q2.wandSeite, rz * q2.wandSeite, wk.strasse);
   } else if (wk.fels > 0) {
     const gw = grenzWucht(wk.nx, wk.nz);
     wucht = Math.max(wucht, gw);
     if (gw > tonW) { tonW = gw; tonArt = FELS; }
     tonKontakt = FELS;
+    felsW = gw; felsX = -wk.nx; felsZ = -wk.nz;
     felsWand(wk.nx, wk.nz, wk.fels);
   }
   // M10c.1: Schleifen an der Wand kostet Tempo; Ton, Haptik und Staub nach dem verlorenen Tempo
@@ -755,10 +798,11 @@ function physikSchritt(dt, e, nurFahren = false) {
   }
 
   // M10c: Höhe nachführen (abheben nur in einer Sprungzone, in der Luft Wurfparabel bis zum Aufsetzen)
-  if (flug.zonen.length && flug.nachher(dt, physik, xAlt, zAlt, q2, bodenHoehe) && !nurFahren) sprungZaehlen();
+  if (flug.zonen.length && flug.nachher(dt, physik, xAlt, zAlt, q2, bodenHoehe) && !nurFahren) { sprungZaehlen(); landungSchaden(); }
 
   if (nurFahren) return; // Demo-Fahrt: kein Rennstand (und keine Statistik)
   aufprallZaehlen(wucht);
+  if (schaden.an && rennen.zustand === 'laeuft') schadenSchritt(dt, felsW, felsX, felsZ); // M14
   // M7a: für den Ton merken (stärkster Kontakt im Bild; die unsichtbaren Grenzen machen keinen Ton)
   if (tonW > tonInfo.wucht) { tonInfo.wucht = tonW; tonInfo.art = tonArt; }
   if (tonKontakt >= 0) { tonInfo.kontaktArt = tonKontakt; tonInfo.kontaktTempo = physik.tempo; }
@@ -869,6 +913,7 @@ function wasserSchritt(dt, q) {
     if (ns && ns.see.zurueck != null && ns.d < 2 && wasserBad.sicherS > ns.see.zurueck && wasserBad.sicherS < ns.see.zurueck + 250) wasserBad.sicherS = ns.see.zurueck;
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
     ton.platsch(1);
+    schaden.wasser(); // M14
     staub.spritzer(physik.x, b.h + tiefe, physik.z, W.spritzer, 1);
     return;
   }
@@ -905,6 +950,7 @@ function absturzSchritt(dt, q) {
     wasserBad.sicherS = zurueck;
     rueck.rest = 0; // ein laufender R-Countdown ist erledigt
     zeigeMeldung(t('hud.absturz'), 'rot');
+    schaden.absturz(); // M14
     ton.absturzTon(); // M11c.1: fallendes Pfeifen, dumpfer Aufschlag
     return;
   }
@@ -1356,7 +1402,7 @@ function zielErreicht() {
     zeit: rennen.endZeit, cps, auto: laufAuto(),
     aufpralle: stat.aufpralle, resets: statResets(), hoechstTempo: stat.hoechstTempo, spur, tageszeit: tageszeit.zeit, wetter: wetter.eintrag, // (M13a, M13c)
   };
-  const probe = !!rallyF && rallyF.aktiv && rallyF.probe; // M13d: Proberally (?rallyprobe=1) schreibt nichts
+  const probe = !!PROBE_SCHADEN || (!!rallyF && rallyF.aktiv && rallyF.probe); // M13d: Proberally (?rallyprobe=1) schreibt nichts
   const erg = probe ? { platz: 0, bisher: null, anzahl: 0, gespeichert: true, datum: null, gesamtPlatz: 0, gesamtBisher: null } : speichereBestzeit(etappe.id, eintrag);
   if (!probe) speichereLetztenLauf(etappe.id, { zeit: rennen.endZeit, cps, spur });
   lauf.ergebnis = {
@@ -1398,7 +1444,7 @@ function zumMenue() {
 }
 function zumHauptmenue() {
   neustart(); lampen.standard();
-  demo.start();
+  demoStarten();
   ablauf.wechsle('menue');
 }
 function zumTitel() { ablauf.wechsle('titel'); }
@@ -1431,6 +1477,7 @@ rallyF = baueRallyFahrt({
   auto: () => ({ auto: autoWahl.modell, lack: auto.lackName }), autoModell: () => auto, batterie: () => einstellungen.batterie, ergebnis: () => lauf.ergebnis,
   setzeUmwelt: (zeit, w) => { tageszeit.setze(zeit); wetterSetzen(w); },
   normaleUmwelt: () => { tageszeit.setze(zeitWahl === 'zufall' ? wuerfleZeit() : zeitWahl || HEUTE); wetterSetzen(wetterWahl === 'zufall' ? wuerfleWetter() : wetterWahl); },
+  schaden: () => schaden.stand(), probeSchaden: PROBE_SCHADEN, // M14
   dreck: () => ({ menge: dreck.menge, r: dreck.r, g: dreck.g, b: dreck.b, hoch: !!dreck.hoch }),
   tonFrei: () => ton.entsperren(), vollbild: () => { if (einstellungen.vollbild) vollbild(true); }, fanfare: (lang, ohnePublikum) => ton.fanfare(lang, ohnePublikum),
   // Probeschalter: Auto hinter die Ziellinie stellen, Zeit eintragen; der Zielbildschirm kommt danach wie nach einer echten Fahrt
@@ -1492,7 +1539,7 @@ function autoWechseln(id, lack = null, merken = true) {
     dreck.menge = 0;
     auto.dreck(dreck);
     federung.reset();
-    if (ablauf.ist('titel', 'menue')) demo.start(); else neustart(); // (Fahrphysik sauber auf den Start)
+    if (ablauf.ist('titel', 'menue')) demoStarten(); else neustart(); // (Fahrphysik sauber auf den Start)
     referenzLaden(); // M8h: Live-Vergleich gegen die Bestzeit des neuen Autos (beim Start wird sie ohnehin neu geladen)
     if (fahrlabor && fahrlabor.alleZeigen) fahrlabor.alleZeigen();
   }
@@ -1510,7 +1557,7 @@ ablauf.registriere('menue', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln,
 ablauf.registriere('rennen', { welt: 'rennen', hud: true, betreten: (alt) => { if (alt !== 'countdown') { eingabeLeeren(); akku = 0; } } });
 ablauf.registriere('pause', { welt: null, hud: true, menue: true, abdunkeln: M.abdunkelnPause, betreten: () => menue.zeige(rallyF.aktiv ? rallyF.seiten.pause : seiten.pause, true) }); // (M13f: vorher war kein Menü zu sehen: nur einblenden)
 // M13d: Rally-Seiten ausserhalb der Fahrt (Fahrplan, Vorschau ...), dahinter die Demo-Fahrt auf der nächsten Etappe
-ablauf.registriere('rally', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => { if (alt !== 'menue') { neustart(); demo.start(); } menue.zeige(seite); } });
+ablauf.registriere('rally', { welt: 'demo', menue: true, abdunkeln: M.abdunkeln, betreten: (alt, seite) => { if (alt !== 'menue') { neustart(); demoStarten(); } menue.zeige(seite); } });
 // M5b: Countdown (Welt läuft, Auto gesperrt, HUD ohne Menü) und Zielbildschirm (Welt läuft weiter, abgedunkelt)
 ablauf.registriere('countdown', { welt: 'rennen', hud: true, betreten: () => { eingabeLeeren(); akku = 0; } });
 ablauf.registriere('ziel', {
@@ -2032,7 +2079,7 @@ ton.beiKnall((art, zeit, staerke) => {
 neustart();
 lade.style.display = 'none';
 if (menueAn) {
-  demo.start();
+  demoStarten();
   // Ton nach einem Neuladen erst nach der nächsten Eingabe (der Browser erlaubt ihn nur nach einem Tastendruck/Klick auf dieser Seite)
   const tonNachEingabe = () => {
     const entsperren = () => { ton.entsperren(); for (const n of ['keydown', 'pointerdown', 'touchstart']) window.removeEventListener(n, entsperren, true); };
@@ -2085,6 +2132,7 @@ window.__alpineRally = {
   tageszeit, HEUTE, nebelbaenke, himmel, fenster, // M13a (Tests)
   wetter, wetterSetzen, regen, gischt, // M13c (Tests)
   get rallyF() { return rallyF; }, get buehne() { return buehneSeite ? buehneSeite.buehne : null; }, // M13d, M13e (Tests): Rally, 3D-Bühne
+  schaden, wandTreffer, // M14 (Tests)
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste

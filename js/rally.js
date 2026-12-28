@@ -3,13 +3,15 @@
 //
 // Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, faktor (Stärke der Gegner beim Start, M13e), auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
 //   nr (laufende Etappe ab 0), phase, zeiten: [{ zeit, strafe }] (Hundertstel), neustart (1 = noch da), begonnen, strafe (für die laufende
-//   Etappe, Hundertstel), hinweis ('neustart' | 'strafe' nach einem Abbruch), schmutz (am Etappenstart), schmutzZiel }
+//   Etappe, Hundertstel), hinweis ('neustart' | 'strafe' nach einem Abbruch), schmutz (am Etappenstart), schmutzZiel,
+//   schaden (am Etappenstart), schadenZiel (M14, js/schaden.js; null oder nicht da = heil) }
 //   phase: 'plan' (Fahrplan), 'fahrt' (Vorschau und Etappe), 'stand' (Etappe fertig, Zwischenstand), 'service', 'ende' (Siegerehrung)
 import { CONFIG } from './config.js';
 import { STRECKEN } from './strecken.js';
 import { AUTO_MODELLE } from './autos.js';
 import { FAHRER, etappenZeiten } from './gegner.js';
 import { zufall } from './util.js';
+import { gueltigerSchaden } from './schaden.js'; // M14
 
 const R = CONFIG.rally, VERSION = 1;
 export const STUFEN = Object.keys(R.stufen), PHASEN = ['plan', 'fahrt', 'stand', 'service', 'ende'];
@@ -36,7 +38,7 @@ export function wuerflePlan(seed, laenge) {
 
 export function neueRally({ laenge, stufe, auto, lack = null, batterie = 'auto', seed = Math.floor(Math.random() * 0xffffffff) }) {
   return { v: VERSION, seed: seed >>> 0, laenge, stufe, faktor: R.stufen[stufe], auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
-    neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, eingetragen: null };
+    neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, schaden: null, schadenZiel: null, eingetragen: null };
 }
 
 // Stimmt ein gespeicherter Stand? (kaputt, von Hand geändert oder aus einer anderen Version: nein)
@@ -50,7 +52,7 @@ export function gueltig(r) {
     const fertig = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr : r.nr + 1;
     if (!ganz(r.nr, 0, r.laenge - 1) || r.zeiten.length !== fertig || (r.phase === 'ende') !== (fertig === r.laenge && r.phase !== 'stand')) return false;
     if (!r.zeiten.every((z) => ganz(z.zeit, 1, 1e8) && ganz(z.strafe, 0, 1e7)) || !ganz(r.neustart, 0, 1) || typeof r.begonnen !== 'boolean' || !ganz(r.strafe, 0, 1e7)) return false;
-    return [null, 'neustart', 'strafe'].includes(r.hinweis) && dreck(r.schmutz) && (r.schmutzZiel === null || dreck(r.schmutzZiel));
+    return [null, 'neustart', 'strafe'].includes(r.hinweis) && dreck(r.schmutz) && gueltigerSchaden(r.schaden) && gueltigerSchaden(r.schadenZiel) && (r.schmutzZiel === null || dreck(r.schmutzZiel));
   } catch { return false; }
 }
 
@@ -95,14 +97,14 @@ export const letzte = (r) => r.nr === r.laenge - 1;
 export const serviceFaellig = (r) => !letzte(r) && (r.nr + 1) % R.serviceNach === 0;
 export function beginne(r) { r.phase = 'fahrt'; r.begonnen = true; r.hinweis = null; }
 // Etappe im Ziel: Zeit in Sekunden, samt Strafsekunden der Fahrt; dazu die Strafe für einen Abbruch
-export function imZiel(r, sekunden, schmutz) {
+export function imZiel(r, sekunden, schmutz, schaden = null) {
   r.zeiten.length = r.nr; r.zeiten.push({ zeit: Math.floor(sekunden * 100), strafe: r.strafe });
-  r.begonnen = false; r.phase = 'stand'; r.schmutzZiel = { ...schmutz };
+  r.begonnen = false; r.phase = 'stand'; r.schmutzZiel = { ...schmutz }; r.schadenZiel = schaden;
 }
 // Der eine Neustart (Pause oder Zielbildschirm): nur die neue Zeit zählt
 export function nochmals(r) {
   if (r.neustart <= 0) return false;
-  r.neustart = 0; r.zeiten.length = r.nr; r.schmutzZiel = null; beginne(r); return true;
+  r.neustart = 0; r.zeiten.length = r.nr; r.schmutzZiel = null; r.schadenZiel = null; beginne(r); return true;
 }
 // Begonnene Etappe nicht beendet: kostet den Neustart, sonst Strafzeit (jedes Mal). Wird beim Fortsetzen gerechnet
 export function abbruchBuchen(r) {
@@ -112,6 +114,7 @@ export function abbruchBuchen(r) {
 }
 export function naechsteEtappe(r) {
   r.schmutz = r.phase === 'service' ? { ...SAUBER } : r.schmutzZiel || { ...SAUBER };
+  r.schaden = r.phase === 'service' ? null : r.schadenZiel || null; r.schadenZiel = null; // (M14: im Service wird es wieder heil)
   r.schmutzZiel = null; r.nr++; r.phase = 'fahrt'; r.strafe = 0; r.hinweis = null; r.begonnen = false;
 }
 

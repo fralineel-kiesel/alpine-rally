@@ -54,11 +54,12 @@ export function baueRallyFahrt(api) {
     get batterie() { return r ? r.batterie : null; },
     get etappensieg() { return !!r && r.zeiten.length > 0 && RL.meineZeile(r).etappeRang === 1; },
     get schmutz() { return r ? r.schmutz : null; },
+    get schaden() { return r ? r.schaden || null : null; }, // M14: am Etappenstart
     // Menü: gibt es eine angefangene Rally? { rally, kaputt }
     lies: () => speicher.lies(),
     neu(laenge, stufe) {
       const a = api.auto(); RL.merkeWahl({ laenge, stufe });
-      hinein(RL.neueRally({ laenge, stufe, auto: a.auto, lack: a.lack, batterie: api.batterie() })); sichern(); weiterBei();
+      hinein(RL.neueRally({ laenge, stufe, auto: a.auto, lack: a.lack, batterie: api.batterie() })); if (api.probeSchaden) r.schaden = { ...api.probeSchaden }; sichern(); weiterBei();
     },
     fortsetzen() {
       const { rally } = speicher.lies(); if (!rally || laedt) return false;
@@ -76,7 +77,7 @@ export function baueRallyFahrt(api) {
     start() { if (laedt || performance.now() - seit < 400) return; api.tonFrei(); api.vollbild(); api.losfahren(() => { RL.beginne(r); sichern(); api.starten(); }); }, // (M13f: hinter der Zielflagge)
     // Der eine Neustart (Pause, Zielbildschirm)
     nochmals() { if (laedt || !RL.nochmals(r)) return false; sichern(); api.starten(); return true; },
-    imZiel(sekunden) { RL.imZiel(r, sekunden, api.dreck()); sichern(); },
+    imZiel(sekunden) { RL.imZiel(r, sekunden, api.dreck(), api.schaden()); sichern(); },
     // Checkpoint: Rang dieser Etappe und Abstand zum Schnellsten
     cpMeldung(n, sekunden) {
       const s = RL.cpStand(r, n, sekunden), vorn = s.abstand <= 0;

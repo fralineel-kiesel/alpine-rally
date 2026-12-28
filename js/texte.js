@@ -105,6 +105,9 @@ export const TEXTE = {
   'etappe.zeitHinweis': { de: 'NUR DAS AUSSEHEN, BESTZEITEN GEMEINSAM', en: 'LOOKS ONLY, SHARED BEST TIMES' },
   'etappe.zufallHinweis': { de: 'WIRD BEI JEDEM STARTEN GEWÜRFELT', en: 'ROLLED AT EVERY START' },
   // M13c: Wetter (im Skigebiet heisst Regen SCHNEESTURM)
+  // M14: Schäden in der Einzeletappe
+  'etappe.schaeden': { de: 'SCHÄDEN', en: 'DAMAGE' },
+  'etappe.schaedenHinweis': { de: 'CRASHS MACHEN DAS AUTO KAPUTT', en: 'CRASHES BREAK THE CAR' },
   'etappe.wetter': { de: 'WETTER', en: 'WEATHER' },
   'etappe.wetterHinweis': { de: 'NASS RUTSCHT ES MEHR, BESTZEITEN GEMEINSAM', en: 'LESS GRIP WHEN WET, SHARED BEST TIMES' },
   'wetter.trocken': { de: 'TROCKEN', en: 'DRY' },

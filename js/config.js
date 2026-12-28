@@ -2592,6 +2592,35 @@ export const CONFIG = {
     farbe: '#ffd23c',          // Farbe von Zeichen und Zahl
   },
 
+  // --- Schäden am Auto (M14, js/schaden.js) ------------------------------
+  // In der Rally immer, in der Einzeletappe wählbar. Jedes Teil geht von 0 (heil) bis 100 (ganz kaputt)
+  schaden: {
+    gelb: 15, rot: 60,         // ab so viel wird ein Teil gelb bzw. rot angezeigt (und muss in den Service)
+    abTempo: 20,               // erst ab so viel km/h Richtung Hindernis gibt es Schaden (Wände: wenn die Motor-Strafe auslöst) ...
+    vollTempo: 80,             // ... und ab so viel km/h ist es ein voller Treffer
+    vollHinten: 35,            // rückwärts ist das Auto nie schnell: hinten ist es schon ab so viel km/h ein voller Treffer
+    mindest: 0.15,             // Anteil eines vollen Treffers, den der kleinste Treffer mit Schaden macht
+    sperre: 1,                 // so lange (s) nach einem Treffer zählt der nächste nicht (ein Crash = ein Treffer)
+    maxJeTreffer: 70,          // höchstens so viele Punkte je Teil und Treffer
+    // Punkte bei einem vollen Treffer. Schräg getroffen: von beidem ein Teil
+    treffer: {
+      vorne: { motor: 70, licht: 70, lenkung: 25 },
+      seite: { lenkung: 65, reifen: 60 },
+      hinten: { bremsen: 70 },
+      landung: { federung: 60, reifen: 15, bremsen: 15 },
+      wasser: { motor: 45 },
+      absturz: { motor: 25, lenkung: 25, bremsen: 20, federung: 30, reifen: 20, licht: 25 },
+    },
+    landung: { ab: 8.5, voll: 14 }, // harte Landung nach einem Sprung: ab so viel m/s senkrecht zum Boden kostet sie Schaden, voll ab ...
+    // Aussehen: Beulen und Kratzer je Seite (0 bis 100)
+    beule: {
+      je: 85, kratzer: 70,     // Zuwachs bei einem vollen Treffer
+      streifen: 14, streifenMax: 45, // leichtes Streifen: nur Kratzer, höchstens so viele
+      absturz: 0.35,           // Beulen ringsum nach einem Absturz (Anteil eines vollen Treffers)
+      spiegel: 28, stossstange: 45, spoiler: 70, // ab so vielen Beulen auf dieser Seite fällt das Teil ab
+    },
+  },
+
   // --- Rally (M13d): mehrere Etappen gegen erfundene Gegner (js/rally.js Plan und Speicher, js/gegner.js Zeiten) ---
   rally: {
     laengen: [3, 6],           // Etappen je Rally (6 = jede Strecke zweimal)
@@ -2758,6 +2787,7 @@ export const CONFIG = {
       minimap: true,           // Minimap oben rechts an/aus
       vergleich: true,         // Live-Vergleich unter der Zeit an/aus
       vergleichMit: 'best',    // 'best' = Platz 1 der Bestzeiten, 'letzter' = der letzte fertige Lauf
+      schaeden: false,         // M14: Schäden am Auto in der EINZELETAPPE an/aus (in der Rally immer an)
       modus: 'einzel',         // M13f: zuletzt benutzte Kachel unter FAHREN: 'einzel' oder 'rally'
       // Garage (M8c)
       tacho: 'auto',           // M8g: Tacho 'auto' (jedes Auto sein eigener) oder 'klassisch' (der Tacho bis 0.8f für alle)

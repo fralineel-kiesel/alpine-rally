@@ -39,6 +39,7 @@ function uebernimm(d) {
   if (d.touchLayout === 'normal' || d.touchLayout === 'gespiegelt') einstellungen.touchLayout = d.touchLayout; // M9a.2
   if (d.hudGroesse === 'klein' || d.hudGroesse === 'mittel' || d.hudGroesse === 'gross') einstellungen.hudGroesse = d.hudGroesse; // M9a.2
   if (d.modus === 'einzel' || d.modus === 'rally') einstellungen.modus = d.modus; // M13f (fehlt = einzel)
+  if (typeof d.schaeden === 'boolean') einstellungen.schaeden = d.schaeden; // M14 (fehlt = aus)
   if (typeof d.fps === 'boolean') einstellungen.fps = d.fps;
   if (typeof d.schatten === 'boolean') einstellungen.schatten = d.schatten; // M10b.2
   if (d.zeit === 'zufall' || CONFIG.tageszeit.zeiten.includes(d.zeit)) einstellungen.zeit = d.zeit; // M13a (fehlt = heutiger Look)
