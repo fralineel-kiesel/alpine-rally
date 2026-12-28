@@ -107,7 +107,8 @@ Retro-Rallyspiel im Browser, echtes 3D im Pixel-Look (N64/PS1), gefahren auf Sch
 - M13e Rally schöner: Service-Park als Zelt-Garage mit Einfahrt, Räderwechsel und offener Haube, Zielrampe in 3D (Fahrer auf dem Dach, Pokal, Sprudeldusche), Profil mit Name, Land und 5 Looks, schnellere Gegner (fertig)
 - M13f Neues Menü (Kacheln, Untermenüs, erster Start, Gleiten, Zielflagge), Service-Park mit Wartezeit und Wetter, aufgeräumte Zielrampe, Geräusche für beide Szenen (fertig)
 - M14 Schäden am Auto: sechs Teile je nach Treffer, spürbar aber fair (kein Ausfall), Beulen, Rauch, abfallende Teile, Reparatur-Wahl im Service-Park (45 Minuten), Pech bei den Gegnern (fertig)
-- Als Nächstes: Linos Review zu 0.14
+- M15 Geisterauto (Bestzeit, letzter Lauf, Freunde), Geister als Datei und Sicherung, Wiederholung mit Fernsehkameras; Räder einzeln beschädigt, Reparatur ohne Vorauswahl (fertig)
+- Als Nächstes: Linos Review zu 0.15
 - Skigebiet später: hellere Piste, steilere Hänge, **Skifahrer nah an der Strasse (offen)**, Statistik-Seite im Menü, optionale Deko (Snowboarder, Pistenschilder, Schneekanonen, Pistenraupe)
-- Ideen: Rückspiegel im Cockpit (optional, kostet ein zweites Bild), Geisterauto der Bestzeit, Strecken-Editor, Glatteis in schattigen Kehren, Alpen-Deko, Kamera-Abstand einstellbar, Wand-Strafe als Einstellung (mild/mittel/streng) oder als Tempo-Limit, Luftlenkung (von Lino abgelehnt, nur als Idee), Sprungrekord-Anzeige (z. B. in der Etappenwahl), Wasserbad-Zähler in der Fahrtstatistik
+- Ideen: Rückspiegel im Cockpit (optional, kostet ein zweites Bild), Strecken-Editor, Glatteis in schattigen Kehren, Alpen-Deko, Kamera-Abstand einstellbar, Wand-Strafe als Einstellung (mild/mittel/streng) oder als Tempo-Limit, Luftlenkung (von Lino abgelehnt, nur als Idee), Sprungrekord-Anzeige (z. B. in der Etappenwahl), Wasserbad-Zähler in der Fahrtstatistik
 

@@ -871,7 +871,7 @@ function physikSchritt(dt, e, nurFahren = false) {
   if (schaden.an && rennen.zustand === 'laeuft') schadenSchritt(dt, felsW, felsX, felsZ); // M14
   // M7a: für den Ton merken (stärkster Kontakt im Bild; die unsichtbaren Grenzen machen keinen Ton)
   if (tonW > tonInfo.wucht) { tonInfo.wucht = tonW; tonInfo.art = tonArt; }
-  if (tonW > 1) aufnahme.stoss(tonW, tonArt); // M15
+  if (tonW > 2.5) aufnahme.stoss(tonW, tonArt); // M15
   if (tonKontakt >= 0) { tonInfo.kontaktArt = tonKontakt; tonInfo.kontaktTempo = physik.tempo; }
   tonEingabe.gas = eingabe.gas; tonEingabe.bremse = eingabe.bremse; tonEingabe.handbremse = eingabe.handbremse;
 
@@ -1524,7 +1524,7 @@ const wieder = baueWiederholung({
   dinge: () => [...(pflanzen.steine || []), ...(pflanzen.felsen || []), ...(pflanzen.staemme || [])].map((h) => ({ x: h.x, z: h.z, y: h.y, h: h.h || 1.4, r: (h.b || 1.6) / 2 })).concat(kuehe.hindernisse.map((h) => ({ x: h.x, z: h.z, r: h.r, h: 1.7 }))),
   netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
 });
-const WE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, WO = {}, wq = {}; let wiederVorher = null, wiederNr = 0, wiederLeser = null, wiederLaut = 1, wiederStrafe = 0, wiederUhr = 0, wiederSchnitt = -1, wiederVV = 0, wiederVS = 0, wiederAlt = -1;
+const WE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, WO = {}, wq = {}; let wiederVorher = null, wiederNr = 0, wiederLeser = null, wiederLaut = 1, wiederStrafe = 0, wiederUhr = 0, wiederSchnitt = -1, wiederVV = 0, wiederAlt = -1;
 const wiederKameras = () => ['tv', ...KAMERA_MODI.filter((k) => k !== 'cockpit' || auto.innenraum)];
 const zahlenVon = (o) => Object.fromEntries(Object.entries(o).filter(([, w]) => typeof w !== 'object' && typeof w !== 'function'));
 function wiederStart() {
@@ -1572,7 +1572,7 @@ function wiederKameraBild(dt) {
   kam.pos.copy(kamera.position); kam.yaw = Math.atan2(P.x - kam.pos.x, P.z - kam.pos.z); welt.himmel.position.copy(kamera.position); const f = begrenze((wieder.abstand - T.nah) / (T.fern - T.nah), 0, 1); wiederLaut = 1 + (T.leise - 1) * Math.sqrt(f);
 }
 // Einblendung: Zeit und kleiner Schriftzug, am Anfang kurz die Tasten
-function wiederZeit(c, dt) {
+function wiederZeit(c) {
   const zeit = wieder.zeit >= aufnahme.zielZeit ? rennen.endZeit : wieder.zeit + wiederStrafe, s = t('wieder.titel'), b = textBreite(s) + 18; c.fillStyle = 'rgba(14, 20, 28, 0.72)'; c.fillRect(6, 6, b, 12); if (Math.floor(wiederUhr * 1.4) % 2 === 0) { c.fillStyle = '#ff3c30'; c.fillRect(11, 9, 5, 5); c.fillRect(10, 10, 7, 3); c.fillRect(12, 8, 3, 7); } pixelText(c, s, 20, 8, 1, '#ffffff');
   const z = formatZeit(zeit); c.fillStyle = 'rgba(14, 20, 28, 0.72)'; c.fillRect(6, 19, textBreite(z) + 10, 12); pixelText(c, z, 11, 21, 1, CONFIG.menue.farbeTitel);
   const H0 = CONFIG.wiederholung.hinweis; if (ablauf.zustand === 'wiederholung' && wiederUhr < H0) { const x = touch.an ? t('wieder.hinweisTouch') : t('wieder.hinweis', { kamera: pad.da && menue.letzteEingabe === 'gamepad' ? knopfName(einstellungen.kameraKnopf) : tastenName(einstellungen.tasten.kamera[0]), pause: pad.da && menue.letzteEingabe === 'gamepad' ? knopfName(CONFIG.menue.gamepad.bestaetigen) : tastenName('Escape') }), w = textBreite(x) + 12; c.globalAlpha = Math.min(1, (H0 - wiederUhr) * 2); c.fillStyle = 'rgba(14, 20, 28, 0.72)'; c.fillRect(160 - w / 2, 164, w, 12); pixelText(c, x, 160, 166, 1, CONFIG.menue.farbeText, 'mitte'); c.globalAlpha = 1; }
@@ -1623,7 +1623,7 @@ const seiten = baueSeiten({
   aufheulen: () => aufheulenStarten(), // M8e: Motor kurz aufheulen (true = läuft, statt des Bestätigungstons)
   vollbildGeht: () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen), // M9a (iPhone: nein)
   rallySeiten: () => rallyF.seiten, // M13d
-  wiederholung: { geht: () => aufnahme.brauchbar, los: () => wiederStart(), weiter: () => { ablauf.wechsle('wiederholung'); }, beenden: () => wiederEnde(), kameras: () => wiederKameras(), wahl: () => wieder.wahl, kamera: (k) => wiederKamera(k) }, // M15
+  wiederholung: { geht: () => aufnahme.brauchbar, los: () => wiederStart(), weiter: () => { ablauf.wechsle('wiederholung'); ton.pauseTon(false); }, beenden: () => wiederEnde(), kameras: () => wiederKameras(), wahl: () => wieder.wahl, kamera: (k) => wiederKamera(k) }, // M15
   dateiErlaubt: () => ablauf.ist('titel', 'menue') && !menue.gesperrt, // M15: Geister laden nur im Menü
 });
 // M13d: Rally. Zeit, Wetter, Auto und Batterie stellt sie nur für sich ein, die gemerkte Wahl der einzelnen Etappe bleibt
@@ -2059,6 +2059,7 @@ function schleife(jetzt) {
   else {
     if (def.welt === 'rennen') kameraFuehren(dt);
     else if (def.welt === 'wiederholung') wiederKameraBild(dt); // M15
+    else if (wieder.an && wiederSchnitt === -1) wiederKameraBild(0); // (in ihrer Pause eine andere Kamera gewählt: sofort zeigen)
     else if (def.welt === 'demo') {
       auto.cockpitSicht(false); staub.abstand(0); gischt.abstand(0); schadenFlug.rauch.abstand(0); schadenFlug.innen = false; kams.aussen(); // M12a.2: Titel, Menü, Demofahrt: immer das ganze Auto, normales Sichtfeld
       schwarz = demo.bild(dt, auto.objekt.position.y);
@@ -2143,7 +2144,7 @@ function schleife(jetzt) {
       hudCtx.globalCompositeOperation = 'source-over';
     }
     if (geistSchild) { geistSchild = false; geist.maleSchild(hudCtx); }
-  } else { hudCtx.clearRect(0, 0, B, H); hud.leeren(); if (wieder.an) wiederZeit(hudCtx, dt); /* M15 */ } // (M9a.2: auch die Ebenen von HUD-GRÖSSE KLEIN / GROSS)
+  } else { hudCtx.clearRect(0, 0, B, H); hud.leeren(); if (wieder.an) { wiederZeit(hudCtx); cockpitBild(dtWelt); } /* M15 */ } // (M9a.2: auch die Ebenen von HUD-GRÖSSE KLEIN / GROSS)
   const k = dt / M.blende;
   dunkel = nach(dunkel, def.abdunkeln, k * 0.5);
   sicht = nach(sicht, def.menue ? 1 : 0, k);

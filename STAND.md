@@ -2,13 +2,14 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 14 fertig** (Version 0.14) – **Schäden am Auto:** Motor, Lenkung, Bremsen, Federung, Reifen und Scheinwerfer gehen je nach Treffer kaputt.
-In der **Rally immer**, in der **Einzeletappe** mit der Zeile SCHÄDEN (Standard AUS). Man spürt und sieht es: Beulen, Rauch, abfallende Teile, Platten. Einen Ausfall gibt es nie.
-**Service-Park:** Vor der Arbeit wählst du auf REPARATUR PLANEN, was das Team in 45 Minuten schafft. **Gegner** haben in neuen Rallys ab und zu eine Panne.
-Ausprobieren ohne zu speichern: `?schaden=reifen:100` oder `?rallyprobe=1` (Pause → SCHADEN DAZU → ETAPPE ÜBERSPRINGEN).
-Schrauben in `js/config.js`: `schaden`, `rally.reparatur`, `rally.pannen`, `hud.schaden`, `audio.schaden`. Anhören: `ton-labor.html`, Bereich SCHÄDEN.
-**Bekannt:** Ein reiner Crash vorne kostet in den Alpen nur etwa 2.3 s (Ziel 3 bis 8). Escorta und Lanza 073 rutschen mit Schaden leichter hinaus.
-**Nur Chromium mit Software-Grafik geprüft, kein Handy, Ton nur gemessen, nicht gehört.** Test-Anleitung, Schadens-Tabelle und offene Punkte: `docs/meilensteine/m14.md`.
+Aktuell: **Meilenstein 15 fertig** (Version 0.15) – **Geisterauto und Wiederholung.**
+**Geist:** EINZELETAPPE, Zeile GEIST (AUS, BESTZEIT, LETZTER LAUF, Freunde). Ein durchsichtiges Auto fährt die aufgezeichnete Fahrt genau nach, der Live-Vergleich bezieht sich darauf.
+**Dateien:** BESTZEITEN → GEISTER, DATEIEN: Geist an Freunde schicken, Datei laden, **SICHERUNG SPEICHERN** (vor dem Löschen der Browserdaten!).
+**Wiederholung:** im Zielbildschirm, mit Fernsehkameras, Zeitlupe beim Sprung und Schaden im richtigen Moment.
+**Korrigiert:** Jedes Rad hat seinen eigenen Zustand, nichts wird ohne Reparatur besser. REPARATUR PLANEN beginnt ohne Häkchen.
+Schrauben in `js/config.js`: `geist`, `wiederholung`, `schaden.radHart`.
+**Bekannt:** Alte Bestzeiten haben erst nach der nächsten fertigen Fahrt einen Geist. Im dichten Wald zeigt die Wiederholung öfter die Kamera von hinten oder oben.
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, kein Safari, Ton nicht gehört.** Test-Anleitung und offene Punkte: `docs/meilensteine/m15.md`.
 Nächster Schritt: Linos Review.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
@@ -55,6 +56,9 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
   `js/rallyfahrt.js` – führt von Etappe zu Etappe (Neuladen); `js/rallyseiten.js` – alle Seiten; `js/service.js` – Service-Park in 3D; `js/zielrampe.js` – Zielrampe in 3D,
   `js/siegerehrung.js` – Titel und Namensschilder darüber; `js/kulisse.js` – Baukasten für beide Bühnen (Himmel, Berge, Zuschauer, Kamerafahrt); `js/autoteile.js` – Haube, Motorraum, lose Räder;
   `js/figur3d.js` – 3D-Figuren aus Klötzchen; `js/profil.js` – Name, Land, Look, Fahnen (alles M13e).
+- **Geist und Wiederholung (M15):** `js/aufnahme.js` – Fahrt aufzeichnen und weich lesen; `js/geistcode.js` – klein packen; `js/geistspeicher.js` – Geister im Browser, strenge Prüfung;
+  `js/geist.js` – das durchsichtige Auto; `js/geistdatei.js` / `js/geistseiten.js` – Dateien, Sicherung und ihre Seiten; `js/wiederholung.js` – Bildregie der Fernsehkameras;
+  `js/speicher.js` – schreibt so, dass Bestzeiten Vorrang vor Geistern haben.
 - `js/schaden.js` – Schäden (M14): was kaputt ist, wie es kaputtgeht, wie es aufs Fahren wirkt, Reparatur-Regeln; `js/schadenbild.js` – Beulen, Kratzer, Risse; `js/schadenflug.js` – Rauch, Funken, lose Teile;
   `js/schadenhud.js` – kleines Auto im HUD und Warnlampen; `js/schadenton.js` – Klänge.
 - `js/ablauf.js` – Ablauf des Spiels (seit M5a): eine kleine Zustandsmaschine.
@@ -173,6 +177,7 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m15-test.mjs --alt <0.14 = f6838fd> [--nur a,b] [--strecken alpen]` – alle Prüfungen von M15 (Liste in `docs/meilensteine/m15.md`; o und l allein laufen lassen); `node tools/m15-bilder.mjs [--nur 01,02] [--klein]` – Bilder.
 - `node tools/m13d-test.mjs --alt <0.13c = 16fe4f7> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13d (Liste in `docs/meilensteine/m13d.md`; t und l
   allein laufen lassen); `node tools/m13d-bilder.mjs --alt <0.13c>` – Bilder; `node tools/m13d-eichung.mjs` – Testfahrer-Zeiten für `CONFIG.rally`.
   Testschalter in der Adresse: `?rallyprobe=1`.
@@ -319,6 +324,7 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
+- (M15) Wiederholung auch für gespeicherte Geister und nach einer Rally-Etappe; vor- und zurückspulen; Profil und Einstellungen mit in die Sicherung.
 - (M14) Minuten im Service-Park je Stufe (LEICHT 60, SCHWER 35); im Zielbildschirm kurz auflisten, was kaputt ist.
 - (M14) Schaden auch an Zäunen und Leitplanken sehen (verbogen, wo du getroffen hast); kaputte Autos der Gegner im Service-Park nebenan.
 - (M13f) Regen und Schnee auch auf der Zielrampe; Regenprasseln auf dem Zeltdach; Regenschirme beim Publikum.
@@ -440,6 +446,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
 
+- **M15** (0.15) – **Geisterauto, Wiederholung, zwei Korrekturen.** Jedes Rad mit eigenem Zustand, Reparatur ohne Vorauswahl. Fahrten der Einzeletappe werden aufgezeichnet (rund 10 KB,
+  im Mittel 3.5 mm genau), Geist mit Name und Fahne, Zeile GEIST, Dateien für Freunde, Sicherung, Wiederholung mit Fernsehkameras. Fahren bit-gleich zu 0.14. Bericht: `docs/meilensteine/m15.md`.
+- **M14** (0.14) – **Schäden am Auto.** Sechs Teile, spürbar aber ohne Ausfall, Reparatur-Wahl im Service-Park, Pech der Gegner. Bericht: `docs/meilensteine/m14.md`.
 - **M13e** (0.13e) – **Rally schöner.** Service-Park als Zelt-Garage (Einfahrt, Räderwechsel, Motorhaube, Waschen), Zielrampe in 3D mit Fahrern auf dem Dach, PROFIL mit Name, Land
   und 5 Looks, schnellere Gegner. Bericht: `docs/meilensteine/m13e.md`.
 - **M13d** (0.13d) – **Rally-Modus.** 3 Etappen (jede Strecke einmal) oder 6 (jede zweimal, nie zur gleichen Zeit, einmal trocken, einmal nass), Plan gewürfelt

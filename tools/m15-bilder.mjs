@@ -31,7 +31,7 @@ export async function mitGeist({ vor = 30, ort = 900, name = 'MIA', land = 'SWE'
   await s.page.waitForTimeout(nurFahrt ? 300 : warte); return s;
 }
 Object.assign(BILDER, {
-  '04': async () => { const s = await mitGeist({ vor: 28, ort: 760 }); await knips(s, '04-geist-fern'); await s.schliessen(); },
+  '04': async () => { const s = await mitGeist({ vor: 19, ort: 760 }); await knips(s, '04-geist-fern'); await s.schliessen(); },
   '05': async () => { const s = await mitGeist({ vor: 7, ort: 760 }); await knips(s, '05-geist-nah'); await s.schliessen(); },
   '06': async () => { const s = await mitGeist({ vor: 16, ort: 760, kam: 'cockpit' }); await knips(s, '06-cockpit-geist'); await s.schliessen(); },
   '07': async () => { const s = await mitGeist({ vor: 22, ort: 1500, kam: 'haube', zeit: 'nacht', geistAuto: 'imprexa', name: 'LINO', land: 'SUI' }); await knips(s, '07-haube-nacht-geist'); await s.schliessen(); },

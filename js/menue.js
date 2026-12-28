@@ -474,7 +474,7 @@ export function baueMenue({ tasteBelegen, tasteLesen, tasteName, aktionName, kla
       const n = e.kacheln.length, luecke = 4, kb = Math.floor((xr - xi - luecke * (n - 1)) / n);
       if (e.flach) { // M15: kleine Knöpfe nebeneinander in einer Zeile, so breit wie ihr Text
         const w = e.kacheln.map((k) => textBreite(txt(k.text)) + 14), frei = Math.max(0, xr - xi - w.reduce((a, b) => a + b, 0)); let kx = xi;
-        e.kacheln.forEach((k, nr) => { const an = gewaehlt && o.platz === nr; if (an) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(kx - 3, y, w[nr], h); pixelText(c, ZEIGER, kx, ty, 1, M.farbeAuswahl); } pixelText(c, txt(k.text), kx + 10, ty, 1, an ? M.farbeAuswahl : M.farbeText); treffer.push({ nr: i, x: kx - 3, y, b: w[nr] + 3, h, platz: nr, kachel: true }); kx += w[nr] + frei / Math.max(1, n - 1); });
+        e.kacheln.forEach((k, nr) => { const an = gewaehlt && o.platz === nr; if (an) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(kx - 3, y, w[nr], h); pixelText(c, ZEIGER, kx, ty, 1, M.farbeAuswahl); } pixelText(c, txt(k.text), kx + 10, ty, 1, an ? M.farbeAuswahl : M.farbeText); treffer.push({ nr: i, x: kx - 3, y, b: w[nr], h, platz: nr, kachel: true }); kx += w[nr] + Math.floor(frei / Math.max(1, n - 1)); });
         return;
       }
       e.kacheln.forEach((k, nr) => {

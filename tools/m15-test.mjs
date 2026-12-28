@@ -2,7 +2,8 @@
 // (0.14: git worktree add <ordner> f6838fd). Chromium mit Software-Grafik; Gamepad, Touch und Handy-Formate nur emuliert.
 // s Räder einzeln und Schaden (Zufallsfolgen, Linos Fall, alte Spielstände); r Reparatur ohne Vorauswahl; a Aufzeichnung (Grösse, Genauigkeit, bit-gleiches Fahren);
 // p Speicher (Auswahl, voll, gesperrt, kaputt); g Geist auf der Strasse; gb Fahren bit-gleich mit Geist; d Dateien (teilen, laden, böse, Sicherung);
-// m Menüwege mit Tastatur, Gamepad, Maus, Touch hoch und quer; w Wiederholung (Kameraplätze, trägt nichts ein, Schaden); wm Wiederholung bedienen mit jeder Eingabeart
+// m Menüwege mit Tastatur, Gamepad, Maus, Touch hoch und quer; w Wiederholung (Kameraplätze, trägt nichts ein, Schaden); wm Wiederholung bedienen mit jeder Eingabeart;
+// o Garbage und Zeichenaufrufe mit Geist und in der Wiederholung; l Ladezeit (o und l allein laufen lassen); v Version, Texte, unveränderte Dateien
 import path from 'node:path';
 import { WURZEL } from './spiel-browser.mjs';
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; }, NUR = arg('--nur') ? arg('--nur').split(',') : null, teil = (k) => !NUR || NUR.includes(k), ALT = path.resolve(arg('--alt') || '../alt-0.14');
@@ -155,6 +156,27 @@ if (teil('wm')) REIHE.push(async () => {
     const t0 = await s.A(() => window.__alpineRally.wieder.zeit); await p.waitForTimeout(400); const t1 = await s.A(() => window.__alpineRally.wieder.zeit); await s.weiter('wieder.kamera'); const c = await z(); await s.drueck('pause.weiter'); await warte('wiederholung'); await p.waitForTimeout(400); const t2 = await s.A(() => window.__alpineRally.wieder.zeit);
     if (art === 'pad') await s.druck(1); else if (art === 'tastatur') await p.keyboard.press('Space'); else await s.A(() => window.__alpineRally.wiederPausieren()); await warte('wiederPause'); await p.waitForTimeout(400); await s.drueck('wieder.beenden'); await s.warte('ziel'); const nach = await s.A(() => localStorage['alpineRally.bestzeiten2'].length);
     melde(vor[0] === 'ziel.neuStarten' && vor[1] === 0 && a[1] === 'tv' && b[1] === 'heck' && t1 === t0 && c[1] === 'vogel' && t2 > t1 && nach === vor[2] && !s.fehler.length, `${art}: vorgewählt ${vor[0]}, Kamera ${a[1]} > ${b[1]} > ${c[1]}, Pause hält an, danach weiter, BEENDEN zurück ins Ziel, Zeit nicht doppelt ${s.fehler.slice(0, 2)}`); await s.schliessen(); }));
+});
+
+if (teil('o')) REIHE.push(async () => {
+  titel('(o) Kein Garbage pro Bild und wenige Zeichenaufrufe: ohne Geist, mit Geist, in der Wiederholung');
+  const s = await still('strecke=alpen&aufloesung=320x180', { uhr: true }), cdp = await s.page.context().newCDPSession(s.page), heap = async () => (await cdp.send('Runtime.getHeapUsage')).usedSize, raum = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); return heap(); };
+  await s.ruf('fahre', { stil: 'flott', auto: 'rt4' }, B); await s.page.evaluate(() => { const A = window.__alpineRally; A.geistFertig(); A.__maler = A.renderer.render; });
+  const messe = async (was) => { await s.page.evaluate((w) => { const A = window.__alpineRally; A.renderer.render = A.__maler; if (w === 'wieder') { A.ablauf.wechsle('ziel'); A.anhalten = false; A.wiederStart(); window.__bild(130); } else { A.ablauf.wechsle('menue'); A.einstellungen.geist = w; A.start(); A.anhalten = false; A.testEingabe = { gas: 0 }; window.__bild(260); } const l = []; for (let k = 0; k < 6; k++) { window.__bild(20); l.push(A.szeneInfo.calls); } A.__rufe = [Math.max(...l), A.geist.aktiv && A.geist.auto.objekt.visible]; A.renderer.render = () => {}; window.__bild(300); }, was);
+    const d = []; let l = await raum(); for (let k = 0; k < 3; k++) { await s.page.evaluate(() => window.__bild(400)); const n = await raum(); d.push((n - l) / 1000); l = n; } const h0 = await heap(); await s.page.evaluate(() => window.__bild(100)); const roh = (await heap() - h0) / 100; return { d, roh, rufe: await s.page.evaluate(() => window.__alpineRally.__rufe), zu: await s.page.evaluate(() => window.__alpineRally.ablauf.zustand) }; };
+  const w = await messe('wieder'), a = await messe('aus'), g = await messe('letzter'), zeig = (x) => `Zuwachs je 400 Bilder ${x.d.map((q) => q.toFixed(0)).join(', ')} kB, kurzlebig je Bild ${(x.roh / 1000).toFixed(2)} kB, Zeichenaufrufe ${x.rufe[0]}`;
+  melde(true, `ohne Geist: ${zeig(a)}`); melde(g.rufe[1] && Math.min(...g.d) < 25 && g.roh < a.roh + 600 && g.rufe[0] <= a.rufe[0] + 12, `mit Geist: ${zeig(g)}`); melde(w.zu === 'wiederholung' && Math.min(...w.d) < 25 && w.roh < a.roh + 2500, `Wiederholung: ${zeig(w)}`); melde(!s.fehler.length, `keine Fehlermeldung ${s.fehler.slice(0, 2)}`); await s.schliessen();
+});
+if (teil('l')) REIHE.push(async () => {
+  titel('(l) Ladezeit gegen 0.14 (je sechs Mal, abwechselnd, Mitte)');
+  for (const strecke of STRECKEN) { const [neu, alt] = await Promise.all([WURZEL, ALT].map((wurzel) => oeffne(`strecke=${strecke}&menue=aus`, { wurzel }))), t = { n: [], a: [] }; for (let k = 0; k < 6; k++) for (const [n, s] of k % 2 ? [['a', alt], ['n', neu]] : [['n', neu], ['a', alt]]) { const t0 = Date.now(); await s.laden(); t[n].push(Date.now() - t0); } const m = (l) => { const q = [...l].sort((x, y) => x - y); return (q[2] + q[3]) / 2; }; melde(m(t.n) < m(t.a) * 1.1 + 100, `${strecke}: ${(m(t.n) / 1000).toFixed(2)} s, 0.14: ${(m(t.a) / 1000).toFixed(2)} s`); await neu.schliessen(); await alt.schliessen(); }
+});
+if (teil('v')) REIHE.push(async () => {
+  titel('(v) Version 0.15, Texte de und en, Fahrmodell und Strecken unverändert');
+  const fs = await import('node:fs'), lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import('../js/config.js'), { TEXTE } = await import('../js/texte.js'); melde(VERSION === '0.15', `Version ${VERSION}`);
+  for (const d of ['js/physics.js', 'js/getriebe.js', 'js/kollision.js', 'js/sprung.js', 'js/wand.js', 'js/gegner.js', 'js/pacenotes.js', ...['alpen', 'finnland', 'skigebiet'].map((x) => `strecken/${x}.js`)]) if (lies(WURZEL, d) !== lies(ALT, d)) melde(false, `${d} geändert`); melde(true, 'Fahrphysik, Getriebe, Kollision, Sprünge, Gegner, Pace-Notes und Strecken Zeichen für Zeichen wie 0.14');
+  const luecken = Object.entries(TEXTE).filter(([, x]) => typeof x !== 'object' || !x.de || !x.en).map(([k]) => k), genannt = new Set(); for (const d of fs.readdirSync(path.join(WURZEL, 'js'))) for (const m of lies(WURZEL, `js/${d}`).matchAll(/'((?:geist|datei|wieder|etappe|ziel)\.[a-zA-Z0-9]+)'/g)) genannt.add(m[1]); const PT = lies(WURZEL, 'js/pixel.js').split('export const SCHRIFT = {')[1].split('\n};')[0], da = new Set([...PT.matchAll(/(?:^|[ {])(?:'(.)'|([0-9A-ZÄÖÜ])): \[/gm)].map((m) => m[1] || m[2])), fremd = Object.keys(TEXTE).filter((k) => /^(geist|datei|wieder|ziel|etappe|rally)\./.test(k) && [...(TEXTE[k].de + TEXTE[k].en).replace(/\{\w+\}/g, '')].some((z) => !da.has(z))), fehlt = [...genannt].filter((k) => !(k in TEXTE)).concat(fremd.map((k) => `${k} (Zeichen fehlt)`)); melde(!luecken.length && !fehlt.length, `${Object.keys(TEXTE).length} Texte in beiden Sprachen ${luecken} ${fehlt}`);
+  const neu = ['aufnahme', 'geistcode', 'geistspeicher', 'geist', 'geistdatei', 'geistseiten', 'wiederholung', 'speicher']; melde(neu.every((d) => lies(WURZEL, `js/${d}.js`).startsWith('//')), `neue Dateien mit Kommentar: ${neu.join(', ')}`);
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }
