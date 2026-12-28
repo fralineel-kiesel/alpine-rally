@@ -227,16 +227,17 @@ export function baueRallySeiten(api) {
       aktion: () => { if (!passt(n)) return 'ohneTon'; const i = plan2.liste.indexOf(n); if (i < 0) plan2.liste.push(n); else plan2.liste.splice(i, 1); planNeu(); return undefined; },
     };
   };
+  const nichtsFrage = frageSeite('rally.nichtsReparieren', () => F.teamStarten([]), null, M.farbeText);
   const reparatur = {
     id: 'rallyReparatur', titel: 'rally.reparatur', breite: BREITE, spalte: 218, zurueck: () => false, plan: plan2,
-    // beim Öffnen: Vorauswahl setzen, Zeiger auf TEAM STARTEN
-    get start() { const r = F.rally; if (r) { plan2.liste = RL.planVorschlag(r); planNeu(); } return reparatur.eintraege().findIndex((e) => e.text === 'rally.teamStarten'); },
+    // beim Öffnen: nichts angekreuzt (M15, Lino wählt selber), Zeiger auf dem ersten kaputten Teil
+    get start() { if (F.rally) { plan2.liste = []; planNeu(); } return reparatur.eintraege().findIndex((e) => e.teil && e.waehlbar); },
     eintraege: () => {
       const r = F.rally; if (!r || !r.schadenZiel) return [ZURUECK];
       return [
         textZeile(() => t('rally.teamZeit', { n: RP.minuten }), M.farbeGruppe), leer(2), ...TEILE.map(teilZeile), leer(3),
         zeile(12, (c, x, y, b) => { const m = summeMinuten(planZustand(), plan2.liste); c.fillStyle = M.farbeRegler; c.fillRect(x, y + 1, b, 9); c.fillStyle = m > RP.minuten - 1 ? M.farbeWert : C.fuehrt; c.globalAlpha = 0.55; c.fillRect(x, y + 1, Math.round(b * m / RP.minuten), 9); c.globalAlpha = 1; pixelText(c, t('rally.verplant', { n: m, von: RP.minuten }), x + b / 2, y + 2, 1, M.farbeText, 'mitte'); }, () => t('rally.verplant', { n: summeMinuten(planZustand(), plan2.liste), von: RP.minuten })),
-        leer(3), knopf('rally.teamStarten', () => { F.teamStarten(plan2.liste); }, { knopf: true }),
+        leer(3), knopf('rally.teamStarten', () => { if (plan2.liste.length) F.teamStarten(plan2.liste); else menue.oeffne(nichtsFrage); }, { knopf: true }),
       ];
     },
     zeichneRechts(c, x, y, b) {

@@ -519,6 +519,7 @@ export const TEXTE = {
   'rally.heil': { de: 'HEIL', en: 'OK' },
   'rally.nachher': { de: 'NACHHER', en: 'AFTER' },
   'rally.teamStarten': { de: 'TEAM STARTEN', en: 'START THE CREW' },
+  'rally.nichtsReparieren': { de: 'WIRKLICH NICHTS REPARIEREN?', en: 'REALLY REPAIR NOTHING?' }, // M15
   'rally.reparaturHinweis': { de: 'OK = REPARIEREN AN / AUS', en: 'OK = REPAIR ON / OFF' },
   'rally.reparaturVoll': { de: 'PASST NICHT MEHR IN DIE ZEIT', en: 'NOT ENOUGH TIME LEFT' },
   'rally.service': { de: 'SERVICE-PARK', en: 'SERVICE PARK' },

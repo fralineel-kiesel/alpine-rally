@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { baueStaub } from './staub.js';
 import { zufall } from './util.js';
-import { AB } from './schaden.js';
+import { AB, RAEDER } from './schaden.js';
 
 export function baueSchadenFlug(szene, boden) {
   const K = CONFIG.schaden.bild, rnd = zufall(4711), rauch = baueStaub(szene, K.rauch, 'schaden-rauch'), ort = new THREE.Vector3(), dreh = new THREE.Quaternion(), achse = new THREE.Vector3();
@@ -12,7 +12,7 @@ export function baueSchadenFlug(szene, boden) {
   // Funken: kleine leuchtende Würfel, fallen und verlöschen
   const F = K.funken, N = F.max, fx = new Float32Array(N * 6), leben = new Float32Array(N).fill(-1), netz = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }), N), M = netz.instanceMatrix.array, farbe = new THREE.Color();
   for (let i = 0; i < N; i++) { netz.setColorAt(i, farbe.set(F.farben[i % F.farben.length])); M.fill(0, i * 16, i * 16 + 16); M[i * 16 + 15] = 1; } netz.name = 'schaden-funken'; netz.frustumCulled = false; netz.visible = false; szene.add(netz);
-  let nr = 0, guthaben = 0;
+  let nr = 0, guthaben = 0, rad = 0;
   const teile = []; // { mesh, v, w, liegt, halb }
   const S = {
     rauch, netz, teile, innen: false, // innen: Blick aus Cockpit oder über die Haube
@@ -33,8 +33,9 @@ export function baueSchadenFlug(szene, boden) {
       }
       const p = an && z.reifen >= CONFIG.schaden.rot && a.tempo > F.ab && !a.inLuft;
       if (p) {
-        guthaben += dt * F.proSekunde * Math.min(1, a.tempo / 30); const r = auto.modell.raeder, c = Math.cos(a.richtung), s = Math.sin(a.richtung), rx = (z.platt % 2 ? -1 : 1) * r.x, rz = z.platt < 2 ? r.z : -r.z;
-        while (guthaben >= 1) { guthaben--; const i = nr++ % N, j = i * 6; fx[j] = a.x + rx * c + rz * s; fx[j + 1] = auto.objekt.position.y + 0.06; fx[j + 2] = a.z - rx * s + rz * c; fx[j + 3] = a.vx * 0.35 + (rnd() - 0.5) * 3; fx[j + 4] = 1.2 + rnd() * 2.6; fx[j + 5] = a.vz * 0.35 + (rnd() - 0.5) * 3; leben[i] = F.leben * (0.5 + rnd() * 0.5); }
+        guthaben += dt * F.proSekunde * Math.min(1, a.tempo / 30); const r = auto.modell.raeder, c = Math.cos(a.richtung), s = Math.sin(a.richtung);
+        while (guthaben >= 1) { guthaben--; for (let k = 0; k < 4; k++) { rad = (rad + 1) % 4; if (z[RAEDER[rad]] >= CONFIG.schaden.rot) break; } const rx = (rad % 2 ? -1 : 1) * r.x, rz = rad < 2 ? r.z : -r.z; // (reihum an jedem platten Rad, M15)
+          const i = nr++ % N, j = i * 6; fx[j] = a.x + rx * c + rz * s; fx[j + 1] = auto.objekt.position.y + 0.06; fx[j + 2] = a.z - rx * s + rz * c; fx[j + 3] = a.vx * 0.35 + (rnd() - 0.5) * 3; fx[j + 4] = 1.2 + rnd() * 2.6; fx[j + 5] = a.vz * 0.35 + (rnd() - 0.5) * 3; leben[i] = F.leben * (0.5 + rnd() * 0.5); }
         netz.visible = true;
       }
       if (netz.visible) {

@@ -12,7 +12,7 @@ import { STRECKEN } from './strecken.js';
 import { AUTO_MODELLE } from './autos.js';
 import { FAHRER, etappenZeiten } from './gegner.js';
 import { zufall } from './util.js';
-import { TEILE, gueltigerSchaden, istKaputt, repariere, summeMinuten, vorauswahl } from './schaden.js'; // M14
+import { TEILE, ergaenze, gueltigerSchaden, istKaputt, repariere, summeMinuten } from './schaden.js'; // M14
 
 const R = CONFIG.rally, VERSION = 1;
 export const STUFEN = Object.keys(R.stufen), PHASEN = ['plan', 'fahrt', 'stand', 'service', 'ende'];
@@ -80,7 +80,7 @@ export function baueSpeicher(probe = false) {
       let text = imTab();
       if (text == null) try { text = ort().getItem(name); } catch { text = null; }
       if (text == null) return { rally: null, kaputt: false };
-      try { const r = JSON.parse(text); if (gueltig(r)) return { rally: r, kaputt: false }; } catch { /* kein JSON */ }
+      try { const r = JSON.parse(text); if (gueltig(r)) { ergaenze(r.schaden); ergaenze(r.schadenZiel); return { rally: r, kaputt: false }; } } catch { /* kein JSON */ }
       S.loesche(); return { rally: null, kaputt: true };
     },
     loesche() { try { ort().removeItem(name); } catch { /* gesperrt */ } if (imTab() != null) window.name = 'alpineRally'; },
@@ -99,7 +99,6 @@ export function merkeWahl(w) { try { window.localStorage.setItem(NAME_WAHL, JSON
 // --- Reparatur (M14) --------------------------------------------------------------------------------
 // Muss vor der Arbeit geplant werden? (etwas ist kaputt und TEAM STARTEN war noch nicht)
 export const planNoetig = (r) => r.phase === 'service' && istKaputt(r.schadenZiel) && !r.reparatur;
-export const planVorschlag = (r) => vorauswahl(r.schadenZiel, r.etappen.slice(r.nr + 1, r.nr + 1 + R.serviceNach).some((e) => e.zeit === 'nacht'));
 export const schadenNachher = (r) => repariere(r.schadenZiel || null, r.reparatur || []);
 
 // --- Ablauf (nur der Stand, gespeichert wird in js/rallyfahrt.js) ----------------------------------

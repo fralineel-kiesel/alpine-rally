@@ -2608,6 +2608,7 @@ export const CONFIG = {
     mindest: 0.15,             // Anteil eines vollen Treffers, den der kleinste Treffer mit Schaden macht
     sperre: 1,                 // so lange (s) nach einem Treffer zählt der nächste nicht (ein Crash = ein Treffer)
     maxJeTreffer: 70,          // höchstens so viele Punkte je Teil und Treffer
+    radHart: 0.6,              // ab diesem Anteil eines vollen Treffers von der Seite ist es ein harter: Das getroffene Rad wird dann schneller rot als sein Nachbar
     // Punkte bei einem vollen Treffer. Schräg getroffen: von beidem ein Teil
     treffer: {
       vorne: { motor: 70, licht: 70, lenkung: 40 },
@@ -2745,10 +2746,8 @@ export const CONFIG = {
       kameraDaneben: [16, 3.4, 4.8, 15.2, 2.9, 2.35, 0, 39], // letzter Stützpunkt, wenn du neben der Rampe stehst
     },
     // Reparatur im Service-Park (M14): So viele Minuten hat das Team (Spielzeit, nur Anzeige); aufwand = Minuten für ein Teil mit 100 % Schaden, sonst anteilig.
-    // wert = so wichtig ist ein Teil für die Vorauswahl (etwa Sekunden je Etappe bei 100 %); licht: [am Tag, wenn bis zum nächsten Service eine Nacht kommt]
     reparatur: {
       minuten: 45, aufwand: { motor: 25, lenkung: 15, federung: 15, bremsen: 10, reifen: 5, licht: 5 },
-      wert: { motor: 3.2, lenkung: 3, bremsen: 3.4, federung: 1.7, reifen: 5, licht: [0.6, 5] },
     },
     // Service-Park (js/service.js, neu in M13e): Zelt-Garage auf dem ganzen Bildschirm
     service: {
