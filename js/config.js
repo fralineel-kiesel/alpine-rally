@@ -1576,6 +1576,18 @@ export const CONFIG = {
     ton: { weit: 95, alle: [0.9, 2.6] }, // Laute, wenn man näher ist als so viele Meter, alle so viele Sekunden
   },
 
+  // --- Kulisse der Sierra (M16b, js/sierrakulisse.js, Streckendatei kulisse): reine Optik -------
+  sierraKulisse: {
+    weit: 900,                 // so weit (m) sind Mühlen und Filmkulisse zu sehen (Burg und Viadukt weiter)
+    muehle: { r: 3.4, hoch: 9.5, fluegel: 7.6, tempo: 0.75 }, // Radius, Höhe, Länge der Flügel (m), Drehung (Bogenmass/s)
+    burg: { r: 62, huegel: 20 }, // Hügel: Radius, Höhe (m)
+    geier: { gross: 2.4, tempo: 10, weit: 600 }, // Grösse, Flugtempo (m/s), so weit zu sehen
+    laeufer: { zahl: 3, alle: [7, 17], vor: [30, 1.35], lat: 15, tempo: [5, 8.5], gross: [0.7, 1.15] }, // Steppenläufer: alle so viele Sekunden, so weit voraus (m + s mal Tempo), Start neben der Mitte
+    zug: { gross: 1.45, breit: 4.4, bogen: 12, pfeiler: 2.6, stueck: 180, beschl: 1.6, rauch: { zahl: 44, takt: 0.14, leben: 6, steigt: 3.4, gross: 1.2, wind: [0.9, 0.5], farbe: '#d8d2c8' } },
+    farben: { weiss: '#f6efe0', sockel: '#c9a06a', holz: '#6b4426', dach: '#8a4a2c', segel: '#e8dcc0', dunkel: '#2a2420', mauer: '#c0935e', mauerDunkel: '#9a7044', sand: '#c8955c', fels: '#a9552f', kaktus: '#4f7a3c', geier: '#2c2320', geierHell: '#4a3c34', laeufer: '#e0bc72', laeuferDunkel: '#8a6234',
+      stein: '#b08a5e', steinHell: '#cfae80', schiene: '#5a4a42', lok: '#23211f', lokRot: '#a8262a', messing: '#d8a840', rad: '#8a2420', lampe: '#ffe9a8', wagen: ['#8c3a2a', '#c8a05c', '#4a6a5c'], wagenDach: '#5a4a3c', fenster: '#ffdf9a' },
+  },
+
   // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
   // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {

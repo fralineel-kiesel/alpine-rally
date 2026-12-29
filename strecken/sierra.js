@@ -486,7 +486,7 @@ export default {
     musik: [4186, -17],
   },
   // Hier steht kein Kaktus, kein Stein: das Dorf (js/freiraum.js)
-  freiraeume: [{ s: 4187, laengs: 118, quer: [-36, 36], nurNatur: true }],
+  freiraeume: [{ s: 4187, laengs: 118, quer: [-36, 36], nurNatur: true }, { s: 1030, vor: 120, laengs: 45, quer: [-24, 78], nurNatur: true }],
 
   // Tiere und Zuschauer auf der Strasse (js/hindernisse.js): luecke = dort (m neben der Mitte, + rechts) passt jedes Auto durch. orte = [Meter längs, quer, Blick in Grad, eigene Art]
   hindernisse: [
@@ -497,6 +497,16 @@ export default {
     { art: 'ziegen', s: 6425, luecke: -2.0, orte: [[0, 0.2, 95], [2.1, 1.2, 30], [-1.6, 1.9, 150], [1.0, 2.9, 80], [-0.6, 3.9, -60], [2.2, 4.8, 10], [0, 5.7, 120], [1.0, -4.5, -100], [-1.1, -5.6, -20]] },
     { art: 'leute', s: 7190, luecke: 2.3, orte: [[0, 0.05, 180], [1.4, -0.95, 190], [-1.1, -1.9, 170], [0.8, -2.9, 160], [-0.5, -3.9, 200], [1.3, -5.0, 150], [0.5, 4.6, 190], [-0.9, 5.5, 210]] },
   ],
+
+  // Kulisse (js/sierrakulisse.js), reine Optik. Zug: Gleis links neben der Hochebene; er wartet bei "halt" und fährt ab, wenn das Auto bei "los" ist
+  kulisse: {
+    windmuehlen: [{ s: 2420, seite: 1, lat: 78, tempo: 1.1 }, { s: 2500, seite: 1, lat: 104, gross: 1.15 }, { s: 2585, seite: 1, lat: 80, tempo: 0.8 }, { s: 580, seite: -1, lat: 84, tempo: 0.9 }, { s: 7270, seite: 1, lat: 88 }, { s: 7340, seite: 1, lat: 112, gross: 1.2, tempo: 0.8 }],
+    burg: { s: 4880, seite: 1, lat: 128 },
+    western: { s: 1030, seite: 1, lat: 26, vor: 135, gross: 1.5 },
+    geier: [{ s: 700, seite: 1, lat: 40, anzahl: 2 }, { s: 3330, seite: 1, lat: 10, hoch: 24, anzahl: 3 }, { s: 4720, seite: -1, lat: 14, hoch: 20, anzahl: 3 }, { s: 6290, seite: 1, lat: 10, hoch: 24, anzahl: 2 }],
+    ohneLaeufer: [[0, 90], [4060, 4330], [4600, 4800], [5890, 6080]],
+    zug: { s0: 2300, von: 2090, bis: 3370, seite: -1, lat: 62, halt: 2440, los: 1980, tempo: 96, hoch: 9, ab: 760, faellt: 0.012, wagen: 4 },
+  },
 
   // Rote Felsblöcke (js/felsgruppen.js, art 'rot'), mit Kollision
   felsgruppen: [
@@ -518,7 +528,7 @@ export default {
     { s: 330, seite: -1, lat: 330, r: 95, hoehe: 78 }, { s: 520, seite: 1, lat: 420, r: 120, hoehe: 92 }, { s: 780, seite: -1, lat: 170, r: 26, hoehe: 40, art: 'rippe', drehung: 40 },
     { s: 1090, seite: 1, lat: 330, r: 100, hoehe: 84 }, { s: 1260, seite: 1, lat: 130, r: 11, hoehe: 40, art: 'nadel' }, { s: 1480, seite: -1, lat: 300, r: 105, hoehe: 80 },
     { s: 1700, seite: -1, lat: 260, r: 80, hoehe: 74 }, { s: 1880, seite: 1, lat: 190, r: 28, hoehe: 46, art: 'rippe', drehung: 70 }, { s: 2140, seite: -1, lat: 280, r: 92, hoehe: 82 },
-    { s: 2380, seite: 1, lat: 210, r: 14, hoehe: 52, art: 'nadel' }, { s: 2500, seite: -1, lat: 200, r: 30, hoehe: 44, art: 'rippe', drehung: 20 }, { s: 2780, seite: 1, lat: 330, r: 110, hoehe: 76 },
+    { s: 2380, seite: 1, lat: 210, r: 14, hoehe: 52, art: 'nadel' }, { s: 2500, seite: -1, lat: 330, r: 30, hoehe: 44, art: 'rippe', drehung: 20 }, { s: 2780, seite: 1, lat: 330, r: 110, hoehe: 76 },
     { s: 2900, seite: -1, lat: 260, r: 70, hoehe: 70 }, { s: 3370, seite: -1, lat: 300, r: 115, hoehe: 104 }, { s: 3510, seite: 1, lat: 230, r: 60, hoehe: 66 },
     { s: 3690, seite: 1, lat: 170, r: 13, hoehe: 46, art: 'nadel' }, { s: 3940, seite: -1, lat: 260, r: 85, hoehe: 88 }, { s: 4210, seite: -1, lat: 330, r: 110, hoehe: 90 },
     { s: 4480, seite: -1, lat: 240, r: 30, hoehe: 50, art: 'rippe', drehung: 120 }, { s: 4720, seite: 1, lat: 300, r: 90, hoehe: 80 }, { s: 5130, seite: 1, lat: 330, r: 110, hoehe: 98 },

@@ -18,7 +18,8 @@ export function baueFreiraum(strecke, bauten = false) {
   const zonen = LISTE.filter((f) => !(bauten && f.nurNatur)).map((f) => {
     if (f.s == null) return { ...f, art: 'streifen' };
     const i = Math.max(0, Math.min(strecke.anzahl - 1, Math.round(f.s)));
-    return { ...f, art: 'rechteck', x: strecke.px[i], z: strecke.pz[i], tx: strecke.tx[i], tz: strecke.tz[i] };
+    const v = f.vor || 0; // (M16b: vor = Mitte so viele Meter geradeaus weiter)
+    return { ...f, art: 'rechteck', x: strecke.px[i] + strecke.tx[i] * v, z: strecke.pz[i] + strecke.tz[i] * v, tx: strecke.tx[i], tz: strecke.tz[i] };
   });
   const q = {};
   // Liegt (x, z) in einer freien Zone? r = Radius des Objekts (ragt es hinein, zählt es auch)

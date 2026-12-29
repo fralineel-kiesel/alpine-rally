@@ -70,6 +70,7 @@ import { baueEisseen } from './eissee.js';
 import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
+import { baueSierraKulisse } from './sierrakulisse.js'; // M16b: Windmühlen, Burg, Western, Geier, Dampfzug (Sierra)
 import { baueHindernisse } from './hindernisse.js'; // M16b: Tiere und Zuschauer auf der Strasse (Sierra)
 import { baueDorf } from './dorf.js'; // M16b: Torbogen, Kirche, Dorffest (Sierra)
 import { tunnelAn, baueTunnelOptik } from './tunnel.js'; // M16b: Felstunnel (Sierra)
@@ -285,6 +286,7 @@ const dorf = baueDorf(szene, strecke, welt); // M16b (ohne Daten: nichts)
 strassenrand.hindernisse.push(...dorf.hindernisse); SIERRA_ORTE.musik = dorf.musik || null;
 let tiereUhr = 0; const tiere = baueHindernisse(szene, strecke, welt); // M16b (ohne Daten: nichts)
 for (const a of tiere.alle) schattenQuellen.push({ x: a.x, z: a.z, h: a.art === 'stiere' || a.art === 'leute' || a.art === 'hirte' ? 1.8 : 1.1, b: a.art === 'stiere' ? 1.6 : 0.8 });
+const sierraKulisse = baueSierraKulisse(szene, strecke, welt); if (sierraKulisse.zug) SIERRA_ORTE.zug = sierraKulisse.zug; // M16b (ohne Daten: nichts)
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (M11c.1: Stationen mit Kollision)
 strassenrand.hindernisse.push(...seilbahn.hindernisse);
@@ -640,7 +642,7 @@ function neustart() {
   stat.aufpralle = 0; stat.hoechstTempo = 0; stat.resetsBasis = rueck.anzahl; stat.letzterAufprall = -1e9;
   stat.spruenge = 0; stat.weitester = 0; stat.hoechster = 0; stat.laengste = 0; // M10c
   stat.abstuerze = 0; stat.skifahrer = 0; stat.strafzeit = 0; // M11c
-  querungen.zuruecksetzen(); tiere.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen (M16b: Tiere und Leute an ihrem Platz)
+  querungen.zuruecksetzen(); tiere.zuruecksetzen(); sierraKulisse.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen (M16b: Tiere und Leute an ihrem Platz)
   skipiste.zuruecksetzen(); // M11d: Deko-Skifahrer wieder am Anfang (jeder Lauf gleich)
   lauf.countdown = 0; lauf.go = 0; lauf.zielWarte = 0; lauf.zielErledigt = false; lauf.ergebnis = null;
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
@@ -1566,7 +1568,7 @@ const wieder = baueWiederholung({
   strecke, kamera, boden: bodenHoehe, fels: (x, z) => welt.felsHoehe(x, z), halb: (s) => netz.halbBei(s), frei: (x, z, r) => kollision.frei(x, z, r),
   wasser: (x, z) => (welt.wasser.an ? wasserTiefe(welt.wasser, x, z, bodenHoehe(x, z)) : -1), baeume: () => [...deko.nadelbaeume, ...(pflanzen.laubbaeume || [])], bauten: () => [...leben.belegt, ...(startZiel.belegt || [])],
   dinge: () => [...(pflanzen.steine || []), ...(pflanzen.felsen || []), ...(pflanzen.staemme || [])].map((h) => ({ x: h.x, z: h.z, y: h.y, h: h.h || 1.4, r: (h.b || 1.6) / 2 })).concat(kuehe.hindernisse.map((h) => ({ x: h.x, z: h.z, r: h.r, h: 1.7 }))),
-  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...schluchtOptik.meshes, ...tunnelOptik.meshes, ...dorf.meshes, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
+  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...schluchtOptik.meshes, ...tunnelOptik.meshes, ...dorf.meshes, ...sierraKulisse.meshes, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
 });
 const WE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, WO = {}, wq = {}; let wiederVorher = null, wiederNr = 0, wiederLeser = null, wiederLaut = 1, wiederStrafe = 0, wiederUhr = 0, wiederSchnitt = -1, wiederVV = 0, wiederAlt = -1;
 const wiederKameras = () => ['tv', ...KAMERA_MODI.filter((k) => k !== 'cockpit' || auto.innenraum)];
@@ -1574,7 +1576,7 @@ const zahlenVon = (o) => Object.fromEntries(Object.entries(o).filter(([, w]) => 
 function wiederStart() {
   if (ablauf.zustand !== 'ziel' || !aufnahme.brauchbar) return; geistFertig(); aufnahme.ende(); geist.waehle(null); const L = flug.letzteLandung;
   wiederVorher = { physik: zahlenVon(physik), getriebe: zahlenVon(getriebe), flug: zahlenVon(flug), landung: { ...L }, licht: { ...lichtEin }, ton: { ...tonEingabe }, untergrund, s: rennen.letztesS, dreck: { ...dreck }, schaden: schaden.stand(), schadenAn: schaden.an, kamera: kams.modus, hell: umgebungslicht.intensity };
-  schaden.setze(FE.anfang || null, false); schadenFlug.leeren(); dreck.menge = 0; dreck.hoch = false; wand.strafeAus(); querungen.zuruecksetzen(); tiere.zuruecksetzen(); staub.leeren(); gischt.leeren(); federung.reset();
+  schaden.setze(FE.anfang || null, false); schadenFlug.leeren(); dreck.menge = 0; dreck.hoch = false; wand.strafeAus(); querungen.zuruecksetzen(); tiere.zuruecksetzen(); sierraKulisse.zuruecksetzen(); staub.leeren(); gischt.leeren(); federung.reset();
   if (tageszeit.zeit === 'nacht') umgebungslicht.intensity *= CONFIG.wiederholung.nachtHell;
   wiederNr = 0; wiederStrafe = 0; wiederUhr = 0; wiederSchnitt = -1; wiederAlt = -1; wiederLeser = baueLeser({ reihen: aufnahme.reihen, n: aufnahme.n, takt: aufnahme.takt }); wieder.wahl = 'tv'; wieder.start(wiederLeser, Math.min(wiederLeser.dauer, aufnahme.zielZeit + CONFIG.wiederholung.ausrollen)); ablauf.wechsle('wiederholung');
 }
@@ -2118,6 +2120,7 @@ function schleife(jetzt) {
     if (skipiste.an || querungen.an || seilbahn.an || skigruppen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
     skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x, kamera); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera; M11d: Lift-Schlange)
     skigruppen.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11d: stehende Gruppen
+    if (sierraKulisse.an) sierraKulisse.aktualisiere(dtWelt, tiereUhr, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS, kamera.position.x, kamera.position.z, physik.x, physik.z, physik.tempo, ton.laut); // M16b
     if (tiere.an) { tiereUhr += dtWelt; tiere.aktualisiere(querZeit(), tiereUhr, kamera.position.x, kamera.position.z, physik.x, physik.z); if (dtWelt > 0 && def.welt === 'rennen') tiere.toene(dtWelt, kamera.position.x, kamera.position.z, ton.laut); } // M16b
     if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
     seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
@@ -2368,7 +2371,7 @@ window.__alpineRally = {
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   tafelberge, // M16a (Tests)
-  schluchtOptik, tunnelOptik, dorf, tiere, // M16b (Tests)
+  schluchtOptik, tunnelOptik, dorf, tiere, sierraKulisse, // M16b (Tests)
   ausweichen, // M16b (Testfahrer): Linie um die Hindernisse
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung

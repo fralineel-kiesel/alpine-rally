@@ -1,7 +1,8 @@
 // Meilenstein 16b prüfen (Sierra: Slalom, Schlucht, Tunnel, Dorf, Hindernisse, Kulisse):  node tools/m16b-test.mjs --alt <ordner 0.16a> [--nur j,s,...]
 // (0.16a: git worktree add <ordner> 255c0e3). Chromium mit Software-Grafik; ein echtes Handy prüft das nicht. Jeder Teil läuft für sich, am
 // schnellsten mehrere zugleich mit verschiedenen --nur.
-// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten; t Tunnel: dunkel und hell zu jeder Zeit; w Tunnel: Wände und Kameras; d Dorf: enges Tor, Kameras, Musik nur in der Nähe; e Tiere und Zuschauer: Lücke je Auto, Strafen, Schritttempo
+// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten; t Tunnel: dunkel und hell zu jeder Zeit; w Tunnel: Wände und Kameras; d Dorf: enges Tor, Kameras, Musik nur in der Nähe; e Tiere und Zuschauer: Lücke je Auto, Strafen, Schritttempo;
+// u Kulisse: nichts davon in Reichweite, Zug kreuzt nie und ist während der Fahrt im Bild
 import fs from 'node:fs';
 import path from 'node:path';
 import { WURZEL, starteSpiel } from './spiel-browser.mjs';
@@ -121,6 +122,18 @@ if (teil('e')) REIHE.push(async () => {
       melde(g.einStueck && g.mitteZu && g.frei[1] - g.frei[0] > 0.8 && g.luecke > g.frei[0] + 0.3 && g.luecke < g.frei[1] - 0.3, `${n}: genau eine Lücke, ${f1(g.frei[1] - g.frei[0] + r.B)} m breit (Auto ${r.B} m), Mitte zu`); melde(g.durch.every((x) => !x.zahl && !x.strafe && x.da), `${n}: mit ${g.tempi.join(', ')} km/h durch die Lücke ohne Treffer`);
       melde(g.mitte.zahl > 0 && Math.abs(g.mitte.strafe - je * g.mitte.zahl) < 0.03 && g.mitte.vmin < 80 * 0.62, `${n}: durch die Mitte ${g.mitte.zahl} Treffer, +${g.mitte.strafe} s, Tempo 80 auf ${Math.round(g.mitte.vmin)} km/h („${g.mitte.text}“)`); melde(g.langsam.every((x) => !x.zahl && !x.strafe && x.da), `${n}: im Schritttempo kein Treffer, niemand bleibt stecken`); melde(g.doppelt, `${n}: jeder zählt nur einmal je Rennen`);
       if (auto === 'rt4') melde(g.sicht >= (g.art === 'esel' ? 70 : 120) && !r.zonen.some((z) => g.s > z.von - 20 && g.s < z.bis + 40), `${n}: ab ${g.sicht} m vorher zu sehen, in keiner Sprungzone`); } await s.schliessen(); });
+});
+
+if (teil('u')) REIHE.push(async () => {
+  titel('(u) Kulisse: ausser Reichweite, Zug kreuzt die Strasse nie und ist während der Fahrt zu sehen, Mühlen drehen, Steppenläufer rollen');
+  await zugleich(['rt4', 'escorta'], 2, async (auto) => { const s = await still(`strecke=sierra&aufloesung=320x180&baeume=aus&auto=${auto}`, { uhr: true }), r = await s.page.evaluate(async () => {
+    const T = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, S = A.strecke, P = A.physik, K = A.sierraKulisse, Z = K.zug, aus = { orte: [], bild: 0, zug: 0, quer: 99, laeufer: 0, hind: A.kollision.anzahl }, V = A.kamera.position.clone();
+    const nah = (x, z) => { let m = 1e9; for (let i = 0; i < S.anzahl; i++) m = Math.min(m, Math.hypot(S.px[i] - x, S.pz[i] - z)); return m; };
+    for (const o of K.orte) if (!o.linie) aus.orte.push([o.art, o.s, nah(o.x, o.z) - o.r]); else for (let u = 0; u <= 1; u += 0.01) aus.quer = Math.min(aus.quer, nah(o.linie[0][0] + (o.linie[1][0] - o.linie[0][0]) * u, o.linie[0][2] + (o.linie[1][2] - o.linie[0][2]) * u));
+    const p = S.punktBei(1850); A.anhalten = false; A.start({ countdown: false }); A.setzeAuf(1850); A.rennen.zustand = 'laeuft'; A.rennen.naechsterCp = A.checkpoints.length; P.vx = p.tx * 30; P.vz = p.tz * 30; P.vVor = 30; const pf = T.bauePfad(A, ...T.linie(A), T.PROFILE.flott); let idx = 1850; const f0 = K.fluegel[0].m.rotation.z;
+    for (let i = 0; i < 1500 && A.rennen.letztesS < 2900; i++) { idx = T.naechster(pf, P.x, P.z, idx); A.testEingabe = T.steuere(A, pf, idx); window.__bild(1); aus.bild++; let im = 0; for (const w of Z.wagen) { V.copy(w.position); V.y += 3; V.project(A.kamera); if (V.z < 1 && Math.abs(V.x) < 0.95 && Math.abs(V.y) < 0.95 && w.position.distanceTo(A.kamera.position) < 330) im++; } if (im >= 2 && Z.v > 1) aus.zug++; if (K.laeufer.some((x) => x.t > 0)) aus.laeufer++; }
+    aus.dreht = Math.abs(K.fluegel[0].m.rotation.z - f0) > 1; aus.weg = Z.l; return aus; });
+    melde(r.orte.every((o) => o[2] > 47) && r.quer > 47, `${auto}: alles weiter weg als das Auto kommt (45 m): am nächsten ${Math.round(Math.min(...r.orte.map((o) => o[2])))} m, Gleis ${Math.round(r.quer)} m, kreuzt die Strasse nie`); melde(r.zug > 300, `${auto}: Dampfzug fährt ${(r.zug / 60).toFixed(1)} s lang im Bild`); melde(r.dreht && r.laeufer > 60, `${auto}: Windmühlen drehen, Steppenläufer unterwegs`); await s.schliessen(); });
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }
