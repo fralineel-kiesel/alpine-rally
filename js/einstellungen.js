@@ -65,6 +65,7 @@ function uebernimm(d) {
   if (d.sprache === 'de' || d.sprache === 'en') einstellungen.sprache = d.sprache;
   // M6: Anzeige
   if (typeof d.schadenAnzeige === 'boolean') einstellungen.schadenAnzeige = d.schadenAnzeige; // M14 (fehlt = an)
+  if (typeof d.hudAn === 'boolean') einstellungen.hudAn = d.hudAn; // M16a (fehlt = an)
   if (typeof d.minimap === 'boolean') einstellungen.minimap = d.minimap;
   if (typeof d.vergleich === 'boolean') einstellungen.vergleich = d.vergleich;
   if (d.vergleichMit === 'best' || d.vergleichMit === 'letzter') einstellungen.vergleichMit = d.vergleichMit;

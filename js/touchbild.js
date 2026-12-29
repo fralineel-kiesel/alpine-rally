@@ -8,7 +8,7 @@ import { pixelText, textBreite } from './pixel.js';
 import { miniText, miniBreite } from './tacho.js'; // M9a.1: Mini-Schrift für "AUTO" im Knopf A
 
 // Grösse der kleinen Leinwände (Pixel); die CSS-Grösse kommt aus js/touchlayout.js
-// (schulterR: R ist seit M9a.1 etwas höher als L; klein: START/SELECT/NOTES als flache Pille, Breite nach der Beschriftung)
+// (schulterR: R ist seit M9a.1 etwas höher als L; klein: START/SELECT/KAM als flache Pille, Breite nach der Beschriftung)
 export const PIXEL = { dpad: 48, ab: 24, schulter: [26, 13], schulterR: [26, 14], klein: 13 };
 const PILLE_INNEN = 5; // Abstand der Beschriftung zum Rand der Pille (Pixel)
 export const pilleBreite = (text) => textBreite(text) + 2 * PILLE_INNEN;
@@ -94,9 +94,10 @@ function malSchulter(buchstabe, gedrueckt, [b, h]) {
   pixelText(x, buchstabe, b / 2, Math.round((h - 7) / 2), 1, gedrueckt ? T.farbeZeichenGedrueckt : T.farbeZeichen, 'mitte', null);
   return c;
 }
-// START / SELECT / NOTES (M9a.1): flache Pille mit der Beschriftung innen (runde Enden, jedes Pixel nur einmal)
-function malPille(text, gedrueckt) {
-  const T = CONFIG.touch, h = PIXEL.klein, b = pilleBreite(text);
+// START / SELECT / KAM (M9a.1): flache Pille mit der Beschriftung innen (runde Enden, jedes Pixel nur einmal);
+// breite (M16a) = Mindestbreite, damit SELECT und START gleich breit sind
+function malPille(text, gedrueckt, breite) {
+  const T = CONFIG.touch, h = PIXEL.klein, b = Math.max(breite, pilleBreite(text));
   const { c, x } = neueLeinwand(b, h);
   const m = (h - 1) / 2, r = h / 2 - 0.25;
   for (let py = 0; py < h; py++) for (let px = 0; px < b; px++) {
@@ -108,21 +109,19 @@ function malPille(text, gedrueckt) {
   return c;
 }
 // Bilder eines kleinen Knopfs mit dieser Beschriftung: [normal, gedrückt] (neu bei Sprachwechsel)
-export const malKlein = (text) => [malPille(text, false), malPille(text, true)];
+export const malKlein = (text, breite = 0) => [malPille(text, false, breite), malPille(text, true, breite)];
 
 // Alle Bilder einmal malen: { name: [Bild je Zustand] } (D-Pad: 9 Richtungen, sonst [normal, gedrückt]);
-// beschriftung(n) = Text der kleinen Knöpfe; A hat dazu [2] und [3] = normal und gedrückt mit AUTO-GAS (beschriftung('auto'))
-export function malAlle(beschriftung) {
+// kleinB (M16a) = Breite von SELECT und START; beschriftung(n) = Text der kleinen Knöpfe; A hat dazu [2] und [3] = normal und gedrückt mit AUTO-GAS (beschriftung('auto'))
+export function malAlle(beschriftung, kleinB = 0) {
   return {
     dpad: Array.from({ length: 9 }, (_, r) => malDpad(r)),
     a: [malRund('A', false), malRund('A', true), malRund('A', false, beschriftung('auto')), malRund('A', true, beschriftung('auto'))],
     b: [malRund('B', false), malRund('B', true)],
     l: [malSchulter('L', false, PIXEL.schulter), malSchulter('L', true, PIXEL.schulter)],
     r: [malSchulter('R', false, PIXEL.schulterR), malSchulter('R', true, PIXEL.schulterR)],
-    select: malKlein(beschriftung('select')),
-    start: malKlein(beschriftung('start')),
-    notes: malKlein(beschriftung('notes')),
+    select: malKlein(beschriftung('select'), kleinB),
+    start: malKlein(beschriftung('start'), kleinB),
     kamera: malKlein(beschriftung('kamera')), // M11d: KAM / CAM
-    licht: malKlein(beschriftung('licht')), // M13b: LICHT / LIGHT
   };
 }

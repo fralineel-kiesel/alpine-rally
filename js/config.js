@@ -2888,6 +2888,7 @@ export const CONFIG = {
       haptik: 'voll',          // M9a.1: HAPTIK (nur Touch) 'aus', 'knoepfe' (Tick bei Knopfdruck) oder 'voll' (dazu Spielereignisse)
       knopfGroesse: 'normal',  // M9a.2: KNOPFGRÖSSE (nur Touch) 'klein', 'normal', 'gross' (Faktoren: touch.knopfGroessen)
       touchLayout: 'normal',   // M9a.2: LAYOUT (nur Touch) 'normal' oder 'gespiegelt' (D-Pad rechts, A/B links: Linkshänder)
+      hudAn: true,             // M16a: ganzes HUD an/aus (Taste H und Einstellung HUD)
       hudGroesse: 'mittel',    // M9a.2: HUD-GRÖSSE (alle Geräte) 'klein', 'mittel' (wie bisher), 'gross' (Faktoren: hud.groesse)
       kamera: 'heck',          // M11d: STANDARD-KAMERA 'heck' (wie bisher), 'vogel' (Vogelperspektive) oder 'haube' (Motorhaube)
       batterie: 'auto',        // M13b: LAMPENBATTERIE (Garage, für alle Autos) 'auto' = nur nachts montiert, 'an', 'aus'
@@ -2993,8 +2994,8 @@ export const CONFIG = {
     abVersatz: [76, 40],       // B liegt so weit links und tiefer als A (diagonal versetzt)
     schulter: [80, 40],        // L (oben links, zurück auf die Strasse): Breite, Höhe
     schulterR: [80, 44],       // R (Handbremse, M9a.2 wieder oben in der rechten Ecke wie in M9a): Breite, Höhe
-    klein: 26,                 // START, SELECT, NOTES: Höhe der flachen Pille mit Beschriftung innen (M9a.1: 26 statt runde 36)
-    kleinTreffer: 36,          // ... ihre Trefferfläche im Querformat mindestens so gross (nur diese drei dürfen unter minTreffer)
+    klein: 26,                 // START, SELECT, KAM: Höhe der flachen Pille mit Beschriftung innen (M9a.1: 26 statt runde 36)
+    kleinTreffer: 36,          // ... ihre Trefferfläche im Querformat mindestens so gross (nur diese dürfen unter minTreffer)
     luecke: 12,                // Abstand zwischen den Reihen (Schulterknöpfe, D-Pad, kleine Knöpfe)
     // M9a.2: Einstellung KNOPFGRÖSSE: alle Knöpfe zusammen mal diesen Faktor (D-Pad, A/B, L/R, kleine Knöpfe, D-Pad-Zone;
     // im Querformat wachsen auch die Seitenzonen mit). Passt es im Fenster nicht, wird der Faktor dort kleiner.
@@ -3002,7 +3003,8 @@ export const CONFIG = {
     knopfGroessen: { klein: 0.85, normal: 1, gross: 1.2 },
     hoch: {
       steuerAnteil: 0.46,      // Hochformat: Steuerfläche unten ist mindestens so hoch (Anteil der Fensterhöhe) ...
-      kleinLuecke: 20,         // ... die drei kleinen Knöpfe liegen nebeneinander mit dieser Lücke ...
+      kleinLuecke: 20,         // ... so viel Lücke rechnet das Layout für die Reihe der kleinen Knöpfe (bestimmt die Grösse aller Knöpfe) ...
+      zweiLuecke: 36,          // ... M16a: Lücke zwischen SELECT und START ...
       kleinTreffer: 44,        // ... und ihre Trefferfläche ist hier (genug Platz) so gross wie bei allen Knöpfen
     },
     quer: {
@@ -3039,7 +3041,7 @@ export const CONFIG = {
     farbeZeichen: '#e6e2d3',   // Buchstaben, Pfeile
     farbeGedrueckt: '#ff9a2e', // gedrückt: orange
     farbeZeichenGedrueckt: '#101418',
-    farbeSchrift: '#aab4be',   // Beschriftung von START/SELECT/NOTES
+    farbeSchrift: '#aab4be',   // Beschriftung von START/SELECT/KAM
     farbeAutoGas: '#7bd88f',   // M9a.1: "AUTO" klein im Knopf A, wenn AUTO-GAS an ist (grün)
     farbeFlaeche: '#0d1219',   // Hochformat: dunkle Steuerfläche unter dem Bild
     farbeFlaecheRand: 'rgba(230, 226, 211, 0.18)', // ... mit feiner heller Linie oben

@@ -1942,8 +1942,8 @@ function garageTachoZeichnen(dt, vId, lage, alpha) {
   garageTacho.zeichneVorschau(dt, rpm, 'N', garageWerte);
   hudCtx.globalAlpha = 1;
 }
-// Taste H (M6): ganzes HUD aus/an, nicht gespeichert (jeder Start der Seite mit HUD); hinweis = Sekunden "HUD AUS/AN"
-const hudSchalter = { an: true, hinweis: 0 };
+// Taste H (M6): ganzes HUD aus/an; seit M16a dieselbe Einstellung wie HUD unter GRAFIK (gespeichert); hinweis = Sekunden "HUD AUS/AN"
+const hudSchalter = { get an() { return einstellungen.hudAn; }, set an(b) { setze('hudAn', !!b); }, hinweis: 0 };
 // M11d: nächste Kamera (HECK → VOGEL → HAUBE → HECK), Name kurz einblenden (nicht bei HUD aus)
 function kameraWechseln() {
   const m = kams.naechste();
@@ -2010,7 +2010,7 @@ function schleife(jetzt) {
     }
     if (e.reset && !imCountdown) rTaste();
     if (e.hud) hudUmschalten(); // (geht auch im Countdown)
-    if (e.licht) lichtWechseln(); // M13b: L / Gamepad / LICHT
+    if (e.licht) lichtWechseln(); // M13b: L / Gamepad / SELECT
     if (e.kamera) kameraWechseln(); // M11d: C / Gamepad / KAM (auch im Countdown, in der Luft und im Zielbildschirm)
     akku += dt;
     if (anhalten) akku = 0;

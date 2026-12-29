@@ -472,6 +472,12 @@ export function baueSeiten(api) {
       { typ: 'umschalter', text: 'einst.schatten', hinweis: 'einst.schattenHinweis', lesen: () => einstellungen.schatten, setzen: (b) => setze('schatten', b) },
       { typ: 'umschalter', text: 'einst.fps', lesen: () => einstellungen.fps, setzen: (b) => setze('fps', b) },
       { typ: 'gruppe', text: 'einst.hud' },
+      // M16a: HUD AN/AUS (alle Geräte, derselbe Wert wie Taste H, bleibt gespeichert)
+      {
+        typ: 'umschalter', text: 'einst.hudAn',
+        hinweis: () => (touchAn() ? t('einst.hudAnHinweisTouch') : t('einst.hudAnHinweis', { taste: tastenName(einstellungen.tasten.hud[0]) })),
+        lesen: () => einstellungen.hudAn, setzen: (b) => setze('hudAn', b),
+      },
       // M9a.2: HUD-GRÖSSE (alle Geräte, sofort, auch in der Pause)
       {
         typ: 'auswahl', text: 'einst.hudGroesse', hinweis: 'einst.hudGroesseHinweis',
@@ -671,7 +677,7 @@ export function baueSeiten(api) {
   const TOUCH_ZEILEN = [
     ['touch.dpadLenken', 'aktion.lenken'], ['touch.dpadGas', 'aktion.gas'], ['touch.dpadBremse', 'aktion.bremse'],
     ['touch.r', 'aktion.handbremse'], ['touch.l', 'aktion.zurueck'], ['touch.start', 'aktion.pause'], // M9a.1: R/L getauscht
-    ['touch.select', 'aktion.hud'], ['touch.notes', 'aktion.notes'], ['touch.kamera', 'aktion.kamera'], ['touch.licht', 'aktion.licht'], // M11d: KAM, M13b: LICHT
+    ['touch.select', 'aktion.licht'], ['touch.kamera', 'aktion.kamera'], // M11d: KAM, M16a: SELECT = Licht
   ];
   const touchSpalte = () => Math.max(...TOUCH_ZEILEN.map((z) => textBreite(t(z[0]))));
   const touchZeile = ([knopf, aktion]) => ({

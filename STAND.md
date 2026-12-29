@@ -27,7 +27,7 @@ Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
 | **Pause** (neu) | **Esc** | **Start / Options** |
 | Debug-Anzeige | F3 | – |
 | Pace-Notes (Ansagen) aus/ein | N | – |
-| **HUD aus/an** (neu in M6, für Screenshots) | **H** | – |
+| **HUD aus/an** (für Screenshots; auch EINSTELLUNGEN → GRAFIK → HUD, bleibt seit M16a gespeichert) | **H** | – |
 | **Licht** (Abblendlicht → Fernlicht → Aus, neu in M13b) | **L** | **X / Quadrat** (wählbar) |
 | **Kamera wechseln** (HECK → VOGEL → HAUBE → COCKPIT) | **C** | **BACK / SHARE** (wählbar) |
 
@@ -36,12 +36,12 @@ Bestätigen, **Esc/Rücktaste** (B / Kreis) für zurück. Die Maus geht auch (ze
 Regler ziehen). **Garage (seit M8d):** zeigen/Pfeile = Auto nur ansehen, **Leertaste/Enter** (A / Kreuz, Klick) = Auto wählen. Tastatur, Gamepad und Maus gehen gleichzeitig, nichts einzustellen. Geschaltet wird automatisch.
 Alle Tasten ausser Esc, Enter und F3 kann man unter EINSTELLUNGEN → STEUERUNG → TASTEN BELEGEN ändern. Im Service-Park geht WEITER erst, wenn das Team fertig ist (M13f).
 **Handy (seit M9a, Belegung seit M9a.1):** D-Pad = lenken (↑ Gas, ↓ Bremse, Schrägen gehen), A = Gas, B = Bremse,
-**R = Handbremse**, **L = zurück auf die Strasse**, START = Pause, SELECT = HUD, NOTES = Pace-Notes, KAM = Kamera, **LICHT = Scheinwerfer (M13b)**; im Menü D-Pad, A = OK,
+**R = Handbremse**, **L = zurück auf die Strasse**, START = Pause, **SELECT = Licht (M16a)**, KAM = Kamera; HUD und Pace-Notes schaltet man unter EINSTELLUNGEN → GRAFIK; im Menü D-Pad, A = OK,
 B = zurück, L = wie Taste R (Zielbildschirm: NEU STARTEN), oder antippen. EINSTELLUNGEN → STEUERUNG → TOUCH-STEUERUNG = AUTO / AN / AUS,
 AUTO-GAS = AN / AUS, KNOPFGRÖSSE, LAYOUT (GESPIEGELT: D-Pad rechts), HAPTIK = AUS / NUR KNÖPFE / VOLL (nur Touch;
 HAPTIK nur auf Geräten, die vibrieren können). **HUD-GRÖSSE** (unter GRAFIK, alle Geräte) macht Zeit, Ansagen, Karte und Tacho kleiner/grösser.
 
-Alle Einstellungen (auch N) merkt sich der Browser. Nur H nicht: Bei jedem Start ist das HUD wieder an.
+Alle Einstellungen (auch N und seit M16a H) merkt sich der Browser.
 
 ---
 
