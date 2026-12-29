@@ -155,6 +155,22 @@ const GROSS = {
     '##.........',
     '##.........',
   ],
+  // M16b: Schluchtbrücke (rot): links und rechts der Fahrbahn geht es hinunter
+  schlucht: [
+    '.....w.....',
+    '....www....',
+    '...wwwww...',
+    '.....w.....',
+    '...........',
+    '..#######..',
+    '..#######..',
+    '#..#...#..#',
+    '#...#.#...#',
+    '##..#.#..##',
+    '##..#.#..##',
+    '###.#.#.###',
+    '###.#.#.###',
+  ],
   // M11c: Skifahrer (gelb): Männchen mit Stöcken und Ski, fährt schräg den Hang hinunter
   skifahrer: [
     '.....##....',

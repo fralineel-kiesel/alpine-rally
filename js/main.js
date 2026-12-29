@@ -70,6 +70,7 @@ import { baueEisseen } from './eissee.js';
 import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
+import { baueSchluchtOptik } from './schlucht.js'; // M16b: Schlucht mit Brücke (Sierra)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
 import { baueAusweichen } from './ausweichen.js'; // M16b: Fahrlinie für Demofahrt und Testfahrer (nur Sierra)
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
@@ -271,6 +272,8 @@ strassenrand.hindernisse.push(...fangnetze.hindernisse);
 const tafelberge = baueTafelberge(szene, strecke, welt); // M16a: grosse Wegmarken, reine Deko (ohne Feld in der Streckendatei: nichts)
 const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: reine Deko, keine Kollision
 const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt, netz.halbBei); // M11c.1: Hangband, niedrige Stangen, Warndreieck (ohne Kanten: nichts)
+const schluchtOptik = baueSchluchtOptik(szene, strecke, welt.schlucht, welt); // M16b (ohne Daten: nichts)
+strassenrand.hindernisse.push(...schluchtOptik.hindernisse);
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (M11c.1: Stationen mit Kollision)
 strassenrand.hindernisse.push(...seilbahn.hindernisse);
@@ -333,7 +336,7 @@ const reflektoren = baueReflektoren({
     { meshes: strassenrand.meshes, atlas: strassenrand.atlas, wahl: 'strassenrand' }, { meshes: absperrungen.meshes || [], atlas: absperrungen.atlas, wahl: 'absperrungen' },
     { meshes: startZiel.meshes, atlas: startZiel.atlas, wahl: 'startZiel' }, { meshes: leben.meshes, atlas: leben.atlas, wahl: 'leben' },
   ].map((t) => ({ ...t, namen: t.atlas ? t.atlas.namen : [] })),
-  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
+  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, schluchtOptik.tafel, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
   schwach: fangnetze.meshes.map((m) => m.material), schneewall, felder: skigebietDeko.an ? { meshes: skigebietDeko.meshes, anzahl: 11 } : null,
 });
 const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), nass: () => wetter.nass, batterie: () => (rallyF && rallyF.batterie) || einstellungen.batterie }); // (M13d: in der Rally gilt deren Wahl)
@@ -943,7 +946,7 @@ function physikSchritt(dt, e, nurFahren = false) {
 
   // M10b.2: Wasser (nur Strecken mit Wasser)
   if (welt.wasser.an && !flug.inLuft) wasserSchritt(dt, q2); // (M10c: in der Luft über dem Wasser nichts)
-  if (welt.absturz && !flug.inLuft) absturzSchritt(dt, q2); // M11c: Absturzkanten (nur Strecken mit absturzkanten)
+  if ((welt.absturz || welt.schlucht) && !flug.inLuft) absturzSchritt(dt, q2); // M11c: Absturzkanten (nur Strecken mit absturzkanten)
 
   // R-Countdown abgelaufen: zurück auf die Strassenmitte, Tempo 0
   if (rueck.rest > 0) {
@@ -1017,10 +1020,10 @@ function absturzSchritt(dt, q) {
     return;
   }
   if (rennen.zustand !== 'laeuft') return;
-  const d = welt.absturz.hinter(q.s, q.seite, q.abstand);
+  const d = welt.schlucht ? welt.schlucht.hinter(physik.x, physik.z) : welt.absturz.hinter(q.s, q.seite, q.abstand); // (M16b: Schlucht)
   if (d != null && d > A.ausloesen) {
     const zurueck = begrenze(wasserBad.sicherS - A.zurueckMehr, q.s - 20, q.s); // nie weiter vorne, höchstens 20 m zurück (M11c.1: zurueckMehr)
-    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: bodenHoehe(physik.x, physik.z), kante: welt.absturz.bei(q.s, q.seite) };
+    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: welt.schlucht ? welt.schlucht.hoeheAm(physik.x, physik.z) : bodenHoehe(physik.x, physik.z), kante: welt.schlucht ? null : welt.absturz.bei(q.s, q.seite) };
     absturz.liste.push(absturz.letzter); absturz.anzahl++;
     stat.abstuerze++;
     wasserBad.aktiv = true; wasserBad.art = 'absturz'; wasserBad.t = 0; wasserBad.versetzt = false;
@@ -1505,7 +1508,7 @@ function zielErreicht() {
       rekord: r.neu && !!r.bisher, ersterRekord: r.neu && !r.bisher, rekordBisher: r.bisher ? r.bisher.weite : null };
   }
   // M11c: Gefahren im Skigebiet (nur Strecken mit Absturzkanten oder querenden Skifahrern; sonst kein Eintrag, Zielbildschirm wie bisher)
-  if (welt.absturz || querungen.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit };
+  if (welt.absturz || welt.schlucht || querungen.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit };
   if (rallyF && rallyF.aktiv) rallyF.imZiel(rennen.endZeit); // M13d: sofort speichern
   ton.fanfare(false); // M7a: kurze Fanfare beim Überfahren der Ziellinie (neue Bestzeit: die lange zum Zielbildschirm)
   if (ablauf.zustand === 'rennen') spielTick('ziel'); // M9a.1
@@ -2332,6 +2335,7 @@ window.__alpineRally = {
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   tafelberge, // M16a (Tests)
+  schluchtOptik, // M16b (Tests)
   ausweichen, // M16b (Testfahrer): Linie um die Hindernisse
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung

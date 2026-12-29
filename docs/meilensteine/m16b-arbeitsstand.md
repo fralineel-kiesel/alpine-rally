@@ -5,4 +5,6 @@ Ziel: Sierra mit Slalom, Schlucht, Tunnel, Dorf, Tieren, Kulisse. Version danach
 - **Teil A fertig:** Slalom (zwei Kurven, Radius 440 m, 12°, bei 425–630 m) und LANDSPRUNG (Kante 806, 27–32 m). `revision: 2`, Länge 7481.8 m. Alle fünf Autos mit Vollgas durch den Slalom,
   0 von 95498 Linien durch den Sand schneller. Testfahrer-Linie: `js/ausweichen.js` (nur Sierra, Feld `fahrlinie`).
 - Neue Plätze: Dorf 4070–4310, Brücke 4560–4840, Tunnel 5940–6050, Tiere 600–930 (Sprung!), 2380–2630, 4330–4530, 6380–6470, 7080–7280.
-- Offen: B Schluchtbrücke, C Tunnel, D Dorf, E Tiere, F Kulisse, G Tests. In G: laufende Rally aus 0.16a behält die alten Gegnerzeiten für schon gefahrene Etappen.
+- **Teil B fertig:** `js/schlucht.js`, Feld `schluchten` (Mitte 4700, Brücke 84 m = 4658–4742, 26 m tief), Absturz beidseitig über `absturzSchritt`, Werte `CONFIG.schlucht`, Pace-Note ABGRUND 230 m vorher.
+  Baukasten für neue Bauten: `js/bauklotz.js`. Test: `tools/m16b-test.mjs --alt <0.16a> --nur j,s`.
+- Offen: C Tunnel, D Dorf, E Tiere, F Kulisse, G Tests. In G: laufende Rally aus 0.16a behält die alten Gegnerzeiten für schon gefahrene Etappen.

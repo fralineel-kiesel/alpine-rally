@@ -1515,6 +1515,26 @@ export const CONFIG = {
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------
+  // --- Schlucht mit Brücke (M16b, js/schlucht.js, Streckendatei schluchten, Sierra Seca) -------
+  schlucht: {
+    tiefe: 26,                 // so tief (m) ist sie, wenn die Streckendatei nichts sagt
+    weit: 170,                 // so weit (m) reicht sie links und rechts der Strasse ...
+    gerade: 15,                // ... bis so weit neben der Strasse sind die Kanten gerade (quer zur Strasse)
+    schwung: 26, weiter: 9, zacken: 2.2, // weiter draussen: so weit schwingt sie hin und her, so viel breiter (je Seite), so zackig sind die Kanten (m)
+    rand: 6.5,                 // die Felsplatte am Rand reicht so weit (m) ins Land (darunter liegt das Gelände tiefer)
+    stufe: 24, stufeAb: 26,    // jenseits steigt das Land zu einer Felsstufe an: so hoch (m), ab so weit neben der Strasse. Man sieht sie von weitem
+    schritt: 4,                // Felswand: alle so viele Meter ein Streifen
+    wand: [[0, 0], [0.5, -0.1], [0.9, -0.28], [2.1, -0.31], [2.5, -0.55], [3.8, -0.58], [4.4, -0.82], [9, -0.93], [16, -1]], // Querschnitt: Meter hinter der Kante, Tiefe (Anteil)
+    grundDunkel: 0.5, bach: 2.2, // der Grund ist so viel dunkler als der Sand oben; halbe Breite des Bachs (m)
+    wandZacken: 1.1,           // so unregelmässig ist die Wand (m)
+    tafelVor: 120,             // Warndreieck so viele Meter vor der Brücke
+    ausloesen: 0.3,            // Auto-Mitte so weit (m) hinter der Kante: Absturz
+    // Brücke: Fahrbahn 7 m, dazu die Randsteine: von innen bis halb (m neben der Mitte), so hoch, so lang je Stein; Platte dick, Bogen
+    bruecke: { innen: 3.55, halb: 4.05, hoch: 0.14, stein: 2, dick: 1.1, bogen: 3, pfeiler: 4, stich: 9 },
+    turm: { abstand: 6.6, breite: 1.1, hoch: 3.6 }, // Steinpfeiler an den vier Ecken (Hindernis)
+    farben: { band: ['#c4714a', '#a9502c', '#d9935f', '#8c3f25', '#b8623a', '#7c3b24', '#a5623a', '#b98050'], kante: '#d29a63', stein: '#b99a72', steinHell: '#d8bd92', bach: '#3f8f88', ufer: '#6f7a3a', warnRot: '#d41a1a', warnWeiss: '#f4f0e4' },
+  },
+
   // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
   // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {
@@ -2584,6 +2604,7 @@ export const CONFIG = {
     sprungVor: 175,            // "SPRUNG" so viele Meter vor der Absprungkante (Kuppen/Senken in der Sprungzone ersetzt er)
     eisVor: 150,               // M11a: "EIS" (Schneeflocke) so viele Meter vor dem Anfang einer Eisstelle
     abgrundVor: 175,           // M11c: "ABGRUND" so viele Meter vor dem Anfang einer Absturzkante (Streckendatei absturzkanten)
+    schluchtVor: 230,          // M16b: "ABGRUND" so viele Meter vor der Schluchtbrücke (dort ist man schnell)
     skifahrerVor: 175,         // M11c: "SKIFAHRER" so viele Meter vor einer Pistenkreuzung mit querenden Skifahrern
 
     // --- Zusammenfassen ---

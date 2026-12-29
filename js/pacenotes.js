@@ -298,6 +298,8 @@ export function berechnePaceNotes(strecke, netz, P = CONFIG.pacenotes) {
     if (!imRennen(k.von)) continue;
     teile.push({ art: 'abgrund', s: k.von, sEnde: k.von, richtung: k.seite, symbol: 'abgrund', farbe: 'rot', varianten: [T.abgrund, ''], vorlauf: P.abgrundVor });
   }
+  // M16b (nur Sierra): Schluchtbrücke = ABGRUND auf beiden Seiten (eigenes Bild)
+  for (const k of STRECKE.schluchten || []) teile.push({ art: 'abgrund', s: k.s - k.breite / 2, sEnde: k.s - k.breite / 2, richtung: 1, symbol: 'schlucht', farbe: 'rot', varianten: [T.abgrund, ''], vorlauf: P.schluchtVor });
   if (T.skifahrer) for (const k of STRECKE.pistenkreuzungen || []) {
     if (!k.querung || !imRennen(k.s)) continue;
     teile.push({ art: 'skifahrer', s: k.s, sEnde: k.s, symbol: 'skifahrer', farbe: 'gelb', varianten: [T.skifahrer, ''], vorlauf: P.skifahrerVor });
@@ -455,7 +457,7 @@ export function kachelnAusNote(nt, P = CONFIG.pacenotes) {
     if (P.anzeigen[t.art] === false) continue;
     const c = t.kurven && t.kurven.length ? t.kurven[0] : null;
     const k = {
-      art: t.art, symbol: SYMBOL[t.art] || null, richtung: t.richtung || 1, farbe: t.farbe, stufe: null,
+      art: t.art, symbol: t.symbol === 'schlucht' ? t.symbol : SYMBOL[t.art] || null, richtung: t.richtung || 1, farbe: t.farbe, stufe: null,
       form: null, schneiden: t.schneiden || null, belag: null, kehrenNr: null, kehrenAnzahl: null,
       s: t.s, mitte: (t.s + t.sEnde) / 2,
     };
