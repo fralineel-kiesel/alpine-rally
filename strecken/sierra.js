@@ -45,7 +45,7 @@ export default {
   ],
 
   // Fahrlinie von Testfahrer und Demofahrt (js/ausweichen.js): orte = [Meter, Abstand zur Mitte (+ rechts), Meter davor, Meter danach]
-  fahrlinie: { rampe: 40, schnellAb: 33, schnellBis: 38, orte: [] },
+  fahrlinie: { rampe: 70, schnellAb: 33, schnellBis: 38, orte: [[1128, -2.0, 9, 9], [2360, 2.1, 9, 9], [4400, -2.4, 9, 9], [4925, 2.4, 9, 9], [6425, -2.0, 9, 9], [7190, 2.3, 9, 9]] },
 
   // --- Zufallszahlen (gleiche Zahl = gleiche Welt) ---
   seeds: {
@@ -487,6 +487,16 @@ export default {
   },
   // Hier steht kein Kaktus, kein Stein: das Dorf (js/freiraum.js)
   freiraeume: [{ s: 4187, laengs: 118, quer: [-36, 36], nurNatur: true }],
+
+  // Tiere und Zuschauer auf der Strasse (js/hindernisse.js): luecke = dort (m neben der Mitte, + rechts) passt jedes Auto durch. orte = [Meter längs, quer, Blick in Grad, eigene Art]
+  hindernisse: [
+    { art: 'esel', s: 1128, luecke: -2.0, orte: [[0, 0.75, 80], [1.8, 3.0, 60], [-1.2, 5.2, 110], [0.6, -5.2, -40]] },
+    { art: 'schafe', s: 2360, luecke: 2.1, orte: [[0, -0.35, -70], [2.2, -1.5, 20], [-1.6, -2.6, -100], [1.0, -3.8, -40], [-0.6, -5.1, 60], [-3.2, -0.7, -20], [4.4, -2.3, 170], [0.2, 4.75, 20], [2.4, 5.9, 110], [-3.4, -4.4, -90, 'hirte']] },
+    { art: 'leute', s: 4400, luecke: -2.4, orte: [[0, 0.2, 180], [1.6, 1.1, 170], [-1.2, 1.9, 190], [0.9, 2.9, 200], [-0.4, 3.9, 160], [1.2, 5.0, 210], [0.6, -5.0, 170], [-1.0, -5.9, 150]] },
+    { art: 'stiere', s: 4925, luecke: 2.4, orte: [[0, -0.7, -85], [3.4, -2.6, -60], [-2.4, -4.6, -150], [1.6, 5.6, 15]] },
+    { art: 'ziegen', s: 6425, luecke: -2.0, orte: [[0, 0.2, 95], [2.1, 1.2, 30], [-1.6, 1.9, 150], [1.0, 2.9, 80], [-0.6, 3.9, -60], [2.2, 4.8, 10], [0, 5.7, 120], [1.0, -4.5, -100], [-1.1, -5.6, -20]] },
+    { art: 'leute', s: 7190, luecke: 2.3, orte: [[0, 0.05, 180], [1.4, -0.95, 190], [-1.1, -1.9, 170], [0.8, -2.9, 160], [-0.5, -3.9, 200], [1.3, -5.0, 150], [0.5, 4.6, 190], [-0.9, 5.5, 210]] },
+  ],
 
   // Rote Felsblöcke (js/felsgruppen.js, art 'rot'), mit Kollision
   felsgruppen: [

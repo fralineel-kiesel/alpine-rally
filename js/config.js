@@ -1565,6 +1565,17 @@ export const CONFIG = {
       rot: '#d02428', gelb: '#f4c21c', warnRot: '#d41a1a', warnWeiss: '#f4f0e4', wimpel: ['#d8262a', '#f4c21c', '#2f8fd0', '#f07a1c', '#3aa655', '#e85aa0', '#f4f0e4'] },
   },
 
+  // --- Tiere und Zuschauer auf der Strasse (M16b, js/hindernisse.js, Streckendatei hindernisse, Sierra Seca) -------
+  hindernisse: {
+    strafe: { stiere: 4, sonst: 2 }, // Strafsekunden je Treffer (Tempoverlust wie bei den Skifahrern: querung.wandWinkel)
+    kriechTempo: 15,           // darunter (km/h) gibt es keinen Treffer, sie gehen zur Seite
+    groesse: { stiere: 1.25, esel: 1.3, schafe: 1.4, ziegen: 1.5, leute: 1.15, hirte: 1.2 }, // mal so gross wie gebaut
+    sprung: { dauer: 0.7, hoch: 0.9, weit: 4.5 }, // getroffen: springt in so viel Sekunden so hoch und so weit (m) zur Seite
+    gehen: { dauer: 1.1, weit: 3, ab: 2.6 },      // Schritttempo: ab so vielen Metern vor dem Auto geht es zur Seite
+    sichtweite: 480,           // so weit (m) sind sie zu sehen
+    ton: { weit: 95, alle: [0.9, 2.6] }, // Laute, wenn man näher ist als so viele Meter, alle so viele Sekunden
+  },
+
   // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
   // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {
@@ -2635,6 +2646,7 @@ export const CONFIG = {
     eisVor: 150,               // M11a: "EIS" (Schneeflocke) so viele Meter vor dem Anfang einer Eisstelle
     abgrundVor: 175,           // M11c: "ABGRUND" so viele Meter vor dem Anfang einer Absturzkante (Streckendatei absturzkanten)
     schluchtVor: 230,          // M16b: "ABGRUND" so viele Meter vor der Schluchtbrücke (dort ist man schnell)
+    hindernisVor: 210,         // M16b: Tiere und Zuschauer auf der Strasse so viele Meter vorher
     torVor: 170,               // M16b: "TOR" (enger Torbogen) so viele Meter vorher
     tunnelVor: 230,            // M16b: "TUNNEL" so viele Meter vor dem Eingang (Zeit, das Licht einzuschalten)
     skifahrerVor: 175,         // M11c: "SKIFAHRER" so viele Meter vor einer Pistenkreuzung mit querenden Skifahrern
@@ -2690,7 +2702,7 @@ export const CONFIG = {
       eng: 'ENG', weit: 'WEIT', lang: 'LANG', oeffnet: 'ÖFFNET', ziehtZu: 'ZIEHT ZU',
       schnee: 'SCHNEE', eis: 'EIS', // M11a
       abgrund: 'ABGRUND', skifahrer: 'SKIFAHRER', // M11c
-      tunnel: 'TUNNEL', tor: 'ENGES TOR', // M16b
+      tunnel: 'TUNNEL', tor: 'ENGES TOR', ziegen: 'ZIEGEN', schafe: 'SCHAFE', esel: 'ESEL', stiere: 'STIERE', leute: 'ZUSCHAUER', // M16b
     },
   },
 

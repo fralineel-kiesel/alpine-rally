@@ -70,6 +70,7 @@ import { baueEisseen } from './eissee.js';
 import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
+import { baueHindernisse } from './hindernisse.js'; // M16b: Tiere und Zuschauer auf der Strasse (Sierra)
 import { baueDorf } from './dorf.js'; // M16b: Torbogen, Kirche, Dorffest (Sierra)
 import { tunnelAn, baueTunnelOptik } from './tunnel.js'; // M16b: Felstunnel (Sierra)
 import { baueSchluchtOptik } from './schlucht.js'; // M16b: Schlucht mit Brücke (Sierra)
@@ -238,9 +239,10 @@ function nebenwegSperrenZeigen(kamPos) {
 const leben = baueLeben(szene, strecke, welt, { pflanzen, rand: strassenrand, kuehe });
 // M10b.2: Kunst-Schatten (nur Strecken mit dem Feld "schatten", seit M10d auch die Alpen): Bäume, Rentiere/Kühe,
 // Zuschauer, Häuser, dazu das Auto
+const schattenQuellen = []; // (M16b: Tiere und Tor kommen später dazu, zugeschnitten wird erst in bodenFertig)
 const schatten = (() => {
   if (!STRECKE.schatten) return baueSchatten(szene, strecke, welt, [], null);
-  const Q = [], bb = CONFIG.schatten.baumBreite;
+  const Q = schattenQuellen, bb = CONFIG.schatten.baumBreite;
   for (const t of pflanzen.tannen.concat(pflanzen.laubbaeume)) Q.push({ x: t.x, z: t.z, h: t.h, b: t.b * bb });
   for (const k of kuehe.kuehe) Q.push({ x: k.x, z: k.z, h: 1.3 * (k.groesse || 1), b: 1.1 * (k.groesse || 1) });
   // M10d: Steine und Felsbrocken (nur wenn die Strecke es will: Alpen; Finnland unverändert)
@@ -281,6 +283,8 @@ const tunnelOptik = baueTunnelOptik(szene, strecke, welt.tunnel, welt); // M16b 
 strassenrand.hindernisse.push(...tunnelOptik.hindernisse);
 const dorf = baueDorf(szene, strecke, welt); // M16b (ohne Daten: nichts)
 strassenrand.hindernisse.push(...dorf.hindernisse); SIERRA_ORTE.musik = dorf.musik || null;
+let tiereUhr = 0; const tiere = baueHindernisse(szene, strecke, welt); // M16b (ohne Daten: nichts)
+for (const a of tiere.alle) schattenQuellen.push({ x: a.x, z: a.z, h: a.art === 'stiere' || a.art === 'leute' || a.art === 'hirte' ? 1.8 : 1.1, b: a.art === 'stiere' ? 1.6 : 0.8 });
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (M11c.1: Stationen mit Kollision)
 strassenrand.hindernisse.push(...seilbahn.hindernisse);
@@ -636,7 +640,7 @@ function neustart() {
   stat.aufpralle = 0; stat.hoechstTempo = 0; stat.resetsBasis = rueck.anzahl; stat.letzterAufprall = -1e9;
   stat.spruenge = 0; stat.weitester = 0; stat.hoechster = 0; stat.laengste = 0; // M10c
   stat.abstuerze = 0; stat.skifahrer = 0; stat.strafzeit = 0; // M11c
-  querungen.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen
+  querungen.zuruecksetzen(); tiere.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen (M16b: Tiere und Leute an ihrem Platz)
   skipiste.zuruecksetzen(); // M11d: Deko-Skifahrer wieder am Anfang (jeder Lauf gleich)
   lauf.countdown = 0; lauf.go = 0; lauf.zielWarte = 0; lauf.zielErledigt = false; lauf.ergebnis = null;
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
@@ -862,6 +866,15 @@ function physikSchritt(dt, e, nurFahren = false) {
       }
       tonW = Math.max(tonW, 4); tonArt = WEICH; // (dumpfer, weicher Aufprall über den vorhandenen Aufprall-Ton)
       ton.skifahrerTreffer(); // M11c.1: dazu ein kurzer „Hoppla“-Ton
+    }
+  }
+  // M16b: Tiere und Zuschauer auf der Strasse (js/hindernisse.js): Treffer wie bei den Skifahrern, je Art andere Strafsekunden
+  if (tiere.an && !nurFahren) {
+    const h = tiere.schritt(querZeit(), q2.s, physik.tempo, physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, fliegt);
+    if (h) {
+      const k = Math.pow(1 - tiere.verlust, h.zahl); physik.vx *= k; physik.vz *= k; physik.vVor *= k;
+      if (rennen.zustand === 'laeuft') { rennen.zeit += h.strafe; stat.skifahrer += h.zahl; stat.strafzeit += h.strafe; zeigeMeldung(t(`hud.treffer.${h.art}`, { s: h.strafe }), 'rot'); aufnahme.ereignis({ art: 'strafe', s: h.strafe }); }
+      tonW = Math.max(tonW, 4); tonArt = WEICH; ton.laut(h.art === 'hirte' ? 'leute' : h.art, h.x, h.z, 1, 1.15); ton.skifahrerTreffer();
     }
   }
   if (q2.wandSeite && Math.sign(q2.seite) !== q2.wandSeite && q2.wandStaerke > 0.3) {
@@ -1525,7 +1538,7 @@ function zielErreicht() {
       rekord: r.neu && !!r.bisher, ersterRekord: r.neu && !r.bisher, rekordBisher: r.bisher ? r.bisher.weite : null };
   }
   // M11c: Gefahren im Skigebiet (nur Strecken mit Absturzkanten oder querenden Skifahrern; sonst kein Eintrag, Zielbildschirm wie bisher)
-  if (welt.absturz || welt.schlucht || querungen.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit };
+  if (welt.absturz || welt.schlucht || querungen.an || tiere.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit, tiere: tiere.an };
   if (rallyF && rallyF.aktiv) rallyF.imZiel(rennen.endZeit); // M13d: sofort speichern
   ton.fanfare(false); // M7a: kurze Fanfare beim Überfahren der Ziellinie (neue Bestzeit: die lange zum Zielbildschirm)
   if (ablauf.zustand === 'rennen') spielTick('ziel'); // M9a.1
@@ -1561,7 +1574,7 @@ const zahlenVon = (o) => Object.fromEntries(Object.entries(o).filter(([, w]) => 
 function wiederStart() {
   if (ablauf.zustand !== 'ziel' || !aufnahme.brauchbar) return; geistFertig(); aufnahme.ende(); geist.waehle(null); const L = flug.letzteLandung;
   wiederVorher = { physik: zahlenVon(physik), getriebe: zahlenVon(getriebe), flug: zahlenVon(flug), landung: { ...L }, licht: { ...lichtEin }, ton: { ...tonEingabe }, untergrund, s: rennen.letztesS, dreck: { ...dreck }, schaden: schaden.stand(), schadenAn: schaden.an, kamera: kams.modus, hell: umgebungslicht.intensity };
-  schaden.setze(FE.anfang || null, false); schadenFlug.leeren(); dreck.menge = 0; dreck.hoch = false; wand.strafeAus(); querungen.zuruecksetzen(); staub.leeren(); gischt.leeren(); federung.reset();
+  schaden.setze(FE.anfang || null, false); schadenFlug.leeren(); dreck.menge = 0; dreck.hoch = false; wand.strafeAus(); querungen.zuruecksetzen(); tiere.zuruecksetzen(); staub.leeren(); gischt.leeren(); federung.reset();
   if (tageszeit.zeit === 'nacht') umgebungslicht.intensity *= CONFIG.wiederholung.nachtHell;
   wiederNr = 0; wiederStrafe = 0; wiederUhr = 0; wiederSchnitt = -1; wiederAlt = -1; wiederLeser = baueLeser({ reihen: aufnahme.reihen, n: aufnahme.n, takt: aufnahme.takt }); wieder.wahl = 'tv'; wieder.start(wiederLeser, Math.min(wiederLeser.dauer, aufnahme.zielZeit + CONFIG.wiederholung.ausrollen)); ablauf.wechsle('wiederholung');
 }
@@ -1583,6 +1596,7 @@ function wiederBild(dt) {
   const hand = (o.bits & FBIT.hand) !== 0; WE.gas = lichtEin.gas = tonEingabe.gas = o.gang < 0 ? 0 : o.gas; WE.handbremse = lichtEin.handbremse = tonEingabe.handbremse = hand; WE.bremse = lichtEin.bremse = tonEingabe.bremse = !hand && o.bits & FBIT.bremse ? 1 : 0;
   untergrund = welt.bodenBei(o.x, o.z).art; strecke.abfrage(o.x, o.z, wq); rennen.letztesS = wq.s;
   if (querungen.an) { const n = querungen.schritt(zeit, wq.s, wq.abstand, o.tempo, o.x, o.z, si, co, CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, luft); if (n) ton.skifahrerTreffer(); }
+  if (tiere.an) { const h = tiere.schritt(zeit, wq.s, o.tempo, o.x, o.z, si, co, CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, luft); if (h) { ton.laut(h.art === 'hirte' ? 'leute' : h.art, h.x, h.z, 1, 1.15); ton.skifahrerTreffer(); } } // M16b
   for (const E = aufnahme.ereignisse; wiederNr < E.length && E[wiederNr].t <= zeit; wiederNr++) {
     const x = E[wiederNr];
     if (x.art === 'stoss') { if (x.wucht > tonInfo.wucht) { tonInfo.wucht = x.wucht; tonInfo.art = x.stoff; } if (x.wucht > 4) wolken().stoss(o.x, bodenHoehe(o.x, o.z), o.z, Math.round(Math.min(10, x.wucht)), 0.3 + Math.min(0.7, x.wucht / 20), untergrund); kams.stoss(Math.min(1, x.wucht / CONFIG.kamera.modi.haube.ruckWucht)); }
@@ -2104,6 +2118,7 @@ function schleife(jetzt) {
     if (skipiste.an || querungen.an || seilbahn.an || skigruppen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
     skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x, kamera); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera; M11d: Lift-Schlange)
     skigruppen.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11d: stehende Gruppen
+    if (tiere.an) { tiereUhr += dtWelt; tiere.aktualisiere(querZeit(), tiereUhr, kamera.position.x, kamera.position.z, physik.x, physik.z); if (dtWelt > 0 && def.welt === 'rennen') tiere.toene(dtWelt, kamera.position.x, kamera.position.z, ton.laut); } // M16b
     if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
     seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
     nebenwegSperrenZeigen(kamera.position);
@@ -2353,7 +2368,7 @@ window.__alpineRally = {
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   tafelberge, // M16a (Tests)
-  schluchtOptik, tunnelOptik, dorf, // M16b (Tests)
+  schluchtOptik, tunnelOptik, dorf, tiere, // M16b (Tests)
   ausweichen, // M16b (Testfahrer): Linie um die Hindernisse
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung

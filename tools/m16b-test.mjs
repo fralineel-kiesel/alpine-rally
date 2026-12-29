@@ -1,7 +1,7 @@
 // Meilenstein 16b prüfen (Sierra: Slalom, Schlucht, Tunnel, Dorf, Hindernisse, Kulisse):  node tools/m16b-test.mjs --alt <ordner 0.16a> [--nur j,s,...]
 // (0.16a: git worktree add <ordner> 255c0e3). Chromium mit Software-Grafik; ein echtes Handy prüft das nicht. Jeder Teil läuft für sich, am
 // schnellsten mehrere zugleich mit verschiedenen --nur.
-// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten; t Tunnel: dunkel und hell zu jeder Zeit; w Tunnel: Wände und Kameras; d Dorf: enges Tor, Kameras, Musik nur in der Nähe
+// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten; t Tunnel: dunkel und hell zu jeder Zeit; w Tunnel: Wände und Kameras; d Dorf: enges Tor, Kameras, Musik nur in der Nähe; e Tiere und Zuschauer: Lücke je Auto, Strafen, Schritttempo
 import fs from 'node:fs';
 import path from 'node:path';
 import { WURZEL, starteSpiel } from './spiel-browser.mjs';
@@ -98,6 +98,29 @@ if (teil('d')) REIHE.push(async () => {
   const s = await starteSpiel({ auto: 'rt4', args: ['--autoplay-policy=no-user-gesture-required'] }); await s.page.goto(`${s.url}/index.html?strecke=sierra&baeume=aus`); await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 90000 }); await s.page.waitForTimeout(500); await s.page.keyboard.press('Enter'); await s.page.waitForFunction(() => window.__alpineRally.ton.werk && window.__alpineRally.ton.werk.aufbau.fertig, null, { timeout: 40000 });
   const t = await s.page.evaluate(async () => { const A = window.__alpineRally, w = (ms) => new Promise((r) => setTimeout(r, ms)); A.ablauf.wechsle('menue'); A.start({ countdown: false }); A.anhalten = true; const aus = {}; for (const [n, m] of [['fern', 3560], ['vorher', 3980], ['nah', 4186], ['weg', 4560]]) { A.setzeAuf(m); await w(n === 'vorher' ? 4000 : 900); const D = A.ton.werk && A.ton.werk.sierraWerk && A.ton.werk.sierraWerk.dauer.musik; aus[n] = D ? +D.wert.toFixed(3) : 0; } return aus; });
   melde(t.nah > 0.15 && t.fern === 0 && t.weg === 0, `Festmusik: im Dorf ${t.nah}, 200 m vorher ${t.vorher}, weit weg ${t.fern} und ${t.weg}`); await s.schliessen();
+});
+
+if (teil('e')) REIHE.push(async () => {
+  titel('(e) Tiere und Zuschauer: überall eine Lücke für jedes Auto, die Mitte ist zu, Strafen, einmal je Rennen, Schritttempo, Lage');
+  await zugleich(AUTOS, 4, async (auto) => { const s = await sierra(auto), r = await s.page.evaluate(() => {
+    const A = window.__alpineRally, S = A.strecke, P = A.physik, T = A.tiere, C = A.CONFIG, L = C.kollision.autoLaenge, B = C.kollision.autoBreite, q = {}, aus = { gruppen: [], zonen: S.sprungZonen }; A.anhalten = true;
+    const los = (m, lat, kmh, quer = 0) => { A.start({ countdown: false }); A.setzeAuf(m, lat); A.rennen.zustand = 'laeuft'; A.rennen.zeit = 50; A.rennen.naechsterCp = A.checkpoints.length; const p = S.punktBei(m); P.vx = p.tx * kmh / 3.6; P.vz = p.tz * kmh / 3.6; P.vVor = kmh / 3.6; };
+    // folgt der Linie lat neben der Mitte mit festem Tempo
+    const fahre = (g, lat, kmh) => { const ab = g.s - 40, n = 90, pf = { n, xs: [], zs: [] }; for (let i = 0; i < n; i++) { const p = S.punktBei(ab + i); pf.xs.push(p.x - p.tz * lat); pf.zs.push(p.z + p.tx * lat); } los(ab + 1, lat, kmh); let vmin = 999; const z0 = A.rennen.zeit; let t = 0; for (let i = 0; i < 120 * 40 && S.abfrage(P.x, P.z, q).s < g.s + 24; i++) { const k = P.tempo * 3.6; A.physikSchritt(A.SCHRITT, { gas: k < kmh ? 0.6 : 0, bremse: k > kmh + 3 ? 0.4 : 0, lenkung: A.ausweichen.lenkung(pf, Math.max(0, Math.round(q.s - ab)), P.x, P.z, P.richtung, Math.max(34, P.tempo)), handbremse: false }); t += A.SCHRITT; vmin = Math.min(vmin, P.tempo * 3.6); } S.abfrage(P.x, P.z, q); return { zahl: g.tiere.filter((x) => x.getroffen).length, strafe: +(A.rennen.zeit - z0 - t).toFixed(2), vmin, da: q.s >= g.s + 24, text: A.rennen.meldung && A.rennen.meldung.text, t }; };
+    for (const g of T.gruppen) {
+      // Gerechnet: auf welchen Linien parallel zur Strasse berührt das Auto niemanden?
+      los(g.s - 60, 0, 0); const frei = []; for (let lat = -5.5; lat <= 5.501; lat += 0.05) { let ok = true; for (let m = g.s - 14; m <= g.s + 14 && ok; m += 0.2) { const p = S.punktBei(m), x = p.x - p.tz * lat, z = p.z + p.tx * lat; for (const t of g.tiere) for (const [l, rr] of t.kreise) { const dx = t.x + Math.sin(t.blick) * l - x, dz = t.z + Math.cos(t.blick) * l - z, a = Math.max(0, Math.abs(dx * p.tx + dz * p.tz) - L / 2), b = Math.max(0, Math.abs(dx * p.tz - dz * p.tx) - B / 2); if (a * a + b * b < rr * rr) ok = false; } } if (ok) frei.push(+lat.toFixed(2)); }
+      const o = { art: g.art, s: g.s, luecke: g.luecke, frei: [frei[0], frei.at(-1)], einStueck: frei.length > 1 && Math.abs((frei.at(-1) - frei[0]) / 0.05 + 1 - frei.length) < 1.5, mitteZu: !frei.includes(0) };
+      o.tempi = g.art === 'esel' ? [50, 80, 105] : [60, 110, 150]; /* (gleich nach dem Abzweig: schneller ist dort niemand) */ o.durch = o.tempi.map((v) => fahre(g, g.luecke, v)); o.mitte = fahre(g, 0, 80); o.langsam = [-1, 0, 1].map((k) => fahre(g, k * 1.2 - (k ? 0 : 0.2), 9));
+      // zweimal dieselbe Stelle im gleichen Rennen: wer getroffen ist, zählt nicht mehr
+      fahre(g, 0, 80); const n1 = A.stat.skifahrer; const p = S.punktBei(g.s - 30); P.reset(p.x, p.z, Math.atan2(p.tx, p.tz)); P.vx = p.tx * 22; P.vz = p.tz * 22; P.vVor = 22; A.rennen.letztesS = g.s - 30; const vor = g.tiere.filter((x) => x.getroffen).map((x) => x.nr).join(); for (let i = 0; i < 400; i++) A.physikSchritt(A.SCHRITT, { gas: 0.4, bremse: 0, lenkung: 0, handbremse: false }); o.doppelt = g.tiere.filter((x) => x.getroffen).map((x) => x.nr).join().startsWith(vor.split(',')[0]) && A.stat.skifahrer - n1 === g.tiere.filter((x) => x.getroffen).length - vor.split(',').length;
+      // Sicht: von 120 und 80 m vorher über das Gelände hinweg
+      o.sicht = 0; for (let d = 20; d <= 250; d += 10) { const da = ((d) => { const a = S.punktBei(g.s - d), b = S.punktBei(g.s); for (let i = 1; i < 24; i++) { const u = i / 24; if (A.welt.gelaendeHoehe(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u) > a.h + 1.2 + (b.h + 1.1 - a.h - 1.2) * u) return false; } return true; })(d); if (!da) break; o.sicht = d; } aus.gruppen.push(o); }
+    aus.B = B; return aus; });
+    for (const g of r.gruppen) { const n = `${auto}, ${g.art} ${g.s} m`, je = g.art === 'stiere' ? 4 : 2;
+      melde(g.einStueck && g.mitteZu && g.frei[1] - g.frei[0] > 0.8 && g.luecke > g.frei[0] + 0.3 && g.luecke < g.frei[1] - 0.3, `${n}: genau eine Lücke, ${f1(g.frei[1] - g.frei[0] + r.B)} m breit (Auto ${r.B} m), Mitte zu`); melde(g.durch.every((x) => !x.zahl && !x.strafe && x.da), `${n}: mit ${g.tempi.join(', ')} km/h durch die Lücke ohne Treffer`);
+      melde(g.mitte.zahl > 0 && Math.abs(g.mitte.strafe - je * g.mitte.zahl) < 0.03 && g.mitte.vmin < 80 * 0.62, `${n}: durch die Mitte ${g.mitte.zahl} Treffer, +${g.mitte.strafe} s, Tempo 80 auf ${Math.round(g.mitte.vmin)} km/h („${g.mitte.text}“)`); melde(g.langsam.every((x) => !x.zahl && !x.strafe && x.da), `${n}: im Schritttempo kein Treffer, niemand bleibt stecken`); melde(g.doppelt, `${n}: jeder zählt nur einmal je Rennen`);
+      if (auto === 'rt4') melde(g.sicht >= (g.art === 'esel' ? 70 : 120) && !r.zonen.some((z) => g.s > z.von - 20 && g.s < z.bis + 40), `${n}: ab ${g.sicht} m vorher zu sehen, in keiner Sprungzone`); } await s.schliessen(); });
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }

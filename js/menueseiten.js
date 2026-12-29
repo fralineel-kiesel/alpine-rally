@@ -870,7 +870,7 @@ export function baueSeiten(api) {
   };
   // M11c: Gefahren im Skigebiet: "ABSTÜRZE 1 · SKIFAHRER GETROFFEN 2 · STRAFZEIT +4 S" (Strafzeit nur, wenn grösser 0)
   const gefahrTeile = (e) => {
-    const G = e.gefahren, l = [{ text: t('ziel.abstuerze', { n: G.abstuerze }), farbe: G.abstuerze ? M.farbeText : M.farbeGruppe }, { text: t('ziel.skifahrer', { n: G.skifahrer }), farbe: G.skifahrer ? M.farbeText : M.farbeGruppe }];
+    const G = e.gefahren, l = [{ text: t('ziel.abstuerze', { n: G.abstuerze }), farbe: G.abstuerze ? M.farbeText : M.farbeGruppe }, { text: t(G.tiere ? 'ziel.getroffen' : 'ziel.skifahrer', { n: G.skifahrer }), farbe: G.skifahrer ? M.farbeText : M.farbeGruppe }];
     if (G.strafzeit > 0) l.push({ text: t('ziel.strafzeit', { s: Math.round(G.strafzeit) }), farbe: RA.farbeLangsamer });
     return l;
   };
