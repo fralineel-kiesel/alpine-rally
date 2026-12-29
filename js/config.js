@@ -1081,7 +1081,7 @@ export const CONFIG = {
     //   geradeaus (M3a.2): Geradeauslauf-Hilfe (auto.geradeauslauf) mal diesem Wert (unter 1 = schiebt nach
     //   dem Loslassen der Lenkung länger seitlich, 0 = wie vor M3a.2)
     // (fehlen sie, gilt 1 = wie bisher; Asphalt, Bankett und Gras sind darum unverändert)
-    schotter: { grip: 0.8, rollen: 0.35, rollenTempo: 0.01, rueckwaerts: 1.2, heck: 0.8, stabilitaet: 0.5, geradeaus: 0.4 },
+    schotter: { grip: 0.8, rollen: 0.35, rollenTempo: 0.01, rueckwaerts: 1.2, heck: 0.8, stabilitaet: 0.5, geradeaus: 0.4, ...(S.untergrund && S.untergrund.schotter) }, // (M16a: einzelne Werte je Strecke, wie beim Schnee)
     // Wiesenweg (M3b): Erde und Gras – stumpfer und schwammiger als Schotter, wenig Haftung, kaum Bremswirkung
     // (rollen klein), aber nicht wie Eis: Heck und Stabilität so, dass er kontrollierbar driftet.
     // Gemessen mit tools/belag-test.mjs: weniger Grip allein machte das Auto nur träger (Drift 3° statt 8° auf
@@ -1491,6 +1491,8 @@ export const CONFIG = {
     farbeDunkel: '#c8460a',    // Kante, Maschen-Schatten
     pfosten: '#3a3d44',        // Pfosten dunkelgrau
     leuchten: '#3a1404',       // etwas Eigenlicht, damit das Orange auch im Schatten leuchtet
+    // Trockenmauer (M16a, art 'mauer', Sierra Seca): Abstand hinter dem Bankett, Höhe und Dicke (m), bruch = so oft ist ein Stück eingefallen
+    mauer: { seed: 1650, abstand: 1.3, hoehe: 0.95, dicke: 0.7, bruch: 0.1, farben: ['#d6b88a', '#c4a070', '#b78c5e', '#cfae80', '#a98058'], fuge: '#6e4a30' },
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------

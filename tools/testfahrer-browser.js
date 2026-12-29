@@ -206,7 +206,7 @@ export function fahreEtappe(A, profilName, proSchritt = null) {
         w.maxAbstand = Math.max(w.maxAbstand, q.abstand);
         w.zeit += A.SCHRITT;
         const art = A.welt.bodenBei(A.physik.x, A.physik.z, q).art;
-        if (art === 'bankett' || art === 'gras') w.daneben += A.SCHRITT;
+        if (art === 'bankett' || art === 'gras' || art === 'tiefsand') w.daneben += A.SCHRITT;
       }
     }
     if (schritte % 6 === 0) {

@@ -8,6 +8,7 @@ export const STRECKEN = [
   { id: 'alpen', datei: 'alpen.js' },
   { id: 'finnland', datei: 'finnland.js' },
   { id: 'skigebiet', datei: 'skigebiet.js', nass: 'schneesturm' }, // M11b: Skigebiet (ersetzt den Gletscher aus M11a)
+  { id: 'sierra', datei: 'sierra.js', nass: 'sandsturm' }, // M16a: Sierra Seca
 ];
 
 export const SPEICHER_ETAPPE = 'alpineRally.etappe'; // gewählte Strecke (Id), Standard: die erste (Alpen)

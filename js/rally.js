@@ -26,7 +26,8 @@ const mische = (l, rnd) => { const a = [...l]; for (let i = a.length - 1; i > 0;
 // 3 Etappen: jede Strecke einmal, drei verschiedene Tageszeiten, Wetter Zufall. 6 Etappen: jede Strecke zweimal, nie zweimal
 // hintereinander; beim zweiten Mal andere Tageszeit und anderes Wetter (also jede einmal trocken und einmal nass)
 export function wuerflePlan(seed, laenge) {
-  const rnd = zufall(seed >>> 0), ids = STRECKEN.map((s) => s.id), wetter = () => (rnd() < 0.5 ? 'regen' : 'trocken');
+  const rnd = zufall(seed >>> 0), ids = STRECKEN.map((s) => s.id).filter((id) => R.anker[id]), // (nur Strecken mit Gegnerzeiten)
+     wetter = () => (rnd() < 0.5 ? 'regen' : 'trocken');
   if (laenge === ids.length) { const z = mische(ZEITEN, rnd); return mische(ids, rnd).map((strecke, i) => ({ strecke, zeit: z[i], wetter: wetter() })); }
   let folge; do folge = mische([...ids, ...ids], rnd); while (folge.some((s, i) => i && s === folge[i - 1]));
   const erste = {};

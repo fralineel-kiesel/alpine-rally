@@ -141,7 +141,8 @@ Alles freiwillig; Alpen, Finnland und Skigebiet nutzen nichts davon und bleiben 
 | Feld | Inhalt |
 |---|---|
 | `strassenrand.tiefsand` | `true` = neben der Strasse Tiefsand statt Gras (`CONFIG.untergrund.tiefsand`): langsam kommt man voran (Vollgas ca. 30 km/h), schnell bremst er stark, keine Wand-Strafe, rückwärts frei, alle Autos gleich |
-| `untergrund.tiefsand` | überschreibt einzelne Werte nur für diese Strecke (wie `untergrund.tiefschnee`) |
+| `untergrund.tiefsand`, `untergrund.schotter` | überschreibt einzelne Werte nur für diese Strecke (wie `untergrund.tiefschnee`) |
+| `fangnetze[].art: 'mauer'` | Trockenmauer (`CONFIG.fangnetz.mauer`), wirkt wie ein Zaun; `abstand` = Meter hinter dem Bankett (freiwillig). Sperrt Abkürzungen durch offenes Gelände, Kontrolle `node tools/sand-abkuerzungen.mjs --strecke <id>` |
 | `wetter: 'sandsturm'` | statt Regen kommt ein Sandsturm: Griff `CONFIG.wetter.boden.sandsturm`, Aussehen je Tageszeit `CONFIG.wetter.aussehen.sandsturm`, Körner und Schwaden `CONFIG.wetter.sandkoerner` / `.schwaden`, Ton `CONFIG.wetter.ton.sandsturm`. Keine Wischer, Pfützen, Gischt, kein Gewitter. Im Register `js/strecken.js` dasselbe Wort bei `nass` eintragen (Zeichen in Rally und Geister-Liste) |
 
 ## Skigebiet-Gefahren: freie Zonen, Start/Ziel-Breite (seit M11c)
