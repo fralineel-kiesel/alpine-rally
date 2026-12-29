@@ -73,9 +73,9 @@ export function baueRallySeiten(api) {
   });
 
   // --- Fahrplan: alle Etappen mit Zeit und Wetter -----------------------------------------------------
-  const planZeile = (r, i, y0 = 0) => zeile(13, (c, x, y, b) => {
+  const planZeile = (r, i, y0 = r.laenge > 6 ? -1 : 0) => zeile(r.laenge > 6 ? 11 : 13, (c, x, y, b) => { // (M16a: acht Etappen: Zeilen enger)
     const e = r.etappen[i], jetzt = i === r.nr && r.phase !== 'plan', fertig = i < r.nr || (i === r.nr && r.zeiten.length > i), farbe = fertig ? M.farbeHinweis : M.farbeText, xm = x + 126, ty = y + 3 + y0;
-    if (jetzt) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(x - 4, y, b + 8, 13); }
+    if (jetzt) { c.fillStyle = M.farbeAuswahlGrund; c.fillRect(x - 4, y, b + 8, r.laenge > 6 ? 11 : 13); }
     pixelText(c, `${i + 1}`, x + 4, ty, 1, jetzt ? M.farbeAuswahl : M.farbeWert);
     pixelText(c, streckenName(e.strecke), x + 18, ty, 1, jetzt ? M.farbeAuswahl : farbe);
     pixelText(c, t(`zeit.${e.zeit}`), xm, ty, 1, CONFIG.tageszeit.zeichen[e.zeit]);
@@ -310,7 +310,7 @@ export function baueRallySeiten(api) {
     eintraege: () => {
       const l = RL.ladeBeste(bestWahl.laenge, bestWahl.stufe), platz = (c, x, y, w, f) => { [[10, w[0], 'rechts', f[0]], [84, w[1], 'rechts', f[1]], [104, w[2], 'links', f[2]], [140, w[3], 'links', f[3]], [186, w[4], 'links', f[4]]].forEach(([dx, text, art, farbe]) => pixelText(c, text, x + dx, y + 2, 1, farbe, art)); };
       return [
-        { typ: 'auswahl', text: 'rally.laenge', optionen: () => optionen(RC.laengen, (n) => t('rally.etappen', { n })), lesen: () => bestWahl.laenge, setzen: (w) => { bestWahl.laenge = w; } },
+        { typ: 'auswahl', text: 'rally.laenge', optionen: () => optionen(RL.bestenLaengen(), (n) => t('rally.etappen', { n })), lesen: () => bestWahl.laenge, setzen: (w) => { bestWahl.laenge = w; } },
         { typ: 'auswahl', text: 'rally.stufe', optionen: () => optionen(RL.STUFEN, (s) => t(`rally.stufe.${s}`)), lesen: () => bestWahl.stufe, setzen: (w) => { bestWahl.stufe = w; } }, leer(3),
         zeile(11, (c, x, y) => platz(c, x, y, ['', t('rally.gesamt'), t('rally.rangKurz'), t('bestzeiten.auto'), t('bestzeiten.datum')], Array(5).fill(M.farbeGruppe))),
         ...Array.from({ length: RL.BESTEN_ANZAHL }, (_, i) => { const e = l[i]; return zeile(11, (c, x, y, b) => { if (e) platz(c, x, y, [`${i + 1}.`, RL.kurzZeit(e.gesamt), `${e.rang}.`, kurzName(e.auto), formatDatum(e.datum, aktuelleSprache())], [M.farbeWert, M.farbeText, e.rang === 1 ? C.fuehrt : M.farbeText, M.farbeText, M.farbeHinweis]); else if (!l.length && i === 1) pixelText(c, t('rally.keineBesten'), x + b / 2, y + 2, 1, M.farbeHinweis, 'mitte'); },

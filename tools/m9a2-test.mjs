@@ -122,12 +122,11 @@ if (teil('a')) {
   // einmalige Aktionen im Rennen
   await h.ev(() => { const A = window.__alpineRally; A.start({ countdown: false }); });
   await h.bild();
-  const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an }; });
+  const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht }; });
   await h.f.tippe(await h.mitte('select')); await h.bild();
-  await h.f.tippe(await h.mitte('notes')); await h.bild();
-  const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an }; });
-  melde(nach.hud !== vor.hud && nach.notes !== vor.notes, `SELECT: HUD ${vor.hud ? 'an' : 'aus'} -> ${nach.hud ? 'an' : 'aus'}, NOTES: Pace-Notes ${vor.notes ? 'an' : 'aus'} -> ${nach.notes ? 'an' : 'aus'}`);
-  await h.f.tippe(await h.mitte('select')); await h.f.tippe(await h.mitte('notes')); await h.bild();
+  const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht }; });
+  melde(nach.licht !== vor.licht && nach.hud === vor.hud && nach.notes === vor.notes, `SELECT: Licht ${vor.licht} -> ${nach.licht} (M16a), HUD und Pace-Notes bleiben`);
+  for (let i = 0; i < 2; i++) { await h.f.tippe(await h.mitte('select')); await h.bild(); } await h.bild();
   // R vor dem Start: nichts (nur Handbremse); L vor dem Start: sofort auf die Strasse; L im Rennen: mit Wartezeit
   const r0 = await h.ev(() => { const A = window.__alpineRally; A.physik.x += 6; return { z: A.rennen.zustand, x: A.physik.x }; });
   await h.f.tippe(await h.mitte('r')); await h.bild();
@@ -194,8 +193,8 @@ const GROESSEN = [
   ['kleines Android quer', 640, 360], ['Tablet hoch', 820, 1180], ['Tablet quer', 1180, 820],
 ];
 const SAFE_IPHONE = { hoch: { o: 62, r: 0, u: 34, l: 0 }, quer: { o: 0, r: 62, u: 21, l: 62 } };
-const ELEMENTE = ['dpad', 'a', 'b', 'l', 'r', 'select', 'start', 'notes'];
-const KLEINE = ['select', 'start', 'notes'];
+const ELEMENTE = ['dpad', 'a', 'b', 'l', 'r', 'select', 'start'];
+const KLEINE = ['select', 'start'];
 const NULL_SAFE = { o: 0, r: 0, u: 0, l: 0 };
 // Layout waagrecht spiegeln (für die Prüfung von GESPIEGELT: zurückgespiegelt gelten dieselben Regeln wie NORMAL)
 const spiegelR = (r, W) => (r ? { ...r, x: W - r.x - r.b, v: r.v ? spiegelR(r.v, W) : undefined, zone: r.zone ? spiegelR(r.zone, W) : undefined } : r);
@@ -262,7 +261,7 @@ async function layouts(wurzel = WURZEL, varianten = [null]) {
         const L = await h.lay();
         const dom = await h.ev(() => {
           const r = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, b: b.width, h: b.height }; };
-          const k = {}; for (const n of ['dpad', 'a', 'b', 'l', 'r', 'select', 'start', 'notes']) k[n] = r(document.querySelector(`.touch-${n}`));
+          const k = {}; for (const n of ['dpad', 'a', 'b', 'l', 'r', 'select', 'start']) k[n] = r(document.querySelector(`.touch-${n}`));
           return { buehne: r(document.getElementById('buehne')), k, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight };
         });
         out.push({ name: `${name}${mitSafe ? ' + Safe-Area' : ''}`, W, H, safe, v, L, dom });
@@ -324,7 +323,7 @@ function pruefeZone(L0, W, H, safe0, gespiegelt) {
   if (!innen(d, z)) p.push('Zone enthält das D-Pad nicht');
   if (schneiden(z, L.bild)) p.push('Zone überlappt das Bild');
   const inZone = ELEMENTE.filter((n) => n !== 'dpad' && schneiden(z, L.el[n]));
-  if (inZone.some((n) => !['l', 'select', 'start', 'notes'].includes(n))) p.push(`Zone überlappt ${inZone.join(', ')}`);
+  if (inZone.some((n) => !['l', 'select', 'start'].includes(n))) p.push(`Zone überlappt ${inZone.join(', ')}`);
   if (Math.min(d.y - z.y, z.y + z.h - d.y - d.h) < 0.35 * d.v.b - 0.5 && z.y > Math.max(L.flaeche ? L.flaeche.y : 0, safe.o) + 0.5 && z.y + z.h < H - safe.u - 0.5) p.push('Zone weniger als 35 % über/unter dem Kreuz');
   if (z.x < Math.max(24, safe.l) - 0.01) p.push('Zone am Rand');
   return p;
@@ -388,19 +387,19 @@ if (teil('f')) {
       multi.push(`${grad === 90 ? '→' : '←'}+${knopf.toUpperCase()}: Lenkung ${e.lenkung.toFixed(2)}, ${feld} ${e[feld]}`);
       if (!(Math.sign(e.lenkung) === vz && e[feld] === 1)) fehl.push(multi.at(-1));
     }
-    // einmalige Aktionen im Rennen: SELECT, NOTES, START
+    // einmalige Aktionen im Rennen: SELECT (Licht, M16a), START
     await h.ev(() => { window.__alpineRally.start({ countdown: false }); }); await h.bild();
-    const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an }; });
-    await h.f.tippe(await h.mitte('select')); await h.f.tippe(await h.mitte('notes')); await h.bild();
-    const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an }; });
-    if (nach.hud === vor.hud || nach.notes === vor.notes) fehl.push('SELECT/NOTES');
-    await h.f.tippe(await h.mitte('select')); await h.f.tippe(await h.mitte('notes'));
+    const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht }; });
+    for (let i = 0; i < 2; i++) { await h.f.tippe(await h.mitte('select')); await h.bild(); } await h.bild();
+    const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht }; });
+    if (nach.licht === vor.licht || nach.hud !== vor.hud || nach.notes !== vor.notes) fehl.push('SELECT');
+    for (let i = 0; i < 2; i++) { await h.f.tippe(await h.mitte('select')); await h.bild(); }
     await h.f.tippe(await h.mitte('start')); await h.bild(); const p = await h.ev(() => window.__alpineRally.ablauf.zustand);
     // Menü (Pause): A = OK (WEITER), Menü-Belegung gleich
     await h.f.tippe(await h.mitte('a')); await h.bild(); const w = await h.ev(() => window.__alpineRally.ablauf.zustand);
     if (p !== 'pause' || w !== 'rennen') fehl.push(`START ${p}, A im Pausenmenü ${w}`);
     const seiten = `D-Pad bei x ${L.el.dpad.x.toFixed(0)} (rechts), A bei ${L.el.a.x.toFixed(0)}, R bei ${L.el.r.x.toFixed(0)},${L.el.r.y.toFixed(0)}, L bei ${L.el.l.x.toFixed(0)},${L.el.l.y.toFixed(0)}`;
-    melde(fehl.length === 0 && L.gespiegelt, `${W}x${H} gespiegelt: A, B, R, L, ↑, ↓, ${multi.join(', ')}, SELECT, NOTES, START, A im Menü; ${seiten}${fehl.length ? ` – ${fehl.join('; ')}` : ''}`);
+    melde(fehl.length === 0 && L.gespiegelt, `${W}x${H} gespiegelt: A, B, R, L, ↑, ↓, ${multi.join(', ')}, SELECT, START, A im Menü; ${seiten}${fehl.length ? ` – ${fehl.join('; ')}` : ''}`);
     await h.zu();
   }
   // Zielbildschirm gespiegelt: L = NEU STARTEN, R nichts
@@ -489,8 +488,9 @@ if (teil('i')) {
       const a = layoutAlt[i].L, ohne = layoutNeu[i].L;
       const gleichOhne = ELEMENTE.every((n) => nah(x.L.el[n], ohne.el[n], 0.001) && nah(x.L.el[n].v, ohne.el[n].v, 0.001)) && nah(x.L.bild, ohne.bild, 0.001);
       const anders = unterschiede(x.L, a);
+      // (SELECT und START liegen seit M16a neu, ausdrücklich so bestellt)
       // erlaubt: R; NOTES im Querformat seitlich (rutscht unter R); im Hochformat Steuerfläche niedriger, weil über A kein R mehr Platz braucht
-      const erklaert = anders.every((n) => n === 'r' || (n === 'notes' && x.L.klein === 'seitlich')) || (x.L.format === 'hoch' && anders.every((n) => n === 'r' || ELEMENTE.concat('bild').includes(n)) && ELEMENTE.filter((n) => n !== 'r').every((n) => Math.abs(x.L.el[n].x - a.el[n].x) < 0.01 && Math.abs(x.L.el[n].b - a.el[n].b) < 0.01));
+      const erklaert = anders.every((n) => n === 'r' || n === 'select' || n === 'start') || (x.L.format === 'hoch' && anders.every((n) => n === 'r' || ELEMENTE.concat('bild').includes(n)) && ELEMENTE.filter((n) => n !== 'r' && n !== 'select' && n !== 'start').every((n) => Math.abs(x.L.el[n].x - a.el[n].x) < 0.01 && Math.abs(x.L.el[n].b - a.el[n].b) < 0.01));
       melde(gleichOhne && erklaert, `${x.name}: anders als 0.9a.1: ${anders.join(', ') || '–'}${anders.length > 1 && x.L.format === 'hoch' ? ` (nur senkrecht verschoben: Bild ${(x.L.bild.y - a.bild.y).toFixed(1)}, D-Pad ${(x.L.el.dpad.y - a.el.dpad.y).toFixed(1)} px)` : ''}; nach Umschalten zurück auf NORMAL gleich wie frisch geladen: ${gleichOhne}`);
     }
   }

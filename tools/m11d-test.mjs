@@ -405,7 +405,7 @@ if (teil('d')) {
   // Zähltest: jede belegbare Aktion hat eine Zeile (links/rechts zusammen beim Stick), Touch 9 Zeilen
   const fehlt = r.aktionen.filter((a) => !r.de.some((z) => z.split(' | ')[1] && z.includes(' | ')));
   const tast = r.de.filter((z) => z.split(' | ').length === 3).length, touch = r.de.filter((z) => z.split(' | ').length === 2).length;
-  melde(tast === 12 && touch === 10 /* (M13b: LICHT dazu) */ && fehlt.length === 0, `Zeilen: Tastatur/Gamepad ${tast} (soll 12 = 10 belegbare Aktionen + Pause + F3), Touch ${touch} (soll 9), Aktionen ${r.aktionen.join(',')}`);
+  melde(tast === 12 && touch === 8 /* (M16a: NOTES und LICHT sind weg) */ && fehlt.length === 0, `Zeilen: Tastatur/Gamepad ${tast} (soll 12 = 10 belegbare Aktionen + Pause + F3), Touch ${touch} (soll 8), Aktionen ${r.aktionen.join(',')}`);
 }
 
 if (teil('e')) {
@@ -473,8 +473,8 @@ if (teil('e')) {
     if (k.x < 0 || k.y < 0 || k.x + k.b > f.W || k.y + k.h > f.H) probleme.push(`${name}: KAM ausserhalb`);
     if (f.lay.flaeche && !(k.y >= f.lay.flaeche.y)) probleme.push(`${name}: KAM nicht in der Steuerfläche`);
     if (alt) {
-      const a = alt[i].lay, n2 = { ...f.lay, el: { ...f.lay.el } }; delete n2.el.kamera; delete n2.el.licht; // (M13b: LICHT kam dazu)
-      if (JSON.stringify(a) !== JSON.stringify(n2)) verschoben.push(name);
+      const nur = (l) => JSON.stringify([l.format, l.k, l.bild, l.flaeche, ['dpad', 'a', 'b', 'l', 'r'].map((n) => l.el[n])]); // (M16a: NOTES und LICHT weg, SELECT und START neu gesetzt: m16a-test t)
+      if (nur(alt[i].lay) !== nur(f.lay)) verschoben.push(name);
     }
   });
   melde(probleme.length === 0, `KAM-Knopf in ${neu.length} Layouts (13 Fenster × 3 Knopfgrössen × normal/gespiegelt): überlappt nichts, nicht im Bild, im Fenster${probleme.length ? ` – ${probleme.slice(0, 6).join('; ')}` : ''}`);
@@ -1102,7 +1102,7 @@ if (teil('e2')) {
   const L = await s.page.evaluate(() => window.__alpineRally.strecke.laenge);
   await s.schliessen();
   // (M12a, „Erwartung alt“: revision 5 durch die neuen Kreuzungen, Version 0.12a)
-  melde(/revision: [456],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11d' || v.startsWith('0.12') || v.startsWith('0.13') || v.startsWith('0.14') || v.startsWith('0.15') /* (M13a, M14, M15) */), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
+  melde(/revision: [456],/.test(q) && Math.abs(L - 4329) <= 43.3 && (v === '0.11d' || v.startsWith('0.12') || v.startsWith('0.13') || v.startsWith('0.14') || v.startsWith('0.15') || v.startsWith('0.16') /* (M13a, M14, M15) */), `revision ${/revision: (\d+)/.exec(q)[1]}, Länge ${L.toFixed(1)} m, Version ${v}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {
   titel('(zz) frühere Tests (--lang): nur neue Abweichungen melden');

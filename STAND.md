@@ -2,14 +2,15 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 15b fertig** (Version 0.15b) – **Fünf Autos neu nach Fotos, Geist besser sichtbar.**
-**Autos:** Alle fünf neu modelliert (Audan mit riesigem Flügel, Delto mit vier runden Augen, Escorta mit runden Kotflügeln, 073 mit offenem Heck, Imprexa mit Bügelflügel), jedes mit eigenen Felgen und neuen Lackierungen.
-**Geist:** Eisblaue Linie ohne Löcher, Karosserie halb sichtbar, kleines Schild (Fahne, Name nur von nahem).
-**Unverändert:** Fahren bit-gleich zu 0.15, alle Bestzeiten, Geister, Lacke und Rallys gelten weiter.
-**Testen:** GARAGE (alle Autos und Lacke neben die Fotos halten), eine Etappe fahren, WIEDERHOLUNG, NEU STARTEN mit Geist.
-Schrauben: `js/config.js` (`geist`, `autoOptik.lackierungen`), Formen in `js/auto-<id>.js`.
-**Nur Chromium mit Software-Grafik geprüft, kein Handy, kein Safari.** Was noch nicht wie das Vorbild aussieht und die Test-Anleitung: `docs/meilensteine/m15b.md`.
-Nächster Schritt: Linos Review.
+Aktuell: **Meilenstein 16a fertig** (Version 0.16a) – **Neue Etappe SIERRA SECA, weniger Touch-Knöpfe.**
+**Etappe:** Spanische Halbwüste, 7.4 km, Schotter und ein Drittel Asphalt, fünf Sprünge, einer davon über 70 m. Tiefsand neben der Strasse, Trockenmauern an engen Kurven, SANDSTURM statt Regen.
+**Touch:** NOTES und LICHT sind weg, SELECT schaltet das Licht. Neue Einstellung HUD AN/AUS (Taste H, bleibt gespeichert).
+**Rally:** Jetzt 4 oder 8 Etappen. Eine angefangene mit 3 oder 6 läuft normal weiter. Gegnerzeiten der Sierra sind geschätzt, bis Lino dort gefahren ist.
+**Unverändert:** Alpen, Finnland und Skigebiet fahren bit-gleich zu 0.15b, alle Bestzeiten, Geister und Rallys gelten weiter.
+**Testen:** FAHREN → EINZELETAPPE → SIERRA SECA, einmal trocken, einmal im SANDSTURM, einmal am ABEND; danach eine Rally mit 4 Etappen.
+Schrauben: `strecken/sierra.js`, `js/config.js` (`untergrund.tiefsand`, `wetter`, `rally.anker.sierra`).
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, kein Safari.** Bericht, Zahlen und Test-Anleitung: `docs/meilensteine/m16a.md`.
+Nächster Schritt: Linos Review, dann M16b (Tunnel, Brücke, Dorf, Tiere auf der Sierra).
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -28,7 +29,7 @@ Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
 | Debug-Anzeige | F3 | – |
 | Pace-Notes (Ansagen) aus/ein | N | – |
 | **HUD aus/an** (für Screenshots; auch EINSTELLUNGEN → GRAFIK → HUD, bleibt seit M16a gespeichert) | **H** | – |
-| **Licht** (Abblendlicht → Fernlicht → Aus, neu in M13b) | **L** | **X / Quadrat** (wählbar) |
+| **Licht** (Abblendlicht → Fernlicht → Aus; Touch: SELECT) | **L** | **X / Quadrat** (wählbar) |
 | **Kamera wechseln** (HECK → VOGEL → HAUBE → COCKPIT) | **C** | **BACK / SHARE** (wählbar) |
 
 Im Menü: Pfeile oder WASD (bzw. Steuerkreuz/linker Stick) zum Wählen, **Enter/Leertaste** (A / Kreuz) zum
@@ -62,6 +63,7 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
   `js/schadenhud.js` – kleines Auto im HUD und Warnlampen; `js/schadenton.js` – Klänge.
 - `js/ablauf.js` – Ablauf des Spiels (seit M5a): eine kleine Zustandsmaschine.
 - `js/absperrungen.js` – Absperrungen (seit Meilenstein 3a, als Leitwand seit M3a.1): Wo die E…
+- `strecken/sierra.js`, `js/tafelberge.js` – Sierra Seca und ihre Tafelberge (M16a); Trockenmauern in `js/fangnetz.js`, Kakteen in `js/kloetzchen.js`, Sandsturm in `js/regen.js` und `js/wetter.js`.
 - `js/baeume3d.js` – zeichnet die Bäume (M13a, seit M13a.1 aus Klötzchen): Fern-Stufen, Zellen, Farben je Baum, wenige Zeichenaufrufe (`CONFIG.baeume3d`).
 - `js/kloetzchen.js` – baut die Baumformen aus Würfeln (M13a.1): Etagen, Büschel, runde Haufen, dürre Bäume, grössere Würfel für die Ferne.
 - `js/bodennetz.js` – der Boden, wie er gezeichnet wird (M13a.1): schneidet Schatten genau aus Gelände, Strasse und Piste aus (für `js/schatten.js`).
@@ -176,6 +178,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Werkzeuge und Tests
 
+- `node tools/m16a-test.mjs --alt <0.15b = 77ce049> [--nur a,b]` – alle Prüfungen von M16a (Liste in `docs/meilensteine/m16a.md`; b allein laufen lassen); `node tools/m16a-bilder.mjs [--nur sprung]` – Bilder;
+  `tools/sierra-entwurf.mjs` – Verlauf der Sierra; `tools/sand-abkuerzungen.mjs --strecke sierra` – lohnt sich eine Linie durch den Sand?; `tools/m16a-spruenge.mjs` – Sprünge je Auto und Tempo.
 - `node tools/m15-test.mjs --alt <0.14 = f6838fd> [--nur a,b] [--strecken alpen]` – alle Prüfungen von M15 (Liste in `docs/meilensteine/m15.md`; o und l allein laufen lassen); `node tools/m15-bilder.mjs [--nur 01,02] [--klein]` – Bilder.
 - `node tools/m13d-test.mjs --alt <0.13c = 16fe4f7> [--nur a,b] [--strecken alpen] [--lang]` – alle Prüfungen von M13d (Liste in `docs/meilensteine/m13d.md`; t und l
   allein laufen lassen); `node tools/m13d-bilder.mjs --alt <0.13c>` – Bilder; `node tools/m13d-eichung.mjs` – Testfahrer-Zeiten für `CONFIG.rally`.
@@ -323,6 +327,7 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
+- (M16a) Sandsturm auch im Service-Park und auf der Zielrampe; Staubfahne der Autos der Gegner am Horizont; Steppenläufer, die über die Strasse rollen.
 - (M15) Wiederholung auch für gespeicherte Geister und nach einer Rally-Etappe; vor- und zurückspulen; Profil und Einstellungen mit in die Sicherung.
 - (M14) Minuten im Service-Park je Stufe (LEICHT 60, SCHWER 35); im Zielbildschirm kurz auflisten, was kaputt ist.
 - (M14) Schaden auch an Zäunen und Leitplanken sehen (verbogen, wo du getroffen hast); kaputte Autos der Gegner im Service-Park nebenan.
@@ -445,6 +450,9 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Meilensteine (Zusammenfassungen, neueste oben)
 
+- **M16a** (0.16a) – **SIERRA SECA.** Vierte Strecke (7.4 km), Tiefsand, Sandsturm, Trockenmauern, Tafelberge, Kakteen; SELECT = Licht, HUD als Einstellung,
+  Rally mit 4 oder 8 Etappen. Alte Strecken bit-gleich zu 0.15b. Bericht: `docs/meilensteine/m16a.md`.
+- **M15b** (0.15b) – **Fünf Autos neu nach Fotos,** eigene Felgen und Lacke, Geist mit eisblauer Linie. Bericht: `docs/meilensteine/m15b.md`.
 - **M15** (0.15) – **Geisterauto, Wiederholung, zwei Korrekturen.** Jedes Rad mit eigenem Zustand, Reparatur ohne Vorauswahl. Fahrten der Einzeletappe werden aufgezeichnet (rund 10 KB,
   im Mittel 3.5 mm genau), Geist mit Name und Fahne, Zeile GEIST, Dateien für Freunde, Sicherung, Wiederholung mit Fernsehkameras. Fahren bit-gleich zu 0.14. Bericht: `docs/meilensteine/m15.md`.
 - **M14** (0.14) – **Schäden am Auto.** Sechs Teile, spürbar aber ohne Ausfall, Reparatur-Wahl im Service-Park, Pech der Gegner. Bericht: `docs/meilensteine/m14.md`.

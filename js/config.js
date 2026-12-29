@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.15b';
+export const VERSION = '0.16a';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -2757,7 +2757,8 @@ export const CONFIG = {
 
   // --- Rally (M13d): mehrere Etappen gegen erfundene Gegner (js/rally.js Plan und Speicher, js/gegner.js Zeiten) ---
   rally: {
-    laengen: [3, 6],           // Etappen je Rally (6 = jede Strecke zweimal)
+    laengen: [4, 8],           // Etappen je Rally (8 = jede Strecke zweimal; M16a: vier Strecken)
+    laengenAlt: [3, 6],        // nicht ändern: Rallys und Bestenlisten bis 0.15b (drei Strecken) bleiben gültig
     strafe: 30,                // Sekunden Strafe, wenn eine Etappe abgebrochen wird und der Neustart schon weg ist
     serviceNach: 2,            // Service-Park nach jeder so vielten Etappe (nie nach der letzten)
     // DIE Schraube für die Stärke der Gegner: mal alle Gegnerzeiten (1.08 = 8 % langsamer, 0.94 = 6 % schneller)
@@ -2770,6 +2771,9 @@ export const CONFIG = {
       alpen: { zeit: 143.58, auto: 'delto' },      // 2:23.58
       finnland: { zeit: 175.98, auto: 'delto' },   // 2:55.98
       skigebiet: { zeit: 204.41, auto: 'rt4' },    // 3:24.41
+      // VORLÄUFIG (M16a): Lino ist hier noch nicht gefahren. Geschätzt aus dem Testfahrer (262.0 s) mal dem Mittel der drei anderen
+      // Strecken (Lino / Testfahrer = 0.88, 1.10, 1.03). Nach deiner ersten guten Fahrt hier deine Zeit in Sekunden und dein Auto eintragen
+      sierra: { zeit: 262.5, auto: 'rt4' },        // 4:22.50
     },
     // So schnell ist der Testfahrer mit jedem Auto (Sekunden, tools/m13d-eichung.mjs): Es zählt nur das Verhältnis der Autos zueinander,
     // damit eine Stufe mit jedem Auto etwa gleich schwer ist. (Lanza 073 in Finnland: aus dem vorsichtigen Stil, schneller rutscht er hinaus)
@@ -2777,11 +2781,12 @@ export const CONFIG = {
       alpen: { rt4: 162.7, delto: 162.6, escorta: 164.0, l073: 162.1, imprexa: 162.6 },
       finnland: { rt4: 160.5, delto: 160.6, escorta: 161.3, l073: 162.0, imprexa: 160.2 },
       skigebiet: { rt4: 199.1, delto: 200.0, escorta: 212.0, l073: 213.7, imprexa: 199.5 },
+      sierra: { rt4: 262.0, delto: 263.3, escorta: 263.8, l073: 264.6, imprexa: 262.2 }, // (Lanza 073: wie in Finnland, schneller rutscht er dem Testfahrer weg)
     },
-    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042 }, // so viel langsamer sind alle bei Regen bzw. Schneesturm (Testfahrer)
+    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042, sierra: 1.025 }, // so viel langsamer sind alle bei Regen, Schneesturm, Sandsturm (Testfahrer)
     nacht: 1.015,              // ... und in der Nacht
     // Anteil der Etappenzeit bis zu jedem Checkpoint (Testfahrer): daraus kommen die Zwischenzeiten der Gegner
-    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774] },
+    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774], sierra: [0.216, 0.307, 0.492, 0.633, 0.838] },
     feld: {
       vorne: 0.01,             // der schnellste Gegner einer Etappe liegt höchstens so weit neben dem Anker (0.01 = 1 %)
       hinten: [0.09, 0.11],    // der langsamste liegt so weit hinter dem Anker
@@ -2792,15 +2797,16 @@ export const CONFIG = {
     },
     // Pech der Gegner (M14, nur in Rallys ab 0.14): je 3 Etappen im ganzen Feld 0, 1, 2 oder 3 Pannen mit diesen Wahrscheinlichkeiten; zeit = Sekunden, die sie kosten
     pannen: { wieViele: [0.1, 0.45, 0.35, 0.1], arten: { platten: [10, 25], motor: [8, 20], lenkung: [5, 15] } },
+    // (heim / auchSchwach: zweite Lieblings- und schwache Strecke, M16a)
     // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
     fahrer: [
       { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen', figur: { haar: '#e8d08a', haut: '#f0cba8', hautDunkel: '#d0a07c', bart: '#d8b86a' } },
       { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet', figur: { frau: true, haar: '#2a1c18', haut: '#e8ba94', hautDunkel: '#c8966f' } },
       { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland', figur: { haar: '#4a3020', kappe: '#c8281e', haut: '#e8ba94', hautDunkel: '#c8966f' } },
-      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen', figur: { frau: true, zopf: true, haar: '#f0d878', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
+      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen', auchSchwach: 'sierra', figur: { frau: true, zopf: true, haar: '#f0d878', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
       { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland', figur: { haar: '#1c1816', schnauz: '#1c1816', haut: '#d8a47a', hautDunkel: '#b48058' } },
       { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet', figur: { frau: true, zopf: true, haar: '#b84a20', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
-      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet', figur: { haar: '#241a16', bart: '#3a2a22', haut: '#c89468', hautDunkel: '#a4744c' } },
+      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet', heim: 'sierra', figur: { haar: '#241a16', bart: '#3a2a22', haut: '#c89468', hautDunkel: '#a4744c' } },
     ],
     // 3D-Figuren aus Klötzchen (M13e, js/figur3d.js): Farben der 5 Looks des Spielers, der Gegner (je Auto), Mechaniker und Zuschauer
     figuren: {
@@ -2888,7 +2894,7 @@ export const CONFIG = {
     bestzeitenNameV2: 'alpineRally.bestzeiten2', // Bestzeiten seit M8h: Top 10 je Etappe und Auto (mit Fahrspur)
     letzterLaufName: 'alpineRally.letzterLauf', // der letzte fertige Lauf je Etappe (M6, für den Live-Vergleich)
     // M13f: Seite EINZELETAPPE: links Strecken, Zeit, Wetter, Auto, Lack, LOS!, rechts die Karte und darunter das drehende Auto (Pixel)
-    etappenSeite: { breite: 316, spalte: 213, kartenHoehe: 62, autoHoehe: 68, zeile: 10, strecke: 16 }, // (M15: Zeilen 10 statt 11 hoch, Strecken 16 statt 17: Platz für GEIST)
+    etappenSeite: { breite: 316, spalte: 213, kartenHoehe: 62, autoHoehe: 58, zeile: 10, strecke: 10, info: 9 }, // (M16a: vier Strecken: je eine Zeile, darunter eine Zeile info zur markierten; Sprungrekord unter der Karte)
     rallySeite: { breite: 312, spalte: 190, autoHoehe: 78 }, // M13f: Rally-Menü: links die Zeilen, rechts das drehende Auto
     kachelSeite: { breite: 316, hoehe: 122 }, // M13f: FAHREN: zwei grosse Kacheln (Breite der Tafel, Höhe der Kacheln)
     etappenKarte: { grund: '#141a20', rand: 6, strasse: '#e8d8a8', schatten: '#05080a', start: '#4cd060', ziel: '#f2f0e8' },

@@ -328,3 +328,6 @@ export function vergleicheSchnitt(A, l, profilName = 'mittel', grenze = 4.5) {
     laengeSchnitt: pSchnitt.n, laengeIdeal: pIdeal.n, innen: rIdeal.innen,
   };
 }
+
+// (M16a: Einzelteile des Fahrers für tools/m16a-test.mjs)
+export { naechster, steuere };

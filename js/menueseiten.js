@@ -181,18 +181,15 @@ export function baueSeiten(api) {
     inhalt: () => (info.status === 'da' ? `${t(info.name)} ${t(info.untergrund)} ${info.laengeKm.toFixed(1)} KM ${besteZeit(info)} ${sprungText(info)}`.trim() : info.id),
     zeichne(c, x, y, b, w) {
       const gewaehlt = info.id === aktuelleInfo().id, farbe = w ? M.farbeAuswahl : gewaehlt ? M.farbeWert : M.farbeText;
-      if (gewaehlt) { c.fillStyle = M.farbeWert; c.fillRect(x + 5 - 9, y + 1, 2, 15); } // gelber Balken = diese Strecke ist geladen
-      if (w) pixelText(c, '▶', x, y + 2, 1, M.farbeAuswahl);
+      if (gewaehlt) { c.fillStyle = M.farbeWert; c.fillRect(x + 5 - 9, y, 2, ES.strecke - 1); } // gelber Balken = diese Strecke ist geladen
+      if (w) pixelText(c, '▶', x, y + 1, 1, M.farbeAuswahl);
       if (info.status !== 'da') {
-        pixelText(c, info.id.toUpperCase(), x + 10, y + 2, 1, farbe);
-        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + 10, y + 10, 1, M.farbeHinweis);
+        pixelText(c, info.id.toUpperCase(), x + 10, y + 1, 1, farbe);
+        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + b, y + 1, 1, M.farbeHinweis, 'rechts');
         return;
       }
-      pixelText(c, t(info.name), x + 10, y + 2, 1, farbe);
-      pixelText(c, besteZeit(info), x + b, y + 2, 1, farbe, 'rechts');
-      const km = `${info.laengeKm.toFixed(1)} KM`, sprung = sprungText(info), lang = sprung && textBreite(`${t(info.untergrund)} · ${km}`) + textBreite(sprung) + 18 > b; // (M15: passt nicht nebeneinander: die Länge neben den Namen)
-      pixelText(c, lang ? t(info.untergrund) : `${t(info.untergrund)} · ${km}`, x + 10, y + 10, 1, M.farbeHinweis); if (lang) pixelText(c, km, x + 18 + textBreite(t(info.name)), y + 2, 1, M.farbeHinweis);
-      pixelText(c, sprungText(info), x + b, y + 10, 1, M.farbeHinweis, 'rechts');
+      pixelText(c, t(info.name), x + 10, y + 1, 1, farbe);
+      pixelText(c, besteZeit(info), x + b, y + 1, 1, farbe, 'rechts');
     },
     aktion: () => {
       if (info.status !== 'da') return 'ohneTon';
@@ -202,16 +199,23 @@ export function baueSeiten(api) {
       return undefined;
     },
   });
-  // rechts: Karte der markierten Strecke (einmal gemalt, hier nur hineinkopiert), darunter das Auto
+  // M16a: Belag und Länge der markierten Strecke (steht der Zeiger woanders: der geladenen) in einer Zeile unter der Liste
+  const markierteInfo = () => { const e = einzelSeite.eintraege()[menue.wahl]; return (e && e.etappeId && ETAPPEN_INFO.find((i) => i.id === e.etappeId)) || aktuelleInfo(); };
+  const etappenInfoZeile = {
+    typ: 'info', hoehe: ES.info, breite: () => ES.spalte - 16,
+    inhalt: () => { const i = markierteInfo(); return i.status === 'da' ? `${t(i.untergrund)} · ${i.laengeKm.toFixed(1)} KM` : ''; },
+    zeichne(c, x, y) { pixelText(c, etappenInfoZeile.inhalt(), x + 10, y, 1, M.farbeHinweis); },
+  };
+  // rechts: Karte der markierten Strecke (einmal gemalt, hier nur hineinkopiert), darunter der Sprungrekord und das Auto
   function einzelRechts(c, x, y, b, h) {
-    const e = einzelSeite.eintraege()[menue.wahl];
-    const info = (e && e.etappeId && ETAPPEN_INFO.find((i) => i.id === e.etappeId)) || aktuelleInfo();
+    const info = markierteInfo();
     const kb = (b - M.innen - 4) & ~1, kh = ES.kartenHoehe, kx = x + 2, ky = y + 1;
     c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(kx - 1, ky - 1, kb + 2, kh + 2); c.globalAlpha = 1;
     const karte = vorschauKarte(info, kb, kh);
     if (karte) c.drawImage(karte, kx, ky);
     else { c.fillStyle = CONFIG.menue.etappenKarte.grund; c.fillRect(kx, ky, kb, kh); pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), kx + kb / 2, ky + kh / 2 - 3, 1, M.farbeHinweis, 'mitte'); }
-    autoRahmen(c, einzelSeite.bild3d, kx, ky + kh + 5, kb, ES.autoHoehe);
+    pixelText(c, sprungText(info), kx + kb / 2, ky + kh + 4, 1, M.farbeHinweis, 'mitte');
+    autoRahmen(c, einzelSeite.bild3d, kx, ky + kh + 15, kb, ES.autoHoehe);
   }
   // M13a: Tageszeit für alle Etappen; die Welt dahinter färbt sich sofort um. Nie gewählt = heutiger Look der Strecke
   const zeitWahlZeile = {
@@ -246,7 +250,7 @@ export function baueSeiten(api) {
       return einzelSeite.eintraege().findIndex((e) => e.text === 'menue.los');
     },
     eintraege: () => [
-      ...ETAPPEN_INFO.map(etappenZeile), leer(1), ...[zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, geistZeile].map(flach), leer(1),
+      ...ETAPPEN_INFO.map(etappenZeile), etappenInfoZeile, ...[zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, geistZeile].map(flach), leer(1),
       { typ: 'aktion', knopf: true, text: 'menue.los', aktion: () => api.starten() }, ZURUECK,
     ],
     zeichneRechts: einzelRechts,

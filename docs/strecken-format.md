@@ -285,6 +285,7 @@ gewählte Datei.
 
 1. Vorlage: `strecken/finnland.js` (kleiner als die Alpen) kopieren, `id`, `etappe`, Namen, `deko` ändern, Punkte und Orte
    ersetzen. Punkte bequem aus „Gerade / Kurve mit Radius“: Vorbild `tools/finnland-entwurf.mjs`.
-2. Eintrag in `js/strecken.js` ergänzen.
+2. Eintrag in `js/strecken.js` ergänzen (`nass`: `'schnee'` oder `'sandsturm'`, wenn es dort nicht regnet).
+   In der Rally erscheint die Strecke erst mit Werten in `CONFIG.rally` (`anker`, `autoZeiten`, `nass`, `anteile`; Vorbild `sierra`).
 3. `node tools/strecke-pruefen.mjs strecken/<id>.js`, Karte ansehen (`strecke-karte.mjs --strecke <id>`), abfahren, dann
    `node tools/abkuerzungen.mjs --strecke <id>` und `node tools/pacenotes-test.mjs --strecke <id> --schreiben`.

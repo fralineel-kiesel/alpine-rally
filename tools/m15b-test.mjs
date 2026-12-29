@@ -119,7 +119,7 @@ if (teil('b')) REIHE.push(async () => {
 
 if (teil('v')) REIHE.push(async () => {
   titel('(v) Version, Dateien, Garage mit jedem Auto und Lack');
-  const { VERSION } = await import('../js/config.js'); melde(VERSION === '0.15b', `Version ${VERSION}`);
+  const { VERSION } = await import('../js/config.js'); melde(VERSION === '0.16a', `Version ${VERSION}`);
   const neu = ['autoform', 'autorad', ...AUTOS.map((a) => `auto-${a}`)]; melde(neu.every((d) => lies(WURZEL, `js/${d}.js`).startsWith('//')), `neue Dateien mit Kommentar: ${neu.join(', ')}`);
   const marken = /audi|quattro|lancia|ford|escort\b|subaru|impreza|wrx|martini|rothmans|michelin|pirelli/i, treffer = neu.flatMap((d) => lies(WURZEL, `js/${d}.js`).split('\n').filter((z) => marken.test(z)).map((z) => `${d}: ${z.trim().slice(0, 60)}`)); melde(!treffer.length, `keine echten Marken in den Autodateien ${treffer.join(' | ')}`);
   const bilder = fs.existsSync(path.join(WURZEL, 'screenshots/m15b')) ? fs.readdirSync(path.join(WURZEL, 'screenshots/m15b')) : []; melde(true, `${bilder.length} Bilder in screenshots/m15b`);

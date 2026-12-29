@@ -128,12 +128,11 @@ if (teil('a')) {
   // einmalige Aktionen im Rennen
   await h.ev(() => { const A = window.__alpineRally; A.start({ countdown: false }); });
   await h.bild();
-  const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an }; });
+  const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht }; });
   await h.f.tippe(await h.mitte('select')); await h.bild();
-  await h.f.tippe(await h.mitte('notes')); await h.bild();
-  const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an }; });
-  melde(nach.hud !== vor.hud && nach.notes !== vor.notes, `SELECT: HUD ${vor.hud ? 'an' : 'aus'} -> ${nach.hud ? 'an' : 'aus'}, NOTES: Pace-Notes ${vor.notes ? 'an' : 'aus'} -> ${nach.notes ? 'an' : 'aus'}`);
-  await h.f.tippe(await h.mitte('select')); await h.f.tippe(await h.mitte('notes')); await h.bild();
+  const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht }; });
+  melde(nach.licht !== vor.licht && nach.hud === vor.hud && nach.notes === vor.notes, `SELECT: Licht ${vor.licht} -> ${nach.licht} (M16a), HUD und Pace-Notes bleiben`);
+  for (let i = 0; i < 2; i++) { await h.f.tippe(await h.mitte('select')); await h.bild(); } await h.bild();
   // R vor dem Start: nichts (nur Handbremse); L vor dem Start: sofort auf die Strasse; L im Rennen: mit Wartezeit
   const r0 = await h.ev(() => { const A = window.__alpineRally; A.physik.x += 6; return { z: A.rennen.zustand, x: A.physik.x }; });
   await h.f.tippe(await h.mitte('r')); await h.bild();
@@ -200,8 +199,8 @@ const GROESSEN = [
   ['kleines Android quer', 640, 360], ['Tablet hoch', 820, 1180], ['Tablet quer', 1180, 820],
 ];
 const SAFE_IPHONE = { hoch: { o: 62, r: 0, u: 34, l: 0 }, quer: { o: 0, r: 62, u: 21, l: 62 } };
-const ELEMENTE = ['dpad', 'a', 'b', 'l', 'r', 'select', 'start', 'notes'];
-const KLEINE = ['select', 'start', 'notes'];
+const ELEMENTE = ['dpad', 'a', 'b', 'l', 'r', 'select', 'start'];
+const KLEINE = ['select', 'start'];
 function pruefeLayout(L, W, H, safe) {
   const probleme = [];
   const r2 = (r) => `${r.x.toFixed(0)},${r.y.toFixed(0)} ${r.b.toFixed(0)}x${r.h.toFixed(0)}`;
@@ -303,7 +302,7 @@ if (teil('e')) {
     if (schneiden(z, L.bild)) p.probleme.push('Zone überlappt das Bild');
     // (andere Knöpfe dürfen in der Zone liegen, sie haben Vorrang: siehe (f))
     const inZone = ELEMENTE.filter((n) => n !== 'dpad' && schneiden(z, L.el[n]));
-    if (inZone.some((n) => !['l', 'select', 'start', 'notes'].includes(n))) p.probleme.push(`Zone überlappt ${inZone.join(', ')}`);
+    if (inZone.some((n) => !['l', 'select', 'start'].includes(n))) p.probleme.push(`Zone überlappt ${inZone.join(', ')}`);
     if (Math.min(d.y - z.y, z.y + z.h - d.y - d.h) < 0.35 * d.v.b - 0.5 && z.y > Math.max(L.flaeche ? L.flaeche.y : 0, safe.o) + 0.5 && z.y + z.h < H - safe.u - 0.5) p.probleme.push('Zone weniger als 35 % über/unter dem Kreuz');
     if (z.x < Math.max(24, safe.l) - 0.01) p.probleme.push('Zone am Rand');
     const oben = d.y - z.y, unten = z.y + z.h - d.y - d.h; // so weit reicht die Zone über / unter das Kreuz
