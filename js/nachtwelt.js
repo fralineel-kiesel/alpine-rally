@@ -38,7 +38,7 @@ function planePfosten({ strecke: S, netz, welt, sperren, reflexe }) {
   const setze = (s, seite, art, abstand) => {
     const i = Math.max(0, Math.min(n - 1, Math.round(s))), lat = seite * (netz.halbBei(i) + bank + K.neben), x = S.px[i] - S.tz[i] * lat, z = S.pz[i] + S.tx[i] * lat;
     const b = welt.bodenBei(x, z);
-    if (b.art !== 'gras' && b.art !== 'tiefschnee') return; // nie auf einer Fahrbahn, einem Bankett oder Nebenweg
+    if (b.art !== 'gras' && b.art !== 'tiefschnee' && b.art !== 'tiefsand') return; // nie auf einer Fahrbahn, einem Bankett oder Nebenweg
     if (nah(x, z, abstand, reflexe) || nah(x, z, abstand, L.map((p) => [p.x, p.z]))) return; // dort blitzt schon etwas
     L.push({ x, y: b.h, z, tx: S.tx[i], tz: S.tz[i], s: i, seite, art });
   };

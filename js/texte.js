@@ -109,9 +109,11 @@ export const TEXTE = {
   'etappe.schaedenHinweis': { de: 'CRASHS MACHEN DAS AUTO KAPUTT', en: 'CRASHES BREAK THE CAR' },
   'etappe.wetter': { de: 'WETTER', en: 'WEATHER' },
   'etappe.wetterHinweis': { de: 'NASS RUTSCHT ES MEHR, BESTZEITEN GEMEINSAM', en: 'LESS GRIP WHEN WET, SHARED BEST TIMES' },
+  'etappe.sandHinweis': { de: 'IM SANDSTURM SIEHT MAN WENIG, BESTZEITEN GEMEINSAM', en: 'POOR VIEW IN A SANDSTORM, SHARED BEST TIMES' }, // M16a
   'wetter.trocken': { de: 'TROCKEN', en: 'DRY' },
   'wetter.regen': { de: 'REGEN', en: 'RAIN' },
   'wetter.schneesturm': { de: 'SCHNEESTURM', en: 'SNOWSTORM' },
+  'wetter.sandsturm': { de: 'SANDSTURM', en: 'SANDSTORM' }, // M16a
   'wetter.zufall': { de: 'ZUFALL', en: 'RANDOM' },
   'zeit.morgen': { de: 'MORGEN', en: 'MORNING' },
   'zeit.tag': { de: 'TAG', en: 'DAY' },

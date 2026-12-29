@@ -280,6 +280,13 @@ const schaden = baueSchaden(), PROBE_SCHADEN = leseProbe(window.location.search)
 const checkpoints = baueCheckpointTore(szene, strecke, netz);
 const staub = baueStaub(szene); // Staub auf Schotter (M3a) und Wiesenweg (M3b)
 const gischt = baueStaub(szene, CONFIG.wetter.gischt, 'gischt'); // M13c: Gischt bei Regen
+// M16a: Sandsturm: Gefälle der Strasse beim Auto und ihre Höhe unter der Kamera (die Sandschwaden treiben knapp über dem Boden)
+const sandHang = [0, 0, 0], qSand = {};
+function sandBoden() {
+  const S = strecke, i = S.abfrage(physik.x, physik.z, qSand).i, a = Math.max(0, i - 10), b = Math.min(S.anzahl - 1, i + 30), g = (S.py[b] - S.py[a]) / Math.max(1, S.s[b] - S.s[a]);
+  sandHang[0] = S.tx[i] * g; sandHang[1] = S.tz[i] * g; sandHang[2] = S.py[i] + (kamera.position.x - S.px[i]) * sandHang[0] + (kamera.position.z - S.pz[i]) * sandHang[1];
+  return sandHang;
+}
 const wolken = () => (wetter.regen ? gischt : staub); // (Stösse beim Landen und an Wänden: nass spritzt es statt zu stauben)
 const staubAuto = { x: 0, y: 0, z: 0, richtung: 0, vx: 0, vz: 0, tempo: 0, drift: 0, gas: 0, handbremse: false, schotter: false, belag: null, hinten: 1.3, seite: 0.75 };
 // M8c: gemerkte Lackierung dieses Autos (unbekannt: car.js nimmt die erste des Autos)
@@ -330,7 +337,7 @@ const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? t
 // M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
 const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
-const regen = baueRegen(szene, { strecke, netz, welt, himmel: () => himmel, lampen, sturm: NASS_ART === 'schneesturm' }); // M13c
+const regen = baueRegen(szene, { strecke, netz, welt, himmel: () => himmel, lampen, art: NASS_ART }); // M13c, M16a: Sandsturm
 tageszeit = baueTageszeit({ rauch: schadenFlug.rauch, regen, gischt, szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
 let zeitWahl = new URLSearchParams(window.location.search).get('zeit') || einstellungen.zeit; // null = nie gewählt: heutiger Look
 const wuerfleZeit = () => { const l = zeitenHier(); return l[Math.floor(Math.random() * l.length)]; };
@@ -692,8 +699,8 @@ function felsWand(nx, nz, ueber) {
   physik.x -= nx * ueber; physik.z -= nz * ueber;
   wand.stoss(physik, -nx, -nz);
 }
-// Gelände neben der Strasse: Gras, auf dem Gletscher Tiefschnee (M11a.1)
-const imGelaende = (art) => art === 'gras' || art === 'tiefschnee';
+// Gelände neben der Strasse: Gras, auf dem Gletscher Tiefschnee (M11a.1), in der Sierra Tiefsand (M16a)
+const imGelaende = (art) => art === 'gras' || art === 'tiefschnee' || art === 'tiefsand';
 function physikSchritt(dt, e, nurFahren = false) {
   wand.anfang(dt); // M10c.1
   const q = strecke.abfrage(physik.x, physik.z, qAuto);
@@ -2083,8 +2090,8 @@ function schleife(jetzt) {
     nebelbaenke.aktualisiere(dtWelt, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS);
     nachtwelt.aktualisiere(dtWelt, kamera, renderer.domElement.height, auto.objekt); // M13b
     if (regen.gewitter(dtWelt) && (def.welt === 'rennen' || def.welt === 'wiederholung')) ton.donner(1);
-    if (wetter.nass && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
-    regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel'); // M13c
+    if (wetter.nass && NASS_ART !== 'sandsturm' && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
+    regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel', wetter.nass && NASS_ART === 'sandsturm' ? sandBoden() : null); // M13c
     lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
     if (geist.aktiv) geist.bild(dtWelt, aufnahme.zeit, rennen.zustand !== 'bereit', physik.x, physik.z, auto.lampenStand); // M15
     renderer.render(szene, kamera);
@@ -2218,7 +2225,7 @@ function tonBild(dt) {
   tonZ.zielGang = getriebe.zielGang; tonZ.schaltet = getriebe.schaltet; // Schaltton (M10d: war seit M10c versehentlich auskommentiert)
   tonZ.gas = tonEingabe.gas; tonZ.bremse = tonEingabe.bremse; tonZ.handbremse = tonEingabe.handbremse;
   tonZ.tempo = physik.tempo; tonZ.vVor = physik.vVor; tonZ.untergrund = untergrund; tonZ.drift = physik.driftWinkel;
-  tonZ.regen = wetter.regen; tonZ.sturm = wetter.sturm; tonZ.boe = regen.boe; tonZ.innen = kams.imCockpit; // M13c
+  tonZ.regen = wetter.regen; tonZ.sturm = wetter.sturm; tonZ.sand = NASS_ART === 'sandsturm'; tonZ.boe = regen.boe; tonZ.innen = kams.imCockpit; // M13c
   tonZ.motorStrafen = wand.strafen; // M10c.2: neuer Wand-Treffer mit Motor-Strafe = Aussetzer im Motor-Ton
   // M14: Motor stottert bei Rot, Platten flattert, kaputte Bremsen quietschen
   tonZ.schadenMotor = schadenStufe(schaden.z.motor) === 2 ? 1 : 0; tonZ.schadenPlatt = schaden.W.platt ? 1 : 0; tonZ.schadenBremse = schadenStufe(schaden.z.bremsen) ? 0.5 + schaden.z.bremsen / 200 : 0;

@@ -221,7 +221,7 @@ export function baueSeiten(api) {
   };
   // M13c: Wetter für alle Etappen, mit jeder Zeit kombinierbar; wie bei der Zeit sofort zu sehen und gemerkt
   const wetterWahlZeile = {
-    typ: 'auswahl', text: 'etappe.wetter', hinweis: () => t(einstellungen.wetter === 'zufall' ? 'etappe.zufallHinweis' : 'etappe.wetterHinweis'),
+    typ: 'auswahl', text: 'etappe.wetter', hinweis: () => t(einstellungen.wetter === 'zufall' ? 'etappe.zufallHinweis' : NASS_ART === 'sandsturm' ? 'etappe.sandHinweis' : 'etappe.wetterHinweis'),
     optionen: () => WETTER_WAHL.map((w) => ({ wert: w, text: `wetter.${w === 'regen' ? NASS_ART : w}` })),
     lesen: () => einstellungen.wetter, setzen: (w) => setze('wetter', w),
   };
@@ -270,8 +270,8 @@ export function baueSeiten(api) {
   // Wie die Etappenliste: je Etappe eine eigene Liste (weitere Etappen brauchen keinen Umbau).
   const LUECKE = 12;
   const ZEIT_LUECKE = 6; // M13a: Abstand Zeit – Kürzel der Tageszeit
-  // M13c: kleines Zeichen für Regen (Tropfen) und Schneesturm (Flocke) neben dem Kürzel, 5 x 7 Pixel; trocken: nichts
-  const WETTER_BILD = { regen: ['..#..', '..#..', '.###.', '.###.', '#####', '#####', '.###.'], schneesturm: ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'] }, WETTER_B = 5, WETTER_LUECKE = 3;
+  // M13c: kleines Zeichen für Regen (Tropfen), Schneesturm (Flocke) und Sandsturm (Wellen, M16a) neben dem Kürzel, 5 x 7 Pixel; trocken: nichts
+  const WETTER_BILD = { regen: ['..#..', '..#..', '.###.', '.###.', '#####', '#####', '.###.'], schneesturm: ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'], sandsturm: ['.##.#', '#..#.', '.....', '.##.#', '#..#.', '.....', '.##.#'] }, WETTER_B = 5, WETTER_LUECKE = 3;
   const zeichneWetter = (c, w, x, y) => { const b = WETTER_BILD[w]; if (!b) return; c.fillStyle = CONFIG.wetter.zeichen[w]; b.forEach((z, j) => { for (let i = 0; i < z.length; i++) if (z[i] === '#') c.fillRect(x + i, y + j, 1, 1); }); };
   const ZEIT_ZEILE = 8; // Höhe einer Zeit-Zeile (Pixelschrift 7 hoch, 1 Pixel Abstand)
   const spaltenZeiten = () => ({

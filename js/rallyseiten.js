@@ -5,6 +5,7 @@ import { pixelText, textBreite } from './pixel.js';
 import { t, aktuelleSprache } from './texte.js';
 import { kurzName } from './autos.js';
 import { ETAPPEN_INFO, ladeAlleInfos, vorschauKarte } from './etappenwahl.js';
+import { nassArtVon } from './strecken.js'; // M16a
 import { formatZeit } from './hud.js';
 import { formatDatum } from './bestzeiten.js';
 import * as RL from './rally.js';
@@ -23,7 +24,7 @@ export function baueRallySeiten(api) {
   const { menue, F } = api, M = CONFIG.menue, RC = CONFIG.rally, C = RC.farben, { textZeile, leer, frageSeite, zeichneWetter, ZURUECK, autoWahlZeilen, autoBild, autoRahmen } = api.seiten.teile;
   const BREITE = 312, knopf = (text, aktion, mehr = {}) => ({ typ: 'aktion', text, aktion, ...mehr });
   const info = (id) => ETAPPEN_INFO.find((i) => i.id === id), streckenName = (id) => (info(id).status === 'da' ? t(info(id).name) : id.toUpperCase());
-  const nass = (e) => (e.strecke === 'skigebiet' ? 'schneesturm' : 'regen'), wetterText = (e) => t(`wetter.${e.wetter === 'regen' ? nass(e) : 'trocken'}`);
+  const nass = (e) => nassArtVon(e.strecke), wetterText = (e) => t(`wetter.${e.wetter === 'regen' ? nass(e) : 'trocken'}`);
   const holeInfos = () => { ladeAlleInfos().then(() => menue.neuZeichnen()); }; // (Namen und Karten der anderen Strecken)
   const fahrerName = (z) => (z.du ? profilName() : z.name), land = (z) => (z.du ? profil.land : z.land); // (M13e: eigener Name, eigenes Land)
   // freie Zeile, die über die ganze Tafel zeichnet
@@ -257,7 +258,7 @@ export function baueRallySeiten(api) {
     baueBuehne(breite) {
       service.gesprungen = false;
       const r = F.rally, l = r.etappen[r.nr], schnee = l.strecke === 'skigebiet', regen = l.wetter === 'regen', a = api.auto(), autos = [...new Set(RL.tabelle(r).filter((z) => !z.du && z.auto !== r.auto).map((z) => z.auto))]; // (in den Nachbarzelten stehen die Autos der Schnellsten)
-      return baueService({ auto: a.auto, lack: a.lack, breite, schmutz: r.schmutzZiel, zeit: l.zeit, look: profil.look, batterie: service.lampen(), nachbarn: autos, nass: regen && !schnee, schnee, faellt: regen && schnee, schaden: r.schadenZiel || null, danach: RL.schadenNachher(r) }); // (Wetter der letzten Etappe)
+      return baueService({ auto: a.auto, lack: a.lack, breite, schmutz: r.schmutzZiel, zeit: l.zeit, look: profil.look, batterie: service.lampen(), nachbarn: autos, nass: regen && nass(l) === 'regen', schnee, faellt: regen && schnee, schaden: r.schadenZiel || null, danach: RL.schadenNachher(r) }); // (Wetter der letzten Etappe)
     },
     get start() { holeInfos(); return 0; },
     // Lampen am Auto: AN, oder AUTO und eine der nächsten Etappen ist in der Nacht

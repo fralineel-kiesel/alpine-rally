@@ -4,6 +4,7 @@ import { pixelText, textBreite } from './pixel.js';
 import { t } from './texte.js';
 import { einstellungen, setze } from './einstellungen.js';
 import { ETAPPEN_INFO, aktuelleInfo, ladeAlleInfos } from './etappenwahl.js';
+import { nassArtVon } from './strecken.js'; // M16a
 import { AUTO_MODELLE } from './autos.js';
 import { formatZeit } from './hud.js';
 import { zeichneFahne } from './profil.js';
@@ -25,7 +26,7 @@ export function baueGeistSeiten({ menue, bausteine, autoId, darf }) {
     zeichne(c, x, y, b, w) {
       const g = e.geist, f = w ? M.farbeAuswahl : M.farbeText; if (w) pixelText(c, '▶', x, y + 5, 1, M.farbeAuswahl);
       pixelText(c, t(infoVon(g).name), x + 10, y + 1, 1, f); pixelText(c, t(`auto.${g.auto}.name`), x + 10, y + 9, 1, M.farbeHinweis); pixelText(c, kurz(g.zeit), x + b, y + 1, 1, w ? f : M.farbeWert, 'rechts');
-      if (g.nass) zeichneWetter(c, infoVon(g).id === 'skigebiet' ? 'schneesturm' : 'regen', x + b - textBreite(kurz(g.zeit)) - 10, y + 1);
+      if (g.nass) zeichneWetter(c, nassArtVon(infoVon(g).id), x + b - textBreite(kurz(g.zeit)) - 10, y + 1);
       if (freund) { const s = name(g); pixelText(c, s, x + b, y + 9, 1, M.farbeGruppe, 'rechts'); zeichneFahne(c, g.land, x + b - textBreite(s) - 16, y + 9); } else if (e.letzter) pixelText(c, t('geist.letzter'), x + b, y + 9, 1, M.farbeGruppe, 'rechts');
     },
   });

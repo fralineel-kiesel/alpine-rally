@@ -1154,7 +1154,8 @@ export function baueWelt(szene, strecke, netz) {
   const sMin = netz && netz.ende && netz.ende('start') ? -0.05 : 0.5;
   const sMax = strecke.laenge - (netz && netz.ende && netz.ende('ziel') ? -0.05 : 0.5);
   // M11a.1: neben der Strasse Tiefschnee statt Gras (Streckendatei strassenrand.tiefschnee, nur Gletscher)
-  const RAND_ART = CONFIG.strassenrand.tiefschnee ? 'tiefschnee' : 'gras';
+  // M16a: oder Tiefsand (strassenrand.tiefsand, Sierra Seca)
+  const RAND_ART = CONFIG.strassenrand.tiefschnee ? 'tiefschnee' : CONFIG.strassenrand.tiefsand ? 'tiefsand' : 'gras';
   welt.bodenBei = function (x, z, abfrage) {
     const a = abfrage || strecke.abfrage(x, z, qb);
     let art = null, h = 0, rang = 9;

@@ -1103,6 +1103,10 @@ export const CONFIG = {
     // Strafe; im Schritttempo bremst er wenig (rollen klein), rückwärts kräftig (rueckwaerts): man kommt immer heraus.
     //   rollenQuadrat (M11b.1, freiwillig): Widerstand zusätzlich mal Tempo² (m/s² je (m/s)²): langsam kaum, schnell sehr stark
     tiefschnee: { grip: 0.38, rollen: 1.2, rollenTempo: 0.7, rueckwaerts: 2.6, heck: 0.85, stabilitaet: 0.6, geradeaus: 0.4, traktion: 1.0, ...(S.untergrund && S.untergrund.tiefschnee) },
+    // M16a: Tiefsand neben der Strasse (Streckendatei strassenrand.tiefsand, Sierra Seca): im Schritttempo kommt man gut voran (mit
+    // Vollgas ca. 30 km/h), schnell bremst er stark (rollenTempo), ohne Wand-Strafe; rückwärts kräftig, niemand bleibt stecken.
+    // Alle Autos haben hier gleich viel Vortrieb (kein Eintrag in getriebe.allrad), Hinterradantrieb ist nicht im Nachteil.
+    tiefsand: { grip: 0.62, rollen: 1.0, rollenTempo: 0.5, rollenQuadrat: 0.002, rueckwaerts: 2.6, heck: 0.9, stabilitaet: 0.7, geradeaus: 0.5, ...(S.untergrund && S.untergrund.tiefsand) },
   },
 
   // --- Wetter (M13c, js/wetter.js) ------------------------------------------
@@ -1127,6 +1131,15 @@ export const CONFIG = {
         asphalt:    { grip: 0.85, heck: 0.95, bremsen: 0.85, rollen: 1.2 },
         schotter:   { grip: 0.9, heck: 0.97, bremsen: 0.95 },
       },
+      // M16a: Sandsturm (Sierra Seca): eine dünne Sandschicht auf allem, etwas weniger Griff
+      sandsturm: {
+        asphalt:    { grip: 0.92, heck: 0.95, bremsen: 0.9, rollen: 1.1 },
+        bankett:    { grip: 0.93, bremsen: 0.95 },
+        schotter:   { grip: 0.93, heck: 0.97, bremsen: 0.94, rollen: 1.1 },
+        tiefsand:   { grip: 0.96 },
+        gras:       { grip: 0.95, bremsen: 0.97 },
+        wiesenweg:  { grip: 0.93, heck: 0.97, bremsen: 0.95 },
+      },
     },
     // Aussehen je Tageszeit (js/tageszeit.js legt es über den Look der Strecke): oben = Himmel, dunst = Horizont und Nebel, hell/dunkel =
     // Wolkendecke, licht = Umgebungslicht (Farbe, Stärke) und Rest-Sonne (Stärke), sicht = [Dunst ab Meter, dichtester Dunst bei Meter, wie dicht 0..1],
@@ -1144,6 +1157,12 @@ export const CONFIG = {
         abend: { oben: '#4f4f66', dunst: '#77738a', hell: '#706b82', dunkel: '#474660', licht: ['#a09cb8', 1.05, 0.18], sicht: [5, 300, 0.94], berge: [0.965, 0.03], cockpit: 0.44 },
         nacht: { oben: '#0b0f1a', dunst: '#131927', hell: '#1a2131', dunkel: '#0c101a', licht: ['#6a84c0', 0.1, 0.03], sicht: [10, 300, 0.92], berge: [0.94, 0.05], cockpit: 0.02 },
       },
+      sandsturm: { // M16a: die Luft ist gelb und dick, die Sonne nur noch ein heller Fleck
+        morgen: { oben: '#b48a5c', dunst: '#d8b184', hell: '#cfa676', dunkel: '#a67d50', licht: ['#ecc8a0', 1.7, 0.4], sicht: [5, 250, 0.95], berge: [0.95, 0.04], cockpit: 0.72 },
+        tag: { oben: '#bd8c4e', dunst: '#dcb072', hell: '#d2a262', dunkel: '#a97c42', licht: ['#f0cd98', 1.75, 0.45], sicht: [6, 265, 0.95], berge: [0.95, 0.04], cockpit: 0.78 },
+        abend: { oben: '#7a3f2a', dunst: '#b0623a', hell: '#a05a36', dunkel: '#6c3626', licht: ['#e09468', 1.15, 0.25], sicht: [5, 250, 0.95], berge: [0.95, 0.04], cockpit: 0.46 },
+        nacht: { oben: '#120d0c', dunst: '#1f1713', hell: '#2a1f18', dunkel: '#140e0c', licht: ['#8a7c88', 0.12, 0.03], sicht: [8, 270, 0.92], berge: [0.92, 0.06], cockpit: 0.02 },
+      },
     },
     decke: { gross: 0.9, tempo: [0.012, 0.005], stufen: 5 }, // Wolkendecke: Grösse der Wolken (kleiner = grösser), Zug, Helligkeitsstufen
     schatten: 0.16,            // so dunkel sind Schatten unter der Wolkendecke (statt 0.5 bis 0.75)
@@ -1157,6 +1176,10 @@ export const CONFIG = {
     tropfen: { anzahl: 2400, box: [12, 7, 12], vor: [7, 11], fall: [1.6, -13, 0.9], dauer: 0.028, breit: 0.014, farbe: '#d4dde6', hell: 0.62, imLicht: 1.1 },
     // Schneesturm (Skigebiet): dieselbe Technik wie die Tropfen; boe = Böen: Wind mal [schwach, stark], alle so viele Sekunden (nur Aussehen und Ton)
     flocken: { anzahl: 5200, box: [13, 7, 13], vor: [6, 10], fall: [7, -2.6, 4], dauer: 0.0055, breit: 0.034, farbe: '#ffffff', hell: 0.95, imLicht: 1.5, boe: { wind: [0.55, 1.9], alle: [3.5, 8] } },
+    // Sandsturm (M16a): Sandkörner als waagrechte Striche (wie die Tropfen, aber quer), dazu Schwaden: flache Sandwolken, die über Boden und
+    // Strasse treiben (zahl, halbe Kantenlänge des Felds um die Kamera, Grösse [breit, hoch] in m, Höhe über dem Boden, dicht 0..1)
+    sandkoerner: { anzahl: 4200, box: [13, 5, 13], vor: [6, 10], fall: [19, -1.1, 8], dauer: 0.011, breit: 0.016, farbe: '#f0cf98', hell: 0.8, imLicht: 1.2, boe: { wind: [0.6, 1.7], alle: [3, 7] } },
+    schwaden: { zahl: 46, feld: 42, groesse: [[7, 15], [1.0, 2.4]], hoch: [0.2, 1.5], dicht: 0.62, tempo: 0.62, farbe: '#e6bd80' },
     // Gischt hinter den Hinterrädern (gleiche Technik und Bedeutung wie der Block "staub"): ruhig = Stärke bei 108 km/h, mehr Tempo = mehr
     gischt: {
       an: true, max: 160, seed: 911, farbe: '#eef4f8', schwallErde: '#93714b', fall: 4.5, // (fall = fällt so schnell wieder herunter, schwallErde = Pfütze auf Schotter)
@@ -1183,17 +1206,18 @@ export const CONFIG = {
       rollen: { pegel: 0.2, mitte: 2300, bezug: 38, belaege: { asphalt: 1, bankett: 0.7, schotter: 0.65, wiesenweg: 0.6, gras: 0.5 } }, // nasses Zischen der Reifen
       trockenAnteil: 0.75,     // das trockene Rollgeräusch ist bei Nässe so laut
       sturm: { aussen: 0.3, innen: 0.18, ruhig: 0.35, hz: [330, 620], q: 2.2, zischen: 0.035 }, // Wind im Schneesturm: Pegel, in ruhigen Momenten so leise, Heulen (Hz), feines Zischen
+      sandsturm: { aussen: 0.32, innen: 0.17, ruhig: 0.4, hz: [230, 460], q: 1.6, zischen: 0.075 }, // M16a: tiefer und breiter, dazu rieselt Sand ans Blech
       wischer: { pegel: 0.035, hz: [520, 900], dauer: 0.42 },                    // Wischer: leises Schaben bei jedem Hin und Her
       donner: { pegel: 0.55, dauer: 3.2, hell: [260, 60] },                     // Donner
       platsch: { pegel: 0.42, dauer: 0.5, hell: [3800, 500] },                  // durch eine Pfütze
     },
-    zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff' }, // Farbe von Tropfen und Flocke bei den Bestzeiten
+    zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff', sandsturm: '#f2b65a' }, // Farbe von Tropfen, Flocke und Sandwelle bei den Bestzeiten
   },
 
   // --- Staub auf Schotter (Meilenstein 3a, js/staub.js) -------------------
   staub: {
     an: true,                  // false = kein Staub
-    max: 60,                   // höchstens so viele Wölkchen gleichzeitig
+    max: S.strassenrand && S.strassenrand.tiefsand ? 110 : 60, // höchstens so viele Wölkchen gleichzeitig (M16a: im Tiefsand mehr)
     seed: 909,                 // Zufallszahl
     farbe: '#d6ccb4',          // helles Staub-Beige
     proSekunde: 55,            // so viele Wölkchen pro Sekunde bei voller Stärke
@@ -1216,6 +1240,8 @@ export const CONFIG = {
       schnee: { farbe: '#f4f8ff', staerke: 0.85 },     // M11a: weisser Schneestaub
       eis: { farbe: '#dceaf6', staerke: 0.12 },        // M11a: auf Eis kaum Staub (nur ein Hauch Eiskristalle)
       tiefschnee: { farbe: '#ffffff', staerke: 1.3 },  // M11a.1: Tiefschnee: viel weisser Pulverschnee
+      // M16a: Tiefsand: dicke Wolke schon bei langsamer Fahrt (ruhig statt staub.ruhig), grössere Wölkchen (gross = mal die Grösse)
+      tiefsand: { farbe: '#dcae70', staerke: 1.3, ruhig: 1.7, gross: 1.5 },
     },
   },
 
@@ -1629,6 +1655,7 @@ export const CONFIG = {
     seed: Z.strassenrand,  // Zufallszahl für Zaun-Felder, Lücken, Tore, kaputte Latten (Streckendatei)
     schneewall: (S.strassenrand && S.strassenrand.schneewall) || null, // M11a: Schneewall (Streckendatei, nur Gletscher)
     tiefschnee: !!(S.strassenrand && S.strassenrand.tiefschnee), // M11a.1: neben der Strasse Tiefschnee statt Gras (Gletscher)
+    tiefsand: !!(S.strassenrand && S.strassenrand.tiefsand), // M16a: neben der Strasse Tiefsand statt Gras (Sierra Seca)
     abstand: 6.0,              // Abstand Strassenmitte -> Vorderkante Leitplanke (Bankett endet bei 5.5).
                                // Zaun und Schilder stehen etwas dahinter (siehe versatz)
     puffer: 20,                // so viele Meter vor/nach einer gesperrten Kurve ("nicht schneiden") bleibt die Innenseite frei
@@ -1950,7 +1977,7 @@ export const CONFIG = {
           ruettelnNeigen: 0.15,  // ... und so viele Grad hin und her
           ruettelnAb: 3, ruettelnVoll: 25, // ... ab so viel m/s, voll ab so viel m/s
           ruettelnHz: 9, ruettelnJeMeter: 0.45, // ... Stösse je Meter, höchstens so viele je Sekunde
-          belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1 }, // je Belag (fehlt = 0, Asphalt: ruhig)
+          belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1, tiefsand: 1.2 }, // je Belag (fehlt = 0, Asphalt: ruhig)
           kopfSeite: 0.01,       // der Kopf wird dabei bis so viele Meter zur Seite ...
           kopfHoch: 0.006,       // ... und auf und ab geschoben (nahe Teile bewegen sich mehr als ferne: wirkt räumlich)
           grenze: 7,             // am Boden alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
@@ -3298,6 +3325,7 @@ export const CONFIG = {
         schnee: { art: 'kies', pegel: 0.11, grenze: 900, grenzeTempo: 18, rate: 0.6, rutschMal: 0.7 },
         eis: { art: 'surren', pegel: 0.035, grenze: 2400, grenzeTempo: 30, quietschMal: 0.35 },
         tiefschnee: { art: 'weich', pegel: 0.13, grenze: 200, grenzeTempo: 4 }, // M11a.1: Tiefschnee: dumpfes Rauschen
+        tiefsand: { art: 'weich', pegel: 0.2, grenze: 150, grenzeTempo: 5 }, // M16a: Tiefsand: noch dumpfer und lauter, die Räder mahlen
       },
       wechsel: 0.05,           // Überblendung beim Untergrundwechsel (Zeitkonstante; nach ca. 0.15 s fertig)
       kiesRate: 0.7,           // Kies: Abspieltempo im Schritttempo ...

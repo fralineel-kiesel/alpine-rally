@@ -118,7 +118,7 @@ export function baueTageszeit(teile) {
     auto() {
       const I = teile.auto().innenraum;
       if (!I) return;
-      const H = S.satz.himmel; I.nass(S.nass, scheibenFarbe.set(H.hell || '#ffffff'), NASS_ART === 'schneesturm', S.zeit === 'nacht'); // M13c
+      const H = S.satz.himmel; I.nass(S.nass && NASS_ART !== 'sandsturm', scheibenFarbe.set(H.hell || '#ffffff'), NASS_ART === 'schneesturm', S.zeit === 'nacht'); // M13c (M16a: im Sandsturm bleibt die Scheibe trocken, ohne Wischer)
       const c = S.satz.ton.cockpit, h = S.zeit === 'nacht' ? Math.pow(CONFIG.innenraum.uhrenNacht, 2.2) : 1, u = S.satz.ton.uhren.map((x) => x * h); // (M13c: Uhren nachts dunkler)
       I.gruppe.traverse((o) => {
         if (!o.material || !o.material.color) return; // (ohne Farbe: M13c, die Scheibe)
