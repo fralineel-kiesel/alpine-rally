@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>M15b Schau</title>
+<script type="importmap">{ "imports": { "three": "/lib/three.module.min.js" } }</script>
+<script type="module">
+// Autoschau (M15b, nur Werkzeug): stellt ein Auto auf einen grauen Boden und gibt Bilder aus festen Richtungen zurück (tools/m15b-schau.mjs)
+import * as THREE from 'three';
+import { baueAuto } from '/js/car.js';
+import { AUTO_MODELLE } from '/js/autos.js';
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }), szene = new THREE.Scene(), k = new THREE.PerspectiveCamera(20, 16 / 9, 0.1, 100); szene.background = new THREE.Color('#8b9198');
+const boden = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#6c6f73' })); szene.add(boden, new THREE.HemisphereLight('#dfe9f5', '#7a7468', 1.9)); const s = new THREE.DirectionalLight('#fff4e0', 2.2); s.position.set(5, 8, 6); szene.add(s); const s2 = new THREE.DirectionalLight('#cfe0ff', 0.7); s2.position.set(-6, 4, -7); szene.add(s2);
+const A = { vorn: [0.0001, 0.75, 9], seite: [11, 0.9, 0.01], hinten: [0.0001, 0.95, -9], vorn34: [5.6, 2.0, 8.4], hinten34: [5.6, 2.2, -8.4], tiefvorn: [2.6, 0.5, 8], heckkam: [0, 2.6, -6.6], oben: [0.01, 13, 0.01] };
+let auto = null, gebaut = '';
+const setze = (id, lack, breite) => { const n = `${id}/${lack}/${breite}`; if (n === gebaut) return; if (auto) auto.dispose(); auto = baueAuto(id, lack || AUTO_MODELLE[id].lackierungen[0], breite); szene.add(auto.objekt); gebaut = n; };
+window.__bild = ({ id, lack, ansicht, b = 640, h = 360, batterie = false, lenk = 0, schmutz = 0, brems = false }) => {
+  setze(id, lack, b); auto.batterie(batterie); auto.lichter(brems, false); auto.raederBewegen({ lenkwinkel: lenk, strecke: 0, tempo: 0 }); auto.dreck({ menge: schmutz, r: 0.4, g: 0.33, b: 0.22 });
+  r.setSize(b, h, false); k.aspect = b / h; const p = A[ansicht]; k.fov = ansicht === 'seite' ? 15.5 * (16 / 9) / (b / h) : ansicht === 'heckkam' ? 45 : ansicht === 'vorn' || ansicht === 'hinten' ? 12.5 : 15; k.position.set(...p); k.lookAt(0, ansicht === 'heckkam' ? 0.9 : 0.66, 0); k.updateProjectionMatrix(); r.render(szene, k); return r.domElement.toDataURL();
+};
+window.__zahlen = (id) => { setze(id, null, 640); const B = new THREE.Box3(), N = {}; let d = 0; auto.objekt.updateMatrixWorld(true); auto.objekt.traverse((o) => { if (!o.isMesh || !o.visible || o.name === 'auto-schatten') return; const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; N[o.name] = (N[o.name] || 0) + n; d += n; B.expandByObject(o); }); r.render(szene, k); return { dreiecke: d, netze: N, min: B.min.toArray(), max: B.max.toArray(), calls: r.info.render.calls }; };
+window.__auto = () => auto; window.__AM = AUTO_MODELLE; window.__fertig = true;
+</script>

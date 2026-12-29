@@ -38,6 +38,10 @@ export function zeichneFahne(c, land, x, y, g = 1) {
   for (let j = 0; j < 7; j++) for (let i = 0; i < 11;) { let k = i + 1; while (k < 11 && z[j][k] === z[j][i]) k++; c.fillStyle = F[z[j][i]]; c.fillRect(x + i * g, y + j * g, (k - i) * g, g); i = k; }
 }
 
+// Kleine Fahne, 7 x 5 Punkte mit dunklem Rand (M15b, Schild über dem Geist): die wichtigen Spalten und Zeilen der grossen
+const MX = [0, 2, 4, 5, 6, 8, 10], MY = [0, 2, 3, 4, 6];
+export function zeichneMiniFahne(c, land, x, y) { const z = FAHNEN[land]; if (!z) return; c.fillStyle = '#101418'; c.fillRect(x - 1, y - 1, 9, 7); MY.forEach((q, j) => MX.forEach((p, i) => { c.fillStyle = F[z[q][p]]; c.fillRect(x + i, y + j, 1, 1); })); }
+
 // --- Speicher ------------------------------------------------------------------------------------------
 export const saubererName = (n) => [...String(n).toUpperCase()].filter((x) => ZEICHEN.includes(x)).slice(0, LAENGE).join('').trim();
 const STANDARD = { name: '', land: 'SUI', look: LOOKS[0] };

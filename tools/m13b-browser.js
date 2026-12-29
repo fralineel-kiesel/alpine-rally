@@ -10,6 +10,7 @@ const text = (px) => { let t = ''; for (let i = 0; i < px.length; i += 32768) t 
 // Bilder als Bildpunkte (Vergleich mit dem alten Stand auf den Punkt genau)
 export const PIXEL = ({ stellen, kameras = ['heck', 'vogel', 'haube', 'cockpit'], steine = true, licht = null }) => {
   const A = window.__alpineRally, out = {}, Q = A.querungen; if (A.hudSchalter.an) A.hudUmschalten();
+  A.autoModell.objekt.traverse((o) => { if (o.isMesh && /^auto-/.test(o.name)) o.material.visible = false; }); { const h = A.CONFIG.kamera.modi.haube.autos; if (h.escorta) h.escorta.hoch = 1.05; if (h.l073) h.l073.hoch = 0.95; } // (M15b: die Autos sehen neu aus; verglichen wird alles andere)
   for (const n of ['steine', 'felsen']) if (A.pflanzen.meshes[n]) A.pflanzen.meshes[n].visible = steine;
   for (const k of kameras) for (const s of stellen) {
     hin(A, s, k); A.autoModell.cockpitSicht(k === 'cockpit'); if (licht && A.lampen) A.lampen.setze(licht);

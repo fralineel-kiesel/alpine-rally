@@ -230,13 +230,15 @@ export const LACK = ({ s0 = 600 }) => {
 export const UNVERAENDERT = async ({ stellen }) => {
   const F = await import('/tools/testfahrer-browser.js'), A = window.__alpineRally, P = A.physik, Q = A.querungen, out = { physik: {}, kamera: {}, bilder: {}, n: {} }, dt = 1 / 60; if (Q && Q.an) { Q.schritt = () => 0; Q.pruefe = () => 0; }
   const f64 = new Float64Array(12), u32 = new Uint32Array(f64.buffer), misch = (h, n) => { for (let i = 0; i < n * 2; i++) h = Math.imul(h ^ u32[i], 16777619); return h; };
+  { const h = A.CONFIG.kamera.modi.haube.autos; if (h.escorta) h.escorta.hoch = 1.05; if (h.l073) h.l073.hoch = 0.95; } // (M15b: Motorhauben-Kamera zweier Autos wie früher, sonst wäre jedes Bild anders)
   for (const st of ['mittel', 'flott', 'digital', 'wand']) { let h = 2166136261; const r = F.fahreEtappe(A, st, () => { f64[0] = P.x; f64[1] = P.z; f64[2] = P.richtung; f64[3] = P.vVor; f64[4] = A.getriebe.drehzahl || 0; h = misch(h, 5); }); out.physik[st] = `${r.zeit}/${h >>> 0}`; }
   for (const modus of ['heck', 'vogel', 'haube']) {
     let h = 2166136261, n = 0, x0 = 0, z0 = 0, k = A.kamera; A.einstellungen.kamera = modus;
     F.fahreEtappe(A, modus === 'haube' ? 'wand' : 'flott', () => { if (!n) { A.kams.setze(modus, false); A.kameraSofort(); x0 = P.x; z0 = P.z; } if (++n % 2) return; const weg = Math.hypot(P.x - x0, P.z - z0); x0 = P.x; z0 = P.z; A.autoZeichnen(dt, weg); if (A.flug.zonen.length) A.sprungBild(dt, false); A.kameraFuehren(dt);
-      f64[0] = k.position.x; f64[1] = k.position.y; f64[2] = k.position.z; f64[3] = k.quaternion.x; f64[4] = k.quaternion.y; f64[5] = k.quaternion.z; f64[6] = k.quaternion.w; f64[7] = k.fov; f64[8] = k.near; const q = A.autoModell.karosse; f64[9] = q.quaternion.x; f64[10] = q.quaternion.z; f64[11] = q.position.y; h = misch(h, 12); });
+      f64[0] = k.position.x; f64[1] = k.position.y; f64[2] = k.position.z; f64[3] = k.quaternion.x; f64[4] = k.quaternion.y; f64[5] = k.quaternion.z; f64[6] = k.quaternion.w; f64[7] = k.fov; f64[8] = k.near; h = misch(h, 9); }); // (M15b: ohne die Federung des Autos, sie hängt an der neuen Lage der Räder)
     out.kamera[modus] = h >>> 0; out.n[modus] = n >> 1;
   }
+  A.autoModell.objekt.traverse((o) => { if (o.isMesh && /^auto-/.test(o.name)) o.material.visible = false; }); // (M15b: die Autos sehen neu aus; verglichen wird alles andere)
   A.einstellungen.kamera = 'heck'; const c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, hh = g.drawingBufferHeight, px = new Uint8Array(w * hh * 4), u = new Uint32Array(px.buffer);
   for (const m of ['heck', 'vogel', 'haube']) for (const s0 of stellen) {
     A.neustart(); A.kams.setze(m, false); A.setzeAuf(s0); A.kameraSofort(); A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60); const K = A.kamera.position; A.welt.aktualisiere(K); A.strassenrand.aktualisiere(K);

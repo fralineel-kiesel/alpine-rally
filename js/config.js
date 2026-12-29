@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.15';
+export const VERSION = '0.15b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1898,9 +1898,9 @@ export const CONFIG = {
           // (gemessen: Haube 14–16 % der Bildhöhe, Kamera 0.2–0.35 m über dem Blech, darüber nichts vom Auto)
           rt4: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
           delto: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
-          escorta: { vor: 1.45, hoch: 1.05, blickNeigung: 3 },
+          escorta: { vor: 1.45, hoch: 1.1, blickNeigung: 3 },    // (M15b: neue Form, Kamera etwas höher)
           imprexa: { vor: 1.2, hoch: 1.15, blickNeigung: 0 },   // (Haubenhutze vorne im Bild)
-          l073: { vor: 0.95, hoch: 0.95, blickNeigung: 0 },     // Mittelmotor: kurze, steil abfallende Nase
+          l073: { vor: 0.95, hoch: 1.05, blickNeigung: 0 },     // (M15b etwas höher) Mittelmotor: kurze, steil abfallende Nase
         },
       },
       // M12a: Cockpit (Sicht des Fahrers), Kamera auf Augenhöhe. M12a.2: Haube, Innenraum, Spiegel und Uhren sind ein starres Stück;
@@ -2625,15 +2625,16 @@ export const CONFIG = {
     dauerMax: 600,             // Platz für so viele Sekunden; wer länger braucht, wird gröber aufgezeichnet (10, 5 Stellen ...)
     ausrollen: 6,              // nach der Ziellinie höchstens so lange (s) weiter aufzeichnen
     zeichenMax: 38000,         // so lang darf der gepackte Text eines Geists werden, sonst wird er gröber (rund 40 KB je Geist)
-    // So sieht er aus: Anteil der Bildpunkte, die man sieht (0 bis 1). Abstand zu deinem Auto oder zur Kamera, was näher ist
-    deckFern: 0.75, deckNah: 0.07, // weit weg / ganz nah
-    nah: 5, fern: 16,          // bis 5 m fast unsichtbar, ab 16 m kräftig
+    // So sieht er aus (M15b): Karosserie halb durchsichtig, rundum eine eisblaue Linie. Abstand zu deinem Auto oder zur Kamera, was näher ist
+    deckFern: 0.55, deckNah: 0.06, // so deckend ist die Karosserie weit weg / ganz nah (0 bis 1)
+    nah: 5, fern: 14,          // bis 5 m fast unsichtbar, ab 14 m kräftig
     wegAb: 2.8,                // so nah vor der Kamera (Cockpit, Haube) ganz weg
     sichtweite: 700,           // weiter weg wird er nicht gezeichnet (m)
-    farbe: '#cfe8ff', farbeStark: 0.26, // ein Hauch Hellblau über dem Lack, damit man ihn nie für ein echtes Auto hält
+    farbe: '#bfe6ff', farbeStark: 0.22, // ein Hauch Eisblau über dem Lack, damit man ihn nie für ein echtes Auto hält
+    umriss: { farbe: '#7fe4ff', breite: 1, fern: 1, nah: 0.28, rand: '#0a2036', randStark: 0.6, mindest: 3 }, // Linie: Farbe, Breite (Rasterpunkte von 320x180), Stärke fern / nah; so breit (Rasterpunkte) bleibt er auch ganz weit weg; dunkler Rand aussen und wie stark er ist
     datei: { hoechstens: 4000000, geistHoechstens: 120000, weitWeg: 150 }, // Dateien: grösste Sicherung und grösster Geist (Zeichen), so weit (m) darf eine fremde Fahrt neben Start, Ziel und Strecke liegen
     bleibt: 4,                 // so lange (s) steht er nach seiner Fahrt noch da
-    schild: { ab: 9, bis: 320, hoch: 2.0, deckt: 0.9, farbe: '#e8f4ff' }, // Name mit Fahne: sichtbar von / bis Abstand (m), Höhe darüber (m)
+    schild: { ab: 8, bis: 320, hoch: 0.25, deckt: 1, farbe: '#f0faff', schatten: '#101418' }, // kleine Fahne mit Name: sichtbar von / bis Abstand (m), Höhe über dem Dach (m)
   },
   schaden: {
     gelb: 15, rot: 60,         // ab so viel wird ein Teil gelb bzw. rot angezeigt (und muss in den Service)
@@ -3644,123 +3645,107 @@ export const CONFIG = {
     // Lackierungen: Farben für die Bemalung in js/autos.js (null = diesen Teil nicht malen).
     // M8c: jede Lackierung gehört zu einem Auto (Liste "lackierungen" des Autos in js/autos.js; Namen eindeutig)
     lackierungen: {
-      // Werk: Weiss mit rotem Streifen und dunkelgrauem Unterteil (wie vor M8a)
+      // --- Audan Quarto --- (Muster dazu: js/auto-rt4.js. streifen0 / streifen1 = Farben des Musters, akzent = Leiste, Schürzenkante, Spiegel,
+      // endplatte = Feld auf den Endplatten des Flügels, heckband = Band zwischen den Rückleuchten)
+      // Werk: Weiss mit rotem Keil
       werk: {
-        lack: '#f1f1ec', unten: '#3b3e44', streifen0: '#c8202c', streifen1: null, akzent: '#c8202c', fluegel: '#f1f1ec',
-        lappen: '#c8202c', nummerFeld: '#f4f4ee', nummerRand: '#1c1c1e', nummerSchrift: '#1c1c1e',
-        sponsor0: '#c8202c', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#c8202c', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#c8202c', sponsorFeldSchrift: '#f4f4ee',
+        lack: '#f1f1ec', unten: '#3b3e44', streifen0: '#cc2430', streifen1: '#5b616b', akzent: '#cc2430', fluegel: '#f1f1ec', endplatte: '#3b3e44', heckband: '#c41e2a',
+        lappen: '#a81a24', nummerFeld: '#f8f8f4', nummerRand: '#1c1c1e', nummerSchrift: '#1c1c1e',
+        sponsor0: '#cc2430', sponsor1: '#3b3e44', sponsorHell: '#f4f4ee', banner: '#cc2430', bannerSchrift: '#f8f8f4',
       },
-      // Gletscher: Weiss mit hell- und dunkelblauem Streifen, gelbe Akzente
+      // Gletscher: Eisblau mit weissem Bergkamm und nachtblauem Sockel
       gletscher: {
-        lack: '#f1f1ec', unten: '#1f3a6e', streifen0: '#1f4f9a', streifen1: '#7cc0ea', akzent: '#f2c22e', fluegel: '#1f4f9a',
-        lappen: '#1f4f9a', nummerFeld: '#f2c22e', nummerRand: '#1f3a6e', nummerSchrift: '#1f3a6e',
-        sponsor0: '#1f4f9a', sponsor1: '#1f4f9a', sponsorHell: '#f2c22e', banner: '#1f4f9a', bannerSchrift: '#f2c22e',
-        sponsorFeld: '#f2c22e', sponsorFeldSchrift: '#1f3a6e',
+        lack: '#8fc4e4', unten: '#142a52', streifen0: '#f4f8fa', streifen1: '#1f4684', akzent: '#f2c22e', fluegel: '#f4f8fa', endplatte: '#1f4684', heckband: '#b81c26',
+        lappen: '#142a52', nummerFeld: '#f2c22e', nummerRand: '#142a52', nummerSchrift: '#142a52',
+        sponsor0: '#1f4684', sponsor1: '#1f4684', sponsorHell: '#f4f8fa', banner: '#1f4684', bannerSchrift: '#f2c22e',
       },
-      // Dunkel: Anthrazit mit orangem Streifen
+      // Dunkel: Anthrazit mit orangen Streifen, die immer dünner werden
       dunkel: {
-        lack: '#4c5058', unten: '#26282c', streifen0: '#ff8a1e', streifen1: null, akzent: '#ff8a1e', fluegel: '#ff8a1e',
-        lappen: '#ff8a1e', nummerFeld: '#f4f4ee', nummerRand: '#ff8a1e', nummerSchrift: '#1c1c1e',
-        sponsor0: '#ff8a1e', sponsor1: '#f4f4ee', sponsorHell: '#ff8a1e', banner: '#ff8a1e', bannerSchrift: '#1c1c1e',
-        sponsorFeld: null, sponsorFeldSchrift: '#ff8a1e',
+        lack: '#3d4149', unten: '#202227', streifen0: '#ff8a1e', streifen1: '#ff8a1e', akzent: '#ff8a1e', fluegel: '#3d4149', endplatte: '#ff8a1e', heckband: '#b81c26',
+        lappen: '#202227', nummerFeld: '#f4f4ee', nummerRand: '#ff8a1e', nummerSchrift: '#1c1c1e',
+        sponsor0: '#ff8a1e', sponsor1: '#f4f4ee', sponsorHell: '#ff8a1e', banner: '#ff8a1e', bannerSchrift: '#202227',
       },
-      // --- Lanza Delto (M8c) ---
-      // Werk: Weiss mit blauem und rotem Streifen, dunkles Unterteil
+      // --- Lanza Delto --- (Muster: js/auto-delto.js; grillrahmen = Rahmen innen im Kühlergrill)
+      // Werk: Cremeweiss mit grosser Welle in Petrol und gelben Linien
       deltoWerk: {
-        lack: '#f1f1ec', unten: '#2c3038', streifen0: '#1f4f9a', streifen1: '#c8202c', akzent: '#1f4f9a', fluegel: '#f1f1ec',
-        lappen: '#1f4f9a', nummerFeld: '#f4f4ee', nummerRand: '#1f4f9a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#1f4f9a', sponsor1: '#c8202c', sponsorHell: '#f4f4ee', banner: '#1f4f9a', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#c8202c', sponsorFeldSchrift: '#f4f4ee',
+        lack: '#f3f0e4', unten: '#0c5c5e', streifen0: '#0f7f7e', streifen1: '#f5c11e', akzent: '#0f7f7e', fluegel: '#f3f0e4', grillrahmen: '#c8202c',
+        lappen: '#0c5c5e', nummerFeld: '#f8f8f4', nummerRand: '#0c5c5e', nummerSchrift: '#1c1c1e',
+        sponsor0: '#0f7f7e', sponsor1: '#1c1c1e', sponsorHell: '#f5c11e', banner: '#0f7f7e', bannerSchrift: '#f5c11e',
       },
-      // Rosso: Rot mit schwarzem Unterteil
+      // Rosso: Rot, unten schwarz, weisse Schrägbalken
       rosso: {
-        lack: '#b8161e', unten: '#18191b', streifen0: '#18191b', streifen1: '#f1f1ec', akzent: '#18191b', fluegel: '#b8161e',
-        lappen: '#18191b', nummerFeld: '#f4f4ee', nummerRand: '#18191b', nummerSchrift: '#18191b',
-        sponsor0: '#f4f4ee', sponsor1: '#18191b', sponsorHell: '#f4f4ee', banner: '#18191b', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#18191b', sponsorFeldSchrift: '#f4f4ee',
+        lack: '#c0181f', unten: '#1b1c1f', streifen0: '#1b1c1f', streifen1: '#f1f1ec', akzent: '#c0181f', fluegel: '#1b1c1f', grillrahmen: '#e8e8e4',
+        lappen: '#1b1c1f', nummerFeld: '#f4f4ee', nummerRand: '#1b1c1f', nummerSchrift: '#1b1c1f',
+        sponsor0: '#f4f4ee', sponsor1: '#1b1c1f', sponsorHell: '#f4f4ee', banner: '#1b1c1f', bannerSchrift: '#f4f4ee',
       },
-      // Waldgrün: Dunkelgrün mit gelben Akzenten
+      // Waldgrün: Dunkelgrün mit cremefarbenem Dach und goldener Doppellinie
       waldgruen: {
-        lack: '#1e4a30', unten: '#132a1d', streifen0: '#f2c22e', streifen1: null, akzent: '#f2c22e', fluegel: '#f2c22e',
-        lappen: '#f2c22e', nummerFeld: '#f2c22e', nummerRand: '#132a1d', nummerSchrift: '#132a1d',
-        sponsor0: '#f2c22e', sponsor1: '#f4f4ee', sponsorHell: '#f2c22e', banner: '#f2c22e', bannerSchrift: '#132a1d',
-        sponsorFeld: null, sponsorFeldSchrift: '#f2c22e',
+        lack: '#1d5236', unten: '#123322', streifen0: '#e0b03a', streifen1: '#efe6cc', akzent: '#e0b03a', fluegel: '#1d5236', grillrahmen: '#e0b03a',
+        lappen: '#123322', nummerFeld: '#efe6cc', nummerRand: '#123322', nummerSchrift: '#123322',
+        sponsor0: '#e0b03a', sponsor1: '#efe6cc', sponsorHell: '#e0b03a', banner: '#1d5236', bannerSchrift: '#e0b03a',
       },
-      // --- Fard Escorta (M8c) --- (haube: Farbe der Motorhaube, dach: Farbe des Dachs; null = wie der Lack)
-      // Werk: Weiss mit blauem Streifen und blauer Haube
+      // --- Fard Escorta --- (Muster: js/auto-escorta.js)
+      // Werk: Königsblau mit weissem Dach und weissem Knickstreifen
       escortaWerk: {
-        lack: '#f1f1ec', unten: '#1f3a6e', streifen0: '#1f4f9a', streifen1: null, akzent: '#1f4f9a', fluegel: '#1f4f9a',
-        lappen: '#1f4f9a', nummerFeld: '#f4f4ee', nummerRand: '#1f3a6e', nummerSchrift: '#1f3a6e',
-        sponsor0: '#f4f4ee', sponsor1: '#1f4f9a', sponsorHell: '#f4f4ee', banner: '#1f4f9a', bannerSchrift: '#f4f4ee',
-        sponsorFeld: '#1f4f9a', sponsorFeldSchrift: '#f4f4ee', haube: '#1f4f9a', dach: null,
+        lack: '#1f4fae', unten: '#132c62', streifen0: '#f3f3ee', streifen1: '#8cc4ec', akzent: '#f3f3ee', fluegel: '#1c1c1e',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#132c62', nummerSchrift: '#132c62',
+        sponsor0: '#1f4fae', sponsor1: '#1f4fae', sponsorHell: '#f4f4ee', banner: '#132c62', bannerSchrift: '#f4f4ee',
       },
-      // Kanarie: Gelb mit schwarzem Unterteil
+      // Kanarie: Gelb mit schwarzer Haube und schwarzem Streifen
       kanarie: {
-        lack: '#f2c81e', unten: '#18191b', streifen0: '#18191b', streifen1: null, akzent: '#18191b', fluegel: '#18191b',
-        lappen: '#18191b', nummerFeld: '#f4f4ee', nummerRand: '#18191b', nummerSchrift: '#18191b',
-        sponsor0: '#18191b', sponsor1: '#18191b', sponsorHell: '#f2c81e', banner: '#18191b', bannerSchrift: '#f2c81e',
-        sponsorFeld: '#18191b', sponsorFeldSchrift: '#f2c81e', haube: null, dach: null,
+        lack: '#f4c81c', unten: '#1b1c1f', streifen0: '#1b1c1f', streifen1: null, akzent: '#1b1c1f', fluegel: '#1c1c1e',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1b1c1f', nummerSchrift: '#1b1c1f',
+        sponsor0: '#1b1c1f', sponsor1: '#1b1c1f', sponsorHell: '#f4c81c', banner: '#1b1c1f', bannerSchrift: '#f4c81c',
       },
-      // Tannengrün: Hellgrün mit weissem Dach
+      // Tannengrün: Grün mit weissem Dach und Schachbrett-Band
       tannengruen: {
-        lack: '#6fae4a', unten: '#2e5a24', streifen0: '#f1f1ec', streifen1: '#2e5a24', akzent: '#f1f1ec', fluegel: '#f1f1ec',
-        lappen: '#2e5a24', nummerFeld: '#f4f4ee', nummerRand: '#2e5a24', nummerSchrift: '#2e5a24',
-        sponsor0: '#2e5a24', sponsor1: '#f4f4ee', sponsorHell: '#f4f4ee', banner: '#2e5a24', bannerSchrift: '#f4f4ee',
-        sponsorFeld: null, sponsorFeldSchrift: '#2e5a24', haube: null, dach: '#f1f1ec',
+        lack: '#3f8f4a', unten: '#1f4a28', streifen0: '#f3f3ee', streifen1: '#1c1c1e', akzent: '#f3f3ee', fluegel: '#1c1c1e',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1f4a28', nummerSchrift: '#1f4a28',
+        sponsor0: '#1f4a28', sponsor1: '#f4f4ee', sponsorHell: '#f4f4ee', banner: '#1f4a28', bannerSchrift: '#f4f4ee',
       },
-      // --- Lanza 073 (M8e) --- (streifen0: breiter Schrägstreifen und Haubenstreifen, streifen1: schmaler Streifen davor)
-      // Werk: Weiss mit grün-gelbem Schrägstreifen, grüne Akzente
+      // --- Lanza 073 --- (Muster: js/auto-l073.js; lappen = grosse helle Schmutzlappen hinten)
+      // Werk: Weiss mit schwarzem Heck und Feuerschweif in Rot, Orange und Gelb
       l073Werk: {
-        lack: '#f1f1ec', unten: '#1e3a26', streifen0: '#2e9a46', streifen1: '#f2d22e', akzent: '#2e9a46', fluegel: '#2e9a46',
-        lappen: '#2e9a46', nummerFeld: '#f4f4ee', nummerRand: '#1e3a26', nummerSchrift: '#1c1c1e',
-        sponsor0: '#2e9a46', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#2e9a46', bannerSchrift: '#f2d22e',
-        sponsorFeld: null, sponsorFeldSchrift: '#2e9a46',
+        lack: '#f3f2ec', unten: '#202126', streifen0: '#cf2a1e', streifen1: '#f2801c', streifen2: '#f7c51e', akzent: '#cf2a1e', fluegel: '#f3f2ec',
+        lappen: '#cfd4cf', nummerFeld: '#f8f8f4', nummerRand: '#202126', nummerSchrift: '#202126',
+        sponsor0: '#cf2a1e', sponsor1: '#202126', sponsorHell: '#f4f4ee', banner: '#202126', bannerSchrift: '#f7c51e',
       },
-      // Nacht: fast schwarz (Anthrazit, damit die dunkle Scheibe sichtbar bleibt) mit orangem Streifen
+      // Nacht: dunkles Violett mit Neonlinien in Pink und Türkis
       l073Nacht: {
-        lack: '#303239', unten: '#121316', streifen0: '#ff7a1a', streifen1: null, akzent: '#ff7a1a', fluegel: '#ff7a1a',
-        lappen: '#ff7a1a', nummerFeld: '#f4f4ee', nummerRand: '#ff7a1a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#ff7a1a', sponsor1: '#f4f4ee', sponsorHell: '#ff7a1a', banner: '#ff7a1a', bannerSchrift: '#121316',
-        sponsorFeld: null, sponsorFeldSchrift: '#ff7a1a',
+        lack: '#34305a', unten: '#1a1830', streifen0: '#ff4f9e', streifen1: '#3fd6e6', streifen2: '#3fd6e6', akzent: '#ff4f9e', fluegel: '#34305a',
+        lappen: '#b9bcd0', nummerFeld: '#f4f4ee', nummerRand: '#ff4f9e', nummerSchrift: '#1a1830',
+        sponsor0: '#3fd6e6', sponsor1: '#f4f4ee', sponsorHell: '#ff4f9e', banner: '#1a1830', bannerSchrift: '#ff4f9e',
       },
-      // Eis: Weiss mit hellblauem Schrägstreifen und dunkelblauem Unterteil (kühl)
+      // Eis: Weiss mit Eisschollen in drei Blautönen
       l073Eis: {
-        lack: '#f4f7f8', unten: '#2a4a66', streifen0: '#8fd0f0', streifen1: '#2a4a66', akzent: '#8fd0f0', fluegel: '#f4f7f8',
-        lappen: '#2a4a66', nummerFeld: '#8fd0f0', nummerRand: '#2a4a66', nummerSchrift: '#2a4a66',
-        sponsor0: '#2a4a66', sponsor1: '#2a4a66', sponsorHell: '#8fd0f0', banner: '#2a4a66', bannerSchrift: '#8fd0f0',
-        sponsorFeld: null, sponsorFeldSchrift: '#2a4a66',
+        lack: '#f2f7f9', unten: '#1f4a6e', streifen0: '#a9dcf2', streifen1: '#5cabd8', streifen2: '#2a6ea6', akzent: '#5cabd8', fluegel: '#f2f7f9',
+        lappen: '#cfdbe0', nummerFeld: '#f8fbfc', nummerRand: '#1f4a6e', nummerSchrift: '#1f4a6e',
+        sponsor0: '#2a6ea6', sponsor1: '#1f4a6e', sponsorHell: '#a9dcf2', banner: '#1f4a6e', bannerSchrift: '#a9dcf2',
       },
-      // --- Subora Imprexa (M8e) ---
-      // M8f (Linos Wunsch): Werk = sattes Rallye-Blau mit gelber Schrift, gelben Nummern und gelben Streifen (nur die
-      // Farbgebung der Rallye-Zeit; Namen und Sponsoren bleiben erfunden, keine Logos, kein Originaldekor). Heckflügel blau
-      // mit gelbem Akzent. (Die Felgen sind für alle Autos gleich, es gibt keinen Felgen-Slot je Lackierung.)
+      // --- Subora Imprexa --- (Muster: js/auto-imprexa.js; lampendeckel = runde Abdeckungen in der Schürze)
+      // Werk: sattes Blau mit gelbem Blitz
       imprexaWerk: {
-        lack: '#1d46a8', unten: '#0f2150', streifen0: '#f5d020', streifen1: '#0f2150', akzent: '#f5d020', fluegel: '#1d46a8',
-        lappen: '#0f2150', nummerFeld: '#0f2150', nummerRand: '#f5d020', nummerSchrift: '#f5d020',
-        sponsor0: '#f5d020', sponsor1: '#f5d020', sponsorHell: '#f5d020', banner: '#0f2150', bannerSchrift: '#f5d020',
-        sponsorFeld: '#0f2150', sponsorFeldSchrift: '#f5d020',
+        lack: '#1d4cb4', unten: '#10225a', streifen0: '#f5cf1e', streifen1: '#10225a', akzent: '#f5cf1e', fluegel: '#1d4cb4', lampendeckel: '#f5cf1e',
+        lappen: '#10225a', nummerFeld: '#f8f8f4', nummerRand: '#10225a', nummerSchrift: '#10225a',
+        sponsor0: '#f5cf1e', sponsor1: '#f5cf1e', sponsorHell: '#f5cf1e', banner: '#10225a', bannerSchrift: '#f5cf1e',
       },
-      // Rot (bis M8e der Werk-Lack): Dunkelrot mit silbernem Streifen
+      // Rot: Dunkelrot, vorne schräg in Silber geschnitten
       imprexaRot: {
-        lack: '#86141e', unten: '#2a2c30', streifen0: '#b9bdc3', streifen1: '#1c1c1e', akzent: '#b9bdc3', fluegel: '#86141e',
-        lappen: '#1c1c1e', nummerFeld: '#f4f4ee', nummerRand: '#1c1c1e', nummerSchrift: '#86141e',
-        sponsor0: '#b9bdc3', sponsor1: '#f4f4ee', sponsorHell: '#b9bdc3', banner: '#b9bdc3', bannerSchrift: '#86141e',
-        sponsorFeld: '#b9bdc3', sponsorFeldSchrift: '#86141e',
+        lack: '#9a1722', unten: '#26282c', streifen0: '#c3c8ce', streifen1: '#1c1c1e', akzent: '#9a1722', fluegel: '#9a1722', lampendeckel: '#9a1722',
+        lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1c1c1e', nummerSchrift: '#9a1722',
+        sponsor0: '#c3c8ce', sponsor1: '#f4f4ee', sponsorHell: '#c3c8ce', banner: '#26282c', bannerSchrift: '#c3c8ce',
       },
-      // Polar: Weiss mit orangem Akzent
+      // Polar: Weiss mit Gestöber aus orangen und grauen Quadraten
       imprexaPolar: {
-        lack: '#f1f1ec', unten: '#3a3d42', streifen0: '#ff7a1a', streifen1: null, akzent: '#ff7a1a', fluegel: '#ff7a1a',
-        lappen: '#ff7a1a', nummerFeld: '#f4f4ee', nummerRand: '#ff7a1a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#ff7a1a', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#ff7a1a', bannerSchrift: '#f4f4ee',
-        sponsorFeld: null, sponsorFeldSchrift: '#ff7a1a',
+        lack: '#f3f3ee', unten: '#3a3d42', streifen0: '#ff7a1a', streifen1: '#8d949c', akzent: '#ff7a1a', fluegel: '#f3f3ee', lampendeckel: '#ff7a1a',
+        lappen: '#3a3d42', nummerFeld: '#f8f8f4', nummerRand: '#3a3d42', nummerSchrift: '#1c1c1e',
+        sponsor0: '#ff7a1a', sponsor1: '#1c1c1e', sponsorHell: '#f4f4ee', banner: '#ff7a1a', bannerSchrift: '#f8f8f4',
       },
-      // Dunkel: Anthrazit mit grünem Akzent
+      // Dunkel: Anthrazit mit grünen Höhenlinien wie auf einer Wanderkarte
       imprexaDunkel: {
-        lack: '#3a3d42', unten: '#1f2124', streifen0: '#3fbf5a', streifen1: null, akzent: '#3fbf5a', fluegel: '#3a3d42',
-        lappen: '#3fbf5a', nummerFeld: '#f4f4ee', nummerRand: '#3fbf5a', nummerSchrift: '#1c1c1e',
-        sponsor0: '#3fbf5a', sponsor1: '#f4f4ee', sponsorHell: '#3fbf5a', banner: '#3fbf5a', bannerSchrift: '#1f2124',
-        sponsorFeld: null, sponsorFeldSchrift: '#3fbf5a',
+        lack: '#3b3f45', unten: '#1f2124', streifen0: '#5fd06a', streifen1: '#3f8a4c', akzent: '#5fd06a', fluegel: '#3b3f45', lampendeckel: '#5fd06a',
+        lappen: '#1f2124', nummerFeld: '#f4f4ee', nummerRand: '#5fd06a', nummerSchrift: '#1c1c1e',
+        sponsor0: '#5fd06a', sponsor1: '#f4f4ee', sponsorHell: '#5fd06a', banner: '#1f2124', bannerSchrift: '#5fd06a',
       },
     },
     // Feste Autofarben (für alle Lackierungen gleich)
@@ -3774,7 +3759,8 @@ export const CONFIG = {
       scheinwerfer: '#fff6d8', zusatzscheinwerfer: '#fffbe6',
       ruecklichtAus: '#9a1612', ruecklichtAn: '#ff4a30', // Rücklicht (dunkelrot, von hinten gut sichtbar) und Bremslicht (hellrot)
       rueckfahrAus: '#4a4c50', rueckfahrAn: '#ffffff',   // Rückfahrlicht aus / an (nur im Rückwärtsgang)
-      reifen: '#222224', reifenProfil: '#38393c', reifenFlanke: '#5c5d61',
+      reifen: '#1e1e20', reifenProfil: '#38393c', reifenFlanke: '#4a4b50', reifenSeite: '#2b2b2e',
+      blinker: '#e8861e', gitterHell: '#8d929a', spiegelGlas: '#8fa4b4', // M15b
       felge: '#c9ccd0', felgeDunkel: '#4a4d52', felgeVerwischt: '#8c9095', felgeMitte: '#2a2c30',
     },
   },

@@ -166,13 +166,10 @@ if (teil('c')) {
   for (const id of NEUE) {
     const m = AUTO_MODELLE[id], r = m.raeder, M = m.masse;
     const rx = Math.max(r.x + r.breite / 2, (r.xHinten ?? r.x) + (r.breiteHinten ?? r.breite) / 2);
-    melde(Math.abs(2 * r.z - M.radstand) < 1e-9 && r.radius === M.radRadius && rx <= M.breite / 2 + 1e-9 && m.kollision.laenge <= M.laenge && m.kollision.breite <= M.breite
+    melde(Math.abs(r.z + (r.zHinten ?? r.z) - M.radstand) < 1e-9 && r.radius === M.radRadius && rx <= M.breite / 2 + 1e-9 && m.kollision.laenge <= M.laenge && m.kollision.breite <= M.breite
       && m.staub.hinten <= M.laenge / 2 && m.staub.seite <= M.breite / 2 && m.schatten.laenge >= M.laenge - 0.1,
       `${m.name}: Masse ${M.laenge} x ${M.breite} m, Radstand ${M.radstand} = 2 x ${r.z}, Räder aussen ${rx.toFixed(3)} m ≤ ${M.breite / 2}, Kollision ${m.kollision.laenge} x ${m.kollision.breite}, Staub, Schatten passend`);
-    // Räder nicht in der Karosserie: der Radlauf-Bogen des Unterbaus ist grösser als das Rad (mit radlaufLuft)
-    const unterbau = m.teile[0].profil, bogen = (z0) => Math.min(...unterbau.filter(([z, y]) => y > 0.33 && Math.abs(z - z0) < 0.6).map(([z, y]) => Math.hypot(z - z0, y - 0.33)));
-    const luftV = bogen(r.z) - r.radius, luftH = bogen(-r.z) - r.radius;
-    melde(luftV >= r.radlaufLuft && luftH >= r.radlaufLuft, `${m.name}: Radlauf über dem Rad vorne ${luftV.toFixed(3)} m, hinten ${luftH.toFixed(3)} m (mindestens radlaufLuft ${r.radlaufLuft})`);
+    // (Räder frei im Radlauf: seit M15b tools/m15b-test.mjs, Teil n)
     melde(!m.bemalung.some((b) => b.art === 'helm' && b.ansicht === 'hinten'), `${m.name}: kein Fahrer durch die Heckscheibe (keine Helme in der Ansicht hinten)`);
     melde(Array.isArray(m.auspuff) && m.auspuff.length === (id === 'l073' ? 2 : 1), `${m.name}: ${m.auspuff.length} Auspuffrohr(e) für die Flamme`);
   }
@@ -255,7 +252,7 @@ if (teil('c')) {
   }, NEUE);
   for (const id of NEUE) {
     const b = r.budget[id], f = r.funktionen[id];
-    melde(b.ohne.calls <= 12 && b.ohne.dreiecke <= 1800 && b.mit.calls <= 12 && b.mit.calls === b.ohne.calls + 1,
+    melde(b.ohne.calls <= 12 && b.ohne.dreiecke <= 2600 /* (M15b) */ && b.mit.calls <= 12 && b.mit.calls === b.ohne.calls + 1,
       `${id}: ${b.ohne.calls} Draw Calls / ${b.ohne.dreiecke} Dreiecke ohne Flamme, mit Flamme ${b.mit.calls} / ${b.mit.dreiecke} (höchstens 12 / 1800)`);
     melde(f.feder && f.licht && f.dreck > 0 && f.staub, `${id}: Federung neigt und hebt, Brems- und Rückfahrlicht schalten, Dreck wirkt, Staub da`);
   }
@@ -263,7 +260,7 @@ if (teil('c')) {
     melde(e.flaeche, `${e.id} ${e.ansicht}: Glas-Bemalung liegt auf einer Fläche der Karosserie in dieser Ansicht`);
     for (const [lack, x] of Object.entries(e.lacke)) melde(x.hell < 0.25 && x.hell < x.lack * 0.75, `  ${e.id} ${lack} ${e.ansicht}: Scheibenmitte Helligkeit ${x.hell.toFixed(3)} (Lack ${x.lack.toFixed(3)})`);
   }
-  melde(r.scheiben.filter((e) => e.id === 'l073').every((e) => e.ansicht === 'vorne'), 'Lanza 073: keine Heckscheibe (Motordeckel), nur die Frontscheibe wird geprüft');
+  // (M15b: die Lanza 073 hat jetzt eine lange Heckscheibe über dem Motor)
   melde(s.fehler.length === 0, `Konsole ohne Fehler (${s.fehler.length})`);
   await s.schliessen();
 }

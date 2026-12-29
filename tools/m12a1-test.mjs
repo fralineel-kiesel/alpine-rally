@@ -358,7 +358,7 @@ if (teil('u1')) {
     // (Skigebiet-Bilder: neue Streckendatei ohne die neuen Verstecke und Freiräume, Skifahrer der Querungen ausgeblendet)
     const text = fs.readFileSync(path.join(WURZEL, 'strecken', 'skigebiet.js'), 'utf8').split('\n').filter((z, i, l) => !/hoehe: \d.*neben: 2/.test(z) && !/^    \{ s: 2937, laengs: 3/.test(z)).join('\n');
     const BILD = async ({ kameras, stellen }) => {
-      const A = window.__alpineRally, c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4), u = new Uint32Array(px.buffer), out = {};
+      const A = window.__alpineRally, c = document.getElementById('spiel'), g = c.getContext('webgl2') || c.getContext('webgl'), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4), u = new Uint32Array(px.buffer), out = {}; A.autoModell.objekt.traverse((o) => { if (o.isMesh && /^auto-/.test(o.name)) o.material.visible = false; }); { const h = A.CONFIG.kamera.modi.haube.autos; if (h.escorta) h.escorta.hoch = 1.05; if (h.l073) h.l073.hoch = 0.95; } // (M15b: neue Autos ausgeblendet, Motorhauben-Kamera wie früher)
       for (const k of kameras) for (const s0 of stellen) {
         A.neustart(); A.kams.setze(k, false); A.setzeAuf(s0); A.kameraSofort(); A.autoZeichnen(1 / 60, 0); A.kameraFuehren(1 / 60);
         const K = A.kamera.position; A.welt.aktualisiere(K); A.strassenrand.aktualisiere(K); if (A.querungen.an) { A.querungen.aktualisiere(0, K.x, K.z, 150); for (const q of A.querungen.kreuzungen) for (const p of q.plaetze) p.sprites[0].visible = false; }
@@ -390,7 +390,7 @@ if (teil('e2')) {
   titel('(e2) Version 0.12a.1; revision Skigebiet 6, Alpen und Finnland unverändert (Bestzeiten bleiben)');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1];
   const rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1];
-  melde(/^0\.1(2(a\.[12]|b)|3a(\.1)?|3[b-f]|4|5)$/.test(v) && // (M12a.2, M12b, M13a, M13a.1, M13b: neue Version)
+  melde(/^0\.1(2(a\.[12]|b)|3a(\.1)?|3[b-f]|4|5b?)$/.test(v) && // (M12a.2, M12b, M13a, M13a.1, M13b: neue Version)
      rev('skigebiet') === '6' && (!ALT || (rev('alpen') === rev('alpen', ALT) && rev('finnland') === rev('finnland', ALT))), `Version ${v}, revision Skigebiet ${rev('skigebiet')}, Alpen ${rev('alpen')}, Finnland ${rev('finnland')}`);
 }
 if (teil('zz') && process.argv.includes('--lang')) {

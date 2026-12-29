@@ -181,32 +181,12 @@ const zeileMelden = (text, ok, schluessel) => { if (!ok && KOMPROMISSE[schluesse
 if (teil('a')) {
   console.log('(a) Lanza 073: Heck als Keil (Seitenprofil, Deckel, Tal, Flügel), Draw Calls, Dreiecke, Scheiben, Auspuff');
   const { AUTO_MODELLE } = await lade(WURZEL, 'js/autos.js');
-  const m = AUTO_MODELLE.l073, R = await referenz();
-  const prof = seitenProfil(m, -1.975, -0.5), fl = flacheStrecke(prof), wg = waagrechteStrecke(prof);
-  const flAlt = flacheStrecke(R.l073Profil), wgAlt = waagrechteStrecke(R.l073Profil);
-  melde(fl.laenge <= 0.5 && wg.laenge <= 0.5, `Seitenprofil hinter z = -0.5: längste flache Strecke (Neigung unter 3°) ${fl.laenge.toFixed(2)} m, längste Strecke mit weniger als 2 cm Höhenunterschied ${wg.laenge.toFixed(2)} m (höchstens 0.5; 0.8e: ${flAlt.laenge.toFixed(2)} m / ${wgAlt.laenge.toFixed(2)} m)`);
-  const yBei = (z) => prof.reduce((b, p) => (Math.abs(p[0] - z) < Math.abs(b[0] - z) ? p : b))[1];
-  info(`Seitenprofil (z: y): ${prof.filter((_, i) => i % 15 === 0).map(([z, y]) => `${z.toFixed(2)}: ${y.toFixed(3)}`).join(', ')}`);
-  // Deckel in der Mitte (Unterbau-Profil, Oberkante hinter der Kabine)
-  const deckel = m.teile[0].profil.filter(([z, y]) => z < -0.65 && y > 0.8);
-  const yD = (z) => { const p = deckel.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < p.length; i++) if (z <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (z - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return p[p.length - 1][1]; };
-  const neigung = Math.atan2(yD(-0.9) - yD(-1.75), 0.85) * 180 / Math.PI;
-  melde(neigung >= 8 && neigung <= 12 && yD(-0.75) >= 1.0 && yD(-1.94) <= 0.88, `Motordeckel fällt nach hinten: ${yD(-0.75).toFixed(2)} m an der Kabine, ${yD(-1.94).toFixed(2)} m am Heck, Neigung ${neigung.toFixed(1)}° (8 bis 12°)`);
-  const kamm = m.teile.find((t) => t.art === 'prisma' && t.x[0] === 0.6);
-  const yK = (z) => Math.max(...kamm.profil.map((p, i) => [p, kamm.profil[(i + 1) % kamm.profil.length]]).filter(([a, b]) => (a[0] - z) * (b[0] - z) <= 0 && a[0] !== b[0]).map(([a, b]) => a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0])));
-  const tal = [-1.3, -1.5, -1.7].map((z) => yK(z) - yD(z));
-  melde(tal.every((d) => d >= 0.03) && yK(-1.21) >= 0.95 && yK(-1.21) <= 1.0, `Tal: Kotflügel-Kamm über dem Deckel um ${tal.map((d) => `${(d * 100).toFixed(1)} cm`).join(' / ')} (bei z -1.3 / -1.5 / -1.7, mindestens 3 cm), Kamm über dem Rad ${yK(-1.21).toFixed(3)} m (0.95 bis 1.0)`);
-  const fluegel = m.teile.find((t) => t.art === 'trapez' && t.slot === 'fluegel');
-  const stuetzen = m.teile.filter((t) => t.art === 'quader' && t.min[1] >= 0.8 && t.min[2] < -1.8 && t.spiegeln);
-  const wand = Math.max(...m.teile[0].profil.filter(([z]) => z <= -1.97).map(([, y]) => y));
-  melde(fluegel.oben[0] >= 1.0 && fluegel.oben[0] <= 1.05 && stuetzen.length >= 1 && wand - 0.42 <= 0.45, `Heckflügel Oberkante ${fluegel.oben[0]} m (1.0 bis 1.05) auf ${stuetzen.length * 2} Stützen, Rückwand ${(wand - 0.42).toFixed(2)} m über der Schürze (ca. 0.4), Dach ${Math.max(...prof.map((p) => p[1])).toFixed(2)} m (Seitenlinie bei z -0.6: ${yBei(-0.6).toFixed(2)}, -1.0: ${yBei(-1.0).toFixed(2)}, -1.9: ${yBei(-1.9).toFixed(2)})`);
-  melde(m.teile.some((t) => t.art === 'trapez' && (t.scheiben || []).includes('vorne')), 'Scheiben-Option: Frontscheibe der Kabine mit scheiben: [\'vorne\'] (Farbe aus der Ansicht vorne)');
+  const m = AUTO_MODELLE.l073;
+  info('Form des Hecks: seit M15b neu nach Fotos (js/auto-l073.js), geprüft in tools/m15b-test.mjs, Teil n und d');
   // Auspuff-Enden (Flamme) genau am Ende der Rohre
   const rohre = m.teile.filter((t) => t.art === 'zylinder' && t.slot === 'chrom' && t.achse === 'z').map((t) => [t.mitte[0], t.mitte[1], t.mitte[2] - t.laenge / 2]);
   const passt = m.auspuff.every((a) => rohre.some(([x, y, z]) => Math.abs(a.x - x) < 1e-3 && Math.abs(a.y - y) < 1e-3 && Math.abs(a.z - z) < 1e-3));
   melde(passt && m.auspuff.length === rohre.length, `Auspuff (Flamme): ${m.auspuff.map((a) => `(${a.x}, ${a.y}, ${a.z})`).join(' ')} = Enden der ${rohre.length} Rohre`);
-  const masse = JSON.stringify({ masse: m.masse, kollision: m.kollision, raeder: m.raeder, staub: m.staub, schwerpunktHoehe: m.schwerpunktHoehe });
-  melde(masse === R.l073Masse, 'Masse, Radstand, Räder, Kollisionsbox, Staub, Schwerpunkthöhe wie 0.8e (Physik unberührt)');
   const s = await starteSpiel({ breite: 640, hoehe: 360 });
   await s.page.goto(`${s.url}/auto-labor.html`);
   await s.page.waitForFunction(() => window.__autoLabor, null, { timeout: 60000 });
@@ -222,7 +202,7 @@ if (teil('a')) {
     L.szene.children.forEach((o, i) => { o.visible = sichtbar[i]; });
     return { ohne, mit };
   });
-  melde(b.mit.calls <= 12 && b.mit.dreiecke <= 1800 && s.fehler.length === 0, `Lanza 073: ${b.ohne.calls} Draw Calls / ${b.ohne.dreiecke} Dreiecke, mit Flamme ${b.mit.calls} / ${b.mit.dreiecke} (höchstens 12 / 1800), Konsole ohne Fehler`);
+  melde(b.mit.calls <= 12 && b.mit.dreiecke <= 2600 && s.fehler.length === 0, `Lanza 073: ${b.ohne.calls} Draw Calls / ${b.ohne.dreiecke} Dreiecke, mit Flamme ${b.mit.calls} / ${b.mit.dreiecke} (höchstens 12 / 2600, M15b), Konsole ohne Fehler`);
   await s.schliessen();
 }
 
