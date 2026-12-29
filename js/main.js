@@ -70,6 +70,7 @@ import { baueEisseen } from './eissee.js';
 import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
+import { tunnelAn, baueTunnelOptik } from './tunnel.js'; // M16b: Felstunnel (Sierra)
 import { baueSchluchtOptik } from './schlucht.js'; // M16b: Schlucht mit Brücke (Sierra)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
 import { baueAusweichen } from './ausweichen.js'; // M16b: Fahrlinie für Demofahrt und Testfahrer (nur Sierra)
@@ -187,6 +188,7 @@ szene.fog = new THREE.Fog(CONFIG.farben.dunst, CONFIG.nebel.start, CONFIG.nebel.
 // flache hellblaue Fläche unter den Bergen. Gilt für alle Materialien mit Nebel.
 // M13a: je Tageszeit eine eigene Dichte (js/tageszeit.js)
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor )', nebelShader());
+if (tunnelAn) THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('fogFactor * (', 'fogFactor * (1.0 - tunnelTief(kegelOrt()) * uKegel[24].y) * ('); // M16b: im Tunnel kein Dunst und kein Sandstaub
 const l = CONFIG.licht;
 const umgebungslicht = new THREE.AmbientLight(l.umgebungFarbe, l.umgebungStaerke);
 szene.add(umgebungslicht);
@@ -274,6 +276,8 @@ const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: re
 const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt, netz.halbBei); // M11c.1: Hangband, niedrige Stangen, Warndreieck (ohne Kanten: nichts)
 const schluchtOptik = baueSchluchtOptik(szene, strecke, welt.schlucht, welt); // M16b (ohne Daten: nichts)
 strassenrand.hindernisse.push(...schluchtOptik.hindernisse);
+const tunnelOptik = baueTunnelOptik(szene, strecke, welt.tunnel, welt); // M16b (ohne Daten: nichts)
+strassenrand.hindernisse.push(...tunnelOptik.hindernisse);
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (M11c.1: Stationen mit Kollision)
 strassenrand.hindernisse.push(...seilbahn.hindernisse);
@@ -288,6 +292,12 @@ const staub = baueStaub(szene); // Staub auf Schotter (M3a) und Wiesenweg (M3b)
 const gischt = baueStaub(szene, CONFIG.wetter.gischt, 'gischt'); // M13c: Gischt bei Regen
 // M16a: Sandsturm: Gefälle der Strasse beim Auto und ihre Höhe unter der Kamera (die Sandschwaden treiben knapp über dem Boden)
 const sandHang = [0, 0, 0], qSand = {};
+// M16b: Tunnel je Bild: Dunkelheit im Shader an (nur in der Nähe), Innenraum dunkler, kein Sand in der Röhre, Hall
+function tunnelBild() {
+  const T = welt.tunnel, C = CONFIG.tunnel, a = T.tiefe(physik.x, physik.z), k = T.tiefe(kamera.position.x, kamera.position.z), nah = (kamera.position.x - T.x) ** 2 + (kamera.position.z - T.z) ** 2 < C.sichtAb * C.sichtAb;
+  lampen.tunnel(T, nah, a, k); tageszeit.innen(kams.imCockpit ? a : 0); ton.hall(a);
+  if (regen.an) { regen.tropfen.visible = k < 0.5; if (regen.schwaden) regen.schwaden.visible = k < 0.5; }
+}
 function sandBoden() {
   const S = strecke, i = S.abfrage(physik.x, physik.z, qSand).i, a = Math.max(0, i - 10), b = Math.min(S.anzahl - 1, i + 30), g = (S.py[b] - S.py[a]) / Math.max(1, S.s[b] - S.s[a]);
   sandHang[0] = S.tx[i] * g; sandHang[1] = S.tz[i] * g; sandHang[2] = S.py[i] + (kamera.position.x - S.px[i]) * sandHang[0] + (kamera.position.z - S.pz[i]) * sandHang[1];
@@ -336,7 +346,7 @@ const reflektoren = baueReflektoren({
     { meshes: strassenrand.meshes, atlas: strassenrand.atlas, wahl: 'strassenrand' }, { meshes: absperrungen.meshes || [], atlas: absperrungen.atlas, wahl: 'absperrungen' },
     { meshes: startZiel.meshes, atlas: startZiel.atlas, wahl: 'startZiel' }, { meshes: leben.meshes, atlas: leben.atlas, wahl: 'leben' },
   ].map((t) => ({ ...t, namen: t.atlas ? t.atlas.namen : [] })),
-  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, schluchtOptik.tafel, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
+  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, schluchtOptik.tafel, tunnelOptik.tafel, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
   schwach: fangnetze.meshes.map((m) => m.material), schneewall, felder: skigebietDeko.an ? { meshes: skigebietDeko.meshes, anzahl: 11 } : null,
 });
 const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), nass: () => wetter.nass, batterie: () => (rallyF && rallyF.batterie) || einstellungen.batterie }); // (M13d: in der Rally gilt deren Wahl)
@@ -465,6 +475,7 @@ const optik = { neigX: 0, neigZ: 0 }; // Neigung zum Gelände (seit M8a: Nicken 
 // M11d: Kameras HECK (unten, kameraFuehren), VOGEL und HAUBE (js/kameras.js); STANDARD-KAMERA gilt ab neustart()
 const haubeHoch = { vor: 0, hoch: 0, blickNeigung: 0 };
 const kams = baueKameras({
+  tunnel: welt.tunnel, // M16b
   kamera, physik, flug, auto: () => auto, bodenHoehe: (x, z) => bodenHoehe(x, z), korrektur: (p, u) => kameraKorrektur(p, u),
   steigung: () => Math.tan(optik.neigX),
   // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
@@ -1400,6 +1411,7 @@ function kameraKorrektur(pos, ueberBoden = 1.0) {
   // nicht unter das Gelände
   const boden = bodenHoehe(pos.x, pos.z) + ueberBoden;
   if (pos.y < boden) pos.y = boden;
+  if (welt.tunnel) welt.tunnel.kamera(pos); // M16b: in der Röhre bleiben
 }
 
 // --- Spielschleife ---
@@ -1536,7 +1548,7 @@ const wieder = baueWiederholung({
   strecke, kamera, boden: bodenHoehe, fels: (x, z) => welt.felsHoehe(x, z), halb: (s) => netz.halbBei(s), frei: (x, z, r) => kollision.frei(x, z, r),
   wasser: (x, z) => (welt.wasser.an ? wasserTiefe(welt.wasser, x, z, bodenHoehe(x, z)) : -1), baeume: () => [...deko.nadelbaeume, ...(pflanzen.laubbaeume || [])], bauten: () => [...leben.belegt, ...(startZiel.belegt || [])],
   dinge: () => [...(pflanzen.steine || []), ...(pflanzen.felsen || []), ...(pflanzen.staemme || [])].map((h) => ({ x: h.x, z: h.z, y: h.y, h: h.h || 1.4, r: (h.b || 1.6) / 2 })).concat(kuehe.hindernisse.map((h) => ({ x: h.x, z: h.z, r: h.r, h: 1.7 }))),
-  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
+  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...schluchtOptik.meshes, ...tunnelOptik.meshes, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
 });
 const WE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, WO = {}, wq = {}; let wiederVorher = null, wiederNr = 0, wiederLeser = null, wiederLaut = 1, wiederStrafe = 0, wiederUhr = 0, wiederSchnitt = -1, wiederVV = 0, wiederAlt = -1;
 const wiederKameras = () => ['tv', ...KAMERA_MODI.filter((k) => k !== 'cockpit' || auto.innenraum)];
@@ -2099,6 +2111,7 @@ function schleife(jetzt) {
     if (regen.gewitter(dtWelt) && (def.welt === 'rennen' || def.welt === 'wiederholung')) ton.donner(1);
     if (wetter.nass && NASS_ART !== 'sandsturm' && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
     regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel', wetter.nass && NASS_ART === 'sandsturm' ? sandBoden() : null); // M13c
+    if (welt.tunnel) tunnelBild(); // M16b
     lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
     if (geist.aktiv) geist.bild(dtWelt, aufnahme.zeit, rennen.zustand !== 'bereit', physik.x, physik.z, auto.lampenStand); // M15
     renderer.render(szene, kamera);
@@ -2335,7 +2348,7 @@ window.__alpineRally = {
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   tafelberge, // M16a (Tests)
-  schluchtOptik, // M16b (Tests)
+  schluchtOptik, tunnelOptik, // M16b (Tests)
   ausweichen, // M16b (Testfahrer): Linie um die Hindernisse
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung

@@ -114,9 +114,17 @@ export function baueTageszeit(teile) {
       S.wechselMs = performance.now() - t0;
       return true;
     },
+    // M16b: im Tunnel wird der Innenraum dunkel wie nachts (f = 0 draussen … 1 tief drin); nur gerechnet, wenn sich etwas ändert
+    innen(f) {
+      if (S.zeit === 'nacht' || Math.abs(f - S.innenF) < 0.02 && !(f === 0 && S.innenF)) return; const I = teile.auto().innenraum; S.innenF = f; if (!I) return;
+      if (S.innenVon !== I) { S.innenVon = I; S.innenListe = []; I.gruppe.traverse((o) => { if (o.material && o.material.color && !S.innenListe.some((e) => e.m === o.material)) S.innenListe.push({ m: o.material, b: merke(o.material, o.material.color), art: o.material === I.tachoMaterial ? 1 : o.material === I.tripMaterial ? 2 : 0 }); }); }
+      const N = satz('nacht').ton, T1 = S.satz.ton, h = Math.pow(CONFIG.innenraum.uhrenNacht, 2.2);
+      for (let i = 0; i < S.innenListe.length; i++) { const e = S.innenListe[i], b = e.b, t = e.art === 1 ? T1.uhren : e.art === 2 ? T1.trip || T1.uhren : T1.cockpit, n = e.art === 1 ? N.uhren : e.art === 2 ? N.trip || N.uhren : N.cockpit, k = e.art === 1 ? h : 1; mal(e.m.color, b, t[0] + (n[0] * k - t[0]) * f, t[1] + (n[1] * k - t[1]) * f, t[2] + (n[2] * k - t[2]) * f); }
+    },
+    innenF: 0, innenVon: null, innenListe: [],
     // Innenraum des gefahrenen Autos im Ton der Zeit (auch nach einem Autowechsel aufrufen); die Uhren bleiben heller
     auto() {
-      const I = teile.auto().innenraum;
+      const I = teile.auto().innenraum; S.innenF = 0;
       if (!I) return;
       const H = S.satz.himmel; I.nass(S.nass && NASS_ART !== 'sandsturm', scheibenFarbe.set(H.hell || '#ffffff'), NASS_ART === 'schneesturm', S.zeit === 'nacht'); // M13c (M16a: im Sandsturm bleibt die Scheibe trocken, ohne Wischer)
       const c = S.satz.ton.cockpit, h = S.zeit === 'nacht' ? Math.pow(CONFIG.innenraum.uhrenNacht, 2.2) : 1, u = S.satz.ton.uhren.map((x) => x * h); // (M13c: Uhren nachts dunkler)

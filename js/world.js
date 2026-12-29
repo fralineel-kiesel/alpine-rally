@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
 import { wasserFlaechen, wasserSchnitt, imWasser, uferAnstieg, flussAbstand, nahSee } from './wasser.js';
+import { tunnelAn, baueTunnel } from './tunnel.js'; // M16b: Felstunnel (Streckendatei tunnel)
 import { schluchtAn, baueSchlucht } from './schlucht.js'; // M16b: Schlucht mit Brücke (Streckendatei schluchten)
 import { absturzAn, baueAbsturzKanten } from './absturz.js'; // M11c: Absturzkanten (Streckendatei absturzkanten)
 import { planeEisseen } from './eissee.js';
@@ -204,6 +205,7 @@ export function baueWelt(szene, strecke, netz) {
   welt.absturz = ABSTURZ;
   const SCHLUCHT = schluchtAn ? baueSchlucht(strecke) : null; // M16b
   welt.schlucht = SCHLUCHT;
+  const TUNNEL = tunnelAn ? baueTunnel(strecke) : null; welt.tunnel = TUNNEL;
   function hoehe(x, z) {
     const basis = basisHoehe(x, z);
     // Gewichtetes Mittel: Strassenhöhe + Profil, je näher desto wichtiger
@@ -931,6 +933,7 @@ export function baueWelt(szene, strecke, netz) {
   const STAMM = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]];
   welt.imFels = function (x, z, r = 0) {
     if (WASSER.an && imWasser(WASSER, x, z, r)) return true; // M10b: im Wasser steht auch nichts
+    if (TUNNEL && TUNNEL.drin(x, z, r + 1)) return true;
     if (SCHLUCHT && SCHLUCHT.frei(x, z, r)) return true; // M16b: in der Schlucht und am Rand auch nicht
     if (EIS.an && EIS.naheXZ(x, z)) { // M11a.1: auf dem Eissee (und knapp daneben) steht nichts
       strecke.abfrage(x, z, qe);

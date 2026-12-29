@@ -17,7 +17,8 @@ const GRAD = 180 / Math.PI;
 
 // --- Krümmung je Streckenpunkt (1/Meter, + = Rechtskurve), geglättet -----------------------
 // M11a: Ansagen mit festem Vorlauf (SPRUNG seit M10c, EIS seit M11a): eigene Ansage, zuerst in ihrer Gruppe
-const FEST = (art) => art === 'sprung' || art === 'eis' || art === 'abgrund' || art === 'skifahrer'; // (M11c: ABGRUND, SKIFAHRER)
+const NEU = new Set(['tunnel', 'tor', 'ziegen', 'schafe', 'esel', 'stiere', 'leute']); // M16b (nur Sierra): eigene Bilder, fester Vorlauf
+const FEST = (art) => art === 'sprung' || art === 'eis' || art === 'abgrund' || art === 'skifahrer' || NEU.has(art); // (M11c: ABGRUND, SKIFAHRER)
 
 export function kruemmung(strecke, glaetten = CONFIG.pacenotes.glaetten) {
   const { tx, tz, anzahl: n } = strecke;
@@ -300,6 +301,7 @@ export function berechnePaceNotes(strecke, netz, P = CONFIG.pacenotes) {
   }
   // M16b (nur Sierra): Schluchtbrücke = ABGRUND auf beiden Seiten (eigenes Bild)
   for (const k of STRECKE.schluchten || []) teile.push({ art: 'abgrund', s: k.s - k.breite / 2, sEnde: k.s - k.breite / 2, richtung: 1, symbol: 'schlucht', farbe: 'rot', varianten: [T.abgrund, ''], vorlauf: P.schluchtVor });
+  if (STRECKE.tunnel) teile.push({ art: 'tunnel', s: STRECKE.tunnel.von, sEnde: STRECKE.tunnel.von, richtung: 1, symbol: 'tunnel', farbe: 'weiss', varianten: [T.tunnel, ''], vorlauf: P.tunnelVor });
   if (T.skifahrer) for (const k of STRECKE.pistenkreuzungen || []) {
     if (!k.querung || !imRennen(k.s)) continue;
     teile.push({ art: 'skifahrer', s: k.s, sEnde: k.s, symbol: 'skifahrer', farbe: 'gelb', varianten: [T.skifahrer, ''], vorlauf: P.skifahrerVor });
@@ -457,7 +459,7 @@ export function kachelnAusNote(nt, P = CONFIG.pacenotes) {
     if (P.anzeigen[t.art] === false) continue;
     const c = t.kurven && t.kurven.length ? t.kurven[0] : null;
     const k = {
-      art: t.art, symbol: t.symbol === 'schlucht' ? t.symbol : SYMBOL[t.art] || null, richtung: t.richtung || 1, farbe: t.farbe, stufe: null,
+      art: t.art, symbol: t.symbol === 'schlucht' || NEU.has(t.art) ? t.symbol : SYMBOL[t.art] || null, richtung: t.richtung || 1, farbe: t.farbe, stufe: null,
       form: null, schneiden: t.schneiden || null, belag: null, kehrenNr: null, kehrenAnzahl: null,
       s: t.s, mitte: (t.s + t.sEnde) / 2,
     };

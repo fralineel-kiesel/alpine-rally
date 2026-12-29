@@ -462,7 +462,7 @@ export default {
     { von: 3648, bis: 3738, seite: 1, art: 'mauer', abstand: 5 },                           // aussen an der zweiten Spitzkehre: 5 m Sand, dann die Mauer
     { von: 4025, bis: 4086, seite: 1, art: 'mauer', abstand: 2.4 },                                       // Einmündung ins Dorf
     { von: 5005, bis: 5136, seite: -1, art: 'mauer', abstand: 2.4 },                                      // Abzweig Minenweg
-    { von: 5802, bis: 5942, seite: 1, art: 'mauer', abstand: 2.4 }, { von: 6015, bis: 6152, seite: -1, art: 'mauer', abstand: 2.4 }, // enge Kurven auf dem Tafelberg
+    { von: 5802, bis: 5942, seite: 1, art: 'mauer', abstand: 2.4 }, { von: 6052, bis: 6152, seite: -1, art: 'mauer', abstand: 2.4 }, // enge Kurven auf dem Tafelberg
     { von: 6925, bis: 7030, seite: -1, art: 'mauer', abstand: 2.4 },                        // Einmündung vor dem Ziel
     // Feldmauern weiter weg, nur fürs Auge
     { von: 150, bis: 330, seite: -1, art: 'mauer', abstand: 10 }, { von: 500, bis: 660, seite: 1, art: 'mauer', abstand: 12 },
@@ -474,6 +474,9 @@ export default {
   // Tiefe Schlucht quer unter der Strasse, Brücke ohne Geländer (js/schlucht.js): s = Mitte, breite = Länge der Brücke
   schluchten: [{ s: 4700, breite: 84, tiefe: 26 }],
 
+  // Felstunnel (js/tunnel.js): innen dunkel, das Licht schaltet der Fahrer selbst
+  tunnel: { von: 5951, bis: 6047 },
+
   // Rote Felsblöcke (js/felsgruppen.js, art 'rot'), mit Kollision
   felsgruppen: [
     { s: 330, seite: 1, lat: 24, hoehe: 4, art: 'rot' }, { s: 610, seite: -1, lat: 28, hoehe: 5, art: 'rot' }, { s: 900, seite: 1, lat: 20, hoehe: 3.4, art: 'rot' }, { s: 1170, seite: -1, lat: 22, hoehe: 4, art: 'rot' },
@@ -483,8 +486,8 @@ export default {
     { s: 3560, seite: 1, lat: 18, hoehe: 4, art: 'rot' }, { s: 3640, seite: -1, lat: 22, hoehe: 5, art: 'rot' }, { s: 3780, seite: 1, lat: 24, hoehe: 5.5, art: 'rot' }, { s: 3880, seite: -1, lat: 18, hoehe: 4, art: 'rot' },
     { s: 3980, seite: -1, lat: 22, hoehe: 4.6, art: 'rot' }, { s: 4430, seite: -1, lat: 24, hoehe: 5, art: 'rot' }, { s: 4640, seite: 1, lat: 26, hoehe: 5, art: 'rot' }, { s: 4800, seite: -1, lat: 22, hoehe: 4, art: 'rot' },
     { s: 4960, seite: 1, lat: 24, hoehe: 5.6, art: 'rot' }, { s: 5110, seite: 1, lat: 26, hoehe: 6, art: 'rot' }, { s: 5230, seite: -1, lat: 20, hoehe: 4, art: 'rot' }, { s: 5460, seite: 1, lat: 18, hoehe: 4.4, art: 'rot' },
-    { s: 5560, seite: -1, lat: 24, hoehe: 6, art: 'rot' }, { s: 5680, seite: 1, lat: 20, hoehe: 4.2, art: 'rot' }, { s: 5880, seite: -1, lat: 20, hoehe: 5, art: 'rot' }, { s: 5980, seite: 1, lat: 17, hoehe: 5.5, art: 'rot' },
-    { s: 6010, seite: 1, lat: 24, hoehe: 7, art: 'rot' }, { s: 6130, seite: 1, lat: 22, hoehe: 5, art: 'rot' }, { s: 6250, seite: -1, lat: 22, hoehe: 5.4, art: 'rot' }, { s: 6410, seite: 1, lat: 24, hoehe: 4.6, art: 'rot' },
+    { s: 5560, seite: -1, lat: 24, hoehe: 6, art: 'rot' }, { s: 5680, seite: 1, lat: 20, hoehe: 4.2, art: 'rot' }, { s: 5880, seite: -1, lat: 20, hoehe: 5, art: 'rot' }, 
+    { s: 6130, seite: 1, lat: 22, hoehe: 5, art: 'rot' }, { s: 6250, seite: -1, lat: 22, hoehe: 5.4, art: 'rot' }, { s: 6410, seite: 1, lat: 24, hoehe: 4.6, art: 'rot' },
     { s: 6550, seite: -1, lat: 20, hoehe: 4, art: 'rot' }, { s: 6680, seite: 1, lat: 22, hoehe: 5, art: 'rot' }, { s: 6840, seite: -1, lat: 24, hoehe: 5.4, art: 'rot' }, { s: 6960, seite: 1, lat: 20, hoehe: 4, art: 'rot' },
     { s: 7140, seite: -1, lat: 24, hoehe: 4.4, art: 'rot' },
   ],
@@ -651,7 +654,7 @@ export default {
         [3812, -1, 19.7, 1.5], [3886, -1, 12.8, 0.8], [4009, 1, 23.5, 1.2], [4101, -1, 14.1, 1.6], [4142, 1, 17.0, 1.0], [4265, 1, 21.8, 0.8],
         [4332, -1, 14.0, 0.8], [4432, 1, 16.6, 1.4], [4510, 1, 15.1, 1.1], [4585, -1, 21.1, 0.8], [4773, -1, 16.0, 1.0], [4864, -1, 17.9, 0.9],
         [4948, 1, 21.5, 1.2], [5039, -1, 21.0, 1.1], [5088, 1, 18.6, 1.0], [5183, 1, 15.4, 0.9], [5281, 1, 15.6, 1.5], [5334, -1, 16.4, 1.6], [5423, -1, 12.6, 1.8],
-        [5510, -1, 17.7, 1.8], [5686, 1, 19.0, 1.4], [5795, 1, 21.0, 0.9], [6027, 1, 22.7, 1.8],
+        [5510, -1, 17.7, 1.8], [5686, 1, 19.0, 1.4], [5795, 1, 21.0, 0.9],
         [6230, 1, 22.7, 1.2], [6285, 1, 15.5, 1.4], [6357, 1, 17.2, 1.1], [6462, 1, 15.0, 0.9], [6520, -1, 20.9, 1.5], [6630, -1, 18.5, 0.9],
         [6690, -1, 12.8, 1.2], [6797, -1, 19.8, 0.8], [7058, -1, 16.4, 0.9], [7129, 1, 14.0, 1.4], [7226, 1, 21.1, 1.9],
         [7309, -1, 23.0, 0.8],

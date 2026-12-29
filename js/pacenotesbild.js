@@ -171,6 +171,22 @@ const GROSS = {
     '###.#.#.###',
     '###.#.#.###',
   ],
+  // M16b: Tunnel (weiss): Felsbogen mit dunkler Öffnung, darin ein Scheinwerfer
+  tunnel: [
+    '...#####...',
+    '..#######..',
+    '.###ddd###.',
+    '##ddddddd##',
+    '##ddddddd##',
+    '#ddwwdyydd#',
+    '#dwwwddddd#',
+    '#dwwwdyydd#',
+    '#ddwwddddd#',
+    '#dddddyydd#',
+    '#ddddddddd#',
+    '#ddddddddd#',
+    '#ddddddddd#',
+  ],
   // M11c: Skifahrer (gelb): Männchen mit Stöcken und Ski, fährt schräg den Hang hinunter
   skifahrer: [
     '.....##....',
@@ -307,7 +323,7 @@ export function zeichneKachel(ctx, k, x, y) {
   const F = P.farben;
   const schatten = P.farbeSchatten;
   const farbe = F[k.farbe] || F.weiss;
-  const farben = { '#': farbe, w: F.weiss, g: P.farbeGesperrt, r: F.rot, d: schatten };
+  const farben = { '#': farbe, w: F.weiss, g: P.farbeGesperrt, r: F.rot, d: schatten, y: F.gelb, n: '#20180f', b: '#8a5a30' };
   const sym = GROSS[k.symbol];
   const links = k.richtung < 0;
   if (sym) {

@@ -300,6 +300,13 @@ export function baueKlangwerk(ctx) {
   }
   master.connect(limiter); limiter.connect(decke); decke.connect(ctx.destination);
   const fahrzeug = gain(C.busse.fahrzeug, master);
+  // M16b: Hall im Tunnel: zwei kurze Echos, die in sich selbst zurücklaufen (vier Bauteile, erst beim ersten Tunnel gebaut)
+  let halle = null, halleWert = 0;
+  function hall(k) {
+    const H = CONFIG.tunnel.hall; if (Math.abs(k - halleWert) < 0.02 && !(k === 0 && halleWert)) return; halleWert = k;
+    if (!halle) { halle = gain(0, master); for (const z of H.zeit) { const d = ctx.createDelay(0.2), f = filter('lowpass', H.grenze, 0.7, halle), r = gain(H.rueck, d); d.delayTime.value = z; fahrzeug.connect(d); d.connect(f); f.connect(r); } }
+    halle.gain.setTargetAtTime(k * H.pegel, ctx.currentTime, 0.06);
+  }
   const signaleRegler = gain(1, master);           // Regler SIGNALTÖNE (M7a.1)
   const signale = gain(C.busse.signale, signaleRegler);
   const musikRegler = gain(1, master);              // Regler MUSIK (M7b)
@@ -1182,6 +1189,7 @@ export function baueKlangwerk(ctx) {
     puffernStarten, puffernSofort, neuBauen, motorNeu, motorWechsel, aktualisiere, allesAus, lautstaerke, signalLautstaerke, musikLautstaerke, spitzen,
     musik: musikWerk, umgebung: umgebungWerk, setzeQuellen: (q) => umgebungWerk.setzeQuellen(q), // M7b
     blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, pfuetze: wetterTon.pfuetze, donner: wetterTon.donner, wischer: wetterTon.wischer, wetterTon, sprung,
+    hall, // M16b
     absturzTon, skifahrerTreffer, // M11c.1
     schadenTon: (art, staerke, wann) => schadenWerk.einmal(art, staerke, wann), schadenWerk, // M14
     buehne: buehnenWerk, buehneStart: () => buehnenWerk.start(), buehnenTon: (art, staerke, pan) => buehnenWerk.einmal(art, staerke, pan), buehnenSchicht: (w) => buehnenWerk.schicht(w), buehneAus: () => buehnenWerk.aus(), // M13f
@@ -1236,7 +1244,7 @@ export function baueTon({ an = true } = {}) {
     musikStatus() { return werk ? werk.musik.status() : { laeuft: false, art: '', pegel: 0 }; },
   };
   // Alle Ereignisse: ohne Ton leer, Fehler im Ton stören das Spiel nie
-  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer', 'schadenTon', 'buehneStart', 'buehnenTon', 'buehnenSchicht', 'buehneAus']) {
+  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer', 'schadenTon', 'buehneStart', 'buehnenTon', 'buehnenSchicht', 'buehneAus', 'hall']) {
     ton[name] = (a, b, c) => { if (!werk) return; try { werk[name](a, b, c); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
   }
   if (ton.an) {

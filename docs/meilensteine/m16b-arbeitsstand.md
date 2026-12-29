@@ -7,4 +7,5 @@ Ziel: Sierra mit Slalom, Schlucht, Tunnel, Dorf, Tieren, Kulisse. Version danach
 - Neue Plätze: Dorf 4070–4310, Brücke 4560–4840, Tunnel 5940–6050, Tiere 600–930 (Sprung!), 2380–2630, 4330–4530, 6380–6470, 7080–7280.
 - **Teil B fertig:** `js/schlucht.js`, Feld `schluchten` (Mitte 4700, Brücke 84 m = 4658–4742, 26 m tief), Absturz beidseitig über `absturzSchritt`, Werte `CONFIG.schlucht`, Pace-Note ABGRUND 230 m vorher.
   Baukasten für neue Bauten: `js/bauklotz.js`. Test: `tools/m16b-test.mjs --alt <0.16a> --nur j,s`.
-- Offen: C Tunnel, D Dorf, E Tiere, F Kulisse, G Tests. In G: laufende Rally aus 0.16a behält die alten Gegnerzeiten für schon gefahrene Etappen.
+- **Teil C fertig:** `js/tunnel.js`, Feld `tunnel` (5951–6047), Dunkelheit im Shader (`js/scheinwerfer.js`, nur mit Tunnel), Schraube `CONFIG.tunnel.dunkel`; Kameras `welt.tunnel.kamera`/`tauchen`, Hall `ton.hall`, Pace-Note TUNNEL 230 m vorher. Tests t, w.
+- Offen: D Dorf, E Tiere, F Kulisse, G Tests. In G: laufende Rally aus 0.16a behält die alten Gegnerzeiten für schon gefahrene Etappen.

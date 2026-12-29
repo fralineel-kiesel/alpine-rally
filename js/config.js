@@ -1535,6 +1535,24 @@ export const CONFIG = {
     farben: { band: ['#c4714a', '#a9502c', '#d9935f', '#8c3f25', '#b8623a', '#7c3b24', '#a5623a', '#b98050'], kante: '#d29a63', stein: '#b99a72', steinHell: '#d8bd92', bach: '#3f8f88', ufer: '#6f7a3a', warnRot: '#d41a1a', warnWeiss: '#f4f0e4' },
   },
 
+  // --- Felstunnel (M16b, js/tunnel.js, Streckendatei tunnel, Sierra Seca) -------
+  tunnel: {
+    dunkel: 0.016,             // DIE Schraube für die Dunkelheit im Tunnel ohne Licht: Anteil der Tages-Helligkeit (0.005 = schwarz, 0.03 = deutlich heller)
+    dunkelNacht: 0.004,        // ... nachts (dunkler als draussen im Mondlicht)
+    rampe: 13,                 // so weit (m) fällt das Tageslicht an beiden Enden hinein
+    form: [[5.6, -1.2], [5.6, 1.6], [5.0, 4.0], [3.2, 5.9], [0, 6.7]], // halber Querschnitt der Röhre: Meter neben der Mitte, Höhe über der Strasse
+    ring: 3, rauh: 0.9,        // alle so viele Meter ein Ring, so unregelmässig (m) ist der Fels innen
+    rippe: 14, reflektor: 12,  // alle so viele Meter ein Steinbogen, ein Paar Reflektoren (m)
+    breite: 78, hoehe: 19, schritt: 5, // Felsrippe: so weit nach links und rechts, so hoch (m), Streifen
+    kreis: 0.35,               // Kollision: Radius der Kreise in der Wand
+    kameraBreite: 4.3, kameraLuft: 0.75, // Kamera in der Röhre: höchstens so weit neben der Mitte, so viel Luft zur Decke (m)
+    vogel: { hoch: 4.4, naeher: 1.5, ab: 42, bis: 4, raus: [5, 32] }, // Vogelperspektive: taucht ab 42 m davor auf 4.4 m über dem Auto, nach dem Ausgang wieder hoch
+    sichtAb: 420,              // so weit (m) vor dem Tunnel beginnt die Dunkelheit zu rechnen (darüber kostet sie nichts)
+    tafel: { vor: 190, hoch: 2.3, gross: 1.5, blau: '#1c56a8' }, // Schild vor dem Tunnel (Tunnelbogen mit Licht)
+    hall: { pegel: 0.5, zeit: [0.043, 0.071], rueck: 0.46, grenze: 1900 }, // Motor-Hall: Stärke, zwei Echos (s), wie lange sie nachklingen, dumpfer ab (Hz)
+    farben: { innen: ['#8a5a40', '#7a4c36', '#96654a', '#6e4432'], band: ['#a9502c', '#8c3f25', '#c4714a', '#d9935f', '#dcaa74'], bogen: '#d8bd92', rippe: '#a08462', reflektor: '#ffb040', rot: '#d41a1a', weiss: '#f4f0e4' },
+  },
+
   // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
   // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {
@@ -2605,6 +2623,7 @@ export const CONFIG = {
     eisVor: 150,               // M11a: "EIS" (Schneeflocke) so viele Meter vor dem Anfang einer Eisstelle
     abgrundVor: 175,           // M11c: "ABGRUND" so viele Meter vor dem Anfang einer Absturzkante (Streckendatei absturzkanten)
     schluchtVor: 230,          // M16b: "ABGRUND" so viele Meter vor der Schluchtbrücke (dort ist man schnell)
+    tunnelVor: 230,            // M16b: "TUNNEL" so viele Meter vor dem Eingang (Zeit, das Licht einzuschalten)
     skifahrerVor: 175,         // M11c: "SKIFAHRER" so viele Meter vor einer Pistenkreuzung mit querenden Skifahrern
 
     // --- Zusammenfassen ---
@@ -2658,6 +2677,7 @@ export const CONFIG = {
       eng: 'ENG', weit: 'WEIT', lang: 'LANG', oeffnet: 'ÖFFNET', ziehtZu: 'ZIEHT ZU',
       schnee: 'SCHNEE', eis: 'EIS', // M11a
       abgrund: 'ABGRUND', skifahrer: 'SKIFAHRER', // M11c
+      tunnel: 'TUNNEL', // M16b
     },
   },
 

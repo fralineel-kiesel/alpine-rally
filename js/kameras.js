@@ -88,7 +88,8 @@ export function baueKameras(api) {
       if (!flug.inLuft) vg.neig += (st - vg.neig) * glatt(V.neigungGlaetten, dt);
     }
     const s = Math.sin(vg.yaw), c = Math.cos(vg.yaw);
-    vg.pos.set(physik.x - s * V.abstand, vg.y + V.hoehe, physik.z - c * V.abstand);
+    const tu = api.tunnel ? api.tunnel.tauchen(physik.x, physik.z) : 0, TV = CONFIG.tunnel.vogel, ab = tu ? V.abstand - TV.naeher * tu : V.abstand; // (M16b: im Tunnel taucht sie unter die Decke)
+    vg.pos.set(physik.x - s * ab, vg.y + (tu ? V.hoehe + (TV.hoch - V.hoehe) * tu : V.hoehe), physik.z - c * ab);
     // nicht in eine Baumkrone: Kamera rückt waagrecht zum Auto hin, bis sie draussen ist
     kronenAusweichen(vg.pos);
     // Heben über eine Krone: schnell hoch, langsam wieder runter (kein Sprung)

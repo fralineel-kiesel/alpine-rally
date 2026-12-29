@@ -1,7 +1,7 @@
 // Meilenstein 16b prüfen (Sierra: Slalom, Schlucht, Tunnel, Dorf, Hindernisse, Kulisse):  node tools/m16b-test.mjs --alt <ordner 0.16a> [--nur j,s,...]
 // (0.16a: git worktree add <ordner> 255c0e3). Chromium mit Software-Grafik; ein echtes Handy prüft das nicht. Jeder Teil läuft für sich, am
 // schnellsten mehrere zugleich mit verschiedenen --nur.
-// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten
+// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten; t Tunnel: dunkel und hell zu jeder Zeit; w Tunnel: Wände und Kameras
 import fs from 'node:fs';
 import path from 'node:path';
 import { WURZEL, starteSpiel } from './spiel-browser.mjs';
@@ -35,11 +35,13 @@ if (teil('s')) REIHE.push(async () => {
   await zugleich(AUTOS, 4, async (auto) => { const s = await sierra(auto), r = await s.page.evaluate(() => {
     const A = window.__alpineRally, S = A.strecke, P = A.physik, k = A.welt.schlucht.alle[0], q = {}, aus = { von: k.von, bis: k.bis, faelle: [] }, E = (gas, lenkung = 0) => ({ gas, bremse: 0, lenkung, handbremse: false }); A.anhalten = true;
     const setze = (m, lat, dreh, kmh) => { A.start({ countdown: false }); A.setzeAuf(m, lat); A.rennen.zustand = 'laeuft'; A.rennen.zeit = 100; A.rennen.naechsterCp = A.checkpoints.length; const p = S.punktBei(m), w = Math.atan2(p.tx, p.tz) - dreh; P.richtung = w; P.vx = Math.sin(w) * kmh / 3.6; P.vz = Math.cos(w) * kmh / 3.6; P.vVor = kmh / 3.6; A.wasserBad.sicherS = m; };
+    // (aus dem Sand: eine Spur ohne Kaktus und Stein bis zur Kante suchen)
+    const spur = (m, lat) => { for (let d = 0; d < 9; d++) { let ok = true; for (let x = m; x < k.von + 6; x += 1) { const p = S.punktBei(x), l = lat + Math.sign(lat) * d; if (!A.kollision.frei(p.x - p.tz * l, p.z + p.tx * l, 1.6)) ok = false; } if (ok) return lat + Math.sign(lat) * d; } return NaN; };
     // gerade darüber, auch am äussersten Rand der Fahrbahn
     aus.drueber = [0, 2.5, -2.5, 3.6, -3.6].map((lat) => { setze(k.von - 20, lat, 0, 170); const n = A.absturz.anzahl; for (let i = 0; i < 600 && S.abfrage(P.x, P.z, q).s < k.bis + 10; i++) A.physikSchritt(A.SCHRITT, E(1)); return [lat, A.absturz.anzahl - n, Math.round(q.s)]; });
     // hinaus: von der Brücke und aus dem Sand, beide Seiten, verschiedene Tempi und Winkel
-    for (const [m, lat] of [[k.von + 10, 0], [k.s, 0], [k.bis - 12, 0], [k.von - 25, 12], [k.von - 30, 25]]) for (const sd of [-1, 1]) for (const [grad, kmh] of [[8, 170], [25, 90], [60, 40]]) {
-      if ((lat && grad > 8) || (m > k.s && grad === 8)) continue; /* (so kurz vor dem Ende reicht der flache Winkel nicht bis zum Rand) */ setze(m, sd * lat, lat ? 0 : sd * grad * Math.PI / 180, lat ? 60 : kmh); const n = A.absturz.anzahl; let i = 0, tiefst = 9e9, weit = 0; const y0 = S.punktBei(m).h;
+    for (const [m, lat] of [[k.von + 10, 0], [k.s, 0], [k.bis - 12, 0], [k.von - 25, 12], [k.von - 12, 24]]) for (const sd of [-1, 1]) for (const [grad, kmh] of [[8, 170], [25, 90], [60, 40]]) {
+      if ((lat && grad > 8) || (m > k.s && grad === 8)) continue; /* (so kurz vor dem Ende reicht der flache Winkel nicht bis zum Rand) */ setze(m, lat ? spur(m, sd * lat) : 0, lat ? 0 : sd * grad * Math.PI / 180, lat ? 60 : kmh); const n = A.absturz.anzahl; let i = 0, tiefst = 9e9, weit = 0; const y0 = S.punktBei(m).h;
       for (; i < 2400 && A.absturz.anzahl === n; i++) { A.physikSchritt(A.SCHRITT, E(1)); weit = Math.max(weit, S.abfrage(P.x, P.z, q).s); }
       if (A.absturz.anzahl === n) { aus.faelle.push({ m, lat, sd, grad, fehlt: true, s: q.s, seite: q.seite }); continue; }
       const z0 = A.rennen.zeit, l = A.absturz.letzter; for (i = 0; i < 600 && A.wasserBad.aktiv; i++) { A.physikSchritt(A.SCHRITT, E(1)); if (i === 50) { A.autoZeichnen(1 / 60, 0); tiefst = A.autoObjekt ? 0 : 0; } if (A.wasserBad.versetzt && !aus.x) { /* */ } }
@@ -48,6 +50,38 @@ if (teil('s')) REIHE.push(async () => {
     melde(r.drueber.every((x) => x[1] === 0 && x[2] > r.bis), `${auto}: mit 170 km/h über die Brücke, 0 bis 3.6 m neben der Mitte: kein Absturz`); const weg = r.faelle.filter((f) => f.fehlt);
     melde(!weg.length && r.faelle.length === 20, `${auto}: ${r.faelle.length} Fahrten über den Rand, links und rechts, von der Brücke und aus dem Sand: alle abgestürzt ${JSON.stringify(weg.slice(0, 2))}`);
     const da = r.faelle.filter((f) => !f.fehlt); melde(da.every((f) => f.nach <= f.ab + 0.01 && f.nach <= f.weit && f.ab - f.nach <= 20.01), `${auto}: zurück 0 bis 20 m vor der Absturzstelle, nie weiter vorne`); melde(da.every((f) => f.dauer > 3.3 && f.dauer < 4 && f.neben < 3 && f.art === 'asphalt'), `${auto}: Zeit läuft ${f1(Math.min(...da.map((f) => f.dauer)))} bis ${f1(Math.max(...da.map((f) => f.dauer)))} s, danach auf dem Asphalt`); await s.schliessen(); });
+});
+
+if (teil('t')) REIHE.push(async () => {
+  titel('(t) Tunnel: ohne Licht zu jeder Tageszeit dunkel, mit Licht gut zu sehen, nichts schaltet von selbst, Ausgang heller Fleck');
+  await zugleich([['tag', ''], ['morgen', ''], ['abend', ''], ['nacht', ''], ['tag', '&wetter=regen'], ['nacht', '&wetter=regen']], 4, async ([zeit, w]) => { const s = await still(`strecke=sierra&aufloesung=320x180&zeit=${zeit}${w}`, { uhr: true });
+    const miss = (m, licht, kamera = 'heck') => s.page.evaluate(async ([m, licht, kamera]) => { const A = window.__alpineRally; if (A.hudSchalter.an) A.hudUmschalten(); A.hudSchalter.hinweis = 0; A.start({ countdown: false }); A.anhalten = true; if (licht) A.lampen.setze(licht); A.kams.setze(kamera, false); A.setzeAuf(m); A.autoZeichnen(1 / 60, 0); A.kameraSofort();
+      window.__bild(4); const gl = A.renderer.getContext(), B = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(B * H * 4); gl.readPixels(0, 0, B, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const V = A.kamera.position.clone(), hell = (vor, quer, hoch, r = 3) => { const p = A.strecke.punktBei(m + vor); V.set(p.x - p.tz * quer, p.h + hoch, p.z + p.tx * quer).project(A.kamera); const x = Math.round((V.x + 1) / 2 * B), y = Math.round((V.y + 1) / 2 * H); let sum = 0, n = 0; for (let i = -r; i <= r; i++) for (let j = -1; j <= 1; j++) { const o = ((y + j) * B + x + i) * 4; if (o >= 0 && o < px.length) { sum += px[o] * 0.3 + px[o + 1] * 0.59 + px[o + 2] * 0.11; n++; } } return sum / n; };
+      return { strasse: hell(16, 0, 0), wand: hell(18, 5, 1.4), aus: hell(6047 + 30 - m, 0, 0.5, 1), licht: A.lampen.licht }; }, [m, licht, kamera]);
+    const nichts = await miss(5975, null), aus = await miss(5975, 'aus'), an = await miss(5975, 'abblend'), fern = await miss(5975, 'fern'), draussen = await miss(5700, 'aus'), z = `${zeit}${w ? ' im Sandsturm' : ''}`;
+    melde(aus.strasse < 30 && aus.strasse > 2, `${z}: ohne Licht ist die Strasse nur zu ahnen (Helligkeit ${f1(aus.strasse)} von 255, draussen ${Math.round(draussen.strasse)})`); melde(an.strasse > 60 && an.strasse > aus.strasse * 4 && fern.strasse > 60 && an.wand > aus.wand * 2, `${z}: mit Licht ${Math.round(an.strasse)}, Fernlicht ${Math.round(fern.strasse)}, Wand ${Math.round(an.wand)}`);
+    melde(aus.aus > aus.strasse + (zeit === 'nacht' ? 3 : 40), `${z}: Ausgang als heller Fleck (${Math.round(aus.aus)})`); melde(nichts.licht === (zeit === 'nacht' ? 'abblend' : w ? nichts.licht : 'aus'), `${z}: im Tunnel schaltet nichts von selbst (Licht ${nichts.licht} wie am Start)`); melde(!s.fehler.length, `${z}: keine Fehler ${s.fehler.slice(0, 1)}`); await s.schliessen(); });
+});
+
+if (teil('w')) REIHE.push(async () => {
+  titel('(w) Tunnel: Wände halten wie Fels, von aussen kein Weg hinein, alle Kameras bleiben in der Röhre mit freier Sicht');
+  await zugleich(['rt4', 'l073'], 2, async (auto) => { const s = await sierra(auto), r = await s.page.evaluate(async () => {
+    const A = window.__alpineRally, S = A.strecke, P = A.physik, T = A.welt.tunnel, q = {}, o = {}, aus = { weit: 0, strafe: 0, wand: 0, aussen: 0, kam: {}, zu: [] }, E = (gas, lenkung = 0) => ({ gas, bremse: 0, lenkung, handbremse: false }), THREE = await import('three'); A.anhalten = true;
+    const setze = (m, lat, dreh, kmh) => { A.start({ countdown: false }); A.setzeAuf(m, lat); A.rennen.zustand = 'laeuft'; A.rennen.naechsterCp = A.checkpoints.length; const p = S.punktBei(m), w = Math.atan2(p.tx, p.tz) - dreh; P.richtung = w; P.vx = Math.sin(w) * kmh / 3.6; P.vz = Math.cos(w) * kmh / 3.6; P.vVor = kmh / 3.6; };
+    for (const m of [5953, 5970, 6000, 6030]) for (const sd of [-1, 1]) for (const grad of [6, 20, 45, 90]) for (const kmh of [50, 130]) { setze(m, 0, sd * grad * Math.PI / 180, kmh); const v0 = kmh / 3.6; let st = 0; for (let i = 0; i < 240; i++) { A.physikSchritt(A.SCHRITT, E(1)); st = Math.max(st, A.wand.strafeRest); T.lokal(P.x, P.z, o); if (o.l > 0 && o.l < T.lang) aus.weit = Math.max(aus.weit, Math.abs(o.q)); } if (st > 0) aus.strafe++; aus.wand++; }
+    // von aussen auf die Rippe zu, neben der Strasse
+    for (const l of [-24, T.lang + 24]) for (const sd of [-1, 1]) for (let lat = 9; lat < 44; lat += 5) { const vor = l < 0 ? 1 : -1, x = T.x + T.dx * l - T.dz * sd * lat, z = T.z + T.dz * l + T.dx * sd * lat; A.setzeAuf(5940); A.rennen.naechsterCp = 5; P.reset(x, z, Math.atan2(T.dx * vor, T.dz * vor)); P.vx = T.dx * vor * 22; P.vz = T.dz * vor * 22; P.vVor = 22; for (let i = 0; i < 600; i++) { A.physikSchritt(A.SCHRITT, E(1)); T.lokal(P.x, P.z, o); if (Math.abs(o.q) > 6.5 && o.l > 9 && o.l < T.lang - 9) { aus.aussen++; break; } } }
+    // Kameras: durchfahren (auch quer und schräg an der Wand) und je Bild prüfen: in der Röhre, Sicht zum Auto frei (Strahl gegen den Fels)
+    const strahl = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3(), fels = A.tunnelOptik.meshes;
+    for (const k of ['heck', 'vogel', 'haube', 'cockpit']) for (const fall of ['gerade', 'links', 'rechts', 'quer']) { A.start({ countdown: false }); A.kams.setze(k, false); A.setzeAuf(5905); let bilder = 0, zu = 0, drin = 0, steckt = 0;
+      for (let m = 5905; m < 6085; m += 0.9) { const p = S.punktBei(m), lat = fall === 'links' ? -4.2 : fall === 'rechts' ? 4.2 : 0, w = Math.atan2(p.tx, p.tz) + (fall === 'quer' ? 0.7 * Math.sin(m / 9) : 0); P.x = p.x - p.tz * lat; P.z = p.z + p.tx * lat; P.richtung = w; P.vx = p.tx * 30; P.vz = p.tz * 30; P.vVor = 30; A.autoZeichnen(1 / 33, 0.9); A.kameraFuehren(1 / 33);
+        const c = A.kamera.position; T.lokal(c.x, c.z, o); bilder++; if (o.l > 0 && o.l < T.lang && Math.abs(o.q) < 9) { drin++; if (c.y > T.y + T.steigung * o.l + T.decke(o.q) - 0.3 || Math.abs(o.q) > 5.3) steckt++; } if (k === 'haube' || k === 'cockpit') continue;
+        a.copy(c); b.set(P.x, p.h + 1.2, P.z).sub(a); const d = b.length(); strahl.set(a, b.normalize()); strahl.far = d - 0.5; strahl.near = 0; if (strahl.intersectObjects(fels, false).length) zu++; }
+      (aus.kam[k] ||= []).push([fall, bilder, drin, steckt, zu]); }
+    return aus; });
+    melde(r.weit < 5.4 && r.strafe > r.wand * 0.7, `${auto}: ${r.wand} Fahrten gegen die Tunnelwand: höchstens ${f1(r.weit)} m neben der Mitte, ${r.strafe} mal Wand-Strafe`); melde(!r.aussen, `${auto}: von aussen kommt man nicht in den Fels (${r.aussen})`);
+    for (const [k, l] of Object.entries(r.kam)) melde(l.every((x) => x[2] > 80 && !x[3] && x[4] <= x[1] * 0.02), `${auto}, ${k.toUpperCase()}: ${l.map((x) => `${x[0]} ${x[2]} Bilder drin, im Fels ${x[3]}, Sicht verdeckt ${x[4]}`).join('; ')}`); await s.schliessen(); });
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }
