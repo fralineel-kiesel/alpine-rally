@@ -61,7 +61,6 @@ export const TEXTE = {
   'licht.fern': { de: 'FERNLICHT', en: 'HIGH BEAM' },
   'licht.aus': { de: 'LICHT AUS', en: 'LIGHTS OFF' },
   'aktion.licht': { de: 'LICHT', en: 'LIGHTS' },
-  'touch.licht': { de: 'LICHT', en: 'LIGHT' },
   'tasten.lichtKnopf': { de: 'LICHT (GAMEPAD)', en: 'LIGHTS (GAMEPAD)' },
   'garage.beschleunigung': { de: 'BESCHLEUNIGUNG', en: 'ACCELERATION' },
   'garage.tempo': { de: 'HÖCHSTTEMPO', en: 'TOP SPEED' },
@@ -110,9 +109,11 @@ export const TEXTE = {
   'etappe.schaedenHinweis': { de: 'CRASHS MACHEN DAS AUTO KAPUTT', en: 'CRASHES BREAK THE CAR' },
   'etappe.wetter': { de: 'WETTER', en: 'WEATHER' },
   'etappe.wetterHinweis': { de: 'NASS RUTSCHT ES MEHR, BESTZEITEN GEMEINSAM', en: 'LESS GRIP WHEN WET, SHARED BEST TIMES' },
+  'etappe.sandHinweis': { de: 'IM SANDSTURM SIEHT MAN WENIG, BESTZEITEN GEMEINSAM', en: 'POOR VIEW IN A SANDSTORM, SHARED BEST TIMES' }, // M16a
   'wetter.trocken': { de: 'TROCKEN', en: 'DRY' },
   'wetter.regen': { de: 'REGEN', en: 'RAIN' },
   'wetter.schneesturm': { de: 'SCHNEESTURM', en: 'SNOWSTORM' },
+  'wetter.sandsturm': { de: 'SANDSTURM', en: 'SANDSTORM' }, // M16a
   'wetter.zufall': { de: 'ZUFALL', en: 'RANDOM' },
   'zeit.morgen': { de: 'MORGEN', en: 'MORNING' },
   'zeit.tag': { de: 'TAG', en: 'DAY' },
@@ -161,7 +162,7 @@ export const TEXTE = {
   'einst.aufloesungHinweis': { de: 'SCHÄRFER = WENIGER RETRO UND MEHR LAST', en: 'SHARPER = LESS RETRO AND MORE LOAD' },
   'einst.paceNotes': { de: 'PACE-NOTES', en: 'PACE NOTES' },
   'einst.paceNotesHinweis': { de: 'GLEICH WIE TASTE {taste}', en: 'SAME AS KEY {taste}' },
-  'einst.paceNotesHinweisTouch': { de: 'GLEICH WIE KNOPF NOTES', en: 'SAME AS NOTES BUTTON' }, // M9a
+  'einst.paceNotesHinweisTouch': { de: 'ZEIGT KURVEN UND GEFAHREN VORHER AN', en: 'SHOWS CORNERS AND HAZARDS IN ADVANCE' }, // M16a: kein Knopf mehr
   // M9a: Vollbild ohne Vollbild im Browser (iPhone), Touch-Knöpfe
   'einst.vollbildHome': { de: 'ZUM HOME-BILDSCHIRM HINZUFÜGEN FÜR VOLLBILD', en: 'ADD TO HOME SCREEN FOR FULLSCREEN' },
   'einst.vollbildWebApp': { de: 'VOM HOME-BILDSCHIRM: SCHON OHNE LEISTEN', en: 'FROM HOME SCREEN: ALREADY WITHOUT BARS' },
@@ -233,6 +234,9 @@ export const TEXTE = {
   'einst.schaden': { de: 'SCHADENS-ANZEIGE', en: 'DAMAGE DISPLAY' }, // M14
   'einst.schadenHinweis': { de: 'KLEINES AUTO, NUR WENN ETWAS KAPUTT IST', en: 'SMALL CAR, ONLY WHEN SOMETHING IS BROKEN' },
   'einst.minimap': { de: 'MINIMAP', en: 'MINIMAP' },
+  'einst.hudAn': { de: 'HUD', en: 'HUD' }, // M16a
+  'einst.hudAnHinweis': { de: 'ZEIT, KARTE, TACHO. GLEICH WIE TASTE {taste}', en: 'TIME, MAP, GAUGES. SAME AS KEY {taste}' },
+  'einst.hudAnHinweisTouch': { de: 'AUS: NUR NOCH DIE STRECKE, KEINE ANZEIGEN', en: 'OFF: JUST THE STAGE, NO DISPLAYS' },
   'einst.hudGroesse': { de: 'HUD-GRÖSSE', en: 'HUD SIZE' }, // M9a.2
   'einst.hudGroesseHinweis': { de: 'ZEIT, ANSAGEN, KARTE UND TACHO IM RENNEN', en: 'TIME, NOTES, MAP AND GAUGES IN RACES' },
   'wert.mittel': { de: 'MITTEL', en: 'MEDIUM' },
@@ -321,7 +325,6 @@ export const TEXTE = {
   'touch.r': { de: 'R', en: 'R' },
   'touch.start': { de: 'START', en: 'START' },
   'touch.select': { de: 'SELECT', en: 'SELECT' },
-  'touch.notes': { de: 'NOTES', en: 'NOTES' },
   'touch.kamera': { de: 'KAM', en: 'CAM' }, // M11d: Kamera wechseln (kleine Pille neben L)
   'touch.auto': { de: 'AUTO', en: 'AUTO' }, // M9a.1: klein im Knopf A bei AUTO-GAS (Mini-Schrift: nur A U T O)
   'symbole.titel': { de: 'PACE-NOTES-SYMBOLE', en: 'PACE NOTE SYMBOLS' },
@@ -499,8 +502,8 @@ export const TEXTE = {
   // M9a: dieselben Hilfezeilen im Touch-Modus (Knöpfe statt Tasten)
   'hud.touchFahren': { de: 'D-PAD: LENKEN  A: GAS  B: BREMSE', en: 'D-PAD: STEER  A: GAS  B: BRAKE' },
   'hud.touchHandbremse': { de: 'R: HANDBREMSE  L: AUF STRASSE', en: 'R: HANDBRAKE  L: BACK ON ROAD' }, // M9a.1: R/L getauscht
-  'hud.touchPause': { de: 'START: PAUSE  SELECT: HUD', en: 'START: PAUSE  SELECT: HUD' },
-  'hud.touchNotes': { de: 'NOTES: ANSAGEN', en: 'NOTES: PACE NOTES' },
+  'hud.touchPause': { de: 'START: PAUSE  SELECT: LICHT', en: 'START: PAUSE  SELECT: LIGHTS' },
+  'hud.touchKamera': { de: 'KAM: KAMERA WECHSELN', en: 'CAM: SWITCH CAMERA' }, // M16a
 
   // --- Rally (M13d) ---
   // --- Profil (M13e) ---

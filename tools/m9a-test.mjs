@@ -133,16 +133,15 @@ if (teil('a')) {
   await h.f.auf(1, await h.mitte('a')); await h.f.auf(2, await h.dpadPunkt(0)); await h.bild();
   const beide = await lies(h); await h.f.ab(1); await h.f.ab(2); await h.bild();
   melde(beide.gas === 1, `A und D-Pad ↑ zusammen: Gas ${beide.gas} (nicht doppelt)`);
-  // einmalige Aktionen im Rennen: START = Pause, SELECT = HUD, NOTES = Pace-Notes, R = zurück auf die Strasse
+  // einmalige Aktionen im Rennen: START = Pause, SELECT = Licht (M16a; HUD und Pace-Notes haben keinen Knopf mehr), R = zurück auf die Strasse
   await h.ev(() => { const A = window.__alpineRally; A.start({ countdown: false }); });
   await h.bild();
-  const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, rennen: A.rennen.zustand }; });
+  const vor = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht, rennen: A.rennen.zustand }; });
   await h.f.tippe(await h.mitte('select')); await h.bild();
-  await h.f.tippe(await h.mitte('notes')); await h.bild();
-  const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an }; });
-  melde(nach.hud !== vor.hud, `SELECT: HUD ${vor.hud ? 'an' : 'aus'} -> ${nach.hud ? 'an' : 'aus'} (wie Taste H)`);
-  melde(nach.notes !== vor.notes, `NOTES: Pace-Notes ${vor.notes ? 'an' : 'aus'} -> ${nach.notes ? 'an' : 'aus'} (wie Taste N)`);
-  await h.f.tippe(await h.mitte('select')); await h.f.tippe(await h.mitte('notes')); await h.bild(); // (wieder wie vorher)
+  const nach = await h.ev(() => { const A = window.__alpineRally; return { hud: A.hudSchalter.an, notes: A.paceNotes.anzeige.an, licht: A.lampen.licht }; });
+  melde(nach.licht !== vor.licht, `SELECT: Licht ${vor.licht} -> ${nach.licht} (wie Taste L)`);
+  melde(nach.notes === vor.notes && nach.hud === vor.hud && !(await h.lay()).el.notes, 'HUD und Pace-Notes bleiben dabei, kein Knopf NOTES');
+  for (let i = 0; i < 2; i++) { await h.f.tippe(await h.mitte('select')); await h.bild(); } await h.bild(); // (wieder wie vorher)
   // R vor dem Start (Auto steht, Rennen 'bereit'): sofort auf die Strasse; im laufenden Rennen mit Wartezeit
   const r1 = await h.ev(() => { const A = window.__alpineRally; A.physik.x += 6; return { z: A.rennen.zustand, x: A.physik.x }; });
   await h.f.tippe(await h.mitte('l')); await h.bild();
@@ -473,7 +472,7 @@ const GROESSEN = [
 ];
 // geschätzte Safe-Area-Ränder eines iPhone 16 Pro (nicht gemessen: Chromium kennt keine Notch)
 const SAFE_IPHONE = { hoch: { o: 62, r: 0, u: 34, l: 0 }, quer: { o: 0, r: 62, u: 21, l: 62 } };
-const ELEMENTE = ['dpad', 'a', 'b', 'l', 'r', 'select', 'start', 'notes'];
+const ELEMENTE = ['dpad', 'a', 'b', 'l', 'r', 'select', 'start'];
 function pruefeLayout(L, W, H, safe) {
   const T = { rand: 24, treffer: 44 };
   const probleme = [];
@@ -483,7 +482,7 @@ function pruefeLayout(L, W, H, safe) {
   const sicht = { x: Math.max(T.rand, safe.l), y: safe.o, b: W - Math.max(T.rand, safe.l) - Math.max(T.rand, safe.r), h: H - safe.o - safe.u };
   for (let i = 0; i < ELEMENTE.length; i++) {
     const e = L.el[ELEMENTE[i]];
-    const min = ['select', 'start', 'notes'].includes(ELEMENTE[i]) && L.format === 'quer' ? 36 : T.treffer; // (M9a.1: kleine Knöpfe quer ≥ 36)
+    const min = ['select', 'start'].includes(ELEMENTE[i]) && L.format === 'quer' ? 36 : T.treffer; // (M9a.1: kleine Knöpfe quer ≥ 36)
     if (e.b < min - 0.01 || e.h < min - 0.01) probleme.push(`${ELEMENTE[i]} Treffer ${e.b.toFixed(0)}x${e.h.toFixed(0)}`);
     if (!innen(e.v, e)) probleme.push(`${ELEMENTE[i]} sichtbar ausserhalb der Trefferfläche`);
     if (e.s && !innen(e.s, e)) probleme.push(`${ELEMENTE[i]} Beschriftung ausserhalb`);
@@ -500,7 +499,7 @@ function pruefeLayout(L, W, H, safe) {
   if (L.format === 'quer') {
     const naechste = Math.min(...ELEMENTE.map((n) => L.el[n]).filter((e) => e.y < L.bild.y + L.bild.h && e.y + e.h > L.bild.y)
       .map((e) => (e.x + e.b <= L.bild.x ? L.bild.x - (e.x + e.b) : e.x >= L.bild.x + L.bild.b ? e.x - (L.bild.x + L.bild.b) : 0)));
-    const unten = ['select', 'start', 'notes'].every((n) => L.el[n].y >= L.bild.y + L.bild.h);
+    const unten = ['select', 'start'].every((n) => L.el[n].y >= L.bild.y + L.bild.h);
     const hoehe = L.bild.h >= H - safe.o - safe.u - (unten ? 12 + L.el.start.h + 8 : 0) - 0.5;
     const zone = L.bild.x - 0.5 <= Math.max(130, 0) || naechste <= 8.5;
     if (!hoehe && !zone) probleme.push(`Querformat: Bild könnte grösser sein (Abstand zum nächsten Knopf ${naechste.toFixed(1)})`);

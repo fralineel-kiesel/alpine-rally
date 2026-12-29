@@ -39,6 +39,8 @@ export function zuTextur(l, { wiederholen = false, mipmaps = true } = {}) {
 }
 
 const STEIN = ['#55534f', '#77746e', '#96938b', '#b4b1a8', '#3f3d3a'];
+export const STEIN_ROT = ['#61341f', '#79462d', '#8d5e3e', '#9d7855', '#4a2618']; // M16a: roter Fels (Streckendatei deko.stein 'rot')
+const FELS_ROT = ['#552c1b', '#703e29', '#885538', '#997051', '#3f1f14'];
 
 // Bäume nach Typ (M10b, Streckendatei deko.nadelbaum / deko.laubbaum): nur noch die Masse, nach denen js/sprites.js die Bäume
 // verteilt (Zahl der Varianten, Breite je Höhe). Sie stammen von den Baum-Bildchen bis 0.13a; gezeichnet werden seit M13a.1 nur
@@ -46,8 +48,9 @@ const STEIN = ['#55534f', '#77746e', '#96938b', '#b4b1a8', '#3f3d3a'];
 const NADEL = {
   tanne: { varianten: 3, seitenVerhaeltnis: 16 / 32 }, kiefer: { varianten: 3, seitenVerhaeltnis: 16 / 32 }, fichte: { varianten: 4, seitenVerhaeltnis: 16 / 32 },
   nordwald: { varianten: 6, seitenVerhaeltnis: 16 / 32 }, schneetanne: { varianten: 3, seitenVerhaeltnis: 16 / 32 }, // (nordwald: 4 Fichten, 2 Kiefern)
+  kakteen: { varianten: 5, seitenVerhaeltnis: 22 / 32 }, // M16a: 3 Säulenkakteen, 2 Feigenkakteen
 };
-const LAUBB = { laub: { varianten: 2, seitenVerhaeltnis: 24 / 32 }, birke: { varianten: 2, seitenVerhaeltnis: 24 / 32 } };
+const LAUBB = { laub: { varianten: 2, seitenVerhaeltnis: 24 / 32 }, birke: { varianten: 2, seitenVerhaeltnis: 24 / 32 }, olive: { varianten: 2, seitenVerhaeltnis: 36 / 32 } }; // (M16a: olive)
 export const BAUM_TYPEN = { nadelbaum: Object.keys(NADEL), laubbaum: Object.keys(LAUBB) };
 export function nadelbaumMass(typ = 'tanne') {
   if (!NADEL[typ]) throw new Error(`Nadelbaum "${typ}" unbekannt (bekannt: ${Object.keys(NADEL).join(', ')})`);
@@ -59,11 +62,11 @@ export function laubbaumMass(typ = 'laub') {
 }
 
 // Steine: unregelmässige Klumpen, je 16x12 Pixel
-export function steinTextur(varianten = 3, seed = 31) {
+export function steinTextur(varianten = 3, seed = 31, toene = STEIN) {
   const B = 16, H = 12;
   const l = leinwand(B * varianten, H);
   const rnd = zufall(seed);
-  const farben = STEIN.map(hexZuRgb);
+  const farben = toene.map(hexZuRgb);
   for (let v = 0; v < varianten; v++) {
     const ox = v * B;
     const ecken = [];
@@ -91,11 +94,11 @@ export function steinTextur(varianten = 3, seed = 31) {
 // Felsbrocken: grosse, kantige Blöcke mit Flächen, Rissen und etwas Moos, je 24x20 Pixel
 const FELSBROCKEN = ['#403e3b', '#5a5752', '#77736b', '#938f85', '#2c2b28'];
 const MOOS = ['#4f6a2c', '#677f36'];
-export function felsbrockenTextur(varianten = 3, seed = 41) {
+export function felsbrockenTextur(varianten = 3, seed = 41, rot = false) {
   const B = 24, H = 20;
   const l = leinwand(B * varianten, H);
   const rnd = zufall(seed);
-  const farben = FELSBROCKEN.map(hexZuRgb), moos = MOOS.map(hexZuRgb);
+  const farben = (rot ? FELS_ROT : FELSBROCKEN).map(hexZuRgb), moos = (rot ? ['#e0ab7a', '#c98658'] : MOOS).map(hexZuRgb); // (rot: oben ausgebleicht statt Moos)
   for (let v = 0; v < varianten; v++) {
     const ox = v * B;
     // Umriss: Vieleck mit flachem Boden
@@ -891,6 +894,25 @@ export function buschTextur(seed = 83) {
     }
   }
   return { textur: zuTextur(l), varianten: N, seitenVerhaeltnis: B / H };
+}
+
+// M16a: Unterholz der Halbwüste (deko.unterholz = 'wueste'), je 16x16 Pixel, gleiche Technik: 0-1 dürrer Strauch, 2-3 Grasbüschel,
+// 4 Agave, 5 Agave mit Blütenstand, 6 kleiner roter Stein, 7 Thymian-Polster (graugrün, ein paar violette Blüten)
+export function wuestenTextur(seed = 197) {
+  const B = 16, H = 16, l = leinwand(B * 8, H), rnd = zufall(seed), f = (a) => a.map(hexZuRgb), p = (v, x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < B && y >= 0 && y < H) setze(l, v * B + x, y, c); };
+  const AST = f(['#4a3626', '#624a33', '#785d3e', '#8d704d']), HALM = f(['#7a612b', '#927a3a', '#a48f4f', '#b3a46d']), AGAVE = f(['#2a3d36', '#395047', '#4b6358', '#657a6d']), ROT = f(STEIN_ROT), POLSTER = f(['#464e32', '#59613e', '#6d734e', '#836d89']);
+  for (let v = 0; v < 2; v++) for (let i = 0; i < 11 + v * 3; i++) { // dürrer Strauch: viele dünne Zweige aus der Mitte, mit Gabeln
+    const w = -1.2 + 2.4 * i / (10 + v * 3) + (rnd() - 0.5) * 0.2, lang = 7 + rnd() * 6;
+    for (let t = 0; t < lang; t += 0.6) { const x = 8 + Math.sin(w) * t, y = 15 - Math.cos(w) * t * 0.95; p(v, x, y, AST[t < 3 ? 0 : t > lang - 3 ? 3 : 1 + (rnd() < 0.5 ? 1 : 0)]); if (t > 4 && rnd() < 0.3) p(v, x + (rnd() < 0.5 ? 1 : -1), y - 1, AST[2]); }
+  }
+  for (let v = 0; v < 2; v++) for (let i = 0; i < 13; i++) { const x0 = 5 + rnd() * 6, w = (x0 - 8) * 0.16 + (rnd() - 0.5) * 0.3, lang = 6 + rnd() * (6 + v * 3); for (let t = 0; t < lang; t++) p(2 + v, x0 + Math.sin(w) * t + w * t * t * 0.05, 15 - t, HALM[Math.min(3, Math.floor(t / lang * 3.2 + rnd() * 0.9))]); }
+  for (let v = 4; v < 6; v++) { // Agave: spitze, dicke Blätter als Fächer; 5 dazu ein hoher Blütenstand
+    if (v === 5) { for (let y = 1; y < 12; y++) p(v, 8, y, AST[y < 6 ? 2 : 1]); for (const [x, y] of [[6, 2], [7, 1], [9, 1], [10, 2], [6, 5], [7, 4], [9, 3], [10, 4], [8, 0]]) { p(v, x, y, HALM[2]); p(v, x, y + 1, HALM[1]); } }
+    for (let i = 0; i < 9; i++) { const w = -1.42 + 2.84 * i / 8, lang = 8 - Math.abs(i - 4) * 0.15; for (let t = 0; t < lang; t += 0.5) { const b = t < lang * 0.5 ? 1 : 0; for (let q = -b; q <= b; q++) p(v, 8 + Math.sin(w) * t + Math.cos(w) * q * 0.7, 15 - Math.cos(w) * t + Math.sin(w) * q * 0.7, AGAVE[q < 0 ? 3 : t > lang - 1.5 ? 0 : i % 2 ? 1 : 2]); } }
+  }
+  for (let y = 5; y < H; y++) for (let x = 0; x < B; x++) { const d = Math.hypot((x + 0.5 - 8) / 7.4, (y + 0.5 - 15) / 9); if (d > 0.9 + 0.12 * Math.sin(Math.atan2(y - 15, x - 8) * 5)) continue; const h = -(x - 8) * 0.08 - (y - 11) * 0.12 + (rnd() - 0.5) * 0.3; p(6, x, y, ROT[h > 0.5 ? 3 : h > 0.1 ? 2 : h > -0.35 ? 1 : 0]); }
+  for (let y = 8; y < H; y++) for (let x = 1; x < 15; x++) { const r = Math.abs(x + 0.5 - 8) / 7; if (y < 8 + r * r * 7 + rnd() * 1.4 || rnd() < 0.08) continue; p(7, x, y, POLSTER[y < 10 + r * r * 7 && rnd() < 0.35 ? 3 : rnd() < 0.4 ? 0 : rnd() < 0.6 ? 1 : 2]); }
+  return { textur: zuTextur(l), varianten: 8, seitenVerhaeltnis: 1 };
 }
 
 // M10b.1: Unterholz im nordischen Wald (nur Strecken mit deko.unterholz = 'nordisch'), je 16x16 Pixel, Boden unten,

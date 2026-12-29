@@ -1,15 +1,20 @@
 // Strecken-Register (seit M10a): welche Strecken gibt es, und welche ist gerade dran?
-// Eine neue Strecke: Datei unter strecken/ (Format: docs/strecken-format.md) und hier ein Eintrag.
+// Eine neue Strecke: Datei unter strecken/ (Format: docs/strecken-format.md) und hier ein Eintrag (nass = wie REGEN dort heisst, gleich
+// wie das Feld wetter der Streckendatei, fehlt = regen; so kennen Rally und Geister das Zeichen, ohne die Strecke zu laden).
 // Seit M10b: Die gewählte Etappe (Menü ETAPPE) steht im Browser unter "alpineRally.etappe" (Strecken-Id); das Spiel
 // baut beim Laden genau diese eine Strecke. Andere Strecken lädt es nur, wenn sie gebraucht werden (Etappenwahl).
 
 export const STRECKEN = [
   { id: 'alpen', datei: 'alpen.js' },
   { id: 'finnland', datei: 'finnland.js' },
-  { id: 'skigebiet', datei: 'skigebiet.js' }, // M11b: Skigebiet (ersetzt den Gletscher aus M11a)
+  { id: 'skigebiet', datei: 'skigebiet.js', nass: 'schneesturm' }, // M11b: Skigebiet (ersetzt den Gletscher aus M11a)
+  { id: 'sierra', datei: 'sierra.js', nass: 'sandsturm' }, // M16a: Sierra Seca
 ];
 
 export const SPEICHER_ETAPPE = 'alpineRally.etappe'; // gewählte Strecke (Id), Standard: die erste (Alpen)
+
+// Wie heisst schlechtes Wetter auf dieser Strecke? 'regen', 'schneesturm' oder 'sandsturm' (M16a)
+export const nassArtVon = (id) => (STRECKEN.find((e) => e.id === id) || {}).nass || 'regen';
 
 // Gewählte Strecken-Id aus dem Speicher (fehlt, unbekannt oder kein Speicher: die erste)
 export function gewaehlteId() {

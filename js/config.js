@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.15b';
+export const VERSION = '0.16a';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -307,7 +307,8 @@ export const CONFIG = {
     stadel: 'heustadel',       // kleiner Schuppen: heustadel, holzschuppen
     nadelbaum: 'tanne',        // Nadelbaum: tanne, kiefer, fichte, nordwald (M10b.1: Fichten und Kiefern gemischt)
     laubbaum: 'laub',          // Laubbaum: laub, birke
-    unterholz: null,           // M10b.1: Unterholz (Farn, Heide, Stümpfe, Totholz, Schilf): null = keins, 'nordisch'
+    unterholz: null,           // M10b.1: Unterholz (Farn, Heide, Stümpfe, Totholz, Schilf): null = keins, 'nordisch', 'wueste' (M16a)
+    stein: 'grau',             // M16a: Farbe von Steinen und Felsbrocken: 'grau' oder 'rot'
     tierschild: 'allgemein',   // M10b.1: Tier-Warnschild: 'allgemein' (Kuh-Silhouette) oder 'elch'
     ...(S.deko || {}),
   },
@@ -368,8 +369,8 @@ export const CONFIG = {
     einzelFern: N.sprites.einzelFern, // ... und weiter weg (fehlt = 0.06); kleiner = Tannen stehen in Gruppen
     gruppe: N.sprites.gruppe,         // M11b.1: [von, bis] Tannen je Gruppe um jede gewürfelte Tanne (fehlt = keine Gruppen, Streckendatei)
     gruppeRadius: N.sprites.gruppeRadius ?? 8, // ... in diesem Umkreis (Meter, dazu 2.5 m Mindestabstand)
-    tannenHoehe: [8, 15],      // Höhe von bis (Meter)
-    laubHoehe: [7, 11],
+    tannenHoehe: N.sprites.tannenHoehe ?? [8, 15], // Höhe von bis (Meter; M16a: Streckendatei darf ändern, z. B. Kakteen)
+    laubHoehe: N.sprites.laubHoehe ?? [7, 11],
     steinHoehe: [0.8, 2.2],
     helligkeit: 1.0,           // Helligkeit der Sprites
   },
@@ -506,6 +507,11 @@ export const CONFIG = {
       birkengruen: { toene: ['#35592b', '#4a7538', '#669447', '#85b05a', '#aacb78'] },
       golden:    { toene: ['#8a6a1c', '#a8842a', '#c29f38', '#d8bb4a', '#ead75e'], ausreisser: true, hell: 0.8 },
       gelblich:  { toene: ['#42431d', '#5e5d28', '#7c7834', '#999145', '#b5aa5c'], ausreisser: true, hell: 0.9 },
+      silber:    { toene: ['#434d34', '#5b6847', '#79875f', '#98a57c', '#bbc69e'] }, // M16a: Olivenlaub
+      silberdunkel: { toene: ['#3b4630', '#515f3f', '#6c7a50', '#89976a', '#a9b588'] },
+      kaktus:    { toene: ['#2c4a26', '#3e6632', '#548240', '#71a052', '#97be6c'] },
+      kaktusblau: { toene: ['#2f4c3c', '#42684f', '#588566', '#74a27e', '#9ac29c'] },
+      opuntie:   { toene: ['#46582a', '#617a38', '#7f9a48', '#9fb85c', '#c2d47c'] },
       duerr:     { toene: ['#4a382a', '#5f4a36', '#776049', '#8d775c', '#a08b6e'], ausreisser: true, duerr: true, stamm: ['#3a3129', '#685a4a'] },
     },
     arten: {
@@ -540,6 +546,19 @@ export const CONFIG = {
       birke: {
         bau: 'laub', seed: 43, formen: 6, breite: 0.94, helligkeit: 1.15, haufen: 10, haufenR: 0.185, haufenHoch: 0.72, streuung: 0.29, rauh: 0.6, kroneUnten: 0.34, stammBis: 0.82, schief: 0.1, krone: [0.3, 0.45],
         familien: { birkengruen: 5, laubgruen: 3, oliv: 2, golden: 1.4, duerr: 0.6 }, stammFarben: ['#d9d6cc', '#fffdf6'], fleck: '#2b2723',
+      },
+      // M16a (Sierra Seca): Olivenbaum (breite, silbrige Krone auf kurzem, dickem Stamm), Säulenkaktus, Feigenkaktus (fleck = Früchte)
+      olive: {
+        bau: 'laub', seed: 61, formen: 6, breite: 1.0, helligkeit: 1.2, haufen: 9, haufenR: 0.23, haufenHoch: 0.62, streuung: 0.29, rauh: 0.75, kroneUnten: 0.3, stammBis: 0.5, schief: 0.1, krone: [0.26, 0.35],
+        familien: { silber: 6, silberdunkel: 4, duerr: 1.2 }, stammFarben: ['#4c3c2e', '#86705a'],
+      },
+      kaktus: {
+        bau: 'kaktus', seed: 71, formen: 7, breite: 0.86, helligkeit: 1.15, kroneUnten: 0, schief: 0, krone: [0, 0.1],
+        familien: { kaktus: 5, kaktusblau: 3, duerr: 0.5 }, stammFarben: ['#5a4634', '#8a7050'],
+      },
+      opuntie: {
+        bau: 'opuntie', seed: 73, formen: 6, breite: 1.35, helligkeit: 1.15, kroneUnten: 0, schief: 0, krone: [0, 0.2],
+        familien: { kaktus: 4, opuntie: 5, duerr: 0.5 }, stammFarben: ['#6a5238', '#947650'], fleck: '#c83a3c',
       },
     },
   },
@@ -1081,7 +1100,7 @@ export const CONFIG = {
     //   geradeaus (M3a.2): Geradeauslauf-Hilfe (auto.geradeauslauf) mal diesem Wert (unter 1 = schiebt nach
     //   dem Loslassen der Lenkung länger seitlich, 0 = wie vor M3a.2)
     // (fehlen sie, gilt 1 = wie bisher; Asphalt, Bankett und Gras sind darum unverändert)
-    schotter: { grip: 0.8, rollen: 0.35, rollenTempo: 0.01, rueckwaerts: 1.2, heck: 0.8, stabilitaet: 0.5, geradeaus: 0.4 },
+    schotter: { grip: 0.8, rollen: 0.35, rollenTempo: 0.01, rueckwaerts: 1.2, heck: 0.8, stabilitaet: 0.5, geradeaus: 0.4, ...(S.untergrund && S.untergrund.schotter) }, // (M16a: einzelne Werte je Strecke, wie beim Schnee)
     // Wiesenweg (M3b): Erde und Gras – stumpfer und schwammiger als Schotter, wenig Haftung, kaum Bremswirkung
     // (rollen klein), aber nicht wie Eis: Heck und Stabilität so, dass er kontrollierbar driftet.
     // Gemessen mit tools/belag-test.mjs: weniger Grip allein machte das Auto nur träger (Drift 3° statt 8° auf
@@ -1103,6 +1122,10 @@ export const CONFIG = {
     // Strafe; im Schritttempo bremst er wenig (rollen klein), rückwärts kräftig (rueckwaerts): man kommt immer heraus.
     //   rollenQuadrat (M11b.1, freiwillig): Widerstand zusätzlich mal Tempo² (m/s² je (m/s)²): langsam kaum, schnell sehr stark
     tiefschnee: { grip: 0.38, rollen: 1.2, rollenTempo: 0.7, rueckwaerts: 2.6, heck: 0.85, stabilitaet: 0.6, geradeaus: 0.4, traktion: 1.0, ...(S.untergrund && S.untergrund.tiefschnee) },
+    // M16a: Tiefsand neben der Strasse (Streckendatei strassenrand.tiefsand, Sierra Seca): im Schritttempo kommt man gut voran (mit
+    // Vollgas ca. 30 km/h), schnell bremst er stark (rollenTempo), ohne Wand-Strafe; rückwärts kräftig, niemand bleibt stecken.
+    // Alle Autos haben hier gleich viel Vortrieb (kein Eintrag in getriebe.allrad), Hinterradantrieb ist nicht im Nachteil.
+    tiefsand: { grip: 0.62, rollen: 1.0, rollenTempo: 0.5, rollenQuadrat: 0.002, rueckwaerts: 2.6, heck: 0.9, stabilitaet: 0.7, geradeaus: 0.5, ...(S.untergrund && S.untergrund.tiefsand) },
   },
 
   // --- Wetter (M13c, js/wetter.js) ------------------------------------------
@@ -1127,6 +1150,15 @@ export const CONFIG = {
         asphalt:    { grip: 0.85, heck: 0.95, bremsen: 0.85, rollen: 1.2 },
         schotter:   { grip: 0.9, heck: 0.97, bremsen: 0.95 },
       },
+      // M16a: Sandsturm (Sierra Seca): eine dünne Sandschicht auf allem, etwas weniger Griff
+      sandsturm: {
+        asphalt:    { grip: 0.92, heck: 0.95, bremsen: 0.9, rollen: 1.1 },
+        bankett:    { grip: 0.93, bremsen: 0.95 },
+        schotter:   { grip: 0.93, heck: 0.97, bremsen: 0.94, rollen: 1.1 },
+        tiefsand:   { grip: 0.96 },
+        gras:       { grip: 0.95, bremsen: 0.97 },
+        wiesenweg:  { grip: 0.93, heck: 0.97, bremsen: 0.95 },
+      },
     },
     // Aussehen je Tageszeit (js/tageszeit.js legt es über den Look der Strecke): oben = Himmel, dunst = Horizont und Nebel, hell/dunkel =
     // Wolkendecke, licht = Umgebungslicht (Farbe, Stärke) und Rest-Sonne (Stärke), sicht = [Dunst ab Meter, dichtester Dunst bei Meter, wie dicht 0..1],
@@ -1144,6 +1176,12 @@ export const CONFIG = {
         abend: { oben: '#4f4f66', dunst: '#77738a', hell: '#706b82', dunkel: '#474660', licht: ['#a09cb8', 1.05, 0.18], sicht: [5, 300, 0.94], berge: [0.965, 0.03], cockpit: 0.44 },
         nacht: { oben: '#0b0f1a', dunst: '#131927', hell: '#1a2131', dunkel: '#0c101a', licht: ['#6a84c0', 0.1, 0.03], sicht: [10, 300, 0.92], berge: [0.94, 0.05], cockpit: 0.02 },
       },
+      sandsturm: { // M16a: die Luft ist gelb und dick, die Sonne nur noch ein heller Fleck
+        morgen: { oben: '#b48a5c', dunst: '#d8b184', hell: '#cfa676', dunkel: '#a67d50', licht: ['#ecc8a0', 1.7, 0.4], sicht: [5, 250, 0.95], berge: [0.95, 0.04], cockpit: 0.72 },
+        tag: { oben: '#bd8c4e', dunst: '#dcb072', hell: '#d2a262', dunkel: '#a97c42', licht: ['#f0cd98', 1.75, 0.45], sicht: [6, 265, 0.95], berge: [0.95, 0.04], cockpit: 0.78 },
+        abend: { oben: '#7a3f2a', dunst: '#b0623a', hell: '#a05a36', dunkel: '#6c3626', licht: ['#e09468', 1.15, 0.25], sicht: [5, 250, 0.95], berge: [0.95, 0.04], cockpit: 0.46 },
+        nacht: { oben: '#120d0c', dunst: '#1f1713', hell: '#2a1f18', dunkel: '#140e0c', licht: ['#8a7c88', 0.12, 0.03], sicht: [8, 270, 0.92], berge: [0.92, 0.06], cockpit: 0.02 },
+      },
     },
     decke: { gross: 0.9, tempo: [0.012, 0.005], stufen: 5 }, // Wolkendecke: Grösse der Wolken (kleiner = grösser), Zug, Helligkeitsstufen
     schatten: 0.16,            // so dunkel sind Schatten unter der Wolkendecke (statt 0.5 bis 0.75)
@@ -1157,6 +1195,10 @@ export const CONFIG = {
     tropfen: { anzahl: 2400, box: [12, 7, 12], vor: [7, 11], fall: [1.6, -13, 0.9], dauer: 0.028, breit: 0.014, farbe: '#d4dde6', hell: 0.62, imLicht: 1.1 },
     // Schneesturm (Skigebiet): dieselbe Technik wie die Tropfen; boe = Böen: Wind mal [schwach, stark], alle so viele Sekunden (nur Aussehen und Ton)
     flocken: { anzahl: 5200, box: [13, 7, 13], vor: [6, 10], fall: [7, -2.6, 4], dauer: 0.0055, breit: 0.034, farbe: '#ffffff', hell: 0.95, imLicht: 1.5, boe: { wind: [0.55, 1.9], alle: [3.5, 8] } },
+    // Sandsturm (M16a): Sandkörner als waagrechte Striche (wie die Tropfen, aber quer), dazu Schwaden: flache Sandwolken, die über Boden und
+    // Strasse treiben (zahl, halbe Kantenlänge des Felds um die Kamera, Grösse [breit, hoch] in m, Höhe über dem Boden, dicht 0..1)
+    sandkoerner: { anzahl: 4200, box: [13, 5, 13], vor: [6, 10], fall: [19, -1.1, 8], dauer: 0.011, breit: 0.016, farbe: '#f0cf98', hell: 0.8, imLicht: 1.2, boe: { wind: [0.6, 1.7], alle: [3, 7] } },
+    schwaden: { zahl: 46, feld: 42, groesse: [[7, 15], [1.0, 2.4]], hoch: [0.2, 1.5], dicht: 0.62, tempo: 0.62, farbe: '#e6bd80' },
     // Gischt hinter den Hinterrädern (gleiche Technik und Bedeutung wie der Block "staub"): ruhig = Stärke bei 108 km/h, mehr Tempo = mehr
     gischt: {
       an: true, max: 160, seed: 911, farbe: '#eef4f8', schwallErde: '#93714b', fall: 4.5, // (fall = fällt so schnell wieder herunter, schwallErde = Pfütze auf Schotter)
@@ -1183,17 +1225,18 @@ export const CONFIG = {
       rollen: { pegel: 0.2, mitte: 2300, bezug: 38, belaege: { asphalt: 1, bankett: 0.7, schotter: 0.65, wiesenweg: 0.6, gras: 0.5 } }, // nasses Zischen der Reifen
       trockenAnteil: 0.75,     // das trockene Rollgeräusch ist bei Nässe so laut
       sturm: { aussen: 0.3, innen: 0.18, ruhig: 0.35, hz: [330, 620], q: 2.2, zischen: 0.035 }, // Wind im Schneesturm: Pegel, in ruhigen Momenten so leise, Heulen (Hz), feines Zischen
+      sandsturm: { aussen: 0.32, innen: 0.17, ruhig: 0.4, hz: [230, 460], q: 1.6, zischen: 0.075 }, // M16a: tiefer und breiter, dazu rieselt Sand ans Blech
       wischer: { pegel: 0.035, hz: [520, 900], dauer: 0.42 },                    // Wischer: leises Schaben bei jedem Hin und Her
       donner: { pegel: 0.55, dauer: 3.2, hell: [260, 60] },                     // Donner
       platsch: { pegel: 0.42, dauer: 0.5, hell: [3800, 500] },                  // durch eine Pfütze
     },
-    zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff' }, // Farbe von Tropfen und Flocke bei den Bestzeiten
+    zeichen: { regen: '#6fb4ff', schneesturm: '#e8f2ff', sandsturm: '#f2b65a' }, // Farbe von Tropfen, Flocke und Sandwelle bei den Bestzeiten
   },
 
   // --- Staub auf Schotter (Meilenstein 3a, js/staub.js) -------------------
   staub: {
     an: true,                  // false = kein Staub
-    max: 60,                   // höchstens so viele Wölkchen gleichzeitig
+    max: S.strassenrand && S.strassenrand.tiefsand ? 110 : 60, // höchstens so viele Wölkchen gleichzeitig (M16a: im Tiefsand mehr)
     seed: 909,                 // Zufallszahl
     farbe: '#d6ccb4',          // helles Staub-Beige
     proSekunde: 55,            // so viele Wölkchen pro Sekunde bei voller Stärke
@@ -1216,6 +1259,8 @@ export const CONFIG = {
       schnee: { farbe: '#f4f8ff', staerke: 0.85 },     // M11a: weisser Schneestaub
       eis: { farbe: '#dceaf6', staerke: 0.12 },        // M11a: auf Eis kaum Staub (nur ein Hauch Eiskristalle)
       tiefschnee: { farbe: '#ffffff', staerke: 1.3 },  // M11a.1: Tiefschnee: viel weisser Pulverschnee
+      // M16a: Tiefsand: dicke Wolke schon bei langsamer Fahrt (ruhig statt staub.ruhig), grössere Wölkchen (gross = mal die Grösse)
+      tiefsand: { farbe: '#dcae70', staerke: 1.3, ruhig: 1.7, gross: 1.5 },
     },
   },
 
@@ -1465,6 +1510,8 @@ export const CONFIG = {
     farbeDunkel: '#c8460a',    // Kante, Maschen-Schatten
     pfosten: '#3a3d44',        // Pfosten dunkelgrau
     leuchten: '#3a1404',       // etwas Eigenlicht, damit das Orange auch im Schatten leuchtet
+    // Trockenmauer (M16a, art 'mauer', Sierra Seca): Abstand hinter dem Bankett, Höhe und Dicke (m), bruch = so oft ist ein Stück eingefallen
+    mauer: { seed: 1650, abstand: 1.3, hoehe: 0.95, dicke: 0.7, bruch: 0.1, farben: ['#d6b88a', '#c4a070', '#b78c5e', '#cfae80', '#a98058'], fuge: '#6e4a30' },
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------
@@ -1599,7 +1646,11 @@ export const CONFIG = {
     schneeAb: 0.55,            // Flächen, die flacher sind als das (Normale nach oben), tragen Schnee
     fels: ['#5d636e', '#4b505a', '#6c727d'], schnee: '#f2f6fc', schneeSchatten: '#d4deec',
     schneeTief: '#b9c8de',     // Schneehaufen (M12a.1): steile Seite im Schatten (hebt sich vom Hang ab)
+    rot: ['#a4522e', '#8a4226', '#b9653c'], rotOben: '#dba673', // M16a: rote Felsblöcke (art 'rot')
   },
+
+  // --- Tafelberge (M16a, js/tafelberge.js, Streckendatei tafelberge): Farben der vier Felsbänder und des flachen Dachs ------
+  tafelberge: { farben: ['#a9502c', '#8c3f25', '#c4714a', '#d9935f'], dach: '#dcaa74' },
 
   // --- Skipiste (M11a.1, js/skipiste.js): reine Deko am Hang (Streckendatei skipiste), keine Kollision, kein Ton -------
   skipiste: {
@@ -1629,6 +1680,7 @@ export const CONFIG = {
     seed: Z.strassenrand,  // Zufallszahl für Zaun-Felder, Lücken, Tore, kaputte Latten (Streckendatei)
     schneewall: (S.strassenrand && S.strassenrand.schneewall) || null, // M11a: Schneewall (Streckendatei, nur Gletscher)
     tiefschnee: !!(S.strassenrand && S.strassenrand.tiefschnee), // M11a.1: neben der Strasse Tiefschnee statt Gras (Gletscher)
+    tiefsand: !!(S.strassenrand && S.strassenrand.tiefsand), // M16a: neben der Strasse Tiefsand statt Gras (Sierra Seca)
     abstand: 6.0,              // Abstand Strassenmitte -> Vorderkante Leitplanke (Bankett endet bei 5.5).
                                // Zaun und Schilder stehen etwas dahinter (siehe versatz)
     puffer: 20,                // so viele Meter vor/nach einer gesperrten Kurve ("nicht schneiden") bleibt die Innenseite frei
@@ -1950,7 +2002,7 @@ export const CONFIG = {
           ruettelnNeigen: 0.15,  // ... und so viele Grad hin und her
           ruettelnAb: 3, ruettelnVoll: 25, // ... ab so viel m/s, voll ab so viel m/s
           ruettelnHz: 9, ruettelnJeMeter: 0.45, // ... Stösse je Meter, höchstens so viele je Sekunde
-          belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1 }, // je Belag (fehlt = 0, Asphalt: ruhig)
+          belag: { schotter: 1, schnee: 0.8, eis: 0.3, wiesenweg: 1.2, gras: 1.3, bankett: 1, piste: 0.9, tiefschnee: 1, tiefsand: 1.2 }, // je Belag (fehlt = 0, Asphalt: ruhig)
           kopfSeite: 0.01,       // der Kopf wird dabei bis so viele Meter zur Seite ...
           kopfHoch: 0.006,       // ... und auf und ab geschoben (nahe Teile bewegen sich mehr als ferne: wirkt räumlich)
           grenze: 7,             // am Boden alles zusammen höchstens so viele Bildpunkte auf oder ab (weich): die Uhren bleiben im Bild
@@ -2705,7 +2757,8 @@ export const CONFIG = {
 
   // --- Rally (M13d): mehrere Etappen gegen erfundene Gegner (js/rally.js Plan und Speicher, js/gegner.js Zeiten) ---
   rally: {
-    laengen: [3, 6],           // Etappen je Rally (6 = jede Strecke zweimal)
+    laengen: [4, 8],           // Etappen je Rally (8 = jede Strecke zweimal; M16a: vier Strecken)
+    laengenAlt: [3, 6],        // nicht ändern: Rallys und Bestenlisten bis 0.15b (drei Strecken) bleiben gültig
     strafe: 30,                // Sekunden Strafe, wenn eine Etappe abgebrochen wird und der Neustart schon weg ist
     serviceNach: 2,            // Service-Park nach jeder so vielten Etappe (nie nach der letzten)
     // DIE Schraube für die Stärke der Gegner: mal alle Gegnerzeiten (1.08 = 8 % langsamer, 0.94 = 6 % schneller)
@@ -2718,6 +2771,9 @@ export const CONFIG = {
       alpen: { zeit: 143.58, auto: 'delto' },      // 2:23.58
       finnland: { zeit: 175.98, auto: 'delto' },   // 2:55.98
       skigebiet: { zeit: 204.41, auto: 'rt4' },    // 3:24.41
+      // VORLÄUFIG (M16a): Lino ist hier noch nicht gefahren. Geschätzt aus dem Testfahrer (262.0 s) mal dem Mittel der drei anderen
+      // Strecken (Lino / Testfahrer = 0.88, 1.10, 1.03). Nach deiner ersten guten Fahrt hier deine Zeit in Sekunden und dein Auto eintragen
+      sierra: { zeit: 262.5, auto: 'rt4' },        // 4:22.50
     },
     // So schnell ist der Testfahrer mit jedem Auto (Sekunden, tools/m13d-eichung.mjs): Es zählt nur das Verhältnis der Autos zueinander,
     // damit eine Stufe mit jedem Auto etwa gleich schwer ist. (Lanza 073 in Finnland: aus dem vorsichtigen Stil, schneller rutscht er hinaus)
@@ -2725,11 +2781,12 @@ export const CONFIG = {
       alpen: { rt4: 162.7, delto: 162.6, escorta: 164.0, l073: 162.1, imprexa: 162.6 },
       finnland: { rt4: 160.5, delto: 160.6, escorta: 161.3, l073: 162.0, imprexa: 160.2 },
       skigebiet: { rt4: 199.1, delto: 200.0, escorta: 212.0, l073: 213.7, imprexa: 199.5 },
+      sierra: { rt4: 262.0, delto: 263.3, escorta: 263.8, l073: 264.6, imprexa: 262.2 }, // (Lanza 073: wie in Finnland, schneller rutscht er dem Testfahrer weg)
     },
-    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042 }, // so viel langsamer sind alle bei Regen bzw. Schneesturm (Testfahrer)
+    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042, sierra: 1.025 }, // so viel langsamer sind alle bei Regen, Schneesturm, Sandsturm (Testfahrer)
     nacht: 1.015,              // ... und in der Nacht
     // Anteil der Etappenzeit bis zu jedem Checkpoint (Testfahrer): daraus kommen die Zwischenzeiten der Gegner
-    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774] },
+    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774], sierra: [0.216, 0.307, 0.492, 0.633, 0.838] },
     feld: {
       vorne: 0.01,             // der schnellste Gegner einer Etappe liegt höchstens so weit neben dem Anker (0.01 = 1 %)
       hinten: [0.09, 0.11],    // der langsamste liegt so weit hinter dem Anker
@@ -2740,15 +2797,16 @@ export const CONFIG = {
     },
     // Pech der Gegner (M14, nur in Rallys ab 0.14): je 3 Etappen im ganzen Feld 0, 1, 2 oder 3 Pannen mit diesen Wahrscheinlichkeiten; zeit = Sekunden, die sie kosten
     pannen: { wieViele: [0.1, 0.45, 0.35, 0.1], arten: { platten: [10, 25], motor: [8, 20], lenkung: [5, 15] } },
+    // (heim / auchSchwach: zweite Lieblings- und schwache Strecke, M16a)
     // Die sieben Gegner (alle erfunden). staerke: 0 = der Schnellste, 0.09 = 9 % langsamer. Die Autos sind nur Anzeige
     fahrer: [
       { name: 'KORPELO', land: 'FIN', auto: 'delto', staerke: 0, lieblings: 'finnland', schwach: 'alpen', figur: { haar: '#e8d08a', haut: '#f0cba8', hautDunkel: '#d0a07c', bart: '#d8b86a' } },
       { name: 'DELCOMBE', land: 'FRA', auto: 'l073', staerke: 0.001, lieblings: 'alpen', schwach: 'skigebiet', figur: { frau: true, haar: '#2a1c18', haut: '#e8ba94', hautDunkel: '#c8966f' } },
       { name: 'STEINMOOS', land: 'SUI', auto: 'rt4', staerke: 0.004, lieblings: 'skigebiet', schwach: 'finnland', figur: { haar: '#4a3020', kappe: '#c8281e', haut: '#e8ba94', hautDunkel: '#c8966f' } },
-      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen', figur: { frau: true, zopf: true, haar: '#f0d878', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
+      { name: 'NYKVALL', land: 'SWE', auto: 'imprexa', staerke: 0.026, lieblings: 'skigebiet', schwach: 'alpen', auchSchwach: 'sierra', figur: { frau: true, zopf: true, haar: '#f0d878', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
       { name: 'BELLUCIO', land: 'ITA', auto: 'delto', staerke: 0.046, lieblings: 'alpen', schwach: 'finnland', figur: { haar: '#1c1816', schnauz: '#1c1816', haut: '#d8a47a', hautDunkel: '#b48058' } },
       { name: 'PENMOOR', land: 'GBR', auto: 'escorta', staerke: 0.066, lieblings: 'finnland', schwach: 'skigebiet', figur: { frau: true, zopf: true, haar: '#b84a20', haut: '#f4d0b0', hautDunkel: '#d8a684' } },
-      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet', figur: { haar: '#241a16', bart: '#3a2a22', haut: '#c89468', hautDunkel: '#a4744c' } },
+      { name: 'ROCAVERA', land: 'ESP', auto: 'escorta', staerke: 0.086, lieblings: 'alpen', schwach: 'skigebiet', heim: 'sierra', figur: { haar: '#241a16', bart: '#3a2a22', haut: '#c89468', hautDunkel: '#a4744c' } },
     ],
     // 3D-Figuren aus Klötzchen (M13e, js/figur3d.js): Farben der 5 Looks des Spielers, der Gegner (je Auto), Mechaniker und Zuschauer
     figuren: {
@@ -2836,7 +2894,7 @@ export const CONFIG = {
     bestzeitenNameV2: 'alpineRally.bestzeiten2', // Bestzeiten seit M8h: Top 10 je Etappe und Auto (mit Fahrspur)
     letzterLaufName: 'alpineRally.letzterLauf', // der letzte fertige Lauf je Etappe (M6, für den Live-Vergleich)
     // M13f: Seite EINZELETAPPE: links Strecken, Zeit, Wetter, Auto, Lack, LOS!, rechts die Karte und darunter das drehende Auto (Pixel)
-    etappenSeite: { breite: 316, spalte: 213, kartenHoehe: 62, autoHoehe: 68, zeile: 10, strecke: 16 }, // (M15: Zeilen 10 statt 11 hoch, Strecken 16 statt 17: Platz für GEIST)
+    etappenSeite: { breite: 316, spalte: 213, kartenHoehe: 62, autoHoehe: 58, zeile: 10, strecke: 10, info: 9 }, // (M16a: vier Strecken: je eine Zeile, darunter eine Zeile info zur markierten; Sprungrekord unter der Karte)
     rallySeite: { breite: 312, spalte: 190, autoHoehe: 78 }, // M13f: Rally-Menü: links die Zeilen, rechts das drehende Auto
     kachelSeite: { breite: 316, hoehe: 122 }, // M13f: FAHREN: zwei grosse Kacheln (Breite der Tafel, Höhe der Kacheln)
     etappenKarte: { grund: '#141a20', rand: 6, strasse: '#e8d8a8', schatten: '#05080a', start: '#4cd060', ziel: '#f2f0e8' },
@@ -2888,6 +2946,7 @@ export const CONFIG = {
       haptik: 'voll',          // M9a.1: HAPTIK (nur Touch) 'aus', 'knoepfe' (Tick bei Knopfdruck) oder 'voll' (dazu Spielereignisse)
       knopfGroesse: 'normal',  // M9a.2: KNOPFGRÖSSE (nur Touch) 'klein', 'normal', 'gross' (Faktoren: touch.knopfGroessen)
       touchLayout: 'normal',   // M9a.2: LAYOUT (nur Touch) 'normal' oder 'gespiegelt' (D-Pad rechts, A/B links: Linkshänder)
+      hudAn: true,             // M16a: ganzes HUD an/aus (Taste H und Einstellung HUD)
       hudGroesse: 'mittel',    // M9a.2: HUD-GRÖSSE (alle Geräte) 'klein', 'mittel' (wie bisher), 'gross' (Faktoren: hud.groesse)
       kamera: 'heck',          // M11d: STANDARD-KAMERA 'heck' (wie bisher), 'vogel' (Vogelperspektive) oder 'haube' (Motorhaube)
       batterie: 'auto',        // M13b: LAMPENBATTERIE (Garage, für alle Autos) 'auto' = nur nachts montiert, 'an', 'aus'
@@ -2993,8 +3052,8 @@ export const CONFIG = {
     abVersatz: [76, 40],       // B liegt so weit links und tiefer als A (diagonal versetzt)
     schulter: [80, 40],        // L (oben links, zurück auf die Strasse): Breite, Höhe
     schulterR: [80, 44],       // R (Handbremse, M9a.2 wieder oben in der rechten Ecke wie in M9a): Breite, Höhe
-    klein: 26,                 // START, SELECT, NOTES: Höhe der flachen Pille mit Beschriftung innen (M9a.1: 26 statt runde 36)
-    kleinTreffer: 36,          // ... ihre Trefferfläche im Querformat mindestens so gross (nur diese drei dürfen unter minTreffer)
+    klein: 26,                 // START, SELECT, KAM: Höhe der flachen Pille mit Beschriftung innen (M9a.1: 26 statt runde 36)
+    kleinTreffer: 36,          // ... ihre Trefferfläche im Querformat mindestens so gross (nur diese dürfen unter minTreffer)
     luecke: 12,                // Abstand zwischen den Reihen (Schulterknöpfe, D-Pad, kleine Knöpfe)
     // M9a.2: Einstellung KNOPFGRÖSSE: alle Knöpfe zusammen mal diesen Faktor (D-Pad, A/B, L/R, kleine Knöpfe, D-Pad-Zone;
     // im Querformat wachsen auch die Seitenzonen mit). Passt es im Fenster nicht, wird der Faktor dort kleiner.
@@ -3002,7 +3061,8 @@ export const CONFIG = {
     knopfGroessen: { klein: 0.85, normal: 1, gross: 1.2 },
     hoch: {
       steuerAnteil: 0.46,      // Hochformat: Steuerfläche unten ist mindestens so hoch (Anteil der Fensterhöhe) ...
-      kleinLuecke: 20,         // ... die drei kleinen Knöpfe liegen nebeneinander mit dieser Lücke ...
+      kleinLuecke: 20,         // ... so viel Lücke rechnet das Layout für die Reihe der kleinen Knöpfe (bestimmt die Grösse aller Knöpfe) ...
+      zweiLuecke: 36,          // ... M16a: Lücke zwischen SELECT und START ...
       kleinTreffer: 44,        // ... und ihre Trefferfläche ist hier (genug Platz) so gross wie bei allen Knöpfen
     },
     quer: {
@@ -3039,7 +3099,7 @@ export const CONFIG = {
     farbeZeichen: '#e6e2d3',   // Buchstaben, Pfeile
     farbeGedrueckt: '#ff9a2e', // gedrückt: orange
     farbeZeichenGedrueckt: '#101418',
-    farbeSchrift: '#aab4be',   // Beschriftung von START/SELECT/NOTES
+    farbeSchrift: '#aab4be',   // Beschriftung von START/SELECT/KAM
     farbeAutoGas: '#7bd88f',   // M9a.1: "AUTO" klein im Knopf A, wenn AUTO-GAS an ist (grün)
     farbeFlaeche: '#0d1219',   // Hochformat: dunkle Steuerfläche unter dem Bild
     farbeFlaecheRand: 'rgba(230, 226, 211, 0.18)', // ... mit feiner heller Linie oben
@@ -3296,6 +3356,7 @@ export const CONFIG = {
         schnee: { art: 'kies', pegel: 0.11, grenze: 900, grenzeTempo: 18, rate: 0.6, rutschMal: 0.7 },
         eis: { art: 'surren', pegel: 0.035, grenze: 2400, grenzeTempo: 30, quietschMal: 0.35 },
         tiefschnee: { art: 'weich', pegel: 0.13, grenze: 200, grenzeTempo: 4 }, // M11a.1: Tiefschnee: dumpfes Rauschen
+        tiefsand: { art: 'weich', pegel: 0.2, grenze: 150, grenzeTempo: 5 }, // M16a: Tiefsand: noch dumpfer und lauter, die Räder mahlen
       },
       wechsel: 0.05,           // Überblendung beim Untergrundwechsel (Zeitkonstante; nach ca. 0.15 s fertig)
       kiesRate: 0.7,           // Kies: Abspieltempo im Schritttempo ...

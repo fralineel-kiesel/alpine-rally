@@ -77,7 +77,7 @@ if (process.argv.includes('--kurven-vergleich')) {
           if (sanftT >= 0) { const p = Math.min(1, sanftT / sanftDauer); gm = Math.min(gm, 0.25 + 0.75 * p * p * (3 - 2 * p)); sanftT += dt; }
         }
         schritt(dt, gm < 1 && e.gas > gm ? { ...e, gas: gm } : e, nf);
-        if (A.wand.kontakt || (A.schneewall && A.schneewall.kontakt) || A.untergrund === 'tiefschnee') kontakt++; // (M11a: auch der Schneewall; M11a.1: Tiefschnee)
+        if (A.wand.kontakt || (A.schneewall && A.schneewall.kontakt) || A.untergrund === 'tiefschnee' || A.untergrund === 'tiefsand') kontakt++; // (M11a: auch der Schneewall; M11a.1: Tiefschnee)
         else if (A.kollision.letzterAufprall !== l0) baum = true;
         if (A.wand.strafeRest > 0) strafeZeit += dt;
       };
@@ -124,7 +124,7 @@ if (process.argv.includes('--kurven-vergleich')) {
       // (Strassenmitte nach innen versetzt um 4 / 7 / 10 / 14 m, weich ein- und ausgeblendet), Tempo nach dieser Linie;
       // die schnellste dieser Fahrten mit Tiefschnee-Kontakt zählt als „wand“ (Rand-Kontakt), wenn sie schneller ist
       const abkuerzen = [];
-      if (A.CONFIG.strassenrand.tiefschnee) {
+      if (A.CONFIG.strassenrand.tiefschnee || A.CONFIG.strassenrand.tiefsand) {
         const innen = c.richtung > 0 ? 1 : -1;
         // M11b.1: auf breiter Piste (Streckenfeld strassenBreite) rücken die Linien um so viel nach innen, wie die Fahrbahn
         // breiter ist als die 4.9 m von 0.11b (sonst erreichen sie den Tiefschnee nicht); dazu eine tiefere Linie (+18 m)
@@ -253,7 +253,7 @@ for (const profil of STILE) {
       const iT = Math.round(s);
       if (iT >= 0 && iT < tempo.length) tempo[iT] = Math.max(tempo[iT], p.tempo * 3.6);
       const art = A.welt.bodenBei(p.x, p.z, q).art; // (q: Ergebnis der Streckenabfrage, wie im Testfahrer)
-      if (art === 'gras' || art === 'tiefschnee') { if (grasAn == null) grasAn = s; } else if (grasAn != null) { gras.push([grasAn, s]); grasAn = null; }
+      if (art === 'gras' || art === 'tiefschnee' || art === 'tiefsand') { if (grasAn == null) grasAn = s; } else if (grasAn != null) { gras.push([grasAn, s]); grasAn = null; }
       const anWand = q.wandSeite !== 0 && q.wandStaerke > 0.5 && Math.sign(q.seite) === q.wandSeite && Math.abs(q.seite) > C.grenze.wandGrenze - 0.3;
       const iz = Math.floor(s / 10); if (iz >= 0 && iz < zeitBei.length && zeitBei[iz] < 0) zeitBei[iz] = A.rennen.uhr;
       const wk = A.wand ? A.wand.kontakt : (wandMat.has(A.kollision.kontaktArt) || anWand);

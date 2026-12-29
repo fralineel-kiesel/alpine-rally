@@ -177,7 +177,7 @@ if (teil('a')) {
     return { ids: E.ETAPPEN_INFO.map((i) => i.id), etappen: E.ETAPPEN_INFO.map((i) => i.etappe) };
   });
   await s.schliessen();
-  melde(r.ids.join() === 'alpen,finnland,skigebiet' && !r.etappen.some((e) => /gletscher/.test(e)), `Etappenwahl/Bestzeiten/Statistik kennen: ${r.ids.join(', ')} (Bestzeiten-Schlüssel ${r.etappen.join(', ')}; Gletscher-Zeiten werden nicht mehr gezeigt)`);
+  melde(r.ids.join() === 'alpen,finnland,skigebiet,sierra' && !r.etappen.some((e) => /gletscher/.test(e)), `Etappenwahl/Bestzeiten/Statistik kennen: ${r.ids.join(', ')} (Bestzeiten-Schlüssel ${r.etappen.join(', ')}; Gletscher-Zeiten werden nicht mehr gezeigt)`);
 }
 if (teil('b')) {
   titel('(b) Skigebiet im Menü wählbar (SKIGEBIET / SKI RESORT), Vorschau-Karte gemalt, startet und fährt ohne Fehler');

@@ -16,7 +16,7 @@ const TAU = Math.PI * 2, STUFEN = 5, ZEILE = 1024; // (ZEILE: Breite der Form-Te
 const TEIL = [1, 2, 4, 1, 1], BLOECKE = [0, 0, 0, 3, 2]; // je Stufe: Würfel zusammenfassen / nur so viele Blöcke
 
 // Welche Art ist dieser Baum? (nordwald: die ersten 4 Varianten sind Fichten, die zwei letzten Kiefern)
-export const nadelArt = (typ) => (typ === 'nordwald' ? (v) => (v < 4 ? 'fichte' : 'kiefer') : () => typ);
+export const nadelArt = (typ) => (typ === 'nordwald' ? (v) => (v < 4 ? 'fichte' : 'kiefer') : typ === 'kakteen' ? (v) => (v < 3 ? 'kaktus' : 'opuntie') : () => typ); // (M16a: kakteen)
 
 // Fester "Zufall" aus den vorhandenen Werten eines Baums (keine neue Zufallsfolge)
 const anteil = (x) => x - Math.floor(x);

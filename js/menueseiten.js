@@ -181,18 +181,15 @@ export function baueSeiten(api) {
     inhalt: () => (info.status === 'da' ? `${t(info.name)} ${t(info.untergrund)} ${info.laengeKm.toFixed(1)} KM ${besteZeit(info)} ${sprungText(info)}`.trim() : info.id),
     zeichne(c, x, y, b, w) {
       const gewaehlt = info.id === aktuelleInfo().id, farbe = w ? M.farbeAuswahl : gewaehlt ? M.farbeWert : M.farbeText;
-      if (gewaehlt) { c.fillStyle = M.farbeWert; c.fillRect(x + 5 - 9, y + 1, 2, 15); } // gelber Balken = diese Strecke ist geladen
-      if (w) pixelText(c, '▶', x, y + 2, 1, M.farbeAuswahl);
+      if (gewaehlt) { c.fillStyle = M.farbeWert; c.fillRect(x + 5 - 9, y, 2, ES.strecke - 1); } // gelber Balken = diese Strecke ist geladen
+      if (w) pixelText(c, '▶', x, y + 1, 1, M.farbeAuswahl);
       if (info.status !== 'da') {
-        pixelText(c, info.id.toUpperCase(), x + 10, y + 2, 1, farbe);
-        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + 10, y + 10, 1, M.farbeHinweis);
+        pixelText(c, info.id.toUpperCase(), x + 10, y + 1, 1, farbe);
+        pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), x + b, y + 1, 1, M.farbeHinweis, 'rechts');
         return;
       }
-      pixelText(c, t(info.name), x + 10, y + 2, 1, farbe);
-      pixelText(c, besteZeit(info), x + b, y + 2, 1, farbe, 'rechts');
-      const km = `${info.laengeKm.toFixed(1)} KM`, sprung = sprungText(info), lang = sprung && textBreite(`${t(info.untergrund)} · ${km}`) + textBreite(sprung) + 18 > b; // (M15: passt nicht nebeneinander: die Länge neben den Namen)
-      pixelText(c, lang ? t(info.untergrund) : `${t(info.untergrund)} · ${km}`, x + 10, y + 10, 1, M.farbeHinweis); if (lang) pixelText(c, km, x + 18 + textBreite(t(info.name)), y + 2, 1, M.farbeHinweis);
-      pixelText(c, sprungText(info), x + b, y + 10, 1, M.farbeHinweis, 'rechts');
+      pixelText(c, t(info.name), x + 10, y + 1, 1, farbe);
+      pixelText(c, besteZeit(info), x + b, y + 1, 1, farbe, 'rechts');
     },
     aktion: () => {
       if (info.status !== 'da') return 'ohneTon';
@@ -202,16 +199,23 @@ export function baueSeiten(api) {
       return undefined;
     },
   });
-  // rechts: Karte der markierten Strecke (einmal gemalt, hier nur hineinkopiert), darunter das Auto
+  // M16a: Belag und Länge der markierten Strecke (steht der Zeiger woanders: der geladenen) in einer Zeile unter der Liste
+  const markierteInfo = () => { const e = einzelSeite.eintraege()[menue.wahl]; return (e && e.etappeId && ETAPPEN_INFO.find((i) => i.id === e.etappeId)) || aktuelleInfo(); };
+  const etappenInfoZeile = {
+    typ: 'info', hoehe: ES.info, breite: () => ES.spalte - 16,
+    inhalt: () => { const i = markierteInfo(); return i.status === 'da' ? `${t(i.untergrund)} · ${i.laengeKm.toFixed(1)} KM` : ''; },
+    zeichne(c, x, y) { pixelText(c, etappenInfoZeile.inhalt(), x + 10, y, 1, M.farbeHinweis); },
+  };
+  // rechts: Karte der markierten Strecke (einmal gemalt, hier nur hineinkopiert), darunter der Sprungrekord und das Auto
   function einzelRechts(c, x, y, b, h) {
-    const e = einzelSeite.eintraege()[menue.wahl];
-    const info = (e && e.etappeId && ETAPPEN_INFO.find((i) => i.id === e.etappeId)) || aktuelleInfo();
+    const info = markierteInfo();
     const kb = (b - M.innen - 4) & ~1, kh = ES.kartenHoehe, kx = x + 2, ky = y + 1;
     c.fillStyle = M.farbeRand; c.globalAlpha = 0.5; c.fillRect(kx - 1, ky - 1, kb + 2, kh + 2); c.globalAlpha = 1;
     const karte = vorschauKarte(info, kb, kh);
     if (karte) c.drawImage(karte, kx, ky);
     else { c.fillStyle = CONFIG.menue.etappenKarte.grund; c.fillRect(kx, ky, kb, kh); pixelText(c, t(info.status === 'fehler' ? 'etappe.kaputt' : 'etappe.laedt'), kx + kb / 2, ky + kh / 2 - 3, 1, M.farbeHinweis, 'mitte'); }
-    autoRahmen(c, einzelSeite.bild3d, kx, ky + kh + 5, kb, ES.autoHoehe);
+    pixelText(c, sprungText(info), kx + kb / 2, ky + kh + 4, 1, M.farbeHinweis, 'mitte');
+    autoRahmen(c, einzelSeite.bild3d, kx, ky + kh + 15, kb, ES.autoHoehe);
   }
   // M13a: Tageszeit für alle Etappen; die Welt dahinter färbt sich sofort um. Nie gewählt = heutiger Look der Strecke
   const zeitWahlZeile = {
@@ -221,7 +225,7 @@ export function baueSeiten(api) {
   };
   // M13c: Wetter für alle Etappen, mit jeder Zeit kombinierbar; wie bei der Zeit sofort zu sehen und gemerkt
   const wetterWahlZeile = {
-    typ: 'auswahl', text: 'etappe.wetter', hinweis: () => t(einstellungen.wetter === 'zufall' ? 'etappe.zufallHinweis' : 'etappe.wetterHinweis'),
+    typ: 'auswahl', text: 'etappe.wetter', hinweis: () => t(einstellungen.wetter === 'zufall' ? 'etappe.zufallHinweis' : NASS_ART === 'sandsturm' ? 'etappe.sandHinweis' : 'etappe.wetterHinweis'),
     optionen: () => WETTER_WAHL.map((w) => ({ wert: w, text: `wetter.${w === 'regen' ? NASS_ART : w}` })),
     lesen: () => einstellungen.wetter, setzen: (w) => setze('wetter', w),
   };
@@ -246,7 +250,7 @@ export function baueSeiten(api) {
       return einzelSeite.eintraege().findIndex((e) => e.text === 'menue.los');
     },
     eintraege: () => [
-      ...ETAPPEN_INFO.map(etappenZeile), leer(1), ...[zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, geistZeile].map(flach), leer(1),
+      ...ETAPPEN_INFO.map(etappenZeile), etappenInfoZeile, ...[zeitWahlZeile, wetterWahlZeile, schadenZeile, ...autoWahlZeilen, geistZeile].map(flach), leer(1),
       { typ: 'aktion', knopf: true, text: 'menue.los', aktion: () => api.starten() }, ZURUECK,
     ],
     zeichneRechts: einzelRechts,
@@ -270,8 +274,8 @@ export function baueSeiten(api) {
   // Wie die Etappenliste: je Etappe eine eigene Liste (weitere Etappen brauchen keinen Umbau).
   const LUECKE = 12;
   const ZEIT_LUECKE = 6; // M13a: Abstand Zeit – Kürzel der Tageszeit
-  // M13c: kleines Zeichen für Regen (Tropfen) und Schneesturm (Flocke) neben dem Kürzel, 5 x 7 Pixel; trocken: nichts
-  const WETTER_BILD = { regen: ['..#..', '..#..', '.###.', '.###.', '#####', '#####', '.###.'], schneesturm: ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'] }, WETTER_B = 5, WETTER_LUECKE = 3;
+  // M13c: kleines Zeichen für Regen (Tropfen), Schneesturm (Flocke) und Sandsturm (Wellen, M16a) neben dem Kürzel, 5 x 7 Pixel; trocken: nichts
+  const WETTER_BILD = { regen: ['..#..', '..#..', '.###.', '.###.', '#####', '#####', '.###.'], schneesturm: ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'], sandsturm: ['.##.#', '#..#.', '.....', '.##.#', '#..#.', '.....', '.##.#'] }, WETTER_B = 5, WETTER_LUECKE = 3;
   const zeichneWetter = (c, w, x, y) => { const b = WETTER_BILD[w]; if (!b) return; c.fillStyle = CONFIG.wetter.zeichen[w]; b.forEach((z, j) => { for (let i = 0; i < z.length; i++) if (z[i] === '#') c.fillRect(x + i, y + j, 1, 1); }); };
   const ZEIT_ZEILE = 8; // Höhe einer Zeit-Zeile (Pixelschrift 7 hoch, 1 Pixel Abstand)
   const spaltenZeiten = () => ({
@@ -472,6 +476,12 @@ export function baueSeiten(api) {
       { typ: 'umschalter', text: 'einst.schatten', hinweis: 'einst.schattenHinweis', lesen: () => einstellungen.schatten, setzen: (b) => setze('schatten', b) },
       { typ: 'umschalter', text: 'einst.fps', lesen: () => einstellungen.fps, setzen: (b) => setze('fps', b) },
       { typ: 'gruppe', text: 'einst.hud' },
+      // M16a: HUD AN/AUS (alle Geräte, derselbe Wert wie Taste H, bleibt gespeichert)
+      {
+        typ: 'umschalter', text: 'einst.hudAn',
+        hinweis: () => (touchAn() ? t('einst.hudAnHinweisTouch') : t('einst.hudAnHinweis', { taste: tastenName(einstellungen.tasten.hud[0]) })),
+        lesen: () => einstellungen.hudAn, setzen: (b) => setze('hudAn', b),
+      },
       // M9a.2: HUD-GRÖSSE (alle Geräte, sofort, auch in der Pause)
       {
         typ: 'auswahl', text: 'einst.hudGroesse', hinweis: 'einst.hudGroesseHinweis',
@@ -671,7 +681,7 @@ export function baueSeiten(api) {
   const TOUCH_ZEILEN = [
     ['touch.dpadLenken', 'aktion.lenken'], ['touch.dpadGas', 'aktion.gas'], ['touch.dpadBremse', 'aktion.bremse'],
     ['touch.r', 'aktion.handbremse'], ['touch.l', 'aktion.zurueck'], ['touch.start', 'aktion.pause'], // M9a.1: R/L getauscht
-    ['touch.select', 'aktion.hud'], ['touch.notes', 'aktion.notes'], ['touch.kamera', 'aktion.kamera'], ['touch.licht', 'aktion.licht'], // M11d: KAM, M13b: LICHT
+    ['touch.select', 'aktion.licht'], ['touch.kamera', 'aktion.kamera'], // M11d: KAM, M16a: SELECT = Licht
   ];
   const touchSpalte = () => Math.max(...TOUCH_ZEILEN.map((z) => textBreite(t(z[0]))));
   const touchZeile = ([knopf, aktion]) => ({

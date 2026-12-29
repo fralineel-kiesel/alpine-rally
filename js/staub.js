@@ -70,7 +70,7 @@ export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
   // Vorrat: Position, Tempo, Alter, Lebensdauer, Startgrösse
   const px = new Float32Array(N), py = new Float32Array(N), pz = new Float32Array(N);
   const vx = new Float32Array(N), vy = new Float32Array(N), vz = new Float32Array(N);
-  const alter = new Float32Array(N).fill(1e9), leben = new Float32Array(N).fill(1), staerke = new Float32Array(N);
+  const alter = new Float32Array(N).fill(1e9), leben = new Float32Array(N).fill(1), staerke = new Float32Array(N), gross = new Float32Array(N).fill(1); // (gross: M16a, je Wölkchen mal die Grösse)
   let naechster = 0, guthaben = 0;
 
   const basis = new THREE.PlaneGeometry(1, 1);
@@ -93,9 +93,9 @@ export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
   // Farbe (schon mit Licht) und Stärke je Belag; ohne Angabe gilt staub.farbe und Stärke 1
   const jeBelag = {};
   for (const [belag, b] of Object.entries(c.belaege || { schotter: {} })) {
-    jeBelag[belag] = { farbe: new THREE.Color(b.farbe || c.farbe).multiply(licht), staerke: b.staerke ?? 1 };
+    jeBelag[belag] = { farbe: new THREE.Color(b.farbe || c.farbe).multiply(licht), staerke: b.staerke ?? 1, ruhig: b.ruhig ?? c.ruhig, gross: b.gross ?? 1 };
   }
-  const standard = jeBelag.schotter || { farbe: new THREE.Color(c.farbe).multiply(licht), staerke: 1 };
+  const standard = jeBelag.schotter || { farbe: new THREE.Color(c.farbe).multiply(licht), staerke: 1, ruhig: c.ruhig, gross: 1 };
   const mat = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uNah: { value: 0 } }]),
     vertexShader: VERTEX, fragmentShader: FRAGMENT, fog: true,
@@ -106,8 +106,8 @@ export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
   szene.add(mesh);
 
   // Ein Wölkchen an einem Hinterrad starten. wx, wz: zusätzlicher Wurf zur Seite (beim Driften)
-  function starte(x, y, z, ax, az, st, wx = 0, wz = 0, farbe = standard.farbe) {
-    const k = naechster;
+  function starte(x, y, z, ax, az, st, wx = 0, wz = 0, farbe = standard.farbe, mal = 1) {
+    const k = naechster; gross[k] = mal;
     farbeAttr.array[k * 3] = farbe.r; farbeAttr.array[k * 3 + 1] = farbe.g; farbeAttr.array[k * 3 + 2] = farbe.b;
     farbeAttr.needsUpdate = true;
     naechster = (naechster + 1) % N;
@@ -170,7 +170,7 @@ export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
     if (c.an && auto.schotter && auto.tempo > 0.8) {
       const art = jeBelag[auto.belag] || standard;
       const v = auto.tempo;
-      let st = begrenze(v / 30, 0, 1) * c.ruhig;
+      let st = begrenze(v / 30, 0, 1) * art.ruhig;
       st += begrenze(Math.abs(auto.drift) / 25, 0, 1) * c.drift;
       if (auto.handbremse && v > 3) st += c.handbremse;
       if (auto.gas > 0.6 && v < 11) st += c.anfahren * (1 - v / 11);
@@ -186,7 +186,7 @@ export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
         // (M8c: Lage der Hinterräder je Auto, auto.hinten / auto.seite; fehlt = 1.3 / 0.75 wie bisher)
         const hi = auto.hinten ?? 1.3, si = auto.seite ?? 0.75;
         starte(auto.x - fx * hi + lx * si * seite, auto.y, auto.z - fz * hi + lz * si * seite, auto.vx, auto.vz, Math.min(1, 0.35 + st),
-          lx * seite * wurf, lz * seite * wurf, art.farbe);
+          lx * seite * wurf, lz * seite * wurf, art.farbe, art.gross);
       }
     } else guthaben = 0;
     // bewegen, wachsen, verblassen
@@ -201,7 +201,7 @@ export function baueStaub(szene, c = CONFIG.staub, name = 'staub') {
       vx[k] *= bremsen; vz[k] *= bremsen; vy[k] *= bremsen; if (c.fall) vy[k] -= c.fall * dt; // (M13c: Wasser fällt wieder herunter)
       px[k] += vx[k] * dt; py[k] += vy[k] * dt; pz[k] += vz[k] * dt;
       w[k * 4] = px[k]; w[k * 4 + 1] = py[k]; w[k * 4 + 2] = pz[k];
-      w[k * 4 + 3] = mische(c.groesse[0], c.groesse[1], Math.sqrt(f));
+      w[k * 4 + 3] = mische(c.groesse[0], c.groesse[1], Math.sqrt(f)) * gross[k];
       d[k] = c.deckkraft * staerke[k] * (1 - f) * Math.min(1, f * 8);
     }
     wolke.needsUpdate = true;

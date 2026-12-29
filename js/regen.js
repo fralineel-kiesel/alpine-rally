@@ -1,4 +1,4 @@
-// Regen (M13c): Tropfen in der Luft, dazu schaltet dieses Modul Nässe und Glanz des Bodens. Trocken ist alles unsichtbar (kein
+// Regen (M13c), Schneesturm und Sandsturm (M16a): Tropfen, Flocken oder Sandkörner in der Luft, dazu schaltet dieses Modul Nässe und Glanz des Bodens. Trocken ist alles unsichtbar (kein
 // Zeichenaufruf, keine Rechnung). Nur Aussehen, nie Fahrphysik (die steht in js/wetter.js). Schrauben: CONFIG.wetter.
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -43,10 +43,44 @@ function baueTropfen(K, name) {
   g.setAttribute('position', b); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aTropfen', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = K.anzahl;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMitte: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...K.box) }, uWeg: { value: new THREE.Vector3() }, uStrich: { value: new THREE.Vector3() }, uPixel: { value: new THREE.Vector2(0.003, 0.005) },
-      uBreit: { value: K.breit }, uRund: { value: K.boe ? 1 : 0 }, uFarbe: { value: new THREE.Color() }, uTag: { value: 0 }, uImLicht: { value: K.imLicht }, uAb: { value: 0 }, uWeit: { value: 20 } }]),
+      uBreit: { value: K.breit }, uRund: { value: K === CONFIG.wetter.flocken ? 1 : 0 }, uFarbe: { value: new THREE.Color() }, uTag: { value: 0 }, uImLicht: { value: K.imLicht }, uAb: { value: 0 }, uWeit: { value: 20 } }]),
     vertexShader: TROPFEN_V, fragmentShader: TROPFEN_F, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   }));
   m.name = name; m.frustumCulled = false; m.renderOrder = 4; m.visible = false; m.material.userData.eigen = true; return m;
+}
+
+// Sandschwaden (M16a): flache Sandwolken, die quer über Boden und Strasse treiben. Ein Zeichenaufruf, alles rechnet der Shader: Jede
+// Wolke läuft in einem Feld um die Kamera im Kreis und folgt der Höhe und dem Gefälle der Strasse. Gerastert, man sieht immer durch.
+const SCHWADEN_V = /* glsl */ `
+  #include <fog_pars_vertex>
+  uniform vec2 uMitte; uniform vec2 uWeg; uniform float uFeld; uniform vec3 uHang; uniform vec2 uHoch; uniform float uZeit; attribute vec4 aOrt; attribute vec2 aGross; varying vec2 vUv; varying float vDicht; varying float vNr;
+  void main() {
+    vec2 w = aOrt.xy * uFeld * 2.0 + uWeg * (0.75 + 0.5 * aOrt.z); w = uMitte + mod(w - uMitte + uFeld, uFeld * 2.0) - uFeld;
+    float y = uHang.z + dot(w - uMitte, uHang.xy) + mix(uHoch.x, uHoch.y, aOrt.w) + sin(uZeit * 1.7 + aOrt.z * 40.0) * 0.15;
+    vec4 mvPosition = viewMatrix * vec4(w.x, y, w.y, 1.0); float weit = length(w - uMitte) / uFeld;
+    mvPosition.xy += position.xy * aGross; vUv = uv; vNr = aOrt.z; vDicht = (1.0 - smoothstep(0.6, 1.0, weit)) * smoothstep(4.0, 11.0, -mvPosition.z) * (0.65 + 0.35 * sin(uZeit * 0.9 + aOrt.w * 30.0));
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }`;
+const SCHWADEN_F = /* glsl */ `
+  #include <common>
+  #include <fog_pars_fragment>
+  uniform vec3 uFarbe; uniform float uDicht; varying vec2 vUv; varying float vDicht; varying float vNr;
+  float bayer(vec2 p) { vec2 a = floor(mod(p, 4.0)), b = floor(a * 0.5); a = mod(a, 2.0); return (fract(a.x * 0.5 + a.y * 0.75) * 16.0 + fract(b.x * 0.5 + b.y * 0.75) * 4.0 + 0.5) / 16.0; }
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0; float oben = 0.35 + 0.4 * sin(vUv.x * 5.0 + vNr * 60.0) * sin(vUv.x * 11.0 + vNr * 17.0), form = (1.0 - p.x * p.x) * (1.0 - smoothstep(oben - 0.5, oben + 0.6, p.y));
+    if (form * vDicht * uDicht <= bayer(gl_FragCoord.xy)) discard;
+    gl_FragColor = vec4(uFarbe * (0.92 + 0.16 * vUv.y), 1.0);
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+  }`;
+function baueSchwaden() {
+  const K = CONFIG.wetter.schwaden, b = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(), rnd = zufall(1616), ort = new Float32Array(K.zahl * 4), gross = new Float32Array(K.zahl * 2);
+  for (let i = 0; i < K.zahl; i++) { for (let k = 0; k < 4; k++) ort[i * 4 + k] = rnd(); for (let k = 0; k < 2; k++) gross[i * 2 + k] = K.groesse[k][0] + (K.groesse[k][1] - K.groesse[k][0]) * rnd(); }
+  g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); g.setAttribute('aOrt', new THREE.InstancedBufferAttribute(ort, 4)); g.setAttribute('aGross', new THREE.InstancedBufferAttribute(gross, 2)); g.instanceCount = K.zahl;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMitte: { value: new THREE.Vector2() }, uWeg: { value: new THREE.Vector2() }, uFeld: { value: K.feld }, uHang: { value: new THREE.Vector3() }, uHoch: { value: new THREE.Vector2(...K.hoch) }, uZeit: { value: 0 }, uFarbe: { value: new THREE.Color() }, uDicht: { value: K.dicht } }]),
+    vertexShader: SCHWADEN_V, fragmentShader: SCHWADEN_F, fog: true, side: THREE.DoubleSide }));
+  m.name = 'sand-schwaden'; m.frustumCulled = false; m.renderOrder = 3; m.visible = false; m.material.userData.eigen = true; return m;
 }
 
 // Pfützen: flache, unregelmässige Flecken fest auf der Strasse, alle in einem Netz (ein Zeichenaufruf). Reine Deko, nie ein Hindernis
@@ -68,16 +102,17 @@ function bauePfuetzen({ strecke: S, netz, welt }) {
   m.name = 'pfuetzen'; m.visible = false; return { mesh: m, liste };
 }
 
-// teile: { lampen (js/scheinwerfer.js), strecke, netz, welt, sturm (true: diese Strecke bekommt Schnee statt Regen) }
-export function baueRegen(szene, { lampen, sturm, strecke, netz, welt, himmel }) {
-  const W = CONFIG.wetter, K = sturm ? W.flocken : W.tropfen, tropfen = baueTropfen(K, sturm ? 'schneesturm-flocken' : 'regen-tropfen'), u = tropfen.material.uniforms; szene.add(tropfen);
+// teile: { lampen (js/scheinwerfer.js), strecke, netz, welt, art ('regen', 'schneesturm' oder 'sandsturm') }
+export function baueRegen(szene, { lampen, art, strecke, netz, welt, himmel }) {
+  const sturm = art !== 'regen', sand = art === 'sandsturm', schwaden = sand ? baueSchwaden() : null; if (schwaden) szene.add(schwaden);
+  const W = CONFIG.wetter, K = sand ? W.sandkoerner : sturm ? W.flocken : W.tropfen, tropfen = baueTropfen(K, sand ? 'sandsturm-koerner' : sturm ? 'schneesturm-flocken' : 'regen-tropfen'), u = tropfen.material.uniforms; szene.add(tropfen);
   const pfuetzen = sturm ? null : bauePfuetzen({ strecke, netz, welt }); if (pfuetzen) szene.add(pfuetzen.mesh);
   // Laufende Werte in einem Zahlenfeld (so legt der Browser je Bild nichts Neues an): 0 Rest dieser Böe, 1 Ziel, 2 Böe jetzt, 3 Sekunden bis zum
   // nächsten Blitz, 4 seit dem letzten, 5 bis zum Donner, 6 Zeit
   const Z = new Float64Array([0, 0, 0, 30, 99, -1, 0]); let nachts = false;
   const alt = new Float64Array(3), tempo = new Float64Array(3); let da = false; // (Lage und Tempo der Kamera)
   const S = {
-    an: false, tropfen, pfuetzen, blitze: 0, get boe() { return Z[2]; }, // (boe: so stark weht es gerade, 0..1)
+    an: false, tropfen, pfuetzen, schwaden, blitze: 0, get boe() { return Z[2]; }, // (boe: so stark weht es gerade, 0..1)
     // Neue Fahrt: der erste Blitz kommt frühestens nach gewitter.ruhe Sekunden
     start() { const G = W.gewitter; Z[3] = G.ruhe + Math.random() * (G.alle[1] - G.ruhe); Z[4] = 99; Z[5] = -1; lampen.blitz = 0; himmel().blitz(0); },
     // Gewitter, jedes Bild (dt = 0 in der Pause). Ein Aufleuchten, das weich ausklingt, kein Flackern. Ergebnis: true = jetzt donnert es
@@ -98,14 +133,16 @@ export function baueRegen(szene, { lampen, sturm, strecke, netz, welt, himmel })
     },
     // neue Tageszeit oder neues Wetter: satz = Look (js/tageszeit.js)
     setze(satz, z) {
-      S.an = !!satz.nass; tropfen.visible = S.an; if (pfuetzen) pfuetzen.mesh.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0; himmel().blitz(0); Z[4] = 99; Z[5] = -1; nachts = z === 'nacht';
+      S.an = !!satz.nass; tropfen.visible = S.an; if (schwaden) schwaden.visible = S.an; if (pfuetzen) pfuetzen.mesh.visible = S.an; da = false; lampen.naesse = S.an && !sturm ? 1 : 0; lampen.blitz = 0; himmel().blitz(0); Z[4] = 99; Z[5] = -1; nachts = z === 'nacht';
       if (!S.an) return;
       const d = new THREE.Color(satz.himmel.hell), l = d.r * 0.2126 + d.g * 0.7152 + d.b * 0.0722;
       u.uFarbe.value.set(K.farbe).multiplyScalar(z === 'nacht' ? 0.25 : Math.min(1, 0.35 + l * 2.2)); u.uTag.value = z === 'nacht' ? 0.06 : K.hell;
+      if (schwaden) schwaden.material.uniforms.uFarbe.value.set(satz.farben.dunst).lerp(new THREE.Color(W.schwaden.farbe), z === 'nacht' ? 0.02 : 0.5).multiplyScalar(z === 'nacht' ? 1.3 : z === 'abend' ? 0.8 : 1);
       d.lerp(new THREE.Color(satz.farben.dunst), 0.5); KEGEL[80] = d.r; KEGEL[81] = d.g; KEGEL[82] = d.b; // (das spiegelt der nasse Boden)
     },
     // jedes Bild: dt = 0 in der Pause; innen = Sicht aus dem Cockpit, aussen = Kamera hinter oder über dem Auto
-    aktualisiere(dt, kamera, breite, hoehe, innen, aussen = true) {
+    // hang (nur Sandsturm): [Gefälle x, Gefälle z, Höhe der Strasse unter der Kamera]
+    aktualisiere(dt, kamera, breite, hoehe, innen, aussen = true, hang = null) {
       if (!S.an) return;
       Z[6] += dt; KEGEL[71] = Z[6] % 1000;
       const p = kamera.position, k = Math.min(1, dt * 8);
@@ -117,6 +154,7 @@ export function baueRegen(szene, { lampen, sturm, strecke, netz, welt, himmel })
       // (nur bis zu einer Grenze zählen, sonst werden die Zahlen ungenau)
       w.x = (w.x + F[0] * wind * dt) % (B.x * 40); w.y = (w.y + F[1] * dt) % (B.y * 40); w.z = (w.z + F[2] * wind * dt) % (B.z * 40);
       s.x = (F[0] * wind - tempo[0]) * K.dauer; s.y = (F[1] - tempo[1]) * K.dauer; s.z = (F[2] * wind - tempo[2]) * K.dauer;
+      if (schwaden) { const q = schwaden.material.uniforms, T = W.schwaden.tempo, F2 = W.schwaden.feld * 40; q.uZeit.value = Z[6] % 1000; q.uMitte.value.set(p.x, p.z); q.uWeg.value.set((q.uWeg.value.x + F[0] * wind * T * dt) % F2, (q.uWeg.value.y + F[2] * wind * T * dt) % F2); if (hang) q.uHang.value.set(hang[0], hang[1], hang[2]); }
       const e = kamera.matrixWorld.elements, M = u.uMitte.value, vor = K.vor[aussen ? 1 : 0]; M.set(p.x - e[8] * vor, p.y - e[9] * vor * 0.5, p.z - e[10] * vor);
       u.uPixel.value.set(2 / breite, 2 / hoehe); u.uAb.value = innen ? 1.9 : aussen ? 2.2 : 1.3; u.uWeit.value = vor + B.z;
     },

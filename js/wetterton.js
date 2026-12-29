@@ -32,7 +32,7 @@ export function baueWetterTon({ ctx, puffer, gain, filter, fahrzeug, umgebung, r
       if (!K) { if (!(z.regen || z.sturm) || !an || !puffer.rauschen || !puffer.kies) return; baue(); }
       const nass = an && z.regen, faehrt = nass && (z.modus === 'rennen' || z.modus === 'ziel') && !z.inLuft;
       setze(K.rausch, nass ? (z.innen ? T.rauschen.innen : T.rauschen.aussen) : 0); setze(K.hell, T.rauschen.hell[z.innen ? 1 : 0]);
-      const st = an && z.sturm ? 1 : 0, b = z.boe || 0, X = T.sturm; setze(K.sturm, st * (z.innen ? X.innen : X.aussen) * (X.ruhig + (1 - X.ruhig) * b), 0.4); setze(K.heul, X.hz[0] + (X.hz[1] - X.hz[0]) * b, 0.5); setze(K.zisch, st * X.zischen * (z.innen ? 0.4 : 1) * (0.5 + 0.5 * b), 0.3);
+      const st = an && z.sturm ? 1 : 0, b = z.boe || 0, X = z.sand ? T.sandsturm : T.sturm; setze(K.sturm, st * (z.innen ? X.innen : X.aussen) * (X.ruhig + (1 - X.ruhig) * b), 0.4); setze(K.heul, X.hz[0] + (X.hz[1] - X.hz[0]) * b, 0.5); setze(K.zisch, st * X.zischen * (z.innen ? 0.4 : 1) * (0.5 + 0.5 * b), 0.3);
       setze(K.prassel, nass && z.innen ? T.prasseln.innen : 0);
       setze(K.roll, faehrt ? T.rollen.pegel * (T.rollen.belaege[z.untergrund] || 0) * Math.min(1.2, z.tempo / T.rollen.bezug) ** 1.5 * (z.innen ? 0.7 : 1) : 0, 0.08);
     },

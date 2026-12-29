@@ -134,6 +134,22 @@ Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bi
 | `umgebung.farben.pisteWeg`, `.pisteRille` | präparierte Piste statt Schneestrasse (`js/pixel.js` `pisteTextur`: Cord-Rillen, zwei Raupen-Bahnen) |
 | `strassenBreite` (M11b.1) | aneinanderliegende Einträge gehen über die Rampe weich ineinander über (gewichtetes Mittel) |
 
+## Tiefsand und Sandsturm (seit M16a, Sierra Seca)
+
+Alles freiwillig; Alpen, Finnland und Skigebiet nutzen nichts davon und bleiben Bit für Bit gleich.
+
+| Feld | Inhalt |
+|---|---|
+| `strassenrand.tiefsand` | `true` = neben der Strasse Tiefsand statt Gras (`CONFIG.untergrund.tiefsand`): langsam kommt man voran (Vollgas ca. 30 km/h), schnell bremst er stark, keine Wand-Strafe, rückwärts frei, alle Autos gleich |
+| `untergrund.tiefsand`, `untergrund.schotter` | überschreibt einzelne Werte nur für diese Strecke (wie `untergrund.tiefschnee`) |
+| `tafelberge` | `[{ s, seite, lat, r, hoehe, art?, lang?, drehung?, vor?, seed? }]`: Tafelberge, Felsrippen (`'rippe'`), Felsnadeln (`'nadel'`) als Wegmarken (`js/tafelberge.js`, Farben `CONFIG.tafelberge`), reine Deko, mindestens 45 m neben der Strasse |
+| `umgebung.berge.form: 'tafel'` | Berge am Horizont als Tafelberge statt Spitzen (`farben.bergFels`, Dach `farben.schnee`) |
+| `felsgruppen[].art: 'rot'` | rote Felsblöcke statt eingeschneiter |
+| `deko` | neue Werte: `fahne: 'spanien'`, `haus: 'finca'` (Haus-Typen `finca`, `ruine`), `nadelbaum: 'kakteen'`, `laubbaum: 'olive'`, `unterholz: 'wueste'`, `stein: 'rot'` |
+| `natur.sprites.tannenHoehe`, `.laubHoehe` | Höhe von/bis der Bäume (Kakteen, Oliven), fehlt = 8–15 / 7–11 m |
+| `fangnetze[].art: 'mauer'` | Trockenmauer (`CONFIG.fangnetz.mauer`), wirkt wie ein Zaun; `abstand` = Meter hinter dem Bankett (freiwillig). Sperrt Abkürzungen durch offenes Gelände, Kontrolle `node tools/sand-abkuerzungen.mjs --strecke <id>` |
+| `wetter: 'sandsturm'` | statt Regen kommt ein Sandsturm: Griff `CONFIG.wetter.boden.sandsturm`, Aussehen je Tageszeit `CONFIG.wetter.aussehen.sandsturm`, Körner und Schwaden `CONFIG.wetter.sandkoerner` / `.schwaden`, Ton `CONFIG.wetter.ton.sandsturm`. Keine Wischer, Pfützen, Gischt, kein Gewitter. Im Register `js/strecken.js` dasselbe Wort bei `nass` eintragen (Zeichen in Rally und Geister-Liste) |
+
 ## Skigebiet-Gefahren: freie Zonen, Start/Ziel-Breite (seit M11c)
 
 Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bit gleich.
@@ -269,6 +285,7 @@ gewählte Datei.
 
 1. Vorlage: `strecken/finnland.js` (kleiner als die Alpen) kopieren, `id`, `etappe`, Namen, `deko` ändern, Punkte und Orte
    ersetzen. Punkte bequem aus „Gerade / Kurve mit Radius“: Vorbild `tools/finnland-entwurf.mjs`.
-2. Eintrag in `js/strecken.js` ergänzen.
+2. Eintrag in `js/strecken.js` ergänzen (`nass`: `'schnee'` oder `'sandsturm'`, wenn es dort nicht regnet).
+   In der Rally erscheint die Strecke erst mit Werten in `CONFIG.rally` (`anker`, `autoZeiten`, `nass`, `anteile`; Vorbild `sierra`).
 3. `node tools/strecke-pruefen.mjs strecken/<id>.js`, Karte ansehen (`strecke-karte.mjs --strecke <id>`), abfahren, dann
    `node tools/abkuerzungen.mjs --strecke <id>` und `node tools/pacenotes-test.mjs --strecke <id> --schreiben`.

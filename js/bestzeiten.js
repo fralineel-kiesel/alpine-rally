@@ -7,7 +7,7 @@
 //   zeit, cps: Sekunden (cps: Zwischenzeiten der Checkpoints, null = verpasst), datum: Zeitpunkt (ISO-Text),
 //   aufpralle/resets: Anzahl, hoechstTempo: m/s.
 //   tageszeit (seit M13a): 'morgen', 'tag', 'abend' (fehlt = heutiger Look der Strecke). Die Listen bleiben gemeinsam.
-//   wetter (seit M13c): 'regen' oder 'schneesturm' (fehlt = trocken). Auch hier bleibt es eine Liste.
+//   wetter (seit M13c): 'regen', 'schneesturm' oder 'sandsturm' (M16a; fehlt = trocken). Auch hier bleibt es eine Liste.
 //   spur (seit M6): Fahrspur für den Live-Vergleich, Rennzeit alle 10 Streckenmeter (js/vergleich.js), auf 0.01 s.
 // Einträge im alten Format (nur zeit, cps, datum; oder ohne spur, ohne auto) werden genauso gelesen.
 // Übernahme (M8h): Fehlt der neue Schlüssel (oder ist er kaputt), werden die Zeiten des alten Schlüssels
@@ -21,6 +21,7 @@ import { CONFIG } from './config.js';
 import { AUTOS } from './inhalte.js';
 import { schreibe } from './speicher.js'; // M15: Zeiten haben Vorrang vor Geistern
 
+const WETTER_ARTEN = ['regen', 'schneesturm', 'sandsturm']; // (trocken = null)
 export const BESTZEITEN_SCHLUESSEL = CONFIG.menue.bestzeitenNameV2;
 export const BESTZEITEN_SCHLUESSEL_ALT = CONFIG.menue.bestzeitenName;
 export const BESTZEITEN_ANZAHL = 10;   // je Auto (und im Behälter "_ohne")
@@ -96,7 +97,7 @@ function sauber(e) {
     resets: Number.isFinite(e.resets) ? e.resets : null,
     hoechstTempo: Number.isFinite(e.hoechstTempo) ? e.hoechstTempo : null,
     spur: sauberSpur(e.spur),
-    wetter: e.wetter === 'regen' || e.wetter === 'schneesturm' ? e.wetter : null, // M13c: null = trocken
+    wetter: WETTER_ARTEN.includes(e.wetter) ? e.wetter : null, // M13c: null = trocken
     tageszeit: typeof e.tageszeit === 'string' ? e.tageszeit : null, // M13a: null = vor 0.13a, zählt zum heutigen Look der Strecke
   };
 }
@@ -172,7 +173,7 @@ export function speichereBestzeit(etappe, eintrag) {
 const zahlOk = (x, von, bis) => typeof x === 'number' && Number.isFinite(x) && x >= von && x <= bis, nullOder = (x, f) => x === null || x === undefined || f(x), datumOk = (x) => typeof x === 'string' && x.length < 30 && !Number.isNaN(Date.parse(x));
 export const etappeOk = (n) => /^[a-z][a-z0-9-]{1,59}$/.test(n) && !(n in {}), autoOk = (n) => typeof n === 'string' && /^[a-z0-9_]{1,20}$/i.test(n);
 const eintragOk = (e) => istObjekt(e) && zahlOk(e.zeit, 1, 36000) && Array.isArray(e.cps) && e.cps.length <= 30 && e.cps.every((c) => c === null || zahlOk(c, 0, 36000)) && nullOder(e.datum, datumOk) && nullOder(e.auto, autoOk)
-  && ['aufpralle', 'resets'].every((k) => nullOder(e[k], (x) => Number.isInteger(x) && x >= 0 && x < 1e6)) && nullOder(e.hoechstTempo, (x) => zahlOk(x, 0, 300)) && nullOder(e.tageszeit, (x) => CONFIG.tageszeit.zeiten.includes(x)) && nullOder(e.wetter, (x) => x === 'regen' || x === 'schneesturm')
+  && ['aufpralle', 'resets'].every((k) => nullOder(e[k], (x) => Number.isInteger(x) && x >= 0 && x < 1e6)) && nullOder(e.hoechstTempo, (x) => zahlOk(x, 0, 300)) && nullOder(e.tageszeit, (x) => CONFIG.tageszeit.zeiten.includes(x)) && nullOder(e.wetter, (x) => WETTER_ARTEN.includes(x))
   && nullOder(e.spur, (l) => Array.isArray(l) && l.length > 1 && l.length < 3000 && l.every((x, i) => zahlOk(x, 0, 36000) && (!i || x > l[i - 1])));
 // Alles zum Sichern
 export const alles = () => { let d = {}; try { d = alleLesen(); } catch { /* nichts da */ } const b = {}, l = {}, s = {};

@@ -22,6 +22,12 @@ export const FAHNEN = {
   },
 };
 
+// (M16a: Spanien, drei Streifen Rot-Gelb-Rot, ohne Wappen – steht unten in FAHNEN)
+FAHNEN.spanien = {
+  gross: (x, y) => y >= 2 && y <= 5, klein: (x, y) => y >= 1 && y <= 3,
+  grund: 'rot', zeichen: '#f4c21c', schluessel: 'grund', zuschauerFarbe: null,
+};
+
 // Motiv nach Namen; unbekannt = Fehler (der Prüfer meldet das schon vorher)
 export function fahne(name) {
   const f = FAHNEN[name];

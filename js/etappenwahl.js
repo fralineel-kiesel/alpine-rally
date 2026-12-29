@@ -9,6 +9,7 @@ import { STRECKEN, dateiAdresse, merkeId } from './strecken.js';
 import { STRECKE } from './streckenlader.js';
 import { pruefeStrecke, bestzeitSchluessel } from './streckenpruefung.js';
 import { TEXTE } from './texte.js';
+import { pixelText } from './pixel.js';
 
 export const NACH_WAHL = 'alpineRally.nachEtappenwahl'; // (sessionStorage) nach dem Neuladen ins Hauptmenü
 
@@ -55,6 +56,7 @@ export function ladeAlleInfos() {
 }
 
 // Vorschau-Karte (Draufsicht): Leinwand b x h, einmal gemalt. Strasse hell, Start grün, Ziel weiss/schwarz, Rand dunkel.
+// M16a: Eine lange Nord-Süd-Strecke liegt quer (sonst wäre sie winzig): Norden ist dann rechts, ein kleines N mit Pfeil zeigt es an.
 export function vorschauKarte(info, b, h) {
   if (!info || info.status !== 'da') return null;
   if (info.karte && info.karte.width === b && info.karte.height === h) return info.karte;
@@ -63,7 +65,8 @@ export function vorschauKarte(info, b, h) {
   c.width = b; c.height = h;
   const x = c.getContext('2d');
   x.fillStyle = V.grund; x.fillRect(0, 0, b, h);
-  const P = info.punkte;
+  const X0 = info.punkte.map((p) => p[0]), Z0 = info.punkte.map((p) => p[1]), weit = (a) => Math.max(...a) - Math.min(...a), quer = b > h && weit(Z0) > 1.5 * weit(X0);
+  const P = quer ? info.punkte.map((p) => [-p[1], p[0], p[2]]) : info.punkte;
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const [px, pz] of P) { minX = Math.min(minX, px); maxX = Math.max(maxX, px); minZ = Math.min(minZ, pz); maxZ = Math.max(maxZ, pz); }
   const rand = V.rand, m = Math.min((b - 2 * rand) / Math.max(1, maxX - minX), (h - 2 * rand) / Math.max(1, maxZ - minZ));
@@ -86,6 +89,7 @@ export function vorschauKarte(info, b, h) {
   x.fillStyle = V.start; x.fillRect(sx - 1, sy - 1, 3, 3);
   x.fillStyle = V.ziel; x.fillRect(zx - 1, zy - 1, 3, 3);
   x.fillStyle = '#101418'; x.fillRect(zx, zy - 1, 1, 1); x.fillRect(zx - 1, zy, 1, 1); x.fillRect(zx + 1, zy, 1, 1); x.fillRect(zx, zy + 1, 1, 1);
+  if (quer) { pixelText(x, 'N', b - 14, 3, 1, V.strasse, 'links', null); x.fillStyle = V.strasse; x.fillRect(b - 7, 6, 3, 1); x.fillRect(b - 5, 5, 1, 3); x.fillRect(b - 4, 6, 1, 1); }
   info.karte = c;
   return c;
 }

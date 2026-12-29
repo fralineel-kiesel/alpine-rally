@@ -1,6 +1,6 @@
 # Alpine Rally – Konzept
 
-Retro-Rallyspiel im Browser, echtes 3D im Pixel-Look (N64/PS1), gefahren auf Schweizer Alpenstrassen (seit M10b auch auf finnischem Schotter, Etappe im Menü wählbar). Arbeitstitel "Alpine Rally" (Name kann sich noch ändern).
+Retro-Rallyspiel im Browser, echtes 3D im Pixel-Look (N64/PS1), gefahren auf Schweizer Alpenstrassen (seit M10b auch auf finnischem Schotter, seit M11b im Skigebiet, seit M16a in einer spanischen Halbwüste, Etappe im Menü wählbar). Arbeitstitel "Alpine Rally" (Name kann sich noch ändern).
 
 ## Entscheidungen
 - Look: Renderauflösung 320x180 (seit M10c.1 Standard AUTO = 640x360 fürs 3D-Bild, HUD und Menü bleiben im 320x180-Raster), Low-Poly, flat shading, harte Pixel. Steine, Büsche und Kühe als 2D-Sprites (Billboards) im 3D-Raum, spart Leistung und passt zum Retro-Look. **Bäume seit M13a in 3D, seit M13a.1 aus kleinen Würfeln (Klötzchen, nah ca. 35 cm)**, mit mehreren Tönen je Baum und einzelnen Ausreissern; keine 2D-Bäume mehr. Kühe haben 8 Ansichten je nach Blickwinkel (seit M2b), damit sie nicht wie Pappe wirken. Leitplanken, Zäune und Schilder sind kleine Low-Poly-Formen mit Pixel-Textur (seit M2a: sie müssen zur Strasse schauen, nicht zur Kamera).
@@ -109,7 +109,8 @@ Retro-Rallyspiel im Browser, echtes 3D im Pixel-Look (N64/PS1), gefahren auf Sch
 - M14 Schäden am Auto: sechs Teile je nach Treffer, spürbar aber fair (kein Ausfall), Beulen, Rauch, abfallende Teile, Reparatur-Wahl im Service-Park (45 Minuten), Pech bei den Gegnern (fertig)
 - M15 Geisterauto (Bestzeit, letzter Lauf, Freunde), Geister als Datei und Sicherung, Wiederholung mit Fernsehkameras; Räder einzeln beschädigt, Reparatur ohne Vorauswahl (fertig)
 - M15b Fünf Autos neu nach Fotos mit eigenen Felgen und Lackierungen, Geist mit eisblauer Linie und kleinem Schild (fertig)
-- Als Nächstes: Linos Review zu 0.15b
+- M16a Neue Etappe SIERRA SECA (7.4 km, Schotter und Asphalt, Tiefsand, Trockenmauern, Riesensprung, Sandsturm, vier Tageszeiten), Rally mit 4 oder 8 Etappen, weniger Touch-Knöpfe (SELECT = Licht), HUD als Einstellung (fertig)
+- **Als Nächstes: Linos Review zu 0.16a, dann M16b** auf derselben Strecke, ohne Linie oder Höhen zu ändern: Felstunnel, Brücke über die Schlucht, weisses Dorf mit Torbogen, Tiere und Zuschauer auf der Strasse, Windmühlen, Burgruine, Western-Kulisse. Die Streckenmeter dafür stehen in `docs/meilensteine/m16a.md`
 - Skigebiet später: hellere Piste, steilere Hänge, **Skifahrer nah an der Strasse (offen)**, Statistik-Seite im Menü, optionale Deko (Snowboarder, Pistenschilder, Schneekanonen, Pistenraupe)
 - Ideen: Rückspiegel im Cockpit (optional, kostet ein zweites Bild), Strecken-Editor, Glatteis in schattigen Kehren, Alpen-Deko, Kamera-Abstand einstellbar, Wand-Strafe als Einstellung (mild/mittel/streng) oder als Tempo-Limit, Luftlenkung (von Lino abgelehnt, nur als Idee), Sprungrekord-Anzeige (z. B. in der Etappenwahl), Wasserbad-Zähler in der Fahrtstatistik
 

@@ -22,19 +22,20 @@ export const SEEDS = ['gelaende', 'sprites', 'buesche', 'fernwald', 'berge', 'ku
 // M10b: bekannte Deko-Typen (müssen zu den Pixelfunktionen im Code passen, prüft tools/m10b-test.mjs):
 // Fahnen js/motive.js, Tiere js/kuhbild.js, Häuser js/leben.js (HAUS_TYPEN), Bäume js/pixel.js
 export const DEKO = {
-  fahne: ['schweiz', 'finnland'],
+  fahne: ['schweiz', 'finnland', 'spanien'],
   tier: ['kuh', 'rentier', 'steinbock'], // (M11a: steinbock)
   tierKlang: ['glocke', 'rentier', null], // (M10b.2: rentier)
-  haus: ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen'],
-  stadel: ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen'],
+  haus: ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen', 'finca'],
+  stadel: ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen', 'finca'],
   // (M10b.1: Haus-Typen je Haus in leben.wiesenweg.haeuser[].typ, = HAUS_TYPEN in js/leben.js)
-  nadelbaum: ['tanne', 'kiefer', 'fichte', 'nordwald', 'schneetanne'], // (M11b.1: schneetanne)
-  laubbaum: ['laub', 'birke'],
-  unterholz: [null, 'nordisch'],   // M10b.1
+  nadelbaum: ['tanne', 'kiefer', 'fichte', 'nordwald', 'schneetanne', 'kakteen'], // (M11b.1: schneetanne, M16a: kakteen = Säulen- und Feigenkakteen)
+  laubbaum: ['laub', 'birke', 'olive'], // (M16a: olive)
+  unterholz: [null, 'nordisch', 'wueste'],   // M10b.1, M16a: wueste
+  stein: ['grau', 'rot'],          // M16a: Farbe von Steinen und Felsbrocken (fehlt = grau)
   tierschild: ['allgemein', 'elch'], // M10b.1
 };
 // M10b.1: alle Haus-Typen (js/leben.js, HAUS_TYPEN) für leben.wiesenweg.haeuser[].typ
-export const HAUS_TYPEN_PRUEFER = ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen', 'scheune', 'saunahuette'];
+export const HAUS_TYPEN_PRUEFER = ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen', 'scheune', 'saunahuette', 'finca', 'ruine']; // (M16a: finca, ruine)
 // Pflichtfelder (oberste Ebene) und ihre Art
 const PFLICHT = {
   format: 'zahl', id: 'text', etappe: 'text', name: 'objekt', beschreibung: 'objekt', laenge: 'zahl', seeds: 'objekt',
@@ -155,6 +156,16 @@ export function pruefeStrecke(d, { voll = false } = {}) {
     }
   }
 
+  // M16a: Tafelberge [{ s, seite, lat, r, hoehe, art?, lang?, vor? }] (freiwillig): ausser Reichweite des Autos (45 m), sonst führe es hindurch
+  if (d.tafelberge != null) {
+    if (!Array.isArray(d.tafelberge)) fehler('tafelberge', 'Liste erwartet');
+    else d.tafelberge.forEach((e, i) => {
+      const p = `tafelberge[${i}]`;
+      if (!istObjekt(e) || !['s', 'lat', 'r', 'hoehe'].every((k) => istZahl(e[k])) || (e.seite !== 1 && e.seite !== -1)) { fehler(p, '{ s, seite: 1/-1, lat, r, hoehe } erwartet'); return; }
+      if ('art' in e && !['tafel', 'rippe', 'nadel'].includes(e.art)) fehler(`${p}.art`, `"${e.art}" unbekannt (bekannt: tafel, rippe, nadel)`);
+      if (!(e.vor > 0) && e.lat - e.r * (e.art === 'nadel' ? 2.6 : 1.9) < 45) fehler(p, `Fuss nur ${(e.lat - e.r * (e.art === 'nadel' ? 2.6 : 1.9)).toFixed(0)} m neben der Strasse (mindestens 45)`);
+    });
+  }
   // M11a.1: Hohlwege [{ von, bis }] (freiwillig): 80–300 m lang, auf der Strecke, aufsteigend, ohne Überlappen
   if (d.hohlwege != null) {
     if (!Array.isArray(d.hohlwege)) fehler('hohlwege', 'Liste erwartet');

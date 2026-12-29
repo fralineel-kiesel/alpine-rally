@@ -3,32 +3,37 @@
 // { o, r, u, l } (Notch, Home-Balken) und liefert:
 //   { format: 'hoch' | 'quer', k (Grösse der Knöpfe, 1 = wie in config.js), bild: { x, y, b, h } (16:9),
 //     flaeche: { x, y, b, h } (Hochformat: dunkle Steuerfläche unten, sonst null),
-//     el: { dpad, a, b, l, r, select, start, notes, kamera, licht } }
-// M13b: licht = kleiner Knopf LICHT: rechts neben NOTES, sonst links neben R (gegenüber von KAM), sonst links neben NOTES oder darüber.
-//   Wie bei KAM verschiebt sich dafür kein anderer Knopf und das Bild nicht (lichtBei sucht den ersten freien Platz).
+//     el: { dpad, a, b, l, r, select, start, kamera } }
+// M16a: NOTES und LICHT sind weg (SELECT schaltet das Licht). SELECT und START sind gleich breit und liegen spiegelbildlich.
+//   Alle anderen Knöpfe und das Bild bleiben auf den Punkt, wo sie waren: Die Rechnung lässt den Platz von NOTES weiter
+//   frei (PLATZ_ALT), erst am Schluss setzt ordneKleine() die beiden Knöpfe.
 // M11d: kamera = kleiner Knopf KAM (Kamera wechseln) direkt rechts neben L, gleich hoch wie L zentriert. Er kommt dazu,
 //   ohne dass sich ein anderer Knopf oder das Bild verschiebt (alle anderen Rechtecke wie bis 0.11c.1).
 //   el.dpad.zone (M9a.1) = unsichtbare Trefferzone des D-Pads beim Fahren (grösser als das Kreuz, siehe touch.fahrZone)
 // M9a.2: optionen { faktor (Einstellung KNOPFGRÖSSE, touch.knopfGroessen; 1 = NORMAL), gespiegelt (LAYOUT GESPIEGELT:
 //   alles waagrecht gespiegelt, D-Pad und L rechts, A/B und R links; nur die Lage, die Bilder der Knöpfe bleiben lesbar) }.
 //   Der Faktor wirkt auf alle Knöpfe zusammen; passt etwas nicht ins Fenster, wird er dort kleiner (wie bisher k).
-// Jedes Element: { x, y, b, h } = Trefferfläche (nie kleiner als minTreffer; START/SELECT/NOTES im Querformat nie kleiner
+// Jedes Element: { x, y, b, h } = Trefferfläche (nie kleiner als minTreffer; START/SELECT im Querformat nie kleiner
 // als kleinTreffer), v = sichtbarer Knopf darin.
 // Hochformat: Bild in voller Breite, mittig im Raum über der Steuerfläche; Steuerfläche unten mit L in der oberen Ecke
-//   links und R in der oberen Ecke rechts, D-Pad links, A/B rechts (B tiefer und weiter links), SELECT START NOTES unten
+//   links und R in der oberen Ecke rechts, D-Pad links, A/B rechts (B tiefer und weiter links), SELECT START unten
 //   in der Mitte.
 // Querformat: Bild in der Mitte, so gross wie es die Seitenzonen erlauben; links L oben, D-Pad, SELECT; rechts R oben in
-//   der Ecke (M9a.2: wieder wie in M9a, in M9a.1 sass R direkt über A), A/B, NOTES und START (oder alle drei in einer
-//   Reihe unter dem Bild, wenn dort Platz ist).
+//   der Ecke (M9a.2: wieder wie in M9a, in M9a.1 sass R direkt über A), A/B und START (oder SELECT und START unter dem
+//   Bild an seinen beiden Enden, wenn dort Platz ist: nah bei den Daumen).
 
 import { CONFIG } from './config.js';
 import { t } from './texte.js';
 import { PIXEL, pilleBreite } from './touchbild.js';
 
-export const KLEINE = ['select', 'start', 'notes'];
-export const beschriftung = (n) => t(`touch.${n}`); // Beschriftung von START, SELECT, NOTES (js/texte.js)
+export const KLEINE = ['select', 'start'];
+const PLATZ_ALT = ['select', 'start', 'notes']; // M16a: so viel Platz rechnet das Layout weiter ein (Masse wie bis 0.15b)
+export const beschriftung = (n) => t(`touch.${n}`); // Beschriftung von START, SELECT, KAM (js/texte.js)
+// M16a: SELECT und START gleich breit (Pixel der Pille = die längere Beschriftung)
+export const kleinBreite = () => Math.max(...KLEINE.map((n) => pilleBreite(beschriftung(n))));
+const platzBreite = (n) => (n === 'notes' ? pilleBreite('NOTES') : pilleBreite(beschriftung(n)));
 
-// Grössen aller Knöpfe bei Massstab k; kleinTreffer = Mindestgrösse der Trefferfläche von START/SELECT/NOTES;
+// Grössen aller Knöpfe bei Massstab k; kleinTreffer = Mindestgrösse der Trefferfläche von START/SELECT;
 // f = Faktor der Knopfgrösse (M9a.2, nur für R im Querformat nötig: k enthält f schon)
 function groessen(k, kleinTreffer, f = 1) {
   const T = CONFIG.touch;
@@ -42,7 +47,7 @@ function groessen(k, kleinTreffer, f = 1) {
   const rb = Math.max(m, T.schulterR[0] * kr), rh = T.schulterR[1] * kr;
   // kleine Knöpfe (M9a.1): Pille kv hoch, Breite nach der Beschriftung; Trefferfläche mindestens kleinTreffer
   const kv = T.klein * k, kt = Math.max(kleinTreffer, kv);
-  const kb = (n) => Math.max(kt, pilleBreite(beschriftung(n)) * kv / PIXEL.klein); // Breite der Trefferfläche
+  const kb = (n) => Math.max(kt, platzBreite(n) * kv / PIXEL.klein); // Breite der Trefferfläche
   return {
     d, a, dx, dy, sb, sh, sht: Math.max(m, sh), rb, rh, rht: Math.max(m, rh), kv, kt, kb, kh: kt, // kh: Höhe der Reihe
     abB: dx + a, abH: dy + a, // Feld von A und B zusammen
@@ -54,7 +59,14 @@ const mitte = (r, b, h) => rechteck(r.x + (r.b - b) / 2, r.y + (r.h - h) / 2, b,
 
 // Ein Element an seiner Trefferfläche; v = sichtbarer Teil (zentriert)
 function element(x, y, b, h, vb, vh) { const r = rechteck(x, y, b, h); r.v = mitte(r, vb, vh); return r; }
-function klein(n, x, y, g) { return element(x, y, g.kb(n), g.kt, pilleBreite(beschriftung(n)) * g.kv / PIXEL.klein, g.kv); }
+function klein(n, x, y, g) { return element(x, y, g.kb(n), g.kt, platzBreite(n) * g.kv / PIXEL.klein, g.kv); }
+// M16a: SELECT (Mitte cl) und START (Mitte cr) an ihren Platz, gleich breit, gleich hoch; der Platzhalter NOTES fällt weg
+function ordneKleine(el, cl, cr, y, g) {
+  const v = kleinBreite() * g.kv / PIXEL.klein, b = Math.max(g.kt, v);
+  delete el.notes;
+  el.select = element(cl - b / 2, y, b, g.kt, v, g.kv);
+  el.start = element(cr - b / 2, y, b, g.kt, v, g.kv);
+}
 // D-Pad (Mitte cx, cy) und A/B (A mit der rechten Kante bei xr, beide zusammen senkrecht um cy)
 function dpadBei(cx, cy, g) { return element(cx - g.d / 2, cy - g.d / 2, g.d, g.d, g.d, g.d); }
 function abBei(xr, cy, g) {
@@ -74,21 +86,6 @@ function fahrZone(el, x0, x1, yMin, yMax) {
 // M11d: KAM rechts neben L (Lücke wie zwischen den Reihen), senkrecht in der Mitte von L
 function kamNeben(l, g, lu) {
   return element(l.x + l.b + lu, l.y + (l.h - g.kt) / 2, g.kb('kamera'), g.kt, pilleBreite(beschriftung('kamera')) * g.kv / PIXEL.klein, g.kv);
-}
-// M13b: LICHT an den ersten Platz, der im Fenster liegt und nichts überdeckt (weder Knöpfe noch Bild); wird es eng, darf die
-// Trefferfläche etwas schmaler werden (nie unter kleinTreffer) und näher an die Nachbarn rücken
-function lichtBei(el, bild, g, lu, x0, x1, y0, y1) {
-  const n = el.notes, r = el.r, pb = pilleBreite(beschriftung('licht')) * g.kv / PIXEL.klein, frei = (a) => a.x >= x0 - 0.01 && a.x + a.b <= x1 + 0.01 && a.y >= y0 - 0.01 && a.y + a.h <= y1 + 0.01
-    && [bild, ...Object.values(el)].every((o) => a.x >= o.x + o.b - 0.01 || a.x + a.b <= o.x + 0.01 || a.y >= o.y + o.h - 0.01 || a.y + a.h <= o.y + 0.01);
-  const kt = CONFIG.touch.kleinTreffer, stufen = [[lu, g.kb('licht'), g.kt], [6, Math.max(pb, kt), g.kt], [2, Math.max(pb, kt), kt]];
-  for (let q = Math.floor(pb) - 2; q >= 44; q -= 2) stufen.push([2, q, kt]); // (sehr enge Fenster: Knopf im Ganzen etwas kleiner)
-  for (const [l, b, h] of stufen) {
-    const my = n.y + (n.h - h) / 2, ry = r.y + (r.h - h) / 2;
-    for (const [x, y] of [[n.x + n.b + l, my], [r.x - l - b, ry], [n.x - l - b, my], [n.x + (n.b - b) / 2, n.y - l - h], [n.x + (n.b - b) / 2, n.y + n.h + l], [r.x + r.b - b, r.y + r.h + l], [el.kamera.x, el.kamera.y + el.kamera.h + l]]) {
-      const e = element(x, y, b, h, Math.min(pb, b), g.kv * Math.min(1, b / pb)); if (frei(e)) return e;
-    }
-  }
-  return null;
 }
 // R (Handbremse) oben in der rechten Ecke (M9a.2, wie in M9a), rechte Kante bei xr
 const rEcke = (xr, y, g) => element(xr - g.rb, y, g.rb, g.rht, g.rb, g.rh);
@@ -121,7 +118,7 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
     // --- Hochformat ---
     const bb = W - safe.l - safe.r, bh = bb * 9 / 16;
     const breiteNoetig = (g) => g.d + 16 + g.abB;
-    const reiheB = (g) => KLEINE.reduce((s, n) => s + g.kb(n), 0) + 2 * T.hoch.kleinLuecke;
+    const reiheB = (g) => PLATZ_ALT.reduce((s, n) => s + g.kb(n), 0) + 2 * T.hoch.kleinLuecke;
     let k = f; // (M9a.2: mit der Knopfgrösse; zu gross für das Fenster: k wird kleiner)
     const platz = H - safe.o - bh - 4; // so hoch darf die Steuerfläche höchstens sein (das Bild bleibt ganz)
     const kt = T.hoch.kleinTreffer;
@@ -133,25 +130,24 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
     const bild = rechteck(safe.l, safe.o + (yP - safe.o - bh) / 2, bb, bh);
     el.l = element(mL, yP + ro, g.sb, g.sht, g.sb, g.sh);
     const yK = H - safe.u - ro - g.kh; // Reihe der kleinen Knöpfe
-    let x = (W - reiheB(g)) / 2;
-    for (const n of KLEINE) { el[n] = klein(n, x, yK, g); x += g.kb(n) + T.hoch.kleinLuecke; }
+    const halb = (Math.max(g.kt, kleinBreite() * g.kv / PIXEL.klein) + T.hoch.zweiLuecke) / 2;
+    ordneKleine(el, W / 2 - halb, W / 2 + halb, yK, g); // M16a: ein Paar in der Mitte
     const cy = (yP + ro + g.sht + yK) / 2;
     el.dpad = dpadBei(mL + g.d / 2, cy, g);
     Object.assign(el, abBei(W - mR, cy, g));
     el.r = rEcke(W - mR, yP + ro, g);
     el.dpad.zone = fahrZone(el, mL, (el.dpad.x + el.dpad.b + el.b.x) / 2, yP, H - safe.u);
     el.kamera = kamNeben(el.l, g, lu); // M11d
-    el.licht = lichtBei(el, bild, g, lu, safe.l + 4, W - safe.r - 4, yP, H - safe.u); // M13b
     return { format: 'hoch', k, bild, flaeche, el };
   }
   // --- Querformat ---
   // Kleine Knöpfe in einer Reihe unter dem Bild (wenn darunter Platz ist), sonst in den Seitenzonen (links SELECT unter
-  // dem D-Pad; rechts NOTES direkt unter R und START unten, M9a.2). Die Knöpfe werden kleiner, bis beide Spalten in
+  // dem D-Pad; rechts START unten; der Platz unter R für den alten Knopf NOTES bleibt frei, M16a). Die Knöpfe werden kleiner, bis beide Spalten in
   // die Höhe passen und die Zone nicht breiter als zoneMaxAnteil wird (nie kleiner als dpadMinDurchmesser und minTreffer).
   const Q = T.quer;
   const Hv = H - safe.o - safe.u;
   const oben = safe.o + ro, unterkante = H - safe.u - ro;
-  const reiheB = (g) => KLEINE.reduce((s, n) => s + g.kb(n), 0) + 2 * T.hoch.kleinLuecke;
+  const reiheB = (g) => PLATZ_ALT.reduce((s, n) => s + g.kb(n), 0) + 2 * T.hoch.kleinLuecke;
   const k0 = Q.faktor * Math.min(1, H / Q.kleinAb) * f; // (M9a.2: mal Knopfgrösse)
   // Knöpfe bei Massstab k; passt = beide Spalten haben in der Höhe Platz und die Zone rechts ist nicht zu breit
   const bau = (k, seitlich) => {
@@ -163,7 +159,7 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
     // (M9a.2: Grösse, Höhenanteil und Zone wachsen mit der Knopfgrösse f; Platz in der Spalte begrenzt)
     g.d = Math.max(T.dpadMinDurchmesser, Math.min(Q.dpad * f, Q.dpadHoehe * f * Hv, Q.dpadZoneMax * f * W - mL - Q.bildLuecke, boden - oben - g.sht - lu));
     const cy = (oben + g.sht + lu + boden) / 2; // Mitte der Spalten (zwischen L und dem Boden)
-    // links: L oben, D-Pad (und SELECT); rechts: R oben in der Ecke, A/B (und NOTES unter R, START unten)
+    // links: L oben, D-Pad (und SELECT); rechts: R oben in der Ecke, A/B (und START unten)
     e.l = element(mL, oben, g.sb, g.sht, g.sb, g.sh);
     e.dpad = dpadBei(mL + g.d / 2, cy, g);
     Object.assign(e, abBei(W - mR, cy, g));
@@ -201,11 +197,15 @@ export function berechneLayout(W, H, safe = { o: 0, r: 0, u: 0, l: 0 }, { faktor
   const bild = rechteck(bx, safe.o + (Hv - blockH) / 2, bb, bh);
   Object.assign(el, e);
   if (!seitlich) {
-    let x = bild.x + (bb - reiheB(g)) / 2;
-    for (const n of KLEINE) { el[n] = klein(n, x, bild.y + bh + lu, g); x += g.kb(n) + T.hoch.kleinLuecke; }
+    // M16a: unter den beiden Enden des Bilds (nah bei den Daumen), spiegelbildlich zur Bildmitte
+    const h = Math.max(g.kt, kleinBreite() * g.kv / PIXEL.klein) / 2;
+    ordneKleine(el, bild.x + h, bild.x + bb - h, bild.y + bh + lu, g);
+  } else {
+    // M16a: SELECT unter der Mitte des D-Pads, START gleich weit vom rechten Rand
+    const h = Math.max(g.kt, kleinBreite() * g.kv / PIXEL.klein) / 2, c = Math.max(h, g.d / 2);
+    ordneKleine(el, mL + c, W - mR - c, el.select.y, g);
   }
   el.dpad.zone = fahrZone(el, mL, bild.x - T.fahrZone.bildAbstand, safe.o, H - safe.u);
   el.kamera = kamNeben(el.l, g, lu); // M11d
-  el.licht = lichtBei(el, bild, g, lu, mL, W - mR, oben, unterkante + ro); // M13b
   return { format: 'quer', k, bild, flaeche: null, el, klein: seitlich ? 'seitlich' : 'unten' };
 }

@@ -101,7 +101,7 @@ export function baueHud(canvas, strecke = null, checkpoints = []) {
     const fahren = ['gas', 'bremse', 'links', 'rechts'].map((a) => tastenName(T[a][0])).join('');
     const fahren2 = ['gas', 'bremse', 'links', 'rechts'].every((a) => T[a][1]) ? `/${['gas', 'bremse', 'links', 'rechts'].map((a) => tastenName(T[a][1])).join('')}` : '';
     // M9a: im Touch-Modus mit den Namen der Knöpfe statt der Tasten
-    feste.hilfe = touchAn() ? [t('hud.touchFahren'), t('hud.touchHandbremse'), t('hud.touchPause'), t('hud.touchNotes')] : [
+    feste.hilfe = touchAn() ? [t('hud.touchFahren'), t('hud.touchHandbremse'), t('hud.touchPause'), t('hud.touchKamera')] : [
       t('hud.hilfeFahren', { tasten: fahren + fahren2 }),
       t('hud.hilfeHandbremse', { taste: tastenName(T.handbremse[0]) }),
       t('hud.hilfeZurueck', { taste: tastenName(T.zurueck[0]) }),

@@ -371,11 +371,11 @@ const MENUE_LAYOUT = async (seiten) => {
   return aus;
 };
 if (teil('t')) {
-  titel('(t) Etappenwahl mit 3 Etappen: Layout in allen Fenstergrössen, Wählen mit Tastatur und Maus, gespeichert');
+  titel('(t) Etappenwahl mit 4 Etappen: Layout in allen Fenstergrössen, Wählen mit Tastatur und Maus, gespeichert');
   for (const [b, h, touch] of FENSTER) {
     const s = await oeffne(WURZEL, '', { breite: b, hoehe: h, ...(touch ? { geraet: TOUCH } : {}) });
     const r = await s.page.evaluate(MENUE_LAYOUT, ['einzel', 'bestzeiten']);
-    const ok = Object.values(r).every((m) => m.x >= 0 && m.y >= 0 && m.x + m.b <= 320 && m.y + m.h <= 180 && !m.rollen && m.ueber === 0) && r.einzel.zeilen.join() === 'alpen,finnland,skigebiet';
+    const ok = Object.values(r).every((m) => m.x >= 0 && m.y >= 0 && m.x + m.b <= 320 && m.y + m.h <= 180 && !m.rollen && m.ueber === 0) && r.einzel.zeilen.join() === 'alpen,finnland,skigebiet,sierra' /* (M16a) */;
     melde(ok, `${b}x${h}${touch ? ' Touch' : ''}: Etappe ${r.einzel.b}x${r.einzel.h} bei ${r.einzel.x},${r.einzel.y} (${r.einzel.zeilen.join(', ')})${r.einzel.rollen ? ' ROLLT' : ''}, Bestzeiten ${r.bestzeiten.b}x${r.bestzeiten.h}${r.bestzeiten.rollen ? ' ROLLT' : ''}${r.einzel.ueber + r.bestzeiten.ueber ? ' ÜBERLAPPT' : ''}`);
     if (b === 640 && !touch) info(`Zeile Skigebiet: ${r.einzel.texte[2]}`);
     await s.schliessen();
@@ -400,7 +400,7 @@ if (teil('t')) {
   await s.schliessen();
 }
 if (teil('u')) {
-  titel('(u) Bestzeiten: eigener Schlüssel Skigebiet (revision 1), Umschalter mit 3 Etappen, Alpen und Finnland unangetastet');
+  titel('(u) Bestzeiten: eigener Schlüssel Skigebiet (revision 1), Umschalter mit 4 Etappen, Alpen und Finnland unangetastet');
   // vorbefüllt: je eine Zeit Alpen (passstrasse-r2) und Finnland (finnland-r3), dann eine Skigebiet-Zeit speichern
   const s1 = await oeffne(WURZEL, '?menue=aus&ton=aus');
   const roh = await s1.page.evaluate(async () => {
@@ -432,7 +432,7 @@ if (teil('u')) {
   // M11b.1: Erwartung alt – Skigebiet jetzt revision 2 (breite Piste, Belag, Rand), Schlüssel skigebiet-r2;
   // M11c: Erwartung alt – revision 3 (Absturzkanten, querende Skifahrer, Strafen), Schlüssel skigebiet-r3)
   // M11c.1: Erwartung alt – revision 4 (glatte Kante, neuer Takt), Schlüssel skigebiet-r4; M12a: revision 5 (neue Kreuzungen), skigebiet-r5; M12a.1: revision 6, skigebiet-r6
-  melde(r.schluessel.join() === 'passstrasse-r2,finnland-r3,skigebiet-r6' && r.optionen === 3, `Schlüssel ${r.schluessel.join(', ')}; Umschalter mit ${r.optionen} Etappen`);
+  melde(r.schluessel.join() === 'passstrasse-r2,finnland-r3,skigebiet-r6,sierra' && r.optionen === 4 /* (M16a: Sierra Seca) */, `Schlüssel ${r.schluessel.join(', ')}; Umschalter mit ${r.optionen} Etappen`);
   melde(r.alpenGleich && r.finnlandGleich && r.gletscher && r.gletscher.includes('delto'), `Skigebiet-Zeit unter „skigebiet-r6“ (${r.gletscher}); Alpen und Finnland unverändert: ${r.alpenGleich} / ${r.finnlandGleich}`);
   melde(/02:50\.50/.test(r.seiten[0]) && !/03:34\.10/.test(r.seiten[0]) && /02:45\.25/.test(r.seiten[1]) && /03:34\.10/.test(r.seiten[2]) && !/02:50\.50|02:45\.25/.test(r.seiten[2]), `keine Vermischung: Alpen „${r.seiten[0].slice(0, 60)}“; Finnland „${r.seiten[1].slice(0, 60)}“; Skigebiet „${r.seiten[2].slice(0, 60)}“`);
   melde(s.fehler.length === 0, `Konsole ohne Fehler (${s.fehler.join(' | ').slice(0, 200)})`);

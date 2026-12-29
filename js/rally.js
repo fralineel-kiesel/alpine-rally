@@ -16,6 +16,7 @@ import { schreibe } from './speicher.js'; // M15: der Rally-Stand hat Vorrang vo
 import { TEILE, ergaenze, gueltigerSchaden, istKaputt, repariere, summeMinuten } from './schaden.js'; // M14
 
 const R = CONFIG.rally, VERSION = 1;
+export const ALLE_LAENGEN = [...R.laengen, ...R.laengenAlt]; // (gültig bleiben auch die alten)
 export const STUFEN = Object.keys(R.stufen), PHASEN = ['plan', 'fahrt', 'stand', 'service', 'ende'];
 export const NAME = 'alpineRally.rally', NAME_WAHL = 'alpineRally.rallyWahl', NAME_BESTEN = 'alpineRally.rallyBesten';
 const ZEITEN = CONFIG.tageszeit.zeiten;
@@ -23,12 +24,14 @@ export const SAUBER = { menge: 0, r: 0, g: 0, b: 0, hoch: false };
 
 // --- Plan ----------------------------------------------------------------------------------------
 const mische = (l, rnd) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// 3 Etappen: jede Strecke einmal, drei verschiedene Tageszeiten, Wetter Zufall. 6 Etappen: jede Strecke zweimal, nie zweimal
+// 4 Etappen: jede Strecke einmal, vier verschiedene Tageszeiten, Wetter Zufall. 8 Etappen: jede Strecke zweimal, nie zweimal
 // hintereinander; beim zweiten Mal andere Tageszeit und anderes Wetter (also jede einmal trocken und einmal nass)
+// (bis 0.15b gab es drei Strecken und Rallys mit 3 oder 6 Etappen: Die laufen mit ihrem gespeicherten Plan weiter)
 export function wuerflePlan(seed, laenge) {
-  const rnd = zufall(seed >>> 0), ids = STRECKEN.map((s) => s.id), wetter = () => (rnd() < 0.5 ? 'regen' : 'trocken');
-  if (laenge === ids.length) { const z = mische(ZEITEN, rnd); return mische(ids, rnd).map((strecke, i) => ({ strecke, zeit: z[i], wetter: wetter() })); }
-  let folge; do folge = mische([...ids, ...ids], rnd); while (folge.some((s, i) => i && s === folge[i - 1]));
+  const rnd = zufall(seed >>> 0), ids = STRECKEN.map((s) => s.id).filter((id) => R.anker[id]), // (nur Strecken mit Gegnerzeiten)
+     wetter = () => (rnd() < 0.5 ? 'regen' : 'trocken');
+  if (laenge <= ids.length) { const z = mische(ZEITEN, rnd); return mische(ids, rnd).slice(0, laenge).map((strecke, i) => ({ strecke, zeit: z[i], wetter: wetter() })); }
+  let folge; do folge = mische([...ids, ...mische(ids, rnd).slice(0, laenge - ids.length)], rnd); while (folge.some((s, i) => i && s === folge[i - 1]));
   const erste = {};
   return folge.map((strecke) => {
     const a = erste[strecke], zeit = mische(ZEITEN.filter((z) => !a || z !== a.zeit), rnd)[0];
@@ -49,7 +52,7 @@ const gueltigerPlan = (r) => r.reparatur === null || r.reparatur === undefined |
 export function gueltig(r) {
   try {
     const ganz = (x, von, bis) => Number.isInteger(x) && x >= von && x <= bis, dreck = (d) => ['menge', 'r', 'g', 'b'].every((k) => Number.isFinite(d[k]) && d[k] >= 0 && d[k] <= 1);
-    if (r.v !== VERSION || !ganz(r.seed, 0, 0xffffffff) || !R.laengen.includes(r.laenge) || !STUFEN.includes(r.stufe) || !Object.keys(AUTO_MODELLE).includes(r.auto)) return false;
+    if (r.v !== VERSION || !ganz(r.seed, 0, 0xffffffff) || !ALLE_LAENGEN.includes(r.laenge) || !STUFEN.includes(r.stufe) || !Object.keys(AUTO_MODELLE).includes(r.auto)) return false;
     if (r.faktor !== undefined && !(Number.isFinite(r.faktor) && r.faktor > 0.5 && r.faktor < 2)) return false;
     if (r.pech !== undefined && r.pech !== 1) return false;
     if (!(r.lack === null || typeof r.lack === 'string') || !['auto', 'an', 'aus'].includes(r.batterie) || !PHASEN.includes(r.phase)) return false;
@@ -92,7 +95,7 @@ export function baueSpeicher(probe = false) {
 // Länge und Stufe der letzten Rally (Vorwahl im Menü)
 export function ladeWahl() {
   const w = { laenge: R.laengen[0], stufe: 'mittel' };
-  try { const d = JSON.parse(window.localStorage.getItem(NAME_WAHL)); if (R.laengen.includes(d.laenge)) w.laenge = d.laenge; if (STUFEN.includes(d.stufe)) w.stufe = d.stufe; } catch { /* nichts gemerkt */ }
+  try { const d = JSON.parse(window.localStorage.getItem(NAME_WAHL)); const alt = R.laengenAlt.indexOf(d.laenge); if (R.laengen.includes(d.laenge)) w.laenge = d.laenge; else if (alt >= 0) w.laenge = R.laengen[alt]; /* (3 → 4, 6 → 8) */ if (STUFEN.includes(d.stufe)) w.stufe = d.stufe; } catch { /* nichts gemerkt */ }
   return w;
 }
 export function merkeWahl(w) { try { window.localStorage.setItem(NAME_WAHL, JSON.stringify(w)); } catch { /* egal */ } }
@@ -172,7 +175,9 @@ export function trageEin(r, datum = new Date().toISOString()) {
 }
 // Sicherung (M15): alles herausgeben, prüfen, zusammenführen (keine doppelten)
 export const alleBesten = () => besteLesen();
-export const bestenOk = (d) => !!d && typeof d === 'object' && !Array.isArray(d) && Object.entries(d).every(([k, l]) => R.laengen.some((n) => STUFEN.some((s) => schluessel(n, s) === k)) && Array.isArray(l) && l.length <= BESTEN_ANZAHL
+// Längen für die Bestenliste: die heutigen, dazu alte, in denen etwas steht
+export const bestenLaengen = () => { const d = besteLesen(); return ALLE_LAENGEN.filter((n) => R.laengen.includes(n) || STUFEN.some((s) => (d[schluessel(n, s)] || []).length)); };
+export const bestenOk = (d) => !!d && typeof d === 'object' && !Array.isArray(d) && Object.entries(d).every(([k, l]) => ALLE_LAENGEN.some((n) => STUFEN.some((s) => schluessel(n, s) === k)) && Array.isArray(l) && l.length <= BESTEN_ANZAHL
   && l.every((e) => e && typeof e === 'object' && Number.isInteger(e.gesamt) && e.gesamt > 0 && e.gesamt < 1e9 && Number.isInteger(e.rang) && e.rang > 0 && e.rang < 100 && Object.hasOwn(AUTO_MODELLE, e.auto) && typeof e.datum === 'string' && e.datum.length < 30 && !Number.isNaN(Date.parse(e.datum))));
 export function nimmBesteDazu(d) {
   const da = besteLesen(); let neu = 0;

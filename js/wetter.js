@@ -1,12 +1,13 @@
-// Wetter (M13c): TROCKEN oder REGEN (im Skigebiet SCHNEESTURM), mit jeder Tageszeit kombinierbar. Hier steht nur, was gerade gilt, und
+// Wetter (M13c): TROCKEN oder REGEN (im Skigebiet SCHNEESTURM, in der Sierra SANDSTURM), mit jeder Tageszeit kombinierbar. Hier steht nur, was gerade gilt, und
 // wie sich der Boden anfühlt: je Belag eine eigene Zeile Haftung und Rollwiderstand (CONFIG.wetter.boden, mal die trockenen Werte).
 // Trocken gilt genau CONFIG.untergrund, Zahl für Zahl. Aussehen: js/tageszeit.js (Himmel, Licht), js/regen.js (Tropfen, Gischt, Pfützen).
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
 
 export const WETTER_WAHL = ['trocken', 'regen', 'zufall'];
-// Was "regen" auf dieser Strecke heisst: 'regen' oder 'schneesturm' (Streckenfeld wetter)
-export const NASS_ART = STRECKE.wetter === 'schneesturm' ? 'schneesturm' : 'regen';
+// Was "regen" auf dieser Strecke heisst: 'regen', 'schneesturm' oder 'sandsturm' (Streckenfeld wetter)
+export const NASS_ARTEN = ['regen', 'schneesturm', 'sandsturm'];
+export const NASS_ART = NASS_ARTEN.includes(STRECKE.wetter) ? STRECKE.wetter : 'regen';
 export const wuerfleWetter = () => (Math.random() < CONFIG.wetter.zufallAnteil ? 'regen' : 'trocken');
 
 // Bodenwerte bei Nässe: trockene Werte mal die Zeile des Belags. bremsen = so gut greift die Bremse, schub = Halt beim
@@ -21,7 +22,7 @@ export const wetter = {
   jetzt: 'trocken',
   get nass() { return wetter.jetzt !== 'trocken'; },
   get regen() { return wetter.nass && NASS_ART === 'regen'; },
-  get sturm() { return wetter.nass && NASS_ART === 'schneesturm'; },
+  get sturm() { return wetter.nass && NASS_ART !== 'regen'; }, // (Schnee oder Sand)
   // so steht es bei der Bestzeit: null = trocken
   get eintrag() { return wetter.nass ? NASS_ART : null; },
   boden: (art) => (wetter.jetzt === 'trocken' ? CONFIG.untergrund[art] : nass[art]),
