@@ -16,14 +16,15 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // g: Steigung in Prozent (+ bergauf, - bergab; fehlt = wie das Stück davor), welle: sanfte Bodenwellen (Meter),
 // abzweig/einmuendung: Nebenweg, marke: Text für die Tabelle (Sprünge, Plätze für M16b)
 export const ENTWURF = [
-  { ab: 'Landstrasse' }, { gerade: 170, g: 0 }, { kurve: 35, radius: 360, g: 1 }, { gerade: 570, g: 1.5, marke: 'GERADE 1 (Asphalt)' },
+  { ab: 'Landstrasse' }, { gerade: 170, g: 0 }, { kurve: 35, radius: 360, g: 1 }, { gerade: 35, g: 1.3 },
+  { kurve: -12, radius: 440, marke: 'SLALOM (M16b)' }, { gerade: 20 }, { kurve: 12, radius: 440 }, { gerade: 410.7, marke: 'GERADE 1 (Asphalt), LANDSPRUNG (M16b)' }, // (zusammen 650 m statt 570 in M16a: alles dahinter liegt 80 m weiter)
   { ab: 'Olivenhain' }, { kurve: -60, radius: 45, g: 1, abzweig: 'Olivenweg' }, { gerade: 80, g: 3 }, { kurve: 50, radius: 90, g: 5 }, { kurve: -70, radius: 110, g: 4 },
   { gerade: 220, g: 1, marke: 'SPRUNG 1' }, { kurve: 80, radius: 130, g: 6 }, { gerade: 50, g: 8 }, { kurve: -40, radius: 160, g: 8 },
   { ab: 'Hochebene' }, { gerade: 90, g: 7 }, { kurve: 60, radius: 220, g: 3 }, { gerade: 540, g: 0, marke: 'GERADE 2 (Schotter)' }, { gerade: 540, g: -2.5, marke: 'RIESENSPRUNG' },
   { ab: 'Barranco' }, { kurve: 150, radius: 20, g: -2 }, { gerade: 80, g: -8 }, { kurve: -100, radius: 25, g: -4 }, { gerade: 60, g: -9 }, { kurve: 70, radius: 30, g: -5 }, { gerade: 50, g: -6.5 },
   { kurve: -155, radius: 18, g: -2 }, { gerade: 90, g: -5.5 }, { kurve: 80, radius: 35, g: -6 }, { gerade: 60, g: -9 }, { kurve: 40, radius: 90, g: -6 }, { gerade: 42, g: -2 }, { gerade: 8, g: -2 }, // (8 m vor der Kreuzung ein Punkt: hält die Kurve kurz, siehe docs/strecken-format.md)
   { ab: 'Dorf' }, { kurve: 50, radius: 38, g: 0, einmuendung: 'Olivenweg' }, { gerade: 250, g: 0, marke: 'DORF (M16b)' }, { kurve: 35, radius: 360, g: 0 },
-  { ab: 'Rambla' }, { gerade: 550, g: 0, marke: 'GERADE 3 (Asphalt), SCHLUCHTBRÜCKE (M16b)' },
+  { ab: 'Rambla' }, { gerade: 550, g: 0, marke: 'GERADE 3 (Asphalt), SCHLUCHTBRÜCKE' },
   { ab: 'Tafelberg' }, { kurve: -70, radius: 50, g: 1, abzweig: 'Minenweg' }, { gerade: 240, g: 2, marke: 'SPRUNG 2' }, { kurve: 60, radius: 140, g: 6 }, { kurve: -45, radius: 100, g: 7 },
   { gerade: 230, g: 3, marke: 'SPRUNG 3' }, { kurve: 90, radius: 60, g: 5 }, { gerade: 130, g: 2, marke: 'FELSTUNNEL (M16b)' }, { kurve: -110, radius: 40, g: 0 }, { gerade: 70, g: -2 }, { kurve: 50, radius: 180, g: -5 },
   { ab: 'Abfahrt' }, { gerade: 460, g: -4.5, marke: 'GERADE 4 (Schotter), SPRUNG 4' }, { kurve: 60, radius: 80, g: -4 }, { gerade: 52, g: -2 }, { gerade: 8, g: -2 },

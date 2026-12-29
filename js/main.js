@@ -71,6 +71,7 @@ import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
+import { baueAusweichen } from './ausweichen.js'; // M16b: Fahrlinie für Demofahrt und Testfahrer (nur Sierra)
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
 import { baueSeilbahn } from './seilbahn.js'; // M11b: Gondelbahn (Skigebiet)
@@ -1413,8 +1414,9 @@ const menue = baueMenue({
   klang: (art, wert) => ton.menue(art, wert), // M7a: Menü-Töne
 });
 // Demo-Fahrt: fährt mit physikSchritt(..., nurFahren = true), schreibt also nichts in den Rennstand
+const ausweichen = baueAusweichen(strecke); // M16b
 const demo = baueDemo({
-  strecke, welt, physik, getriebe, kamera,
+  strecke, welt, physik, getriebe, kamera, ausweichen,
   fahrSchritt: (dt, e) => physikSchritt(dt, e, true), kameraKorrektur: (p) => kameraKorrektur(p, 0.4),
 });
 ETAPPEN[0].laenge = (strecke.zielS - strecke.startS) / 1000;
@@ -2330,6 +2332,7 @@ window.__alpineRally = {
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   tafelberge, // M16a (Tests)
+  ausweichen, // M16b (Testfahrer): Linie um die Hindernisse
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   kams, kameraWechseln, // M11d (Tests): Kameras (modus, setze, naechste, info)

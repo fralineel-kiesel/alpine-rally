@@ -8,6 +8,9 @@
 // Gefahren wird mit der echten Fahrphysik des Spiels (physikSchritt in main.js,
 // inkl. Getriebe, Kollisionen, Gelände, Checkpoints). Ohne Handbremse.
 
+// Pfad der ganzen Etappe: Strassenmitte, auf der Sierra um die Hindernisse herum (M16b)
+const linie = (A) => (A.ausweichen ? [Array.from(A.ausweichen.xs), Array.from(A.ausweichen.zs)] : [Array.from(A.strecke.px), Array.from(A.strecke.pz)]);
+
 const winkelNorm = (w) => Math.atan2(Math.sin(w), Math.cos(w));
 const begrenze = (w, a, b) => Math.max(a, Math.min(b, w));
 
@@ -144,7 +147,8 @@ function steuere(A, pfad, idx) {
   const voraus = Math.min(pfad.n - 1, idx + Math.round(5 + v * 0.35));
   const ziel = Math.atan2(pfad.xs[voraus] - p.x, pfad.zs[voraus] - p.z);
   const fehler = winkelNorm(ziel - p.richtung);
-  const lenkung = begrenze(-fehler * 2.5, -1, 1);
+  // (M16b, nur Sierra: bei hohem Tempo genauere Lenkung für den schnellen Slalom, js/ausweichen.js; sonst Bit für Bit wie immer)
+  const lenkung = A.ausweichen ? A.ausweichen.lenkung(pfad, idx, p.x, p.z, p.richtung, v) : begrenze(-fehler * 2.5, -1, 1);
   const vz = pfad.vZiel[Math.min(pfad.n - 1, idx + 2)];
   const dv = vz - v;
   let gas = dv > 0 ? begrenze(dv * 1.0, 0, 1) : 0;
@@ -165,7 +169,7 @@ function steuere(A, pfad, idx) {
 export function fahreEtappe(A, profilName, proSchritt = null) {
   const profil = PROFILE[profilName];
   const S = A.strecke;
-  const pfad = bauePfad(A, Array.from(S.px), Array.from(S.pz), profil);
+  const pfad = bauePfad(A, ...linie(A), profil);
   A.neustart();
   const sperrH = A.pflanzen.hindernisse.filter((h) => h.sperre);
   let idx = 0, t = 0, steh = 0, haenger = 0, aufpralle = [], letzter = A.kollision.letzterAufprall;
@@ -230,7 +234,7 @@ export function fahreEtappe(A, profilName, proSchritt = null) {
 // Startet nicht neu (vorher A.start(...) aufrufen). Ergebnis: Anzahl Schritte
 export function fahreBis(A, profilName, { bisS = Infinity, gas = 1, proSchritt = null, maxSchritte = 120 * 600 } = {}) {
   const S = A.strecke;
-  const pfad = A.__pfade && A.__pfade[profilName] || bauePfad(A, Array.from(S.px), Array.from(S.pz), PROFILE[profilName]);
+  const pfad = A.__pfade && A.__pfade[profilName] || bauePfad(A, ...linie(A), PROFILE[profilName]);
   (A.__pfade ||= {})[profilName] = pfad;
   let idx = 0, n = 0;
   while (n < maxSchritte && A.rennen.zustand !== 'ziel' && A.rennen.letztesS < bisS) {
@@ -330,4 +334,4 @@ export function vergleicheSchnitt(A, l, profilName = 'mittel', grenze = 4.5) {
 }
 
 // (M16a: Einzelteile des Fahrers für tools/m16a-test.mjs)
-export { naechster, steuere };
+export { naechster, steuere, linie };

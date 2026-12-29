@@ -9,14 +9,14 @@ import { CONFIG } from './config.js';
 import { winkelNorm, begrenze } from './util.js';
 
 // fahrSchritt(dt, eingabe): ein Physik-Schritt ohne Rennlogik. kameraKorrektur(pos): nicht in Wand/Gelände
-export function baueDemo({ strecke, welt, physik, getriebe, kamera, fahrSchritt, kameraKorrektur }) {
+export function baueDemo({ strecke, welt, physik, getriebe, kamera, fahrSchritt, kameraKorrektur, ausweichen = null }) {
   const D = CONFIG.menue.demo;
   const S = strecke;
   let pfad = null;
 
   // Pfad (Strassenmitte) mit Zieltempo je Punkt: aus der Krümmung und dem Grip des Belags
   function bauePfad() {
-    const xs = S.px, zs = S.pz, n = S.anzahl, vZiel = new Float32Array(n);
+    const xs = ausweichen ? ausweichen.xs : S.px, zs = ausweichen ? ausweichen.zs : S.pz, n = S.anzahl, vZiel = new Float32Array(n);
     const q = {};
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 4), b = Math.min(n - 1, i + 4);
@@ -56,7 +56,7 @@ export function baueDemo({ strecke, welt, physik, getriebe, kamera, fahrSchritt,
     const v = Math.max(0, physik.vVor);
     const voraus = Math.min(pfad.n - 1, idx + Math.round(5 + v * 0.35));
     const ziel = Math.atan2(pfad.xs[voraus] - physik.x, pfad.zs[voraus] - physik.z);
-    e.lenkung = begrenze(-winkelNorm(ziel - physik.richtung) * 2.5, -1, 1);
+    e.lenkung = ausweichen ? ausweichen.lenkung(pfad, idx, physik.x, physik.z, physik.richtung, v) : begrenze(-winkelNorm(ziel - physik.richtung) * 2.5, -1, 1);
     const dv = pfad.vZiel[Math.min(pfad.n - 1, idx + 2)] - v;
     e.gas = dv > 0 ? begrenze(dv, 0, 1) : 0;
     e.bremse = dv < -0.3 ? begrenze(-dv * 0.5, 0, 1) : 0;
