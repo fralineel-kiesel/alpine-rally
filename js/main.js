@@ -70,6 +70,7 @@ import { baueEisseen } from './eissee.js';
 import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
+import { baueDorf } from './dorf.js'; // M16b: Torbogen, Kirche, Dorffest (Sierra)
 import { tunnelAn, baueTunnelOptik } from './tunnel.js'; // M16b: Felstunnel (Sierra)
 import { baueSchluchtOptik } from './schlucht.js'; // M16b: Schlucht mit Brücke (Sierra)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
@@ -78,7 +79,7 @@ import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skige
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
 import { baueSeilbahn } from './seilbahn.js'; // M11b: Gondelbahn (Skigebiet)
 import { baueFelsgruppen } from './felsgruppen.js'; // M11c.1: Felsgruppen (Verdeckung für Skifahrer, Skigebiet)
-import { baueTon, materialVon, materialNr } from './audio.js';
+import { baueTon, materialVon, materialNr, SIERRA_ORTE } from './audio.js';
 import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
@@ -278,6 +279,8 @@ const schluchtOptik = baueSchluchtOptik(szene, strecke, welt.schlucht, welt); //
 strassenrand.hindernisse.push(...schluchtOptik.hindernisse);
 const tunnelOptik = baueTunnelOptik(szene, strecke, welt.tunnel, welt); // M16b (ohne Daten: nichts)
 strassenrand.hindernisse.push(...tunnelOptik.hindernisse);
+const dorf = baueDorf(szene, strecke, welt); // M16b (ohne Daten: nichts)
+strassenrand.hindernisse.push(...dorf.hindernisse); SIERRA_ORTE.musik = dorf.musik || null;
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (M11c.1: Stationen mit Kollision)
 strassenrand.hindernisse.push(...seilbahn.hindernisse);
@@ -351,7 +354,7 @@ const reflektoren = baueReflektoren({
 });
 const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), nass: () => wetter.nass, batterie: () => (rallyF && rallyF.batterie) || einstellungen.batterie }); // (M13d: in der Rally gilt deren Wahl)
 // M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
-const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
+const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, dorf, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
 const regen = baueRegen(szene, { strecke, netz, welt, himmel: () => himmel, lampen, art: NASS_ART }); // M13c, M16a: Sandsturm
 tageszeit = baueTageszeit({ rauch: schadenFlug.rauch, regen, gischt, szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
@@ -475,7 +478,8 @@ const optik = { neigX: 0, neigZ: 0 }; // Neigung zum Gelände (seit M8a: Nicken 
 // M11d: Kameras HECK (unten, kameraFuehren), VOGEL und HAUBE (js/kameras.js); STANDARD-KAMERA gilt ab neustart()
 const haubeHoch = { vor: 0, hoch: 0, blickNeigung: 0 };
 const kams = baueKameras({
-  tunnel: welt.tunnel, // M16b
+  // M16b: Vogelperspektive an engen Stellen (Tunnel, Torbogen): u = so weit unten (0..1), Höhe und Abstand dort
+  enge: welt.tunnel || dorf.tor ? (() => { const E = { u: 0, hoch: 0, naeher: 0 }; return (x, z) => { const a = welt.tunnel ? welt.tunnel.tauchen(x, z) : 0, b = dorf.tor ? dorf.tor.tauchen(x, z) : 0, V = b > a ? CONFIG.dorf.tor.vogel : CONFIG.tunnel.vogel; E.u = Math.max(a, b); E.hoch = V.hoch; E.naeher = V.naeher; return E; }; })() : null,
   kamera, physik, flug, auto: () => auto, bodenHoehe: (x, z) => bodenHoehe(x, z), korrektur: (p, u) => kameraKorrektur(p, u),
   steigung: () => Math.tan(optik.neigX),
   // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
@@ -1412,6 +1416,7 @@ function kameraKorrektur(pos, ueberBoden = 1.0) {
   const boden = bodenHoehe(pos.x, pos.z) + ueberBoden;
   if (pos.y < boden) pos.y = boden;
   if (welt.tunnel) welt.tunnel.kamera(pos); // M16b: in der Röhre bleiben
+  if (dorf.tor) dorf.tor.kamera(pos);
 }
 
 // --- Spielschleife ---
@@ -1548,7 +1553,7 @@ const wieder = baueWiederholung({
   strecke, kamera, boden: bodenHoehe, fels: (x, z) => welt.felsHoehe(x, z), halb: (s) => netz.halbBei(s), frei: (x, z, r) => kollision.frei(x, z, r),
   wasser: (x, z) => (welt.wasser.an ? wasserTiefe(welt.wasser, x, z, bodenHoehe(x, z)) : -1), baeume: () => [...deko.nadelbaeume, ...(pflanzen.laubbaeume || [])], bauten: () => [...leben.belegt, ...(startZiel.belegt || [])],
   dinge: () => [...(pflanzen.steine || []), ...(pflanzen.felsen || []), ...(pflanzen.staemme || [])].map((h) => ({ x: h.x, z: h.z, y: h.y, h: h.h || 1.4, r: (h.b || 1.6) / 2 })).concat(kuehe.hindernisse.map((h) => ({ x: h.x, z: h.z, r: h.r, h: 1.7 }))),
-  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...schluchtOptik.meshes, ...tunnelOptik.meshes, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
+  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...schluchtOptik.meshes, ...tunnelOptik.meshes, ...dorf.meshes, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
 });
 const WE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, WO = {}, wq = {}; let wiederVorher = null, wiederNr = 0, wiederLeser = null, wiederLaut = 1, wiederStrafe = 0, wiederUhr = 0, wiederSchnitt = -1, wiederVV = 0, wiederAlt = -1;
 const wiederKameras = () => ['tv', ...KAMERA_MODI.filter((k) => k !== 'cockpit' || auto.innenraum)];
@@ -2348,7 +2353,7 @@ window.__alpineRally = {
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   tafelberge, // M16a (Tests)
-  schluchtOptik, tunnelOptik, // M16b (Tests)
+  schluchtOptik, tunnelOptik, dorf, // M16b (Tests)
   ausweichen, // M16b (Testfahrer): Linie um die Hindernisse
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung

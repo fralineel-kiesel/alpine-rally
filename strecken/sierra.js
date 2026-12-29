@@ -467,7 +467,7 @@ export default {
     // Feldmauern weiter weg, nur fürs Auge
     { von: 150, bis: 330, seite: -1, art: 'mauer', abstand: 10 }, { von: 500, bis: 660, seite: 1, art: 'mauer', abstand: 12 },
     { von: 1260, bis: 1380, seite: 1, art: 'mauer', abstand: 9 }, { von: 1410, bis: 1550, seite: -1, art: 'mauer', abstand: 10 }, { von: 1840, bis: 1940, seite: 1, art: 'mauer', abstand: 9 },
-    { von: 4095, bis: 4230, seite: -1, art: 'mauer', abstand: 6 }, { von: 4340, bis: 4500, seite: 1, art: 'mauer', abstand: 10 },
+    { von: 4340, bis: 4500, seite: 1, art: 'mauer', abstand: 10 },
     { von: 7070, bis: 7230, seite: 1, art: 'mauer', abstand: 11 },
   ],
 
@@ -476,6 +476,17 @@ export default {
 
   // Felstunnel (js/tunnel.js): innen dunkel, das Licht schaltet der Fahrer selbst
   tunnel: { von: 5951, bis: 6047 },
+
+  // Dorf (js/dorf.js): enges Tor über der Strasse, Kirche, Girlanden, Bühne, Marktstände. Häuser: leben.wiesenweg.haeuser, Leute: leben.fans.spots
+  dorf: {
+    tor: { s: 4216, breite: 3.8 }, mauer: 22,
+    kirche: { s: 4138, seite: -1, lat: 14.5 },
+    girlanden: [4152, 4166, 4262, 4276],
+    buehne: { s: 4186, seite: -1, lat: 17.5 }, staende: [[4163, -1, 17, '#d8262a'], [4171, -1, 17, '#2f8fd0'], [4166, 1, 19, '#3aa655'], [4176, 1, 19, '#f07a1c']],
+    musik: [4186, -17],
+  },
+  // Hier steht kein Kaktus, kein Stein: das Dorf (js/freiraum.js)
+  freiraeume: [{ s: 4187, laengs: 118, quer: [-36, 36], nurNatur: true }],
 
   // Rote Felsblöcke (js/felsgruppen.js, art 'rot'), mit Kollision
   felsgruppen: [
@@ -634,16 +645,26 @@ export default {
     kuehe: { herdenAbstand: 30, herden: [] },
     wiesenweg: {
       holzstapel: false, stege: [], boote: [], briefkaesten: [], heurollen: [], holzstapelOrte: [], holzzaeune: [],
-      haeuser: [ // Fincas und Ruinen (das richtige Dorf mit Torbogen kommt in M16b)
+      haeuser: [ // Fincas und Ruinen (js/leben.js)
         { s: 430, seite: 1, lat: 36, drehung: 12, laenge: 11, tiefe: 7, hoehe: 3.2, typ: 'finca' }, { s: 815, seite: -1, lat: 30, drehung: -18, laenge: 9, tiefe: 6, hoehe: 3, typ: 'ruine' },
         { s: 1335, seite: 1, lat: 32, drehung: 8, laenge: 10, tiefe: 7, hoehe: 3.2, typ: 'finca' }, { s: 2040, seite: 1, lat: 30, drehung: 20, laenge: 8, tiefe: 6, hoehe: 3, typ: 'ruine' },
         { s: 2640, seite: -1, lat: 34, drehung: -10, laenge: 11, tiefe: 7, hoehe: 3.2, typ: 'ruine' },
-        { s: 4115, seite: 1, lat: 22, drehung: 4, laenge: 10, tiefe: 7, hoehe: 3.2, typ: 'finca' }, { s: 4165, seite: -1, lat: 24, drehung: -6, laenge: 12, tiefe: 7, hoehe: 3.4, typ: 'finca' },
-        { s: 4220, seite: 1, lat: 26, drehung: 14, laenge: 8, tiefe: 6, hoehe: 3, typ: 'finca' }, { s: 4295, seite: -1, lat: 30, drehung: 10, laenge: 9, tiefe: 6, hoehe: 3, typ: 'ruine' },
+        // das weisse Dorf (M16b): beide Seiten der Strasse, dazu eine zweite Reihe
+        { s: 4091, seite: -1, lat: 12.6, drehung: 0, laenge: 10, tiefe: 7, hoehe: 3.4, typ: 'casa' }, { s: 4105, seite: -1, lat: 12.6, drehung: 0, laenge: 11, tiefe: 7, hoehe: 5.6, typ: 'casa' },
+        { s: 4120, seite: -1, lat: 12.6, drehung: 0, laenge: 11, tiefe: 7, hoehe: 4.6, typ: 'casa' }, { s: 4099, seite: 1, lat: 12.8, drehung: 0, laenge: 11, tiefe: 7, hoehe: 5.6, typ: 'casa' },
+        { s: 4114, seite: 1, lat: 12.8, drehung: 0, laenge: 11, tiefe: 7, hoehe: 3.4, typ: 'casa' }, { s: 4129, seite: 1, lat: 12.8, drehung: 0, laenge: 12, tiefe: 7, hoehe: 5.8, typ: 'casa' },
+        { s: 4143, seite: 1, lat: 12.8, drehung: 0, laenge: 9, tiefe: 7, hoehe: 3.4, typ: 'casa' }, { s: 4229, seite: -1, lat: 12.8, drehung: 0, laenge: 11, tiefe: 7, hoehe: 5.6, typ: 'casa' },
+        { s: 4243, seite: -1, lat: 12.8, drehung: 0, laenge: 10, tiefe: 7, hoehe: 3.4, typ: 'casa' }, { s: 4257, seite: -1, lat: 12.8, drehung: 0, laenge: 11, tiefe: 7, hoehe: 5.4, typ: 'casa' },
+        { s: 4272, seite: -1, lat: 12.8, drehung: 0, laenge: 11, tiefe: 7, hoehe: 3.4, typ: 'casa' }, { s: 4231, seite: 1, lat: 12.8, drehung: 0, laenge: 12, tiefe: 7, hoehe: 3.4, typ: 'casa' },
+        { s: 4246, seite: 1, lat: 12.8, drehung: 0, laenge: 11, tiefe: 7, hoehe: 5.8, typ: 'casa' }, { s: 4261, seite: 1, lat: 12.8, drehung: 0, laenge: 11, tiefe: 7, hoehe: 4.6, typ: 'casa' },
+        { s: 4276, seite: 1, lat: 12.8, drehung: 0, laenge: 10, tiefe: 7, hoehe: 3.4, typ: 'casa' }, { s: 4100, seite: -1, lat: 25, drehung: 8, laenge: 10, tiefe: 7, hoehe: 5.6, typ: 'casa' },
+        { s: 4112, seite: 1, lat: 26, drehung: -6, laenge: 11, tiefe: 7, hoehe: 5.6, typ: 'casa' }, { s: 4236, seite: -1, lat: 26, drehung: 5, laenge: 12, tiefe: 7, hoehe: 5.8, typ: 'casa' },
+        { s: 4252, seite: 1, lat: 27, drehung: -9, laenge: 11, tiefe: 7, hoehe: 5.6, typ: 'casa' }, { s: 4136, seite: 1, lat: 27, drehung: 12, laenge: 10, tiefe: 7, hoehe: 3.4, typ: 'casa' },
+        { s: 4312, seite: -1, lat: 30, drehung: 10, laenge: 9, tiefe: 6, hoehe: 3, typ: 'ruine' },
         { s: 5670, seite: -1, lat: 32, drehung: -14, laenge: 9, tiefe: 6, hoehe: 3, typ: 'ruine' }, { s: 6480, seite: -1, lat: 30, drehung: 10, laenge: 10, tiefe: 6.5, hoehe: 3, typ: 'ruine' },
         { s: 7090, seite: -1, lat: 34, drehung: -8, laenge: 11, tiefe: 7, hoehe: 3.2, typ: 'finca' },
       ],
-      parkwagen: [{ s: 452, seite: 1, lat: 26, drehung: 70, farbe: '#c8c0a8' }, { s: 4136, seite: 1, lat: 15, drehung: 5, farbe: '#4a6a8c' }, { s: 4188, seite: -1, lat: 15, drehung: -4, farbe: '#b8452e' }],
+      parkwagen: [{ s: 452, seite: 1, lat: 26, drehung: 70, farbe: '#c8c0a8' }, { s: 4078, seite: -1, lat: 10, drehung: 5, farbe: '#4a6a8c' }, { s: 4290, seite: 1, lat: 10.5, drehung: -4, farbe: '#b8452e' }],
       findlinge: [
         [101, 1, 14.1, 1.4], [160, 1, 14.1, 1.1], [279, 1, 23.2, 0.9], [349, 1, 19.4, 0.9], [440, -1, 23.7, 1.4], [504, -1, 20.7, 1.1], [601, -1, 18.3, 0.9],
         [674, 1, 16.0, 1.2], [827, -1, 13.0, 0.8], [934, -1, 21.4, 1.7], [1005, -1, 18.7, 0.7], [1111, 1, 22.7, 1.4], [1199, -1, 15.0, 1.2], 
@@ -651,7 +672,7 @@ export default {
         [1952, 1, 16.4, 1.9], [2047, 1, 20.8, 1.4], [2135, 1, 13.4, 1.0], [2215, -1, 16.3, 0.8], [2313, -1, 14.4, 0.9], [2364, -1, 21.6, 1.7], [2487, 1, 22.1, 1.7],
         [2532, -1, 20.2, 1.6], [2619, -1, 16.4, 1.4], [2708, -1, 18.8, 0.8], [2830, -1, 17.9, 1.1], [2901, 1, 16.8, 1.2], [2987, 1, 15.4, 1.5], [3062, -1, 20.4, 1.2],
         [3151, 1, 17.4, 1.6], [3238, -1, 23.6, 1.3], [3292, -1, 19.2, 1.7], [3415, -1, 12.7, 1.0], [3481, 1, 19.7, 1.9], [3675, 1, 13.8, 1.0],
-        [3812, -1, 19.7, 1.5], [3886, -1, 12.8, 0.8], [4009, 1, 23.5, 1.2], [4101, -1, 14.1, 1.6], [4142, 1, 17.0, 1.0], [4265, 1, 21.8, 0.8],
+        [3812, -1, 19.7, 1.5], [3886, -1, 12.8, 0.8], [4009, 1, 23.5, 1.2], 
         [4332, -1, 14.0, 0.8], [4432, 1, 16.6, 1.4], [4510, 1, 15.1, 1.1], [4585, -1, 21.1, 0.8], [4773, -1, 16.0, 1.0], [4864, -1, 17.9, 0.9],
         [4948, 1, 21.5, 1.2], [5039, -1, 21.0, 1.1], [5088, 1, 18.6, 1.0], [5183, 1, 15.4, 0.9], [5281, 1, 15.6, 1.5], [5334, -1, 16.4, 1.6], [5423, -1, 12.6, 1.8],
         [5510, -1, 17.7, 1.8], [5686, 1, 19.0, 1.4], [5795, 1, 21.0, 0.9],
@@ -664,7 +685,8 @@ export default {
       abstand: 7.2, gruppe: [3, 7], gruppeLaenge: 6, radius: 0.35, dicht: 0.75, blickStreuung: 0.6,
       posen: [0.2, 0.16, 0.14, 0.22, 0.08, 0.1, 0.1], kinder: 0.1,
       spots: [
-        { name: 'dorf', s: [4245, 4275], seite: 1, lat: [8.5, 14], anzahl: 18, blickS: null, band: [[4242, 4278, 7.9]], banner: [[4260, 9.6, 'vamos']], fahnen: [[4248, 12, 'motiv'], [4272, 13, 'motiv']], stuehle: 3 },
+        { name: 'dorf', s: [4158, 4200], seite: 1, lat: [8.6, 15], anzahl: 34, blickS: 4175, band: [[4155, 4204, 7.9]], banner: [[4187, 9.8, 'vamos']], fahnen: [[4157, 13, 'motiv'], [4203, 12, 'motiv']], stuehle: 3 },
+        { name: 'plaza', s: [4156, 4202], seite: -1, lat: [8.6, 13], anzahl: 30, blickS: 4175, band: [[4153, 4204, 7.9]], banner: [[4166, 9.8, 'fiesta']], fahnen: [[4203, 12, 'motiv']], stuehle: 0 },
         { name: 'riese', s: [2930, 2964], seite: 1, lat: [9, 15], anzahl: 22, blickS: 3020, band: [[2926, 2968, 8]], banner: [[2947, 10, 'salto']], fahnen: [[2932, 13, 'motiv'], [2960, 14, 'motiv']], stuehle: 2 },
         { name: 'abzweig', s: [5090, 5120], seite: 1, lat: [11, 16], anzahl: 14, blickS: 5080, band: [[5086, 5124, 10]], banner: [], fahnen: [[5106, 13.5, 'motiv']], stuehle: 1 },
       ],
@@ -676,14 +698,14 @@ export default {
 
   // --- Beschriftungen (erfundene Namen) ---
   beschriftung: {
-    banner: { vamos: ['VAMOS!', '#c8202a', '#f4c21c'], salto: ['GRAN SALTO', '#f4c21c', '#8a1a1a'] },
+    banner: { vamos: ['VAMOS!', '#c8202a', '#f4c21c'], fiesta: ['FIESTA!', '#f4c21c', '#1c56a8'], salto: ['GRAN SALTO', '#f4c21c', '#8a1a1a'] },
     wegweiser: ['LA SECA 2 KM', 'MINA 4 KM', 'SIERRA 7 KM'],
     sponsoren: [['OLIVARO', '#4f6a24', '#f4e8c4'], ['SOLBRISA', '#e08a1c', '#2a1810'], ['AUDAN', '#c8202a', '#f2f0e8'], ['CACTUMAR', '#1f7a6a', '#f4e8c4']],
   },
 
   // --- Umgebungsklang ---
   klang: {
-    publikumOrte: { start: { staerke: 1.0, von: -70, bis: 70 }, ziel: { staerke: 1.0, von: -70, bis: 350 }, dorf: { staerke: 0.7 }, riese: { staerke: 0.8 }, abzweig: { staerke: 0.6 } },
+    publikumOrte: { start: { staerke: 1.0, von: -70, bis: 70 }, ziel: { staerke: 1.0, von: -70, bis: 350 }, dorf: { staerke: 0.9 }, plaza: { staerke: 0.9 }, riese: { staerke: 0.8 }, abzweig: { staerke: 0.6 } },
     boeenAbschnitt: null,
   },
 

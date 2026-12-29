@@ -171,6 +171,22 @@ const GROSS = {
     '###.#.#.###',
     '###.#.#.###',
   ],
+  // M16b: enges Tor (gelb): zwei Türme mit Zinnen, schmaler Bogen dazwischen
+  tor: [
+    '#.#.....#.#',
+    '###..w..###',
+    '###########',
+    '###########',
+    '####ddd####',
+    '###ddddd###',
+    '###ddddd###',
+    '###ddddd###',
+    '###ddwdd###',
+    '###ddwdd###',
+    '###ddddd###',
+    '###ddwdd###',
+    '###ddwdd###',
+  ],
   // M16b: Tunnel (weiss): Felsbogen mit dunkler Öffnung, darin ein Scheinwerfer
   tunnel: [
     '...#####...',

@@ -19,6 +19,8 @@ import { baueUmgebung, umgebungRezepte } from './umgebung.js';
 import { bauePlayer, musikRezepte } from './musik.js';
 import { baueBuehnenTon } from './buehnenton.js'; // M13f
 import { baueSchadenTon } from './schadenton.js'; // M14
+import { STRECKE } from './streckenlader.js';
+import { baueSierraTon } from './sierraton.js'; // M16b: Dorffest, Tierlaute, Dampflok (nur Sierra)
 import { baueWetterTon } from './wetterton.js'; // M13c
 
 const begr = (w, a, b) => (w < a ? a : w > b ? b : w);
@@ -34,6 +36,7 @@ export function noteHz(n) {
 }
 
 // Material eines Hindernisses (Nummer in audio.aufprall.materialien) aus seiner Art (nur für den Ton)
+export const SIERRA_ORTE = { musik: null, zug: null }; // M16b: wo die Festmusik spielt und wo der Zug gerade fährt { x, z, da } (js/main.js trägt sie ein)
 export function materialVon(h) {
   const A = CONFIG.audio.aufprall;
   const art = h.ton || h.rand || (h.kuh ? 'kuh' : null);
@@ -669,6 +672,7 @@ export function baueKlangwerk(ctx) {
 
   // --- M7b: Umgebung (eigener Stimmen-Topf) und Musik ---
   const umgebungWerk = baueUmgebung(ctx, umgebung, puffer, merke);
+  const sierraWerk = STRECKE && (STRECKE.dorf || STRECKE.hindernisse || STRECKE.zug) ? baueSierraTon({ ctx, ziel: umgebung, gain, filter, merke, orte: SIERRA_ORTE }) : null; // M16b
   const musikWerk = bauePlayer(ctx, musik, puffer, { offline: typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext });
 
   // --- Zustand (nur Zahlen, im Bildtakt keine neuen Objekte) ---
@@ -721,6 +725,7 @@ export function baueKlangwerk(ctx) {
     // M7b: Musik folgt dem musikModus (Menü, Pause, Ziel; aus im Countdown und Rennen), Umgebung dem Modus und der Kamera
     musikWerk.folge(z.musikModus || 'aus', dt, zu.uhr - zu.bestzeitUhr < 0.5);
     umgebungWerk.aktualisiere(dt, z.modus, z);
+    if (sierraWerk) sierraWerk.bild(z); // M16b
     gleitenBild(z); // M11c.1: Skifahrer in der Nähe
     wetterTon.bild(z, dt); // M13c: Regen, nasse Reifen, Sturm
     const schadenStottern = schadenWerk.bild(z, dt); // M14: Platten, Bremsen; Ergebnis = Pegel des Motors
@@ -1189,7 +1194,7 @@ export function baueKlangwerk(ctx) {
     puffernStarten, puffernSofort, neuBauen, motorNeu, motorWechsel, aktualisiere, allesAus, lautstaerke, signalLautstaerke, musikLautstaerke, spitzen,
     musik: musikWerk, umgebung: umgebungWerk, setzeQuellen: (q) => umgebungWerk.setzeQuellen(q), // M7b
     blowOff, knall, salve, aufprall, menue, pauseTon, countdown, go, checkpoint, verpasst, fanfare, paceNote, platsch, pfuetze: wetterTon.pfuetze, donner: wetterTon.donner, wischer: wetterTon.wischer, wetterTon, sprung,
-    hall, // M16b
+    hall, sierraWerk, laut: (art, x, z, staerke, tempo) => (sierraWerk ? sierraWerk.laut(art, x, z, staerke, tempo) : false), // M16b
     absturzTon, skifahrerTreffer, // M11c.1
     schadenTon: (art, staerke, wann) => schadenWerk.einmal(art, staerke, wann), schadenWerk, // M14
     buehne: buehnenWerk, buehneStart: () => buehnenWerk.start(), buehnenTon: (art, staerke, pan) => buehnenWerk.einmal(art, staerke, pan), buehnenSchicht: (w) => buehnenWerk.schicht(w), buehneAus: () => buehnenWerk.aus(), // M13f
@@ -1244,8 +1249,8 @@ export function baueTon({ an = true } = {}) {
     musikStatus() { return werk ? werk.musik.status() : { laeuft: false, art: '', pegel: 0 }; },
   };
   // Alle Ereignisse: ohne Ton leer, Fehler im Ton stören das Spiel nie
-  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer', 'schadenTon', 'buehneStart', 'buehnenTon', 'buehnenSchicht', 'buehneAus', 'hall']) {
-    ton[name] = (a, b, c) => { if (!werk) return; try { werk[name](a, b, c); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
+  for (const name of ['aktualisiere', 'allesAus', 'blowOff', 'knall', 'aufprall', 'menue', 'pauseTon', 'countdown', 'go', 'checkpoint', 'verpasst', 'fanfare', 'paceNote', 'platsch', 'pfuetze', 'donner', 'wischer', 'sprung', 'absturzTon', 'skifahrerTreffer', 'schadenTon', 'buehneStart', 'buehnenTon', 'buehnenSchicht', 'buehneAus', 'hall', 'laut']) {
+    ton[name] = (a, b, c, d, e) => { if (!werk) return; try { werk[name](a, b, c, d, e); } catch { /* Ton ist nie wichtiger als das Spiel */ } };
   }
   if (ton.an) {
     document.addEventListener('visibilitychange', () => { if (document.hidden) ton.anhalten(); else ton.fortsetzen(); });

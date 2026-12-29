@@ -301,6 +301,7 @@ export function berechnePaceNotes(strecke, netz, P = CONFIG.pacenotes) {
   }
   // M16b (nur Sierra): Schluchtbrücke = ABGRUND auf beiden Seiten (eigenes Bild)
   for (const k of STRECKE.schluchten || []) teile.push({ art: 'abgrund', s: k.s - k.breite / 2, sEnde: k.s - k.breite / 2, richtung: 1, symbol: 'schlucht', farbe: 'rot', varianten: [T.abgrund, ''], vorlauf: P.schluchtVor });
+  if (STRECKE.dorf) teile.push({ art: 'tor', s: STRECKE.dorf.tor.s, sEnde: STRECKE.dorf.tor.s, richtung: 1, symbol: 'tor', farbe: 'gelb', varianten: [T.tor, ''], vorlauf: P.torVor });
   if (STRECKE.tunnel) teile.push({ art: 'tunnel', s: STRECKE.tunnel.von, sEnde: STRECKE.tunnel.von, richtung: 1, symbol: 'tunnel', farbe: 'weiss', varianten: [T.tunnel, ''], vorlauf: P.tunnelVor });
   if (T.skifahrer) for (const k of STRECKE.pistenkreuzungen || []) {
     if (!k.querung || !imRennen(k.s)) continue;

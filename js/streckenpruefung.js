@@ -35,7 +35,7 @@ export const DEKO = {
   tierschild: ['allgemein', 'elch'], // M10b.1
 };
 // M10b.1: alle Haus-Typen (js/leben.js, HAUS_TYPEN) für leben.wiesenweg.haeuser[].typ
-export const HAUS_TYPEN_PRUEFER = ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen', 'scheune', 'saunahuette', 'finca', 'ruine']; // (M16a: finca, ruine)
+export const HAUS_TYPEN_PRUEFER = ['alphuette', 'heustadel', 'holzhaus', 'holzschuppen', 'scheune', 'saunahuette', 'finca', 'ruine', 'casa']; // (M16a: finca, ruine; M16b: casa)
 // Pflichtfelder (oberste Ebene) und ihre Art
 const PFLICHT = {
   format: 'zahl', id: 'text', etappe: 'text', name: 'objekt', beschreibung: 'objekt', laenge: 'zahl', seeds: 'objekt',

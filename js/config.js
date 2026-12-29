@@ -477,7 +477,7 @@ export const CONFIG = {
       staub: { anzahl: 110, farbe: '#d8c8a8', hell: 0.35, box: [15, 3, 15], wind: [0.25, 0.05, 0.1], gross: 0.028 },
       schnee: { anzahl: 420, farbe: '#ffffff', hell: 0.8, box: [17, 4, 17], wind: [0.5, -0.55, 0.3], gross: 0.045 },
     },
-    schein: { dorf: 0.55, bogen: 0.6, container: 0.35, zelt: 0.4, station: 0.7, flut: 0.75, fackel: 0.5, gondel: 0.3 }, // Hof um die Lampen (Meter)
+    schein: { dorf: 0.55, bogen: 0.6, container: 0.35, zelt: 0.4, station: 0.7, flut: 0.75, fackel: 0.5, gondel: 0.3 }, // Hof um die Lampen (Meter; Lichterketten: dorf.girlande.schein)
   },
 
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
@@ -1553,6 +1553,18 @@ export const CONFIG = {
     farben: { innen: ['#8a5a40', '#7a4c36', '#96654a', '#6e4432'], band: ['#a9502c', '#8c3f25', '#c4714a', '#d9935f', '#dcaa74'], bogen: '#d8bd92', rippe: '#a08462', reflektor: '#ffb040', rot: '#d41a1a', weiss: '#f4f0e4' },
   },
 
+  // --- Dorf mit Torbogen und Fest (M16b, js/dorf.js, Streckendatei dorf, Sierra Seca) -------
+  dorf: {
+    // Tor: Breite der Öffnung steht in der Streckendatei. turm = Breite eines Turms, turmHoch, tief (längs), Bogen ab kaempfer, oben = Unterkante der Glocke (m)
+    tor: { turm: 3.2, turmHoch: 7.4, tief: 2.4, kaempfer: 3.2, bogen: 0.9, oben: 6.2,
+      vogel: { hoch: 2.9, naeher: 2.2, ab: 38, bis: 9, raus: [9, 30] } }, // Vogelperspektive: taucht vor dem Tor und fährt mit hindurch
+    mauer: { hoch: 2.6, dick: 0.6 },
+    kirche: { schiff: 6, first: 8.6, turm: 14 }, // Höhen (m)
+    girlande: { hoch: 5.6, neben: 7.6, schritt: 0.75, wimpel: 0.5, schein: 0.28, lichter: ['#ffd27a', '#ff8a5a', '#fff0b8', '#7ad0ff', '#ff9ad0'] }, // Höhe, Mast neben der Mitte, Abstand der Wimpel (m)
+    farben: { wand: '#f6efe0', sockel: '#c9a06a', ocker: '#dfa64a', ziegel: '#c25a36', fenster: '#2a2420', holz: '#6b4426', brett: '#a87848', glocke: '#b8893a', stange: '#4a4038', seil: '#5a4a38', uhr: '#fdf8ea', birne: '#ffe9a8', box: '#23211f', hose: '#2a2a34', hemd: ['#d8262a', '#f4f0e4', '#2f7ab0'], haut: '#c89468', hut: '#caa45a', gitarre: '#b86a2c',
+      rot: '#d02428', gelb: '#f4c21c', warnRot: '#d41a1a', warnWeiss: '#f4f0e4', wimpel: ['#d8262a', '#f4c21c', '#2f8fd0', '#f07a1c', '#3aa655', '#e85aa0', '#f4f0e4'] },
+  },
+
   // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
   // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {
@@ -2623,6 +2635,7 @@ export const CONFIG = {
     eisVor: 150,               // M11a: "EIS" (Schneeflocke) so viele Meter vor dem Anfang einer Eisstelle
     abgrundVor: 175,           // M11c: "ABGRUND" so viele Meter vor dem Anfang einer Absturzkante (Streckendatei absturzkanten)
     schluchtVor: 230,          // M16b: "ABGRUND" so viele Meter vor der Schluchtbrücke (dort ist man schnell)
+    torVor: 170,               // M16b: "TOR" (enger Torbogen) so viele Meter vorher
     tunnelVor: 230,            // M16b: "TUNNEL" so viele Meter vor dem Eingang (Zeit, das Licht einzuschalten)
     skifahrerVor: 175,         // M11c: "SKIFAHRER" so viele Meter vor einer Pistenkreuzung mit querenden Skifahrern
 
@@ -2677,7 +2690,7 @@ export const CONFIG = {
       eng: 'ENG', weit: 'WEIT', lang: 'LANG', oeffnet: 'ÖFFNET', ziehtZu: 'ZIEHT ZU',
       schnee: 'SCHNEE', eis: 'EIS', // M11a
       abgrund: 'ABGRUND', skifahrer: 'SKIFAHRER', // M11c
-      tunnel: 'TUNNEL', // M16b
+      tunnel: 'TUNNEL', tor: 'ENGES TOR', // M16b
     },
   },
 
@@ -3633,6 +3646,8 @@ export const CONFIG = {
     },
 
     // --- Schäden (M14, js/schadenton.js) ---
+    // Sierra Seca (M16b, js/sierraton.js): pegel = Lautstärke ganz nah, bis nah (m) voll, weiter weg als weit (m) nicht zu hören; zeit = so viele ms je Bild wird gerechnet
+    sierra: { zeit: 2.5, musik: { pegel: 0.5, nah: 16, weit: 165 }, tier: { pegel: 0.85, nah: 9, weit: 105 }, leute: { pegel: 0.6, nah: 9, weit: 90 }, pfiff: { pegel: 0.5, nah: 60, weit: 520 }, zug: { pegel: 0.34, nah: 25, weit: 260 } },
     schaden: {
       pegel: { scheibe: 0.3, teil: 0.42, platten: 0.5, bremsen: 0.2 },
       stottern: { takt: [0.37, 0.53], dauer: 0.075, tief: 0.2 }, // Motor rot: zwei schiefe Takte (s), so lange (s) setzt er aus, so viel bleibt vom Pegel

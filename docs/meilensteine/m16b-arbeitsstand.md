@@ -8,4 +8,5 @@ Ziel: Sierra mit Slalom, Schlucht, Tunnel, Dorf, Tieren, Kulisse. Version danach
 - **Teil B fertig:** `js/schlucht.js`, Feld `schluchten` (Mitte 4700, Brücke 84 m = 4658–4742, 26 m tief), Absturz beidseitig über `absturzSchritt`, Werte `CONFIG.schlucht`, Pace-Note ABGRUND 230 m vorher.
   Baukasten für neue Bauten: `js/bauklotz.js`. Test: `tools/m16b-test.mjs --alt <0.16a> --nur j,s`.
 - **Teil C fertig:** `js/tunnel.js`, Feld `tunnel` (5951–6047), Dunkelheit im Shader (`js/scheinwerfer.js`, nur mit Tunnel), Schraube `CONFIG.tunnel.dunkel`; Kameras `welt.tunnel.kamera`/`tauchen`, Hall `ton.hall`, Pace-Note TUNNEL 230 m vorher. Tests t, w.
-- Offen: D Dorf, E Tiere, F Kulisse, G Tests. In G: laufende Rally aus 0.16a behält die alten Gegnerzeiten für schon gefahrene Etappen.
+- **Teil D fertig:** `js/dorf.js`, Feld `dorf` (Tor 4216, Öffnung 3.8 m, Kirche 4138, Fest 4152–4204), Häuser Typ `casa`, `freiraeume.nurNatur`, Klänge `js/sierraton.js` (Musik, Tierlaute und Zug schon drin: `ton.laut(art, x, z)`), Pace-Note ENGES TOR. Vogelkamera taucht (`enge` in `js/main.js`). Test d.
+- Offen: E Tiere, F Kulisse, G Tests. In G: laufende Rally aus 0.16a behält die alten Gegnerzeiten für schon gefahrene Etappen.

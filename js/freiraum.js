@@ -13,8 +13,9 @@ const LISTE = (STRECKE && STRECKE.freiraeume) || [];
 export const freiraumAn = LISTE.length > 0;
 
 // Zonen für eine Strecke vorbereiten (Rechtecke: Mitte und Richtung einmal ausrechnen)
-export function baueFreiraum(strecke) {
-  const zonen = LISTE.map((f) => {
+// nurNatur = true im Eintrag (M16b): nur Bäume, Steine und Sträucher weg; Häuser, Leute und Schilder (bauten = true) dürfen dort stehen
+export function baueFreiraum(strecke, bauten = false) {
+  const zonen = LISTE.filter((f) => !(bauten && f.nurNatur)).map((f) => {
     if (f.s == null) return { ...f, art: 'streifen' };
     const i = Math.max(0, Math.min(strecke.anzahl - 1, Math.round(f.s)));
     return { ...f, art: 'rechteck', x: strecke.px[i], z: strecke.pz[i], tx: strecke.tx[i], tz: strecke.tz[i] };

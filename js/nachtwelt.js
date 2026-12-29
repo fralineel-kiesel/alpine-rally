@@ -149,6 +149,8 @@ function planeLampen(teile, F) {
   for (const o of startZiel.lampenOrte || []) { if (o.art !== 'zelt') F.quader(o.x, o.y - 0.08, o.z, 1, 0, 0.16, 0.16, 0.12, glas); licht(o.x, o.y - 0.05, o.z, o.art, WARM, K[o.art].radius, 0, o.art === 'bogen' ? 1 : 0.85); }
   // Gondel-Stationen: zwei Lampen vorn unter dem Dach, eine an der Rampe
   if (seilbahn.an) for (const s of seilbahn.stationen) { const T = CONFIG.seilbahn.station; for (const [a, b] of [[T.vorn - 0.4, -T.breit + 1.6], [T.vorn - 0.4, T.breit - 1.6], [0, T.breit + 0.3]]) { const [x, z] = s.lok(a, b), y = s.yF + T.hoch - 0.5; F.quader(x, y, z, s.rx, s.rz, 0.3, 0.12, 0.12, glas); licht(x, y, z, 'station', WARM, K.station.radius, 0, 0.9); } }
+  // M16b: Lichterketten und Lampen im Dorf der Sierra (Birnen sind gebaut, hier nur ihr Leuchten)
+  for (const o of (teile.dorf && teile.dorf.lampenOrte) || []) { lampen.push({ x: o.x, y: o.y, z: o.z, r: o.r, farbe: o.farbe, flackert: false }); if (o.licht) flecken.push({ x: o.x, z: o.z, r: o.licht, kanal: 0, stark: 0.8 }); }
   // Fackeln: ein Teil der Zuschauer (keine Streckenposten, keine Kinder), in der Hand neben dem Körper
   const rnd = zufall(9091); let nr = 0;
   for (const p of [...(leben.figuren || []).filter((x) => !String(x.ort).startsWith('wrack')), ...(startZiel.zuschauer || [])]) {

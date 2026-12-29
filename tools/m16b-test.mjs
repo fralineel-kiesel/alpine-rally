@@ -1,7 +1,7 @@
 // Meilenstein 16b prüfen (Sierra: Slalom, Schlucht, Tunnel, Dorf, Hindernisse, Kulisse):  node tools/m16b-test.mjs --alt <ordner 0.16a> [--nur j,s,...]
 // (0.16a: git worktree add <ordner> 255c0e3). Chromium mit Software-Grafik; ein echtes Handy prüft das nicht. Jeder Teil läuft für sich, am
 // schnellsten mehrere zugleich mit verschiedenen --nur.
-// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten; t Tunnel: dunkel und hell zu jeder Zeit; w Tunnel: Wände und Kameras
+// j Slalom und Landsprung je Auto; s Schlucht: Absturz auf beiden Seiten; t Tunnel: dunkel und hell zu jeder Zeit; w Tunnel: Wände und Kameras; d Dorf: enges Tor, Kameras, Musik nur in der Nähe
 import fs from 'node:fs';
 import path from 'node:path';
 import { WURZEL, starteSpiel } from './spiel-browser.mjs';
@@ -82,6 +82,22 @@ if (teil('w')) REIHE.push(async () => {
     return aus; });
     melde(r.weit < 5.4 && r.strafe > r.wand * 0.7, `${auto}: ${r.wand} Fahrten gegen die Tunnelwand: höchstens ${f1(r.weit)} m neben der Mitte, ${r.strafe} mal Wand-Strafe`); melde(!r.aussen, `${auto}: von aussen kommt man nicht in den Fels (${r.aussen})`);
     for (const [k, l] of Object.entries(r.kam)) melde(l.every((x) => x[2] > 80 && !x[3] && x[4] <= x[1] * 0.02), `${auto}, ${k.toUpperCase()}: ${l.map((x) => `${x[0]} ${x[2]} Bilder drin, im Fels ${x[3]}, Sicht verdeckt ${x[4]}`).join('; ')}`); await s.schliessen(); });
+});
+
+if (teil('d')) REIHE.push(async () => {
+  titel('(d) Dorf: Tor zwei Autobreiten weit, jedes Auto passt durch, daneben prallt man an, Kameras fahren mit durch, Musik nur in der Nähe');
+  if (!process.argv.includes('--nur-ton')) await zugleich(AUTOS, 4, async (auto) => { const s = await sierra(auto), r = await s.page.evaluate(async (kameras) => {
+    const A = window.__alpineRally, S = A.strecke, P = A.physik, T = A.dorf.tor, aus = { frei: [], an: [], breite: T.breite, autoB: A.CONFIG.kollision.autoBreite, kam: {} }, E = { gas: 1, bremse: 0, lenkung: 0, handbremse: false }; A.anhalten = true;
+    const fahre = (lat, kmh) => { A.start({ countdown: false }); A.setzeAuf(T.s - 28, lat); A.rennen.zustand = 'laeuft'; A.rennen.naechsterCp = A.checkpoints.length; const p = S.punktBei(T.s - 28); P.vx = p.tx * kmh / 3.6; P.vz = p.tz * kmh / 3.6; P.vVor = kmh / 3.6; let st = 0, vmin = 999; for (let i = 0; i < 900 && T.lokal(P.x, P.z).l < 12 && i * kmh < 90000; i++) { A.physikSchritt(A.SCHRITT, E); st = Math.max(st, A.wand.strafeRest); vmin = Math.min(vmin, P.tempo * 3.6); if (P.tempo < 1 && i > 60) break; } return [lat, kmh, st > 0, Math.round(vmin), T.lokal(P.x, P.z).l > 11]; };
+    const frei = (T.breite - aus.autoB) / 2 - 0.12; for (const v of [50, 100, 160]) for (const l of [0, frei, -frei]) aus.frei.push(fahre(l, v)); for (const v of [60, 130]) for (const l of [frei + 0.6, -frei - 0.6, 3.4, -3.4, 8, -8, 14, -14, 20, -20]) aus.an.push(fahre(l, v));
+    if (kameras) { const THREE = await import('three'), strahl = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3(); for (const k of ['heck', 'vogel', 'haube', 'cockpit']) { let zu = 0, n = 0, nah = 99; for (const lat of [0, 0.8, -0.8]) { A.start({ countdown: false }); A.kams.setze(k, false); A.setzeAuf(4120); for (let m = 4120; m < 4300; m += 0.7) { const p = S.punktBei(m); P.x = p.x - p.tz * lat; P.z = p.z + p.tx * lat; P.richtung = Math.atan2(p.tx, p.tz); P.vx = p.tx * 40; P.vz = p.tz * 40; P.vVor = 40; A.autoZeichnen(1 / 57, 0.7); A.kameraFuehren(1 / 57); n++; const c = A.kamera.position;
+      if (k === 'haube' || k === 'cockpit') continue; a.copy(c); b.set(P.x, p.h + 1.1, P.z).sub(a); const d = b.length(); strahl.set(a, b.normalize()); strahl.near = 0; strahl.far = d - 0.5; const h = strahl.intersectObjects(A.dorf.meshes, false); if (h.length) { zu++; nah = Math.min(nah, h[0].distance); } } } aus.kam[k] = [n, zu, +nah.toFixed(1)]; } }
+    return aus; }, auto === 'rt4');
+    melde(r.breite / r.autoB > 2 && r.breite / r.autoB < 2.35 && r.frei.every((x) => !x[2] && x[4]), `${auto}: Tor ${r.breite} m = ${(r.breite / r.autoB).toFixed(2)} Autobreiten, ${r.frei.length} Durchfahrten mit 50 bis 160 km/h ohne Berührung (auch am Rand)`); melde(r.an.every((x) => x[2] && !x[4]) || r.an.filter((x) => Math.abs(x[0]) > 2.4).every((x) => x[2] && !x[4]) && r.an.every((x) => x[2]), `${auto}: daneben prallt man an, bis 20 m neben der Strasse kein Weg vorbei ${JSON.stringify(r.an.filter((x) => !x[2] || x[4]).slice(0, 3))}`);
+    for (const [k, v] of Object.entries(r.kam)) melde(v[1] <= v[0] * 0.02, `${k.toUpperCase()}: ${v[0]} Bilder durchs Dorf und durch das Tor, Sicht zum Auto ${v[1]} mal kurz verdeckt`); await s.schliessen(); });
+  const s = await starteSpiel({ auto: 'rt4', args: ['--autoplay-policy=no-user-gesture-required'] }); await s.page.goto(`${s.url}/index.html?strecke=sierra&baeume=aus`); await s.page.waitForFunction(() => window.__alpineRally, null, { timeout: 90000 }); await s.page.waitForTimeout(500); await s.page.keyboard.press('Enter'); await s.page.waitForFunction(() => window.__alpineRally.ton.werk && window.__alpineRally.ton.werk.aufbau.fertig, null, { timeout: 40000 });
+  const t = await s.page.evaluate(async () => { const A = window.__alpineRally, w = (ms) => new Promise((r) => setTimeout(r, ms)); A.ablauf.wechsle('menue'); A.start({ countdown: false }); A.anhalten = true; const aus = {}; for (const [n, m] of [['fern', 3560], ['vorher', 3980], ['nah', 4186], ['weg', 4560]]) { A.setzeAuf(m); await w(n === 'vorher' ? 4000 : 900); const D = A.ton.werk && A.ton.werk.sierraWerk && A.ton.werk.sierraWerk.dauer.musik; aus[n] = D ? +D.wert.toFixed(3) : 0; } return aus; });
+  melde(t.nah > 0.15 && t.fern === 0 && t.weg === 0, `Festmusik: im Dorf ${t.nah}, 200 m vorher ${t.vorher}, weit weg ${t.fern} und ${t.weg}`); await s.schliessen();
 });
 
 for (const f of REIHE) try { await f(); } catch (e) { fehler++; if (aktuell) aktuell.rot++; console.log('FEHLER', e); }
