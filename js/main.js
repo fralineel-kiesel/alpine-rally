@@ -69,6 +69,7 @@ import { baueSchneewall } from './schneewall.js';
 import { baueEisseen } from './eissee.js';
 import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
+import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
@@ -266,6 +267,7 @@ if (!renderer.capabilities.isWebGL2) baeume3d.setzeAn(false); // (sehr alte Ger�
 // M11b: Fangnetze und Fangzäune (nur Strecken mit "fangnetze", Skigebiet): Wand mit Wand-Strafe wie der Zaun
 const fangnetze = baueFangnetze(szene, strecke, netz, welt);
 strassenrand.hindernisse.push(...fangnetze.hindernisse);
+const tafelberge = baueTafelberge(szene, strecke, welt); // M16a: grosse Wegmarken, reine Deko (ohne Feld in der Streckendatei: nichts)
 const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: reine Deko, keine Kollision
 const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt, netz.halbBei); // M11c.1: Hangband, niedrige Stangen, Warndreieck (ohne Kanten: nichts)
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
@@ -2327,6 +2329,7 @@ window.__alpineRally = {
   wasserBad, wasserSchwarz, schatten, // M10b.2 (Tests): Wasserbad, Schatten
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
+  tafelberge, // M16a (Tests)
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   kams, kameraWechseln, // M11d (Tests): Kameras (modus, setze, naechste, info)

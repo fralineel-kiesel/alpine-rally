@@ -135,7 +135,35 @@ function laub(F, A, rnd, B, duerr) {
     haufen(F, cx, y, cz, Math.min(r * B, B * 0.53 - aussen), ry, rnd, A.rauh, 0.75 + 1.5 * t);
   }
 }
-const BAU = { nadel, kiefer, laub };
+// Säulenkaktus (M16a): dicke, gerippte Säule mit rundem Kopf, dazu 0 bis 3 Arme, die zur Seite gehen und dann nach oben wachsen
+function kaktus(F, A, rnd, B, duerr) {
+  const { ny } = F, m = Math.floor(F.mitte), dick = ny > 24 ? 2 : 1, farbe = (dx, dz, y) => (duerr ? STAMM + Math.min(3, Math.floor(rnd() * 4)) : ton(1.5 + ((dx + dz) & 1 ? -1.1 : 0.9) + y / ny * 1.3 + (rnd() - 0.5) * 0.9));
+  // Säule: Kreuz-Querschnitt (Ecken fehlen), oben ein Würfel schmaler
+  const saeule = (cx, cz, y0, y1, r) => { for (let y = y0; y < y1; y++) { const k = y >= y1 - 1 ? r - 1 : r; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.abs(dx) + Math.abs(dz) <= (r > 1 ? r + 1 : 1) && Math.max(Math.abs(dx), Math.abs(dz)) <= Math.max(k, 0)) F.setz(cx + dx, y, cz + dz, farbe(dx, dz, y)); } };
+  saeule(m, m, -F.tief, ny, dick);
+  const arme = duerr ? 1 : Math.floor(rnd() * 3.6), w0 = Math.floor(rnd() * 4), weit = Math.max(dick + 2, Math.min(F.halb - 2, Math.round(B * 0.36)));
+  for (let i = 0; i < arme; i++) {
+    const [dx, dz] = [[1, 0], [0, 1], [-1, 0], [0, -1]][(w0 + i * (arme === 2 ? 2 : 1)) % 4], y0 = Math.round(ny * (0.3 + rnd() * 0.28)), y1 = Math.min(ny - 1, y0 + Math.round(ny * (0.2 + rnd() * 0.3)));
+    for (let k = dick; k <= weit; k++) for (let j = 0; j < 2; j++) F.setz(m + dx * k, y0 + j, m + dz * k, farbe(k, j, y0));
+    saeule(m + dx * weit, m + dz * weit, y0, y1, 1);
+  }
+}
+// Feigenkaktus (M16a): Büschel aus flachen, runden Scheiben, die aufeinander sitzen; an den Rändern oben rote Früchte
+function opuntie(F, A, rnd, B, duerr) {
+  const { ny } = F, m = F.mitte, grund = Math.max(2.2, ny * 0.2);
+  const scheibe = (cx, cy, cz, r, w, tiefe) => {
+    const nx = Math.cos(w), nz = Math.sin(w), hell = (rnd() - 0.5) * 1.2; // (die Scheibe steht senkrecht, quer zu (nx, nz))
+    for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let z = Math.floor(cz - r - 1); z <= cz + r + 1; z++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+      const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) / 1.12, dz = z + 0.5 - cz, quer = dx * nx + dz * nz, laengs = -dx * nz + dz * nx, d = Math.hypot(laengs, dy);
+      if (Math.abs(quer) > 0.72 || d > r || y >= ny) continue;
+      F.setz(x, y, z, duerr ? STAMM + Math.floor(rnd() * 4) : !tiefe && d > r - 1 && dy > r * 0.45 && rnd() < 0.4 ? FLECK : ton(1.2 + 1.6 * dy / r + hell + (rnd() - 0.5) * 1.1));
+    }
+    if (tiefe > 0) for (let i = 0, n = 1 + Math.floor(rnd() * 1.7); i < n; i++) { const a = (i - (n - 1) / 2) * 1.1 + (rnd() - 0.5) * 0.5, r2 = r * (0.72 + rnd() * 0.16), w2 = w + (rnd() - 0.5) * 1.4; scheibe(cx - nz * Math.sin(a) * r, cy + Math.cos(a) * (r + r2 * 0.72), cz + nx * Math.sin(a) * r, r2, w2, tiefe - 1); }
+  };
+  const n = duerr ? 2 : 4; for (let i = 0; i < n; i++) { const w = i * 2.1 + rnd(), d = i ? B * 0.2 : 0; scheibe(m + Math.cos(w) * d, grund * 0.85, m + Math.sin(w) * d, grund * (0.85 + rnd() * 0.3), rnd() * Math.PI, i ? 1 + Math.floor(rnd() * 1.6) : 2); }
+  for (let y = -F.tief; y < 2; y++) F.setz(Math.floor(m), y, Math.floor(m), STAMM + 1);
+}
+const BAU = { nadel, kiefer, laub, kaktus, opuntie };
 
 // Ein Baum als Raster. H = Höhe in Metern (Grössenklasse), verh = Breite / Höhe, kante = Würfel in Metern, form = Nummer, duerr = dürrer Baum
 export function baueFeld(A, H, verh, kante, form, duerr) {

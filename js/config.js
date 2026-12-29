@@ -307,7 +307,8 @@ export const CONFIG = {
     stadel: 'heustadel',       // kleiner Schuppen: heustadel, holzschuppen
     nadelbaum: 'tanne',        // Nadelbaum: tanne, kiefer, fichte, nordwald (M10b.1: Fichten und Kiefern gemischt)
     laubbaum: 'laub',          // Laubbaum: laub, birke
-    unterholz: null,           // M10b.1: Unterholz (Farn, Heide, Stümpfe, Totholz, Schilf): null = keins, 'nordisch'
+    unterholz: null,           // M10b.1: Unterholz (Farn, Heide, Stümpfe, Totholz, Schilf): null = keins, 'nordisch', 'wueste' (M16a)
+    stein: 'grau',             // M16a: Farbe von Steinen und Felsbrocken: 'grau' oder 'rot'
     tierschild: 'allgemein',   // M10b.1: Tier-Warnschild: 'allgemein' (Kuh-Silhouette) oder 'elch'
     ...(S.deko || {}),
   },
@@ -368,8 +369,8 @@ export const CONFIG = {
     einzelFern: N.sprites.einzelFern, // ... und weiter weg (fehlt = 0.06); kleiner = Tannen stehen in Gruppen
     gruppe: N.sprites.gruppe,         // M11b.1: [von, bis] Tannen je Gruppe um jede gewürfelte Tanne (fehlt = keine Gruppen, Streckendatei)
     gruppeRadius: N.sprites.gruppeRadius ?? 8, // ... in diesem Umkreis (Meter, dazu 2.5 m Mindestabstand)
-    tannenHoehe: [8, 15],      // Höhe von bis (Meter)
-    laubHoehe: [7, 11],
+    tannenHoehe: N.sprites.tannenHoehe ?? [8, 15], // Höhe von bis (Meter; M16a: Streckendatei darf ändern, z. B. Kakteen)
+    laubHoehe: N.sprites.laubHoehe ?? [7, 11],
     steinHoehe: [0.8, 2.2],
     helligkeit: 1.0,           // Helligkeit der Sprites
   },
@@ -506,6 +507,11 @@ export const CONFIG = {
       birkengruen: { toene: ['#35592b', '#4a7538', '#669447', '#85b05a', '#aacb78'] },
       golden:    { toene: ['#8a6a1c', '#a8842a', '#c29f38', '#d8bb4a', '#ead75e'], ausreisser: true, hell: 0.8 },
       gelblich:  { toene: ['#42431d', '#5e5d28', '#7c7834', '#999145', '#b5aa5c'], ausreisser: true, hell: 0.9 },
+      silber:    { toene: ['#434d34', '#5b6847', '#79875f', '#98a57c', '#bbc69e'] }, // M16a: Olivenlaub
+      silberdunkel: { toene: ['#3b4630', '#515f3f', '#6c7a50', '#89976a', '#a9b588'] },
+      kaktus:    { toene: ['#2c4a26', '#3e6632', '#548240', '#71a052', '#97be6c'] },
+      kaktusblau: { toene: ['#2f4c3c', '#42684f', '#588566', '#74a27e', '#9ac29c'] },
+      opuntie:   { toene: ['#46582a', '#617a38', '#7f9a48', '#9fb85c', '#c2d47c'] },
       duerr:     { toene: ['#4a382a', '#5f4a36', '#776049', '#8d775c', '#a08b6e'], ausreisser: true, duerr: true, stamm: ['#3a3129', '#685a4a'] },
     },
     arten: {
@@ -540,6 +546,19 @@ export const CONFIG = {
       birke: {
         bau: 'laub', seed: 43, formen: 6, breite: 0.94, helligkeit: 1.15, haufen: 10, haufenR: 0.185, haufenHoch: 0.72, streuung: 0.29, rauh: 0.6, kroneUnten: 0.34, stammBis: 0.82, schief: 0.1, krone: [0.3, 0.45],
         familien: { birkengruen: 5, laubgruen: 3, oliv: 2, golden: 1.4, duerr: 0.6 }, stammFarben: ['#d9d6cc', '#fffdf6'], fleck: '#2b2723',
+      },
+      // M16a (Sierra Seca): Olivenbaum (breite, silbrige Krone auf kurzem, dickem Stamm), Säulenkaktus, Feigenkaktus (fleck = Früchte)
+      olive: {
+        bau: 'laub', seed: 61, formen: 6, breite: 1.0, helligkeit: 1.2, haufen: 9, haufenR: 0.23, haufenHoch: 0.62, streuung: 0.29, rauh: 0.75, kroneUnten: 0.3, stammBis: 0.5, schief: 0.1, krone: [0.26, 0.35],
+        familien: { silber: 6, silberdunkel: 4, duerr: 1.2 }, stammFarben: ['#4c3c2e', '#86705a'],
+      },
+      kaktus: {
+        bau: 'kaktus', seed: 71, formen: 7, breite: 0.86, helligkeit: 1.15, kroneUnten: 0, schief: 0, krone: [0, 0.1],
+        familien: { kaktus: 5, kaktusblau: 3, duerr: 0.5 }, stammFarben: ['#5a4634', '#8a7050'],
+      },
+      opuntie: {
+        bau: 'opuntie', seed: 73, formen: 6, breite: 1.35, helligkeit: 1.15, kroneUnten: 0, schief: 0, krone: [0, 0.2],
+        familien: { kaktus: 4, opuntie: 5, duerr: 0.5 }, stammFarben: ['#6a5238', '#947650'], fleck: '#c83a3c',
       },
     },
   },
@@ -1627,7 +1646,11 @@ export const CONFIG = {
     schneeAb: 0.55,            // Flächen, die flacher sind als das (Normale nach oben), tragen Schnee
     fels: ['#5d636e', '#4b505a', '#6c727d'], schnee: '#f2f6fc', schneeSchatten: '#d4deec',
     schneeTief: '#b9c8de',     // Schneehaufen (M12a.1): steile Seite im Schatten (hebt sich vom Hang ab)
+    rot: ['#a4522e', '#8a4226', '#b9653c'], rotOben: '#dba673', // M16a: rote Felsblöcke (art 'rot')
   },
+
+  // --- Tafelberge (M16a, js/tafelberge.js, Streckendatei tafelberge): Farben der vier Felsbänder und des flachen Dachs ------
+  tafelberge: { farben: ['#a9502c', '#8c3f25', '#c4714a', '#d9935f'], dach: '#dcaa74' },
 
   // --- Skipiste (M11a.1, js/skipiste.js): reine Deko am Hang (Streckendatei skipiste), keine Kollision, kein Ton -------
   skipiste: {

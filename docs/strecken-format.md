@@ -142,6 +142,11 @@ Alles freiwillig; Alpen, Finnland und Skigebiet nutzen nichts davon und bleiben 
 |---|---|
 | `strassenrand.tiefsand` | `true` = neben der Strasse Tiefsand statt Gras (`CONFIG.untergrund.tiefsand`): langsam kommt man voran (Vollgas ca. 30 km/h), schnell bremst er stark, keine Wand-Strafe, rückwärts frei, alle Autos gleich |
 | `untergrund.tiefsand`, `untergrund.schotter` | überschreibt einzelne Werte nur für diese Strecke (wie `untergrund.tiefschnee`) |
+| `tafelberge` | `[{ s, seite, lat, r, hoehe, art?, lang?, drehung?, vor?, seed? }]`: Tafelberge, Felsrippen (`'rippe'`), Felsnadeln (`'nadel'`) als Wegmarken (`js/tafelberge.js`, Farben `CONFIG.tafelberge`), reine Deko, mindestens 45 m neben der Strasse |
+| `umgebung.berge.form: 'tafel'` | Berge am Horizont als Tafelberge statt Spitzen (`farben.bergFels`, Dach `farben.schnee`) |
+| `felsgruppen[].art: 'rot'` | rote Felsblöcke statt eingeschneiter |
+| `deko` | neue Werte: `fahne: 'spanien'`, `haus: 'finca'` (Haus-Typen `finca`, `ruine`), `nadelbaum: 'kakteen'`, `laubbaum: 'olive'`, `unterholz: 'wueste'`, `stein: 'rot'` |
+| `natur.sprites.tannenHoehe`, `.laubHoehe` | Höhe von/bis der Bäume (Kakteen, Oliven), fehlt = 8–15 / 7–11 m |
 | `fangnetze[].art: 'mauer'` | Trockenmauer (`CONFIG.fangnetz.mauer`), wirkt wie ein Zaun; `abstand` = Meter hinter dem Bankett (freiwillig). Sperrt Abkürzungen durch offenes Gelände, Kontrolle `node tools/sand-abkuerzungen.mjs --strecke <id>` |
 | `wetter: 'sandsturm'` | statt Regen kommt ein Sandsturm: Griff `CONFIG.wetter.boden.sandsturm`, Aussehen je Tageszeit `CONFIG.wetter.aussehen.sandsturm`, Körner und Schwaden `CONFIG.wetter.sandkoerner` / `.schwaden`, Ton `CONFIG.wetter.ton.sandsturm`. Keine Wischer, Pfützen, Gischt, kein Gewitter. Im Register `js/strecken.js` dasselbe Wort bei `nass` eintragen (Zeichen in Rally und Geister-Liste) |
 

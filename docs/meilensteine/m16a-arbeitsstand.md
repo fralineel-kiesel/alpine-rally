@@ -12,4 +12,5 @@ Ziel: Etappe SIERRA SECA, Tiefsand, Sandsturm, weniger Touch-Knöpfe. Version da
   Testfahrer flott: rt4 4:05, delto 4:06, escorta 4:08, imprexa 4:05, l073 4:10–4:19 (rutscht wie in Finnland leichter weg).
   Plätze M16b: Brücke 4500–4760 (gerade, eben), Tunnel 5860–5970, Dorf 3990–4230, Tiere/Zuschauer 600–850, 2300–2550, 4300–4450, 6300–6400.
   Rally nimmt nur Strecken mit `anker` (Teil E trägt sierra ein).
-- Offen: D Look, E Einbinden/Tests/Bericht. Alte Tests (m9a, m9a1, m9a2, m13b y, overlay) erwarten noch NOTES/LICHT: Teil E.
+- **Teil D fertig:** Kakteen, Oliven, Agaven, rote Blöcke, Tafelberge nah (`js/tafelberge.js`) und fern (`berge.form`), Fincas, Ruinen, vier Tageszeiten. Daten in `strecken/sierra.js`.
+- Offen: E Einbinden/Tests/Bericht. Alte Tests (m9a, m9a1, m9a2, m13b y, overlay) erwarten noch NOTES/LICHT: Teil E.

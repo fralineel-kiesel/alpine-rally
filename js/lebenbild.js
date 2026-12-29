@@ -121,6 +121,7 @@ export function lebenAtlas(seed = 313) {
   });
   // Stein (Steinmännchen, Findlinge, Brunnen): grau, fleckig. 8x8
   kachel('fels', 8, 8, voll(8, 8, () => hell(hx(rnd() < 0.3 ? '#6f6b64' : rnd() < 0.5 ? '#8a857c' : '#9a958b'), 0.9 + rnd() * 0.15)));
+  if (CONFIG.deko.stein === 'rot') kachel('felsRot', 8, 8, voll(8, 8, () => hell(hx(rnd() < 0.3 ? '#9a5536' : rnd() < 0.5 ? '#b87048' : '#cc8a5c'), 0.9 + rnd() * 0.15))); // M16a
   kachel('flechte', 8, 8, voll(8, 8, () => (rnd() < 0.18 ? hx('#a4a65a') : hell(hx('#858077'), 0.88 + rnd() * 0.18))));
   // Wegweiser (gelb, schwarze Schrift, Spitze rechts): je Ziel eine Kachel 30x6
   for (const [name, text] of STRECKE.beschriftung.wegweiser.map((x, i) => [`weg${i + 1}`, x])) { // Ziele: Streckendatei
@@ -237,6 +238,12 @@ export function lebenAtlas(seed = 313) {
 
   // --- M11b.1: Schnee auf Dächern und Felsen (nur im Winter-Skigebiet: Tannen-Typ schneetanne, sonst bleibt der Atlas
   // genau wie vorher). Weiss mit leicht bläulichen Flecken. 8x8
+  if (CONFIG.deko.haus === 'finca') { // M16a: verputzte Wand (stellenweise abgeblättert), Mönch-und-Nonne-Ziegel, Fenster mit blauen Läden
+    kachel('putz', 16, 16, (px) => { const v = Array.from({ length: 5 }, () => [rnd() * 16, 6 + rnd() * 10, 1 + rnd() * 2]); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const ab = v.some(([a, b, r]) => Math.hypot(x - a, (y - b) * 1.3) < r); px(x, y, ab ? hell(hx(rnd() < 0.5 ? '#b98a5e' : '#a27449'), 0.9 + rnd() * 0.2) : hell(hx('#f1e6cf'), (y > 13 ? 0.84 : 1) * (0.96 + rnd() * 0.06))); } });
+    kachel('dachZiegel', 16, 16, voll(16, 16, (x, y) => hell(hx(rnd() < 0.25 ? '#a84e2c' : rnd() < 0.5 ? '#c4683c' : '#d47c4c'), (x % 4 === 0 ? 0.62 : x % 4 === 2 ? 1.12 : 0.95) * (y % 5 === 4 ? 0.82 : 1))));
+    kachel('ffenster', 12, 8, voll(12, 8, (x, y) => (x < 3 || x > 8 ? hell(hx('#3c7a9a'), y % 2 ? 0.85 : 1) : x === 3 || x === 8 || y === 0 || y === 7 ? hx('#d8c8a8') : hx('#2a2420'))));
+    kachel('feldstein', 16, 16, (px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const r = Math.floor(y / 4), fuge = y % 4 === 3 || (x + (r % 2) * 3 + r) % 6 === 0; px(x, y, fuge ? hx('#7a5638') : hell(hx(rnd() < 0.5 ? '#c49a6c' : '#d8b486'), 0.88 + rnd() * 0.2)); } });
+  }
   if (CONFIG.deko.nadelbaum === 'schneetanne') kachel('schnee', 8, 8, voll(8, 8, () => (rnd() < 0.2 ? hx('#dbe5f1') : hx('#f5f8fc'))));
 
   const textur = zuTextur(l);

@@ -15,8 +15,14 @@ export default {
 
   // Deko-Sets: was der Spielcode malt (Pixelbilder im Code)
   deko: {
-    fahne: 'schweiz', tier: 'steinbock', tierKlang: null, haus: 'holzhaus', stadel: 'holzschuppen',
-    nadelbaum: 'kiefer', laubbaum: 'laub', unterholz: null, tierschild: 'allgemein',
+    fahne: 'spanien',          // rot-gelb-rote Fahnen bei den Zuschauern (ohne Wappen)
+    tier: 'steinbock', tierKlang: null, // (Tiere kommen in M16b; hier stehen keine)
+    haus: 'finca', stadel: 'finca', // weiss verputzte Fincas mit Ziegeldach, dazu Ruinen (typ 'ruine')
+    nadelbaum: 'kakteen',      // Säulenkakteen und Feigenkakteen (js/kloetzchen.js)
+    laubbaum: 'olive',         // Olivenbäume
+    unterholz: 'wueste',       // dürre Sträucher, Grasbüschel, Agaven, Thymian, kleine Steine (ohne Kollision)
+    stein: 'rot',              // Steine und Felsbrocken rötlich
+    tierschild: 'allgemein',
   },
 
   untergrund: { schotter: { stabilitaet: 0.8, geradeaus: 0.8 } }, // nur hier: Schotter bei hohem Tempo ruhiger (auf den langen Geraden brach sonst das Heck der Hinterrad-Autos aus)
@@ -44,15 +50,15 @@ export default {
 
   // --- Abschnitte (baeume = Dichte, wald = geschlossene Stücke, voegel = Dichte der Vogelstimmen) ---
   abschnitte: {
-    'Landstrasse': { baeume: 0.5, wald: 0, voegel: 0.3 },
-    'Olivenhain': { baeume: 1.0, wald: 0, voegel: 0.5 },
-    'Hochebene': { baeume: 0.4, wald: 0, voegel: 0.1 },
-    'Barranco': { baeume: 0.6, wald: 0, voegel: 0.2 },
-    'Dorf': { baeume: 0.4, wald: 0, voegel: 0.6 },
-    'Rambla': { baeume: 0.4, wald: 0, voegel: 0.2 },
-    'Tafelberg': { baeume: 0.7, wald: 0, voegel: 0.2 },
-    'Abfahrt': { baeume: 0.5, wald: 0, voegel: 0.2 },
-    'Ziel': { baeume: 0.5, wald: 0, voegel: 0.4 },
+    'Landstrasse': { baeume: 0.7, wald: 0, voegel: 0.3 },
+    'Olivenhain': { baeume: 1.6, wald: 0, voegel: 0.5 },
+    'Hochebene': { baeume: 0.55, wald: 0, voegel: 0.1 },
+    'Barranco': { baeume: 0.8, wald: 0, voegel: 0.2 },
+    'Dorf': { baeume: 0.8, wald: 0, voegel: 0.6 },
+    'Rambla': { baeume: 0.6, wald: 0, voegel: 0.2 },
+    'Tafelberg': { baeume: 0.8, wald: 0, voegel: 0.2 },
+    'Abfahrt': { baeume: 0.7, wald: 0, voegel: 0.2 },
+    'Ziel': { baeume: 0.8, wald: 0, voegel: 0.4 },
   },
 
   punkte: [
@@ -444,7 +450,42 @@ export default {
     { von: 3945, bis: 4006, seite: 1, art: 'mauer', abstand: 2.4 },                                       // Einmündung ins Dorf
     { von: 4925, bis: 5056, seite: -1, art: 'mauer', abstand: 2.4 },                                      // Abzweig Minenweg
     { von: 5722, bis: 5862, seite: 1, art: 'mauer', abstand: 2.4 }, { von: 5935, bis: 6072, seite: -1, art: 'mauer', abstand: 2.4 }, // enge Kurven auf dem Tafelberg
-    { von: 6845, bis: 6950, seite: -1, art: 'mauer', abstand: 2.4 },                                      // Einmündung vor dem Ziel
+    { von: 6845, bis: 6950, seite: -1, art: 'mauer', abstand: 2.4 },                        // Einmündung vor dem Ziel
+    // Feldmauern weiter weg, nur fürs Auge
+    { von: 150, bis: 330, seite: -1, art: 'mauer', abstand: 10 }, { von: 500, bis: 660, seite: 1, art: 'mauer', abstand: 12 },
+    { von: 1180, bis: 1300, seite: 1, art: 'mauer', abstand: 9 }, { von: 1330, bis: 1470, seite: -1, art: 'mauer', abstand: 10 }, { von: 1760, bis: 1860, seite: 1, art: 'mauer', abstand: 9 },
+    { von: 4015, bis: 4150, seite: -1, art: 'mauer', abstand: 6 }, { von: 4260, bis: 4420, seite: 1, art: 'mauer', abstand: 10 },
+    { von: 6990, bis: 7150, seite: 1, art: 'mauer', abstand: 11 },
+  ],
+
+  // Rote Felsblöcke (js/felsgruppen.js, art 'rot'), mit Kollision
+  felsgruppen: [
+    { s: 330, seite: 1, lat: 24, hoehe: 4, art: 'rot' }, { s: 610, seite: -1, lat: 28, hoehe: 5, art: 'rot' }, { s: 820, seite: 1, lat: 20, hoehe: 3.4, art: 'rot' }, { s: 1090, seite: -1, lat: 22, hoehe: 4, art: 'rot' },
+    { s: 1560, seite: 1, lat: 18, hoehe: 3.2, art: 'rot' }, { s: 1690, seite: -1, lat: 24, hoehe: 5, art: 'rot' }, { s: 1900, seite: 1, lat: 20, hoehe: 4.2, art: 'rot' }, { s: 2010, seite: -1, lat: 26, hoehe: 6, art: 'rot' },
+    { s: 2180, seite: 1, lat: 22, hoehe: 4.5, art: 'rot' }, { s: 2330, seite: -1, lat: 20, hoehe: 3.6, art: 'rot' }, { s: 2470, seite: 1, lat: 28, hoehe: 6.5, art: 'rot' }, { s: 2620, seite: -1, lat: 22, hoehe: 4, art: 'rot' },
+    { s: 2790, seite: 1, lat: 26, hoehe: 5.5, art: 'rot' }, { s: 3040, seite: -1, lat: 24, hoehe: 5, art: 'rot' }, { s: 3150, seite: 1, lat: 30, hoehe: 6, art: 'rot' }, { s: 3300, seite: -1, lat: 30, hoehe: 6.5, art: 'rot' },
+    { s: 3480, seite: 1, lat: 18, hoehe: 4, art: 'rot' }, { s: 3560, seite: -1, lat: 22, hoehe: 5, art: 'rot' }, { s: 3700, seite: 1, lat: 24, hoehe: 5.5, art: 'rot' }, { s: 3800, seite: -1, lat: 18, hoehe: 4, art: 'rot' },
+    { s: 3900, seite: -1, lat: 22, hoehe: 4.6, art: 'rot' }, { s: 4350, seite: -1, lat: 24, hoehe: 5, art: 'rot' }, { s: 4560, seite: 1, lat: 26, hoehe: 5, art: 'rot' }, { s: 4720, seite: -1, lat: 22, hoehe: 4, art: 'rot' },
+    { s: 4880, seite: 1, lat: 24, hoehe: 5.6, art: 'rot' }, { s: 5030, seite: 1, lat: 26, hoehe: 6, art: 'rot' }, { s: 5150, seite: -1, lat: 20, hoehe: 4, art: 'rot' }, { s: 5380, seite: 1, lat: 18, hoehe: 4.4, art: 'rot' },
+    { s: 5480, seite: -1, lat: 24, hoehe: 6, art: 'rot' }, { s: 5600, seite: 1, lat: 20, hoehe: 4.2, art: 'rot' }, { s: 5800, seite: -1, lat: 20, hoehe: 5, art: 'rot' }, { s: 5900, seite: 1, lat: 17, hoehe: 5.5, art: 'rot' },
+    { s: 5930, seite: 1, lat: 24, hoehe: 7, art: 'rot' }, { s: 6050, seite: 1, lat: 22, hoehe: 5, art: 'rot' }, { s: 6170, seite: -1, lat: 22, hoehe: 5.4, art: 'rot' }, { s: 6330, seite: 1, lat: 24, hoehe: 4.6, art: 'rot' },
+    { s: 6470, seite: -1, lat: 20, hoehe: 4, art: 'rot' }, { s: 6600, seite: 1, lat: 22, hoehe: 5, art: 'rot' }, { s: 6760, seite: -1, lat: 24, hoehe: 5.4, art: 'rot' }, { s: 6880, seite: 1, lat: 20, hoehe: 4, art: 'rot' },
+    { s: 7060, seite: -1, lat: 24, hoehe: 4.4, art: 'rot' },
+  ],
+  // Tafelberge, Felsrippen und Felsnadeln (js/tafelberge.js): an jeder Stelle steht vorne oder seitlich eine Wegmarke, am Ende der
+  // langen Geraden je ein Tafelberg genau in Blickrichtung. Weiter weg als 45 m neben der Strasse (dort ist die unsichtbare Grenze)
+  tafelberge: [
+    { s: 330, seite: -1, lat: 330, r: 95, hoehe: 78 }, { s: 520, seite: 1, lat: 420, r: 120, hoehe: 92 }, { s: 700, seite: -1, lat: 170, r: 26, hoehe: 40, art: 'rippe', drehung: 40 },
+    { s: 1010, seite: 1, lat: 330, r: 100, hoehe: 84 }, { s: 1180, seite: 1, lat: 130, r: 11, hoehe: 40, art: 'nadel' }, { s: 1400, seite: -1, lat: 300, r: 105, hoehe: 80 },
+    { s: 1620, seite: -1, lat: 260, r: 80, hoehe: 74 }, { s: 1800, seite: 1, lat: 190, r: 28, hoehe: 46, art: 'rippe', drehung: 70 }, { s: 2060, seite: -1, lat: 280, r: 92, hoehe: 82 },
+    { s: 2300, seite: 1, lat: 210, r: 14, hoehe: 52, art: 'nadel' }, { s: 2420, seite: -1, lat: 200, r: 30, hoehe: 44, art: 'rippe', drehung: 20 }, { s: 2700, seite: 1, lat: 330, r: 110, hoehe: 76 },
+    { s: 2820, seite: -1, lat: 260, r: 70, hoehe: 70 }, { s: 3290, seite: -1, lat: 300, r: 115, hoehe: 104 }, { s: 3430, seite: 1, lat: 230, r: 60, hoehe: 66 },
+    { s: 3610, seite: 1, lat: 170, r: 13, hoehe: 46, art: 'nadel' }, { s: 3860, seite: -1, lat: 260, r: 85, hoehe: 88 }, { s: 4130, seite: -1, lat: 330, r: 110, hoehe: 90 },
+    { s: 4400, seite: -1, lat: 240, r: 30, hoehe: 50, art: 'rippe', drehung: 120 }, { s: 4640, seite: 1, lat: 300, r: 90, hoehe: 80 }, { s: 5050, seite: 1, lat: 330, r: 110, hoehe: 98 },
+    { s: 5250, seite: -1, lat: 230, r: 70, hoehe: 70 }, { s: 5520, seite: -1, lat: 260, r: 80, hoehe: 76 }, { s: 5700, seite: -1, lat: 190, r: 12, hoehe: 48, art: 'nadel' },
+    { s: 5880, seite: 1, lat: 105, r: 11, hoehe: 44, art: 'nadel' }, { s: 6040, seite: -1, lat: 400, r: 85, hoehe: 92 }, { s: 6250, seite: -1, lat: 190, r: 28, hoehe: 46, art: 'rippe', drehung: 10 },
+    { s: 6480, seite: -1, lat: 300, r: 90, hoehe: 78 }, { s: 6830, seite: -1, lat: 260, r: 80, hoehe: 80 }, { s: 7000, seite: 1, lat: 230, r: 60, hoehe: 64 }, { s: 7250, seite: -1, lat: 280, r: 85, hoehe: 78 },
+    { s: 7395, vor: 640, seite: -1, lat: 70, r: 105, hoehe: 100 }, { s: 7395, vor: 420, seite: 1, lat: 300, r: 60, hoehe: 62 }, // hinter dem Ziel (vor = Meter geradeaus weiter)
   ],
 
   // --- Nebenwege: die Etappe biegt zweimal von der Asphaltstrasse auf Schotter ab und mündet zweimal wieder ein (die
@@ -479,7 +520,8 @@ export default {
   // --- Umgebung: trockener, heisser Tag ---
   umgebung: {
     farben: {
-      himmelOben: '#1f5cc4',     // tiefblauer Himmel
+      himmelOben: '#1450b8',     // tiefblauer Himmel ...
+      himmelMitte: '#7fb2de',    // ... darunter helles Blau, erst am Horizont staubig
       dunst: '#ecd9b4',          // heller, staubiger Horizont (= Nebelfarbe)
       gras: '#c9955a',           // Sand
       grasDunkel: '#b47c46',
@@ -500,23 +542,55 @@ export default {
     },
     licht: {
       sonneStaerke: 2.7, sonneFarbe: '#fff0d2', sonneRichtung: [0.35, 0.82, 0.45], // hoch im Süden
-      umgebungStaerke: 1.05, umgebungFarbe: '#c4cbe0',
+      umgebungStaerke: 1.15, umgebungFarbe: '#d2cdd0',
     },
     nebel: { start: 180, ende: 3600, maxDichte: 0.42, bergDunst: 0.24, bergDunstUnten: 0.2 },
-    berge: { anzahl: 20, abstand: [1500, 2300], hoehe: [170, 330], bezugsAbstand: 3300, schneeAb: 2, fussBis: 0.6 },
+    berge: { form: 'tafel', anzahl: 17, abstand: [1500, 2300], hoehe: [170, 340], bezugsAbstand: 3300, schneeAb: 2, fussBis: 0.5 }, // Tafelberge am Horizont
     fernwald: { baeume: false, faerben: false, waldFarbe: '#a9793f', waldDunkel: '#8f6434', wiesenFarbe: '#c9955a', geroellFarbe: '#a5623a' },
     gelaende: { huegelHoehe: 4, grundWeite: 240, wandBerg: 0, talTiefe: 0, randAnstiegAb: 350, randAnstiegBis: 1000, randHoehe: 50 },
     landschaft: [],
     boeschung: { schulter: 2.5, steigung: 0.3, weich: 4, reichweite: 40 },
   },
   schatten: { sonne: 142, laenge: 0.7, dunkelheit: 0.6, farbe: '#3a1c14' },
-  tageszeiten: { heute: 'tag' },
+
+  // --- Tageszeiten (js/tageszeit.js): nur Aussehen. heute = Zeit des Looks oben
+  tageszeiten: {
+    heute: 'tag',
+    // MORGEN: kühle Schatten, die Sonne steigt rosa und golden über die Tafelberge
+    morgen: {
+      farben: { himmelOben: '#5a86c8', himmelMitte: '#e6c6b8', himmelGlut: '#ffe2ac', dunst: '#eccfb8', bergFels: '#a06a58', bergFuss: '#b48a70', schnee: '#ecc8a4' },
+      licht: { sonneStaerke: 2.0, sonneFarbe: '#ffdcb0', sonneRichtung: [0.937, 0.242, 0.251], umgebungStaerke: 1.35, umgebungFarbe: '#b0b8e4' },
+      nebel: { start: 90, ende: 2600, maxDichte: 0.52, bergDunst: 0.36, bergDunstUnten: 0.24 },
+      schatten: { sonne: 105, laenge: 2.4, dunkelheit: 0.5, farbe: '#2e2238' },
+      ton: { gelaende: [0.96, 0.9, 0.98], cockpit: [0.8, 0.78, 0.84] },
+    },
+    // ABEND: alles glüht, der Fels ist fast rot, lange violette Schatten
+    abend: {
+      farben: { himmelOben: '#38347e', himmelMitte: '#d8604e', himmelGlut: '#ffc04a', dunst: '#ee8a52', bergFels: '#b84a2a', bergFuss: '#8c3c34', schnee: '#ff9a54' },
+      licht: { sonneStaerke: 3.0, sonneFarbe: '#ff8636', sonneRichtung: [-0.966, 0.2, 0.136], umgebungStaerke: 1.0, umgebungFarbe: '#a884c4' },
+      nebel: { start: 110, ende: 2800, maxDichte: 0.5, bergDunst: 0.22, bergDunstUnten: 0.24 },
+      berge: { glut: { farbe: '#ff5a24', ab: [0.2, 0.9], staerke: 0.55, hell: 1.35 }, licht: [1.15, 0.9] },
+      schatten: { sonne: 262, laenge: 2.8, dunkelheit: 0.62, farbe: '#2c1430' },
+      ton: { gelaende: [1.08, 0.88, 0.86], cockpit: [0.7, 0.52, 0.5], uhren: [1, 0.92, 0.85] },
+    },
+    // NACHT: klare Wüstennacht, der Mond im Süden, unendlich viele Sterne
+    nacht: {
+      farben: { himmelOben: '#070d26', himmelMitte: '#141c42', himmelGlut: '#3a4a80', dunst: '#262c50', bergFels: '#2c2a44', bergFuss: '#1e2036', schnee: '#3c3a54' },
+      licht: { sonneStaerke: 0.24, sonneFarbe: '#9cb4ff', sonneRichtung: [-0.308, 0.436, 0.846], umgebungStaerke: 0.2, umgebungFarbe: '#6a80dc' },
+      nebel: { start: 80, ende: 2200, maxDichte: 0.46, bergDunst: 0.1, bergDunstUnten: 0.22 },
+      schatten: { sonne: 200, laenge: 1.4, dunkelheit: 0.3, farbe: '#02040c' },
+      ton: { ohneLicht: [0.9, 0.95, 1.05], cockpit: [0.017, 0.02, 0.032], uhren: [1, 1, 1], trip: [0.02, 0.02, 0.02] },
+      himmel: { sterne: 1.25 },
+    },
+  },
 
   // --- Natur ---
   natur: {
-    sprites: { tannenProKm: 300, laubProKm: 300, steineProKm: 700, mindestAbstand: 12, waldAbstand: 12 },
+    sprites: { tannenProKm: 1000, laubProKm: 1100, steineProKm: 900, tannenHoehe: [2.4, 5.4], laubHoehe: [3.8, 6.2], // Kakteen, Olivenbäume, Steine
+      mindestAbstand: 11.5, waldAbstand: 11.5, einzelNah: 0.4, einzelFern: 0.12 },
     buesche: { an: false, blueten: 0, beeren: 0 },
-    kuehe: { anzahl: 0, einzeln: 0, anteilTal: 1, alpAb: 999, alpBreite: [20, 40], passBei: 2000, zusatzHerden: [] },
+    unterholz: { randSchritt: [3, 7], randLat: [6.6, 14], waldProKm: 1300, waldLat: [12, 80] }, // Sträucher, Gras, Agaven: dicht am Rand, locker weiter weg
+    kuehe: { anzahl: 0, einzeln: 0, anteilTal: 1, alpAb: 999, alpBreite: [20, 40], passBei: 2000, zusatzHerden: [] }, // (keine Kühe)
     nebenwegWaldGruppen: [],
   },
 
@@ -539,11 +613,42 @@ export default {
     sichtweite: 600, abstandStrasse: 7, pufferNichtSchneiden: 20, pufferSchneiden: 50, innenRadius: 130, innenVorNach: 20, innenBreite: 60,
     zaeune: [], torAlle: [24, 40], tor: [4, 5.5],
     kuehe: { herdenAbstand: 30, herden: [] },
-    wiesenweg: { holzstapel: false, haeuser: [], stege: [], boote: [], briefkaesten: [], heurollen: [], holzstapelOrte: [], holzzaeune: [], parkwagen: [], findlinge: [] },
+    wiesenweg: {
+      holzstapel: false, stege: [], boote: [], briefkaesten: [], heurollen: [], holzstapelOrte: [], holzzaeune: [],
+      haeuser: [ // Fincas und Ruinen (das richtige Dorf mit Torbogen kommt in M16b)
+        { s: 430, seite: 1, lat: 36, drehung: 12, laenge: 11, tiefe: 7, hoehe: 3.2, typ: 'finca' }, { s: 735, seite: -1, lat: 30, drehung: -18, laenge: 9, tiefe: 6, hoehe: 3, typ: 'ruine' },
+        { s: 1255, seite: 1, lat: 32, drehung: 8, laenge: 10, tiefe: 7, hoehe: 3.2, typ: 'finca' }, { s: 1960, seite: 1, lat: 30, drehung: 20, laenge: 8, tiefe: 6, hoehe: 3, typ: 'ruine' },
+        { s: 2560, seite: -1, lat: 34, drehung: -10, laenge: 11, tiefe: 7, hoehe: 3.2, typ: 'ruine' },
+        { s: 4035, seite: 1, lat: 22, drehung: 4, laenge: 10, tiefe: 7, hoehe: 3.2, typ: 'finca' }, { s: 4085, seite: -1, lat: 24, drehung: -6, laenge: 12, tiefe: 7, hoehe: 3.4, typ: 'finca' },
+        { s: 4140, seite: 1, lat: 26, drehung: 14, laenge: 8, tiefe: 6, hoehe: 3, typ: 'finca' }, { s: 4215, seite: -1, lat: 30, drehung: 10, laenge: 9, tiefe: 6, hoehe: 3, typ: 'ruine' },
+        { s: 5590, seite: -1, lat: 32, drehung: -14, laenge: 9, tiefe: 6, hoehe: 3, typ: 'ruine' }, { s: 6400, seite: -1, lat: 30, drehung: 10, laenge: 10, tiefe: 6.5, hoehe: 3, typ: 'ruine' },
+        { s: 7010, seite: -1, lat: 34, drehung: -8, laenge: 11, tiefe: 7, hoehe: 3.2, typ: 'finca' },
+      ],
+      parkwagen: [{ s: 452, seite: 1, lat: 26, drehung: 70, farbe: '#c8c0a8' }, { s: 4056, seite: 1, lat: 15, drehung: 5, farbe: '#4a6a8c' }, { s: 4108, seite: -1, lat: 15, drehung: -4, farbe: '#b8452e' }],
+      findlinge: [
+        [101, 1, 14.1, 1.4], [160, 1, 14.1, 1.1], [279, 1, 23.2, 0.9], [349, 1, 19.4, 0.9], [440, -1, 23.7, 1.4], [504, -1, 20.7, 1.1], [601, -1, 18.3, 0.9],
+        [674, 1, 16.0, 1.2], [747, -1, 13.0, 0.8], [854, -1, 21.4, 1.7], [925, -1, 18.7, 0.7], [1031, 1, 22.7, 1.4], [1119, -1, 15.0, 1.2], 
+        [1385, 1, 17.0, 1.1], [1474, -1, 14.2, 1.1], [1685, -1, 13.8, 1.0], [1770, -1, 20.3, 0.7],
+        [1872, 1, 16.4, 1.9], [1967, 1, 20.8, 1.4], [2055, 1, 13.4, 1.0], [2135, -1, 16.3, 0.8], [2233, -1, 14.4, 0.9], [2284, -1, 21.6, 1.7], [2407, 1, 22.1, 1.7],
+        [2452, -1, 20.2, 1.6], [2539, -1, 16.4, 1.4], [2628, -1, 18.8, 0.8], [2750, -1, 17.9, 1.1], [2821, 1, 16.8, 1.2], [2907, 1, 15.4, 1.5], [2982, -1, 20.4, 1.2],
+        [3071, 1, 17.4, 1.6], [3158, -1, 23.6, 1.3], [3212, -1, 19.2, 1.7], [3335, -1, 12.7, 1.0], [3401, 1, 19.7, 1.9], [3595, 1, 13.8, 1.0],
+        [3732, -1, 19.7, 1.5], [3806, -1, 12.8, 0.8], [3929, 1, 23.5, 1.2], [4021, -1, 14.1, 1.6], [4062, 1, 17.0, 1.0], [4185, 1, 21.8, 0.8],
+        [4252, -1, 14.0, 0.8], [4352, 1, 16.6, 1.4], [4430, 1, 15.1, 1.1], [4505, -1, 21.1, 0.8], [4578, 1, 23.2, 0.9], [4693, -1, 16.0, 1.0], [4784, -1, 17.9, 0.9],
+        [4868, 1, 21.5, 1.2], [4959, -1, 21.0, 1.1], [5008, 1, 18.6, 1.0], [5103, 1, 15.4, 0.9], [5201, 1, 15.6, 1.5], [5254, -1, 16.4, 1.6], [5343, -1, 12.6, 1.8],
+        [5430, -1, 17.7, 1.8], [5606, 1, 19.0, 1.4], [5715, 1, 21.0, 0.9], [5947, 1, 22.7, 1.8],
+        [6150, 1, 22.7, 1.2], [6205, 1, 15.5, 1.4], [6277, 1, 17.2, 1.1], [6382, 1, 15.0, 0.9], [6440, -1, 20.9, 1.5], [6550, -1, 18.5, 0.9],
+        [6610, -1, 12.8, 1.2], [6717, -1, 19.8, 0.8], [6978, -1, 16.4, 0.9], [7049, 1, 14.0, 1.4], [7146, 1, 21.1, 1.9],
+        [7229, -1, 23.0, 0.8],
+      ],
+    },
     fans: {
       abstand: 7.2, gruppe: [3, 7], gruppeLaenge: 6, radius: 0.35, dicht: 0.75, blickStreuung: 0.6,
       posen: [0.2, 0.16, 0.14, 0.22, 0.08, 0.1, 0.1], kinder: 0.1,
-      spots: [],
+      spots: [
+        { name: 'dorf', s: [4165, 4195], seite: 1, lat: [8.5, 14], anzahl: 18, blickS: null, band: [[4162, 4198, 7.9]], banner: [[4180, 9.6, 'vamos']], fahnen: [[4168, 12, 'motiv'], [4192, 13, 'motiv']], stuehle: 3 },
+        { name: 'riese', s: [2850, 2884], seite: 1, lat: [9, 15], anzahl: 22, blickS: 2940, band: [[2846, 2888, 8]], banner: [[2867, 10, 'salto']], fahnen: [[2852, 13, 'motiv'], [2880, 14, 'motiv']], stuehle: 2 },
+        { name: 'abzweig', s: [5010, 5040], seite: 1, lat: [11, 16], anzahl: 14, blickS: 5000, band: [[5006, 5044, 10]], banner: [], fahnen: [[5026, 13.5, 'motiv']], stuehle: 1 },
+      ],
     },
     wracks: [],
     kreisRadius: 0.92, postenJacken: ['#ff6a10', '#e2f02a'], postenFahne: '#f4d21a',
@@ -552,14 +657,14 @@ export default {
 
   // --- Beschriftungen (erfundene Namen) ---
   beschriftung: {
-    banner: {},
+    banner: { vamos: ['VAMOS!', '#c8202a', '#f4c21c'], salto: ['GRAN SALTO', '#f4c21c', '#8a1a1a'] },
     wegweiser: ['LA SECA 2 KM', 'MINA 4 KM', 'SIERRA 7 KM'],
     sponsoren: [['OLIVARO', '#4f6a24', '#f4e8c4'], ['SOLBRISA', '#e08a1c', '#2a1810'], ['AUDAN', '#c8202a', '#f2f0e8'], ['CACTUMAR', '#1f7a6a', '#f4e8c4']],
   },
 
   // --- Umgebungsklang ---
   klang: {
-    publikumOrte: { start: { staerke: 1.0, von: -70, bis: 70 }, ziel: { staerke: 1.0, von: -70, bis: 350 } },
+    publikumOrte: { start: { staerke: 1.0, von: -70, bis: 70 }, ziel: { staerke: 1.0, von: -70, bis: 350 }, dorf: { staerke: 0.7 }, riese: { staerke: 0.8 }, abzweig: { staerke: 0.6 } },
     boeenAbschnitt: null,
   },
 

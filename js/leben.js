@@ -43,6 +43,9 @@ export const HAUS_TYPEN = {
   holzschuppen: { stadel: true, wand: 'bretterRot', giebel: 'bretterRot', dach: 'dachDunkel', fenster: 'hfensterWeiss', kanten: 'kanteWeiss' },
   // M10b.1 (Finnland-Dorf): Scheune mit grossem Tor (rot, weisse Kanten), kleine dunkle Sauna-/Gartenhütte (dunkle Bretter)
   scheune: { stadel: true, tor: true, wand: 'bretterRot', giebel: 'bretterRot', dach: 'dachDunkel', fenster: 'hfensterWeiss', kanten: 'kanteWeiss' },
+  // M16a (Sierra Seca): Finca (weiss verputzt, Ziegeldach) und ihre Ruine (Feldsteinmauern ohne Dach, eigene Bauweise)
+  finca: { stadel: false, wand: 'putz', giebel: 'putz', dach: 'dachZiegel', fenster: 'ffenster', kanten: null },
+  ruine: { stadel: false, ruine: true, wand: 'feldstein', giebel: 'feldstein', dach: 'dachZiegel', fenster: 'ffenster', kanten: null },
   saunahuette: { stadel: false, klein: true, wand: 'bretter', giebel: 'bretterQuer', dach: 'dachDunkel', fenster: 'hfensterWeiss', kanten: null, wandHell: 0.55 },
 };
 
@@ -346,13 +349,22 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     const y0 = bodenUnter(R.x, R.z, R.ux, R.uz, lb, ta);
     const yHoch = Math.max(...[-1, 1].flatMap((a) => [-1, 1].map((c) => boden(R.x + R.ux * lb * a - R.uz * ta * c, R.z + R.uz * lb * a + R.ux * ta * c))));
     rahmen(R.x, y0, R.z, R.ux, R.uz);
+    if (T.ruine) { // Mauerreste verschiedener Höhe rundherum, ein stehen gebliebener Giebel, Schutt; Kollision wie ein Haus
+      const d = 0.55, h0 = yHoch - y0, H = cfg.hoehe, st = Math.max(3, Math.round(cfg.laenge / 1.6)), hoch = (k, n) => h0 + H * [0.95, 0.7, 0.85, 0.45, 0.6, 0.3, 0.8, 0.5][(k * 3 + n) % 8];
+      for (const sd of [-1, 1]) for (let k = 0; k < st; k++) { if (sd === -cfg.seite && k === Math.floor(st / 2)) continue; /* Türöffnung zur Strasse */ const b0 = -lb + cfg.laenge * k / st, y1 = hoch(k, sd > 0 ? 0 : 5); quader(sd * ta - d / 2, sd * ta + d / 2, -0.5, y1, b0, b0 + cfg.laenge / st, 'feldstein', 1); }
+      for (const [b, n] of [[-lb, 0], [lb, 4]]) for (let k = 0; k < 4; k++) { const a0 = -ta + cfg.tiefe * k / 4, giebel = n === 0 ? h0 + H + (k === 1 || k === 2 ? cfg.tiefe * 0.28 : 0) : hoch(k, n); quader(a0, a0 + cfg.tiefe / 4, -0.5, giebel, b - d / 2, b + d / 2, 'feldstein', n === 0 ? 1.05 : 0.95); }
+      for (let k = 0; k < 7; k++) { const a = (rnd() - 0.5) * cfg.tiefe * 0.8, b = (rnd() - 0.5) * cfg.laenge * 0.8, g = 0.25 + rnd() * 0.35; quader(a - g, a + g, -0.2, h0 * 0.5 + g, b - g, b + g, 'feldstein', 0.9); }
+      balken([-ta * 0.9, h0 + 0.3, lb * 0.2], [ta * 0.5, h0 + H * 0.75, -lb * 0.3], 0.13, 'bretterQuer', 0.8); // eingestürzter Dachbalken
+      rechteckKreise(R.x, R.z, R.ux, R.uz, lb + 0.3, ta + 0.3, 'huette', 0.4); stelleHin(R.x, R.z, R.ux, R.uz, lb + 0.6, ta + 0.6, 0.5);
+      return { x: R.x, z: R.z, ux: R.ux, uz: R.uz, l: lb, b: ta };
+    }
     const sockel = (yHoch - y0) + (stadel ? 0.35 : 0.55), H = cfg.hoehe, dach = cfg.tiefe * (stadel ? 0.42 : 0.36);
     // zur Strasse hin: Seite a = -cfg.seite (die Hütte steht neben der Strasse, ihre Front zeigt hin)
     const vorn = -cfg.seite;
     if (stadel) {
       // auf Steinblöcken (Luft unter dem Boden), Bretter mit Lücken
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]]) quader(a * ta - 0.25, a * ta + 0.25, -0.3, sockel, b * lb - 0.25, b * lb + 0.25, 'steinmauer', 0.95);
-    } else quader(-ta - 0.08, ta + 0.08, -0.4, sockel, -lb - 0.08, lb + 0.08, 'steinmauer', 1);
+    } else quader(-ta - 0.08, ta + 0.08, -0.4, sockel, -lb - 0.08, lb + 0.08, T.wand === 'putz' ? 'feldstein' : 'steinmauer', 1);
     quader(-ta, ta, sockel, sockel + H, -lb, lb, { seite: T.wand, oben: 'keins' }, T.wandHell ?? (stadel ? 0.92 : 1));
     if (T.kanten) for (const a of [-1, 1]) for (const b of [-1, 1]) quader(a * ta - 0.09, a * ta + 0.09, sockel, sockel + H, b * lb - 0.09, b * lb + 0.09, T.kanten, 1); // weisse Eckbretter
     // Giebel (Dreiecke an den Enden b = ±lb) und Dach
@@ -543,7 +555,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     const p = ort(s, sd * lat), r = h * 0.75;
     if (!platzOk(p.x, p.z, r * 0.9, { krone: true })) { abgelehnt.push(`findling ${s}` + ` (${grund})`); return; }
     T = (q) => q;
-    const k = rnd() < 0.5 || schnee ? 'fels' : 'flechte'; // (M11b.1: eingeschneit ohne Flechten)
+    const w0 = rnd(), k = CONFIG.deko.stein === 'rot' ? 'felsRot' : w0 < 0.5 || schnee ? 'fels' : 'flechte'; // (M11b.1: eingeschneit ohne Flechten, M16a: roter Fels)
     brocken([p.x, boden(p.x, p.z), p.z], r, h, k, 0.92 + rnd() * 0.12, schnee ? 'schnee' : k); // (M11b.1: eingeschneit = weisse Spitze)
     kreis(p.x, p.z, r * 0.8, 'findling');
     stelleHin(p.x, p.z, 1, 0, r, r, 0.3);

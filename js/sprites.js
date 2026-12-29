@@ -6,7 +6,7 @@ import { baueFreiraum } from './freiraum.js'; // M11c: freie Zonen (Korridore, A
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { zufall, zufallAb, fbm, mische, glatt } from './util.js';
-import { nadelbaumMass, laubbaumMass, steinTextur, felsbrockenTextur, buschTextur, BUSCH, unterholzTextur, UNTERHOLZ } from './pixel.js';
+import { nadelbaumMass, laubbaumMass, steinTextur, felsbrockenTextur, buschTextur, BUSCH, unterholzTextur, UNTERHOLZ, wuestenTextur, STEIN_ROT } from './pixel.js';
 import { baueKollision } from './kollision.js';
 import { randAbstand, torPruefer } from './strassenrand.js';
 import { planeAlleSperren, baueStaemme } from './sperren.js';
@@ -195,7 +195,7 @@ export function bauePflanzen(szene, strecke, welt) {
     return liste;
   }
 
-  const tanne = nadelbaumMass(CONFIG.deko.nadelbaum), laub = laubbaumMass(CONFIG.deko.laubbaum), stein = steinTextur(); // Baum-Typen der Strecke (deko)
+  const tanne = nadelbaumMass(CONFIG.deko.nadelbaum), laub = laubbaumMass(CONFIG.deko.laubbaum), stein = CONFIG.deko.stein === 'rot' ? steinTextur(3, 31, STEIN_ROT) : steinTextur(); // Baum-Typen der Strecke (deko)
 
   // Tannen: Waldstücke an den Hängen und einzelne nahe der Strasse
   // (M11b.1: einzelNah/einzelFern = Chance für einzelne Tannen ausserhalb der Waldstücke, je Strecke; fehlt = wie bisher.
@@ -376,7 +376,7 @@ export function bauePflanzen(szene, strecke, welt) {
   ];
 
   // Abkürzungs-Sperren (je Kurve Felsbrocken, Tannengruppen oder Stämme) – siehe sperren.js
-  const fels = felsbrockenTextur();
+  const fels = felsbrockenTextur(3, 41, CONFIG.deko.stein === 'rot');
   let sperrenListe = ABKUERZUNGEN.sperren;
   if (sperrenListe.length && Math.abs(ABKUERZUNGEN.streckenLaenge - strecke.laenge) > 0.5) {
     console.warn('Abkürzungs-Sperren passen nicht zur Strecke – bitte tools/abkuerzungen.mjs neu laufen lassen.');
@@ -521,16 +521,17 @@ export function baueDeko(szene, strecke, welt, pflanzen, rand, kuehe, extra = []
   //    Findlinge als Band am Strassenrand (vor dem Wald), dazu auf dem Waldboden und Schilf am Seeufer. Eigener Zufall
   //    und eigenes Bild: Büsche und Bäume bleiben genau gleich; die Alpen (ohne Unterholz) sind unverändert.
   const U = CONFIG.unterholz, unterholz = [];
-  const uhTex = CONFIG.deko.unterholz === 'nordisch' ? unterholzTextur() : null;
+  const wueste = CONFIG.deko.unterholz === 'wueste', uhTex = CONFIG.deko.unterholz === 'nordisch' ? unterholzTextur() : wueste ? wuestenTextur() : null; // (M16a: wueste)
   if (uhTex) {
     const rndU = zufall(c.seed + 707), UH = UNTERHOLZ;
     const art = () => {
       const w = rndU();
+      if (wueste) return w < 0.26 ? (rndU() < 0.5 ? 0 : 1) : w < 0.62 ? (rndU() < 0.5 ? 2 : 3) : w < 0.73 ? 4 : w < 0.77 ? 5 : w < 0.88 ? 6 : 7;
       return w < 0.42 ? UH.farn[rndU() < 0.5 ? 0 : 1] : w < 0.72 ? UH.heide[rndU() < 0.5 ? 0 : 1] : w < 0.8 ? UH.stumpf : w < 0.91 ? UH.totholz : UH.findling;
     };
-    const HOEHE = { 0: [0.55, 0.95], 1: [0.5, 0.85], 2: [0.3, 0.5], 3: [0.35, 0.6], 4: [0.45, 0.75], 5: [0.35, 0.5], 6: [0.5, 0.9], 7: [1.2, 1.8] };
+    const HOEHE = wueste ? { 0: [0.8, 1.5], 1: [0.9, 1.7], 2: [0.45, 0.85], 3: [0.6, 1.1], 4: [0.9, 1.6], 5: [2.4, 3.6], 6: [0.4, 0.8], 7: [0.4, 0.7] } : { 0: [0.55, 0.95], 1: [0.5, 0.85], 2: [0.3, 0.5], 3: [0.35, 0.6], 4: [0.45, 0.75], 5: [0.35, 0.5], 6: [0.5, 0.9], 7: [1.2, 1.8] };
     const setzeUH = (x, z, v) => {
-      const h = mische(...HOEHE[v], rndU()), b = h * (v === UH.totholz ? 2.4 : v === UH.findling ? 1.2 : 1) * (0.9 + rndU() * 0.25);
+      const h = mische(...HOEHE[v], rndU()), b = h * (wueste ? (v === 4 ? 1.5 : v === 7 ? 1.6 : v === 6 ? 1.3 : 1) : v === UH.totholz ? 2.4 : v === UH.findling ? 1.2 : 1) * (0.9 + rndU() * 0.25);
       const hell = 0.85 + rndU() * 0.2, spiegeln = rndU() < 0.5;
       if (steilheit(x, z) > c.maxSteil || !frei(x, z, U.mindestAbstand, 0.3)) return;
       unterholz.push({ x, z, y: welt.gelaendeHoehe(x, z) - 0.06, h, b, variante: v, hell, spiegeln });
@@ -549,7 +550,7 @@ export function baueDeko(szene, strecke, welt, pflanzen, rand, kuehe, extra = []
       const i = Math.floor(rndU() * strecke.anzahl), seite = rndU() < 0.5 ? -1 : 1;
       const lat = mische(U.waldLat[0], U.waldLat[1], Math.pow(rndU(), 1.5));
       const [x, z] = punktNeben(i, seite * lat);
-      if (rndU() > welt.waldBei(x, z, i) + 0.15) continue;
+      if (rndU() > (wueste ? 0.75 : welt.waldBei(x, z, i) + 0.15)) continue; // (M16a: Halbwüste: überall locker)
       setzeUH(x, z, art());
     }
     // Schilf am Seeufer: ein Kranz knapp ausserhalb des Wasserrands (nicht vor der Strasse)

@@ -1021,6 +1021,19 @@ export function baueWelt(szene, strecke, netz) {
         }
       }
     }
+    // M16a: Tafelberg (berge.form 'tafel', Sierra Seca): Schutthang, senkrechte Felsbänder in wechselnden Farben, flaches Dach
+    function tafel(cx, cz, H, fuss) {
+      const n = 11 + Math.floor(rndB() * 5), dreh = rndB() * Math.PI, lang = 1 + rndB() * 0.9, w0 = rndB() * Math.PI, k1 = Math.cos(w0), k2 = Math.sin(w0), rr = Array.from({ length: n }, () => 0.78 + rndB() * 0.34);
+      const stufen = [[-120, 1.7, 0], [H * 0.16, 1.32, 0], [H * 0.5, 1.02, 0.25], [H * 0.53, 0.97, 1], [H * 0.7, 0.95, 0.72], [H * 0.72, 0.9, 1.1], [H * 0.9, 0.88, 0.8], [H, 0.84, 1.15]];
+      const ring = stufen.map(([y, f]) => rr.map((q, k) => { const w = dreh + (k / n) * Math.PI * 2, a = Math.cos(w) * fuss * f * q * lang, b = Math.sin(w) * fuss * f * q; return [cx + a * k1 - b * k2, y, cz + a * k2 + b * k1]; }));
+      const flaeche = (P, hell, dach) => {
+        const y = (P[0][1] + P[1][1] + P[2][1]) / 3, farbe = dach ? cSchnee.clone() : cFuss.clone().lerp(cFels, glatt(0.1, b.fussBis, y / H)).multiplyScalar(hell * (0.92 + rndB() * 0.16));
+        if (cGlut) { const h2 = Math.max(farbe.r, farbe.g, farbe.b), a = b.glut.staerke * glatt(b.glut.ab[0], b.glut.ab[1], y / H); farbe.r += (cGlut.r * h2 * b.glut.hell - farbe.r) * a; farbe.g += (cGlut.g * h2 * b.glut.hell - farbe.g) * a; farbe.b += (cGlut.b * h2 * b.glut.hell - farbe.b) * a; }
+        for (const p of P) { pos.push(...p); col.push(farbe.r, farbe.g, farbe.b); dunst.push(dunstAnteil(p[1], H)); }
+      };
+      for (let j = 0; j + 1 < ring.length; j++) for (let k = 0; k < n; k++) { const a = ring[j][k], c = ring[j][(k + 1) % n], d = ring[j + 1][(k + 1) % n], e = ring[j + 1][k], h = stufen[j + 1][2] || 0.95; flaeche([a, e, c], h); flaeche([c, e, d], h); }
+      const top = ring[ring.length - 1], m = [cx, H * 1.005, cz]; for (let k = 0; k < n; k++) flaeche([top[k], m, top[(k + 1) % n]], 1, true);
+    }
     // zwei Reihen: hinten hohe Gipfel, vorne niedrigere Vorberge
     // Abstand vom Streckenmittelpunkt: wächst mit der Grösse der Strecke,
     // damit die Berge immer hinter dem Gelände stehen
@@ -1038,7 +1051,7 @@ export function baueWelt(szene, strecke, netz) {
         // M11a.1: jeder zungeAlle-te Berg der vorderen Reihen bekommt eine Gletscherzunge zur Strecke hin
         zunge = X && cEis && X.zungeAlle && ri >= reihen.length - 2 && n % X.zungeAlle === 1 ? { cx, cz, w: Math.atan2(mitte.z - cz, mitte.x - cx), breite: 0.55 + rndX() * 0.3 } : null;
         const n0 = pos.length / 3;
-        berg(cx, cz, H, H * (0.75 + rndB() * 0.35));
+        if (b.form === 'tafel') tafel(cx, cz, H, H * (0.8 + rndB() * 1.1)); else berg(cx, cz, H, H * (0.75 + rndB() * 0.35));
         if (X && ri === reihen.length - 1) {
           let top = n0; for (let k = n0 + 1; k < pos.length / 3; k++) if (pos[k * 3 + 1] > pos[top * 3 + 1]) top = k; // (höchster Punkt)
           gipfel.push({ x: pos[top * 3], y: pos[top * 3 + 1], z: pos[top * 3 + 2] });
