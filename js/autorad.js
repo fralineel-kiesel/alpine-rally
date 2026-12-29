@@ -1,4 +1,4 @@
-// Räder der Autos (M15b): Reifen und Felge je Auto (js/autos/<id>.js, raeder.felge). Die Felge gehört zum Auto, nicht zum Lack.
+// Räder der Autos (M15b): Reifen und Felge je Auto (js/auto-<id>.js, raeder.felge). Die Felge gehört zum Auto, nicht zum Lack.
 // Textur N x N Punkte: oben links die Scheibe mit Speichen, oben rechts dieselbe verwischt (für hohes Tempo), darunter Lauffläche und dunkle Felder.
 // felge: { art, n, farbe, hell, dunkel, loch, nabe, breit }
 //   art: 'stern' (n breite Speichen, nach aussen breiter), 'speichen' (n schmale), 'doppel' (n Paare), 'loecher' (Scheibe mit n Löchern am Rand)

@@ -1,4 +1,4 @@
-// Die Autos (seit M8a, seit M15b eine Datei je Auto unter js/autos/). js/car.js baut daraus das 3D-Modell (baueAuto), ohne eigenes Wissen über ein
+// Die Autos (seit M8a, seit M15b eine Datei je Auto: js/auto-<id>.js). js/car.js baut daraus das 3D-Modell (baueAuto), ohne eigenes Wissen über ein
 // bestimmtes Auto. Ein weiteres Auto = eine weitere Datei und ein Eintrag hier (die Garage zeigt alle in dieser Reihenfolge), dazu
 // Texte in js/texte.js (auto.<id>.name, auto.<id>.daten1/2), Lackierungen und ein Fahrprofil in js/config.js.
 //
@@ -21,11 +21,11 @@
 //   abBreite: erst ab dieser Bildbreite (480 = 480x270) malen.
 //   Flächen, die nach vorne/hinten schauen, aber mitten im Auto liegen (Radlauf-Wände), sind dunkel (innenFlaechen) statt bemalt.
 // raeder.felge: Form und Farbe der Felge, fest je Auto (js/autorad.js). raeder.zHinten: Hinterachse, fehlt = gleich weit wie vorne.
-import { rt4 } from './autos/rt4.js';
-import { delto } from './autos/delto.js';
-import { escorta } from './autos/escorta.js';
-import { l073 } from './autos/l073.js';
-import { imprexa } from './autos/imprexa.js';
+import { rt4 } from './auto-rt4.js';
+import { delto } from './auto-delto.js';
+import { escorta } from './auto-escorta.js';
+import { l073 } from './auto-l073.js';
+import { imprexa } from './auto-imprexa.js';
 
 export const AUTO_MODELLE = { rt4, delto, escorta, l073, imprexa };
 

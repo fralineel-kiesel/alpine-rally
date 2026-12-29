@@ -1,6 +1,6 @@
 // Audan Quarto (Id rt4), neu in M15b nach Fotos des Vorbilds (Form, nicht Lack): kurzes, kantiges Gruppe-B-Coupé mit langer Haube, kurzem Radstand,
 // grosser Frontschürze, eckig ausgestellten Kotflügeln und dem riesigen Heckflügel mit Kühler darin. Formen: js/autoform.js, Farben: js/config.js.
-import { haut, kabine, brett, malRadlauf } from '../autoform.js';
+import { haut, kabine, brett, malRadlauf } from './autoform.js';
 
 const VORN = 1.04, HINTEN = 1.26, LAUF = 0.415; // Vorderachse, Hinterachse, Radius der Radläufe
 const HECKKANTE = -2.18;

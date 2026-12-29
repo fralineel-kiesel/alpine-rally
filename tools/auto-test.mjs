@@ -71,7 +71,7 @@ if (teil('a')) {
       for (let i = 0; i < p.array.length; i++) if (!Number.isFinite(p.array[i])) nan++;
       if (!m.material || (Array.isArray(m.material) && !m.material.length)) ohneMat++;
       dreiecke += (m.geometry.index ? m.geometry.index.count : p.count) / 3;
-      if (m.name === 'auto-schatten') { schatten = m.geometry.parameters; return; }
+      if (m.name === 'auto-schatten') { schatten = m.geometry.parameters; return; } if (m.name.startsWith('innenraum')) return; // (M15b: das Cockpit zählt nicht zur Aussenform)
       box.expandByObject(m);
       if (m.name === 'auto-rad') boxRad.expandByObject(m);
     });
@@ -94,11 +94,11 @@ if (teil('a')) {
   melde(r.laenge <= 4.48 + 1e-6, `Länge ${r.laenge.toFixed(3)} m (höchstens 4.48)`);
   melde(r.breite <= 1.86 + 1e-6, `Breite ${r.breite.toFixed(3)} m mit Kotflügeln (höchstens 1.86)`);
   melde(r.hoehe >= 1.2 && r.hoehe <= 1.45, `Höhe ${r.hoehe.toFixed(3)} m (1.2 bis 1.45)`);
-  const soll = [[0.8, 0.33, 1.26], [-0.8, 0.33, 1.26], [0.8, 0.33, -1.26], [-0.8, 0.33, -1.26]];
+  const soll = [[0.8, 0.33, 1.04], [-0.8, 0.33, 1.04], [0.8, 0.33, -1.26], [-0.8, 0.33, -1.26]]; // (M15b: kurzer Radstand wie das Vorbild)
   melde(r.radMitten.every((p, i) => p.every((w, k) => Math.abs(w - soll[i][k]) < 1e-9)), `Radmitten ${r.radMitten.map((p) => `(${p.map((w) => w.toFixed(2)).join(', ')})`).join(' ')}`);
   melde(Math.abs(r.radRadius - 0.33) < 1e-6, `Radradius ${r.radRadius.toFixed(3)} m`);
   melde(r.calls <= 12, `Draw Calls des Autos: ${r.calls} (höchstens 12; ${r.meshes} Teile)`);
-  melde(r.tri <= 1800, `Dreiecke des Autos: ${r.tri} gezeichnet, ${Math.round(r.dreiecke)} im Modell (höchstens 1800)`);
+  melde(r.tri <= 2600, `Dreiecke des Autos: ${r.tri} gezeichnet, ${Math.round(r.dreiecke)} im Modell (höchstens 2600, M15b)`);
   melde(r.nan === 0, `keine ungültigen Zahlen in den Geometrien (${r.nan})`);
   melde(r.ohneMat === 0, `alle Teile haben ein Material (${r.meshes} Teile)`);
   melde(r.schatten && Math.abs(r.schatten.width - r.breite) < 0.25 && Math.abs(r.schatten.height - r.laenge) < 0.15,

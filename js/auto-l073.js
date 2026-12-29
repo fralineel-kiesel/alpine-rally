@@ -1,6 +1,6 @@
 // Lanza 073 (Id l073), neu in M15b nach Fotos des Vorbilds (Form, nicht Lack): flacher Mittelmotor-Keil der Gruppe B mit langer tiefer Nase, Kabine in der
 // Mitte, Finnen, die in einen Flügel über die ganze Breite laufen, und offenem Heck mit Getriebe und Motor. Formen: js/autoform.js, Farben: js/config.js.
-import { haut, kabine, brett, huelle, rundlampe, malScheibe, malWischer, malHelme, malFenster, malKante, malRadlauf, spiegelTeile } from '../autoform.js';
+import { haut, kabine, brett, huelle, rundlampe, malScheibe, malWischer, malHelme, malFenster, malKante, malRadlauf, spiegelTeile } from './autoform.js';
 
 const VORN = 1.17, HINTEN = 1.25, LAUF = 0.415, HECK = -1.93;
 const FINNE = [[-0.56, 1.15], [-1.0, 1.01], [-1.4, 0.955], [-1.72, 1.03], [-1.955, 1.125], [-1.965, 0.86], [-0.7, 0.83]];
@@ -42,13 +42,13 @@ export const l073 = {
     { art: 'quader', slot: 'radhaus', min: [-0.45, 0.26, -1.5], max: [0.45, 0.78, -0.85] },
     // Kabine: sehr flache, gewölbte Frontscheibe, kurzes Dach, lange schräge Heckscheibe bis zum Flügel
     kabine({ linie: [[0.86, 0.795, 'vorne', 0.12], [0.16, 1.185, 'oben', 0.07, 0.02], [-0.42, 1.19, 'hinten', -0.04, 0.02], [-1.64, 0.865, 'hinten', -0.05]], breit: [[0.795, 0.735], [1.19, 0.54]], fase: [0.055, 0.02] }),
-    { art: 'trapez', slot: 'lack', unten: [1.21, 0.2, -0.1, -0.44], oben: [1.25, 0.17, -0.16, -0.44], ohne: ['unten'] }, // Dachhutze
+    { art: 'trapez', slot: 'lack', unten: [1.205, 0.2, -0.3, -0.46], oben: [1.24, 0.17, -0.33, -0.46], ohne: ['unten'] }, // Dachhutze
     // Finnen: von der Dachkante hinunter über die Hinterräder und hinten hoch in den Flügel
     huelle({ x: [0.62, 0.835], los: 'spoiler', innen: FINNE.map(([z, y]) => [z, y + 0.004]), aussen: FINNE.map(([z, y], i) => (i < 5 ? [z, y - 0.03] : [z, y])), rand: (i) => (i < 4 ? { ansicht: 'seite' } : i === 4 ? { ansicht: 'spoiler' } : null) }),
     brett({ los: 'spoiler', profil: [[-1.56, 0.885], [-1.75, 1.0], [-1.93, 1.095], [-1.965, 1.1], [-1.97, 0.87]], x: [0.7, 0.72, 0.74, 0.74, 0.74], enden: false, ansichten: ['fluegel', 'fluegel', 'fluegel', 'spoiler', null] }),
     // Schürze vorne mit Lippe
     brett({ los: 'vorne', slot: 'lack', profil: [[1.6, 0.42], [1.93, 0.42], [1.955, 0.26], [1.975, 0.205], [1.94, 0.18], [1.6, 0.185]], x: [0.885, 0.79, 0.83, 0.86, 0.85, 0.89], ansichten: [null, 'vorne', 'vorne', 'vorne', null, null] }),
-    { art: 'quader', slot: 'radhaus', min: [-0.46, 0.2, -1.86], max: [0.46, 0.22, -1.3] },
+    { art: 'quader', los: 'hinten', slot: 'schwarz', min: [-0.46, 0.2, -1.86], max: [0.46, 0.22, -1.3] },
     // Offenes Heck: Getriebe mit Rippen und rundem Deckel, Motorblock, Streben, zwei Rohre
     { art: 'quader', slot: '#6d737b', min: [-0.17, 0.26, -1.8], max: [0.17, 0.5, -1.4] }, { art: 'quader', slot: '#8f959d', min: [-0.2, 0.33, -1.82], max: [0.2, 0.36, -1.5] }, { art: 'quader', slot: '#8f959d', min: [-0.2, 0.42, -1.82], max: [0.2, 0.445, -1.5] },
     { art: 'zylinder', slot: '#a6acb4', achse: 'z', mitte: [0, 0.38, -1.8], radius: 0.12, laenge: 0.1, segmente: 10 }, { art: 'zylinder', slot: '#565b63', achse: 'z', mitte: [0, 0.38, -1.83], radius: 0.05, laenge: 0.08, segmente: 8 },
@@ -56,9 +56,9 @@ export const l073 = {
     { art: 'quader', slot: '#4a4e55', spiegeln: true, min: [0.17, 0.24, -1.72], max: [0.62, 0.27, -1.69] }, { art: 'quader', slot: '#4a4e55', spiegeln: true, min: [0.44, 0.24, -1.74], max: [0.47, 0.56, -1.71] },
     { art: 'zylinder', slot: 'chrom', achse: 'z', mitte: [0.24, 0.27, -1.8], radius: 0.042, laenge: 0.34, segmente: 8 }, { art: 'zylinder', slot: 'chrom', achse: 'z', mitte: [0.34, 0.27, -1.8], radius: 0.042, laenge: 0.34, segmente: 8 },
     ...spiegelTeile([0.795, 0.905, 0.87, 0.5], 0.7, 'schwarz', 0.08),
-    // Vorne kleine, hinten grosse helle Schmutzlappen
+    // Vorne kleine, hinten grosse helle Schmutzlappen (fallen bei einem Heckschaden ab, eine Stossstange hat das offene Heck nicht)
     { art: 'quader', slot: 'schwarz', spiegeln: true, min: [0.62, 0.08, 0.7], max: [0.88, 0.36, 0.72] },
-    { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.5, 0.07, -1.76], max: [0.91, 0.56, -1.74] },
+    { art: 'quader', los: 'hinten', slot: 'lappen', spiegeln: true, min: [0.5, 0.07, -1.76], max: [0.91, 0.56, -1.74] },
     // Vier runde Scheinwerfer, kleine eckige darunter
     ...rundlampe({ x: 0.695, y: 0.54, z: 1.95, r: 0.083, topf: 0.02, ring: 'chrom', ringBreit: 0.13, kern: '#ffffff' }), ...rundlampe({ x: 0.515, y: 0.545, z: 1.955, r: 0.083, topf: 0.02, ring: 'chrom', ringBreit: 0.13, kern: '#ffffff' }),
     { art: 'quader', los: 'vorne', licht: 'vorne', farbe: 'zusatzscheinwerfer', ohneGlut: true, spiegeln: true, min: [0.46, 0.33, 1.94], max: [0.6, 0.4, 1.956] },
@@ -83,7 +83,7 @@ export const l073 = {
 
     // --- Oben ---
     malKante('oben', [[0.52, 1.88], [0.57, 0.9], [-0.57, 0.9], [-0.52, 1.88], [0.52, 1.88]]), { art: 'gitter', ansicht: 'oben', von: [0.1, 1.12], bis: [0.44, 0.98], farbe: 'gitter', linie: '#43464d', schritt: 2, spiegeln: true, richtung: 'v' },
-    { art: 'nummer', ansicht: 'oben', mitte: [0, 0.03], lesbarVon: 'hinten', gross: 1, luft: 1 }, { art: 'rechteck', ansicht: 'oben', von: [-0.16, -0.1], bis: [0.16, -0.16], farbe: 'gitter' },
+    { art: 'nummer', ansicht: 'oben', mitte: [0, 0.03], lesbarVon: 'hinten', gross: 1, luft: 1 }, { art: 'rechteck', ansicht: 'oben', von: [-0.16, -0.29], bis: [0.16, -0.34], farbe: 'gitter' },
 
     // --- Vorne ---
     ...malScheibe('vorne', [0.81, 0.72], [1.2, 0.52]), ...malHelme(9, 9, 0.965, 0.31).slice(2), ...malWischer(0.835, 0.64),

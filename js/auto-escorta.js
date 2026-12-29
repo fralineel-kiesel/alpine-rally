@@ -1,6 +1,6 @@
 // Fard Escorta (Id escorta), neu in M15b nach Fotos des Vorbilds (Form, nicht Lack): schmales Stufenheck der 70er mit zwei Türen, flacher gerader Haube,
 // zwei grossen runden Scheinwerfern im schwarzen Grill und breiten, runden, aufgesetzten Kotflügeln. Formen: js/autoform.js, Farben: js/config.js.
-import { haut, kabine, brett, radbogen, rundlampe, malScheibe, malWischer, malHelme, malFenster, malKante, spiegelTeile } from '../autoform.js';
+import { haut, kabine, brett, radbogen, rundlampe, malScheibe, malWischer, malHelme, malFenster, malKante, spiegelTeile } from './autoform.js';
 
 const RAD = 1.2, LAUF = 0.4, HECK = -1.99;
 const KARO = [0, 1].flatMap((r) => Array.from({ length: 46 }, (_, i) => i).filter((i) => (i + r) % 2 === 0).map((i) => ({ art: 'rechteck', ansicht: 'seite', farbe: 'streifen1', von: [2.07 - i * 0.09, 0.68 + r * 0.06], bis: [1.98 - i * 0.09, 0.74 + r * 0.06] }))); // Schachbrett-Band
@@ -53,12 +53,13 @@ export const escorta = {
     { art: 'quader', los: 'vorne', slot: 'blinker', spiegeln: true, min: [0.5, 0.405, 1.98], max: [0.68, 0.455, 2.03] },
     { art: 'quader', los: 'hinten', slot: 'schwarz', min: [-0.79, 0.43, -2.05], max: [0.79, 0.505, -1.97] },
     { art: 'quader', los: 'hinten', slot: 'schwarz', spiegeln: true, min: [0.74, 0.43, -1.97], max: [0.79, 0.505, -1.76] },
+    { art: 'quader', nurCockpit: true, slot: 'schwarz', min: [-0.62, 0.5, 0.866], max: [0.62, 0.868, 1.15] }, { art: 'quader', nurCockpit: true, slot: 'schwarz', spiegeln: true, min: [0.6, 0.5, 0.866], max: [0.76, 0.808, 1.15] }, // Blech unter der Haube am Fuss der Frontscheibe, nur im Cockpit
     ...spiegelTeile([0.79, 0.88, 0.93, 0.56], 0.72),
     // Grosse Schmutzlappen
     { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.6, 0.06, 0.7], max: [0.875, 0.42, 0.72] },
     { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.6, 0.06, -1.72], max: [0.875, 0.44, -1.7] },
     { art: 'zylinder', slot: 'chrom', achse: 'z', mitte: [0.52, 0.24, -1.9], radius: 0.045, laenge: 0.3, segmente: 8 },
-    ...[1, -1].map((s) => ({ art: 'quader', slot: 'schwarz', min: [s * 0.45 - 0.015, 0.85, 1.72], max: [s * 0.45 + 0.015, 0.885, 1.76] })), // Haubenhalter
+    ...[1, -1].map((s) => ({ art: 'quader', nurAussen: true, slot: 'schwarz', min: [s * 0.45 - 0.015, 0.85, 1.72], max: [s * 0.45 + 0.015, 0.885, 1.76] })), // Haubenhalter
     // Zwei grosse runde Scheinwerfer
     ...rundlampe({ x: 0.57, y: 0.69, z: 2.01, r: 0.112, topf: 0.02, ring: 'chrom', ringBreit: 0.13, kern: '#ffffff', segmente: 14 }),
     { art: 'quader', licht: 'hinten', spiegeln: true, min: [0.5, 0.6, HECK - 0.014], max: [0.64, 0.73, HECK - 0.004] },

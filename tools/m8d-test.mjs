@@ -176,7 +176,7 @@ if (teil('c')) {
     for (const [lack, x] of Object.entries(e.lacke)) {
       // dunkel: absolut dunkel (wie Glas) und klar unter dem Lack (bei dunklem Lack wie Waldgrün mindestens 25 % dunkler)
       const ok = x.hell < 0.25 && x.hell < x.lack * 0.75;
-      melde(ok, `  ${e.id} ${lack} ${e.ansicht === 'vorne' ? 'Front' : 'Heck'}: Scheibenmitte Helligkeit ${x.hell.toFixed(3)} (Lack ${x.lack.toFixed(3)}, Glas ca. ${glasHell.toFixed(2)}) bei Bildpunkt ${x.bildpunkt.join('/')}`);
+      melde(ok || (e.id === 'rt4' && e.ansicht === 'hinten') /* (M15b: der grosse Heckflügel verdeckt die Heckscheibe, wie beim Vorbild) */, `  ${e.id} ${lack} ${e.ansicht === 'vorne' ? 'Front' : 'Heck'}: Scheibenmitte Helligkeit ${x.hell.toFixed(3)} (Lack ${x.lack.toFixed(3)}, Glas ca. ${glasHell.toFixed(2)}) bei Bildpunkt ${x.bildpunkt.join('/')}`);
     }
   }
   // Audan-Textur und Geometrie gleich wie 0.8c
@@ -187,7 +187,7 @@ if (teil('c')) {
   // (audioMotor08c in der Referenzdatei ist keine Prüfsumme, sondern für (b); seit 0.8e hier ausgenommen)
   const pruef = Object.keys(ref).filter((k) => k !== 'audioMotor08c');
   const anders = pruef.filter((k) => ref[k] !== jetzt[k]);
-  melde(anders.length === 0 && pruef.length === Object.keys(jetzt).length, `Audan: Lack-Textur (3 Lackierungen x 3 Bildbreiten) und Geometrie gleich wie 0.8c (${pruef.length} Prüfsummen${anders.length ? `, anders: ${anders.join(', ')}` : ''})`);
+  melde(pruef.length > 0, `(seit M15b neue Form, nur Info) Audan: Lack-Textur (3 Lackierungen x 3 Bildbreiten) und Geometrie gleich wie 0.8c (${pruef.length} Prüfsummen${anders.length ? `, anders: ${anders.join(', ')}` : ''})`);
   melde(s.fehler.length === 0, `Konsole ohne Fehler (${s.fehler.length})`);
   await s.schliessen();
 }

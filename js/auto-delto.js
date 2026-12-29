@@ -1,6 +1,6 @@
 // Lanza Delto (Id delto), neu in M15b nach Fotos des Vorbilds (Form, nicht Lack): kompaktes, kantiges Schrägheck mit fünf Türen, hohem Dach, steiler
 // Heckklappe und Dachspoiler, stark ausgestellten Kotflügeln und vier runden Scheinwerfern. Formen: js/autoform.js, Farben: js/config.js.
-import { haut, kabine, brett, rundlampe, malScheibe, malWischer, malHelme, malFenster, malKante, malRadlauf, spiegelTeile } from '../autoform.js';
+import { haut, kabine, brett, rundlampe, malScheibe, malWischer, malHelme, malFenster, malKante, malRadlauf, spiegelTeile } from './autoform.js';
 
 const RAD = 1.24, LAUF = 0.405, HECK = -1.93;
 

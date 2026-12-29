@@ -1,5 +1,5 @@
 // Formen für die Autos (M15b): Karosserie-Haut, Kabine, Kotflügel, Lampen. Jede Funktion gibt ein Teil (oder mehrere) für die Liste "teile" eines
-// Autos zurück (js/autos/<id>.js), js/car.js macht daraus das Netz. Nur Rechnen, kein Bild: läuft auch ohne Browser.
+// Autos zurück (js/auto-<id>.js), js/car.js macht daraus das Netz. Nur Rechnen, kein Bild: läuft auch ohne Browser.
 // Koordinaten wie überall am Auto: z nach vorn, x nach links (Fahrerseite), y Höhe über dem Boden, in Metern.
 //
 // Ein Netz-Teil: { art: 'netz', slot, flaechen: [{ punkte: [[x, y, z], ...], ansicht, slot, aussen }] }

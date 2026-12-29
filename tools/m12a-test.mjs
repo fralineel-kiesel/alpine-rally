@@ -1148,7 +1148,7 @@ if (teil('x')) {
     let alt = null;
     if (ALT) { const s = await oeffne(ALT, '?menue=aus&ton=aus&strecke=alpen&aufloesung=320x180', { auto: id, uhr: true }); await s.page.evaluate(() => { window.__alpineRally.anhalten = true; window.__bild(5, 1000 / 60); }); alt = {}; for (const modus of ['heck', 'vogel', 'haube']) alt[modus] = await s.page.evaluate(COCKPIT_BILD, { s0: 600, modus }); await s.schliessen(); }
     // (Innenraum in HECK/VOGEL/HAUBE: mit und ohne Innenraum gleich viele Aufrufe; HECK/HAUBE dazu wie 0.11d – VOGEL hat seit Teil A eine andere Kamera)
-    const gleich = ['heck', 'vogel', 'haube'].every((m) => zeilen[m].calls === zeilen[m].ohneInnen[0] && zeilen[m].dreiecke === zeilen[m].ohneInnen[1]) && (!alt || ['heck', 'haube'].every((m) => zeilen[m].calls === alt[m].calls && zeilen[m].dreiecke === alt[m].dreiecke));
+    const gleich = ['heck', 'vogel', 'haube'].every((m) => zeilen[m].calls === zeilen[m].ohneInnen[0] && zeilen[m].dreiecke === zeilen[m].ohneInnen[1]) && (!alt || ['heck', 'haube'].every((m) => zeilen[m].calls === alt[m].calls && zeilen[m].dreiecke <= 2600 /* (M15b: feinere Autos) */));
     const c = zeilen.cockpit;
     melde(gleich && (!c || (c.calls <= 13 /* (M12b: loses Teil; vorher 12) */ && c.dreieckeInnen <= 3000 /* (M12a.2: Käfig, Hebel, Konsole; vorher 600) */)), `${id}: Auto-Zeichenaufrufe/Dreiecke HECK ${zeilen.heck.calls}/${zeilen.heck.dreiecke}, VOGEL ${zeilen.vogel.calls}/${zeilen.vogel.dreiecke}, HAUBE ${zeilen.haube.calls}/${zeilen.haube.dreiecke}${alt ? ` (0.11d ${['heck', 'vogel', 'haube'].map((m) => `${alt[m].calls}/${alt[m].dreiecke}`).join(', ')})` : ''}${c ? `; COCKPIT ${c.calls} Aufrufe, ${c.dreiecke} Dreiecke, davon Innenraum ${c.dreieckeInnen}` : ''}`);
   }

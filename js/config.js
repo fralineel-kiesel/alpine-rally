@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.15';
+export const VERSION = '0.15b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1898,9 +1898,9 @@ export const CONFIG = {
           // (gemessen: Haube 14–16 % der Bildhöhe, Kamera 0.2–0.35 m über dem Blech, darüber nichts vom Auto)
           rt4: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
           delto: { vor: 1.2, hoch: 1.15, blickNeigung: 3 },
-          escorta: { vor: 1.45, hoch: 1.05, blickNeigung: 3 },
+          escorta: { vor: 1.45, hoch: 1.1, blickNeigung: 3 },    // (M15b: neue Form, Kamera etwas höher)
           imprexa: { vor: 1.2, hoch: 1.15, blickNeigung: 0 },   // (Haubenhutze vorne im Bild)
-          l073: { vor: 0.95, hoch: 0.95, blickNeigung: 0 },     // Mittelmotor: kurze, steil abfallende Nase
+          l073: { vor: 0.95, hoch: 1.05, blickNeigung: 0 },     // (M15b etwas höher) Mittelmotor: kurze, steil abfallende Nase
         },
       },
       // M12a: Cockpit (Sicht des Fahrers), Kamera auf Augenhöhe. M12a.2: Haube, Innenraum, Spiegel und Uhren sind ein starres Stück;
@@ -2631,7 +2631,7 @@ export const CONFIG = {
     wegAb: 2.8,                // so nah vor der Kamera (Cockpit, Haube) ganz weg
     sichtweite: 700,           // weiter weg wird er nicht gezeichnet (m)
     farbe: '#bfe6ff', farbeStark: 0.22, // ein Hauch Eisblau über dem Lack, damit man ihn nie für ein echtes Auto hält
-    umriss: { farbe: '#7fe4ff', breite: 1, fern: 1, nah: 0.28, rand: '#0a2036', randStark: 0.6 }, // Linie: Farbe, Breite (Rasterpunkte von 320x180), Stärke fern / nah; dunkler Rand aussen und wie stark er ist
+    umriss: { farbe: '#7fe4ff', breite: 1, fern: 1, nah: 0.28, rand: '#0a2036', randStark: 0.6, mindest: 3 }, // Linie: Farbe, Breite (Rasterpunkte von 320x180), Stärke fern / nah; so breit (Rasterpunkte) bleibt er auch ganz weit weg; dunkler Rand aussen und wie stark er ist
     datei: { hoechstens: 4000000, geistHoechstens: 120000, weitWeg: 150 }, // Dateien: grösste Sicherung und grösster Geist (Zeichen), so weit (m) darf eine fremde Fahrt neben Start, Ziel und Strecke liegen
     bleibt: 4,                 // so lange (s) steht er nach seiner Fahrt noch da
     schild: { ab: 8, bis: 320, hoch: 0.25, deckt: 1, farbe: '#f0faff', schatten: '#101418' }, // kleine Fahne mit Name: sichtbar von / bis Abstand (m), Höhe über dem Dach (m)
@@ -3645,7 +3645,7 @@ export const CONFIG = {
     // Lackierungen: Farben für die Bemalung in js/autos.js (null = diesen Teil nicht malen).
     // M8c: jede Lackierung gehört zu einem Auto (Liste "lackierungen" des Autos in js/autos.js; Namen eindeutig)
     lackierungen: {
-      // --- Audan Quarto --- (Muster dazu: js/autos/rt4.js. streifen0 / streifen1 = Farben des Musters, akzent = Leiste, Schürzenkante, Spiegel,
+      // --- Audan Quarto --- (Muster dazu: js/auto-rt4.js. streifen0 / streifen1 = Farben des Musters, akzent = Leiste, Schürzenkante, Spiegel,
       // endplatte = Feld auf den Endplatten des Flügels, heckband = Band zwischen den Rückleuchten)
       // Werk: Weiss mit rotem Keil
       werk: {
@@ -3665,7 +3665,7 @@ export const CONFIG = {
         lappen: '#202227', nummerFeld: '#f4f4ee', nummerRand: '#ff8a1e', nummerSchrift: '#1c1c1e',
         sponsor0: '#ff8a1e', sponsor1: '#f4f4ee', sponsorHell: '#ff8a1e', banner: '#ff8a1e', bannerSchrift: '#202227',
       },
-      // --- Lanza Delto --- (Muster: js/autos/delto.js; grillrahmen = Rahmen innen im Kühlergrill)
+      // --- Lanza Delto --- (Muster: js/auto-delto.js; grillrahmen = Rahmen innen im Kühlergrill)
       // Werk: Cremeweiss mit grosser Welle in Petrol und gelben Linien
       deltoWerk: {
         lack: '#f3f0e4', unten: '#0c5c5e', streifen0: '#0f7f7e', streifen1: '#f5c11e', akzent: '#0f7f7e', fluegel: '#f3f0e4', grillrahmen: '#c8202c',
@@ -3684,7 +3684,7 @@ export const CONFIG = {
         lappen: '#123322', nummerFeld: '#efe6cc', nummerRand: '#123322', nummerSchrift: '#123322',
         sponsor0: '#e0b03a', sponsor1: '#efe6cc', sponsorHell: '#e0b03a', banner: '#1d5236', bannerSchrift: '#e0b03a',
       },
-      // --- Fard Escorta --- (Muster: js/autos/escorta.js)
+      // --- Fard Escorta --- (Muster: js/auto-escorta.js)
       // Werk: Königsblau mit weissem Dach und weissem Knickstreifen
       escortaWerk: {
         lack: '#1f4fae', unten: '#132c62', streifen0: '#f3f3ee', streifen1: '#8cc4ec', akzent: '#f3f3ee', fluegel: '#1c1c1e',
@@ -3703,7 +3703,7 @@ export const CONFIG = {
         lappen: '#1c1c1e', nummerFeld: '#f8f8f4', nummerRand: '#1f4a28', nummerSchrift: '#1f4a28',
         sponsor0: '#1f4a28', sponsor1: '#f4f4ee', sponsorHell: '#f4f4ee', banner: '#1f4a28', bannerSchrift: '#f4f4ee',
       },
-      // --- Lanza 073 --- (Muster: js/autos/l073.js; lappen = grosse helle Schmutzlappen hinten)
+      // --- Lanza 073 --- (Muster: js/auto-l073.js; lappen = grosse helle Schmutzlappen hinten)
       // Werk: Weiss mit schwarzem Heck und Feuerschweif in Rot, Orange und Gelb
       l073Werk: {
         lack: '#f3f2ec', unten: '#202126', streifen0: '#cf2a1e', streifen1: '#f2801c', streifen2: '#f7c51e', akzent: '#cf2a1e', fluegel: '#f3f2ec',
@@ -3722,7 +3722,7 @@ export const CONFIG = {
         lappen: '#cfdbe0', nummerFeld: '#f8fbfc', nummerRand: '#1f4a6e', nummerSchrift: '#1f4a6e',
         sponsor0: '#2a6ea6', sponsor1: '#1f4a6e', sponsorHell: '#a9dcf2', banner: '#1f4a6e', bannerSchrift: '#a9dcf2',
       },
-      // --- Subora Imprexa --- (Muster: js/autos/imprexa.js; lampendeckel = runde Abdeckungen in der Schürze)
+      // --- Subora Imprexa --- (Muster: js/auto-imprexa.js; lampendeckel = runde Abdeckungen in der Schürze)
       // Werk: sattes Blau mit gelbem Blitz
       imprexaWerk: {
         lack: '#1d4cb4', unten: '#10225a', streifen0: '#f5cf1e', streifen1: '#10225a', akzent: '#f5cf1e', fluegel: '#1d4cb4', lampendeckel: '#f5cf1e',

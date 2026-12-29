@@ -169,7 +169,7 @@ if (teil('a')) {
       if (/gletscher/i.test(code)) treffer.push(`${f}:${i + 1}`);
     });
   }
-  const lack = treffer.filter((x) => /^js\/(autos|texte|config)\.js/.test(x));
+  const lack = treffer.filter((x) => /^js\/(auto-rt4|texte|config)\.js/.test(x));
   melde(treffer.length === lack.length, `Code-Zeilen mit „gletscher“: ${treffer.length}, alle davon Lackierung (autos/texte/config): ${lack.join(', ')}${treffer.length !== lack.length ? ` – ANDERE: ${treffer.filter((x) => !lack.includes(x)).join(', ')}` : ''}`);
   const s = await oeffne(WURZEL, '?ton=aus');
   const r = await s.page.evaluate(async () => {

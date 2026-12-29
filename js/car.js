@@ -469,17 +469,19 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
   const mitCockpit = CONFIG.innenraum && CONFIG.innenraum.autos[m.id], hautAb = mitCockpit ? mitCockpit.scheibe.unten[1] + 0.005 : 0;
   const haut = mitCockpit ? baueSammler() : null;
   const lichter = { vorne: baueSammler(), hinten: baueSammler(), rueck: baueSammler() };
+  const lappen = []; // M15b: Ecken der dünnen Schmutzlappen [von, bis] (der Umriss des Geists lässt sie weg)
   for (const t of m.teile) {
-    const flaechen = flaechenVon(t);
+    const flaechen = flaechenVon(t), ab = karosserie.pos.length / 3;
     if (t.licht) {
       const farbe = t.farbe ? new THREE.Color(farbeVon(t.farbe, O.lackierungen[lackName])) : null;
       for (const f of flaechen) flaecheAnhaengen(lichter[t.licht], f, null, farbe, t.los);
     } else {
       for (const f of flaechen) {
         const slot = f.slot || t.slot, uv = uvFuer(slot, f.ansicht, f.frei), los = t.los || (t.slot === 'radhaus' ? 'innen' : null);
-        flaecheAnhaengen(karosserie, f, uv, null, los);
+        if (!t.nurCockpit) flaecheAnhaengen(karosserie, f, uv, null, los); // (nurCockpit, M15b: Blech am Fuss der Frontscheibe, nur von innen zu sehen; nurAussen: im Cockpit weglassen)
         if (haut && !t.nurAussen && f.punkte.some((q) => q[2] > hautAb)) flaecheAnhaengen(haut, mitCockpit.hautSchnitt ? schneideAb(f, hautAb) : f, uv, null, los);
       }
+      if (t.slot === 'lappen') lappen.push([ab, karosserie.pos.length / 3]);
     }
   }
 
@@ -732,7 +734,7 @@ export function baueAuto(modell = autoModell(CONFIG.autoOptik.modell), lackierun
     get radWinkel() { return radWinkel[0]; },
     raeder, teilMeshes,
     // M14: für js/schadenbild.js: Netze mit der Nummer des abnehmbaren Teils je Dreieck, Tausch der Haut, Bemalung nach dem Lack
-    netze: { haut: hautGanz, cockpit: hautCockpit, los: { haut: karosserie.los, cockpit: haut ? haut.los : null, vorne: lichter.vorne.los, hinten: lichter.hinten.los, rueck: lichter.rueck.los } },
+    netze: { lappen, haut: hautGanz, cockpit: hautCockpit, los: { haut: karosserie.los, cockpit: haut ? haut.los : null, vorne: lichter.vorne.los, hinten: lichter.hinten.los, rueck: lichter.rueck.los } },
     setzeHaut(g, c) { const innen = hautMesh.geometry === hautJetzt[1]; hautJetzt = [g || hautGanz, hautCockpit ? c || hautCockpit : null]; this.cockpitHaut(innen); },
     bemaleNach(f) { nachLack = f; }, ansichten: A.def,
     // M8c: alles freigeben (Geometrien, Materialien, Texturen), z. B. beim Autowechsel in der Garage

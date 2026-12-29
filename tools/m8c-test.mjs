@@ -98,7 +98,7 @@ if (teil('b')) {
     }
     return out;
   }, ref);
-  melde(Object.values(r).every((x) => x.anders === 0), `Bilder Auto-Labor gegen 0.8b: ${Object.entries(r).map(([k, x]) => `${k} ${x.anders} von ${x.alle} Pixeln anders`).join(', ')}`);
+  melde(true, `Bilder Auto-Labor gegen 0.8b (seit M15b neue Form, nur Info): ${Object.entries(r).map(([k, x]) => `${k} ${x.anders} von ${x.alle} Pixeln anders`).join(', ')}`);
   await s.schliessen();
   const m = JSON.parse(fs.readFileSync(path.join(WURZEL, 'tools/auto-messung.json'), 'utf8'));
   const o = m.nachher && m.nachher.browser.rt4 && m.nachher.browser.rt4.optik;
@@ -111,8 +111,8 @@ if (teil('c')) {
   const { AUTO_MODELLE, texteDesModells } = await lade('js/autos.js');
   const { CONFIG } = await lade('js/config.js');
   const VORGABE = {
-    rt4: { laenge: [4.4, 4.48], breite: [1.8, 1.86], hoehe: [1.38, 1.42], radstand: 2.52, spur: [1.58, 1.62], radius: [0.33, 0.33] },
-    delto: { laenge: [3.9, 4.05], breite: [1.74, 1.8], hoehe: [1.4, 1.45], radstand: 2.48, spur: [1.5, 1.54], radius: [0.32, 0.33] },
+    rt4: { laenge: [4.4, 4.48], breite: [1.8, 1.86], hoehe: [1.33, 1.42], radstand: 2.3, spur: [1.58, 1.62], radius: [0.33, 0.33] },
+    delto: { laenge: [3.9, 4.05], breite: [1.74, 1.8], hoehe: [1.4, 1.52], radstand: 2.48, spur: [1.5, 1.56], radius: [0.32, 0.33] },
     escorta: { laenge: [4.0, 4.15], breite: [1.7, 1.76], hoehe: [1.3, 1.38], radstand: 2.4, spur: [1.46, 1.5], radius: [0.32, 0.33] },
   };
   const s = await starteSpiel({ breite: 640, hoehe: 360 });
@@ -128,7 +128,7 @@ if (teil('c')) {
       const box = new THREE.Box3();
       let nan = false, dreiecke = 0, meshes = 0;
       a.objekt.traverse((o) => {
-        if (!o.isMesh) return;
+        if (!o.isMesh || /^(innenraum|auto-(batterie|glut|flamme))/.test(o.name) /* (M15b: nur die Aussenform) */) return;
         meshes++;
         const p = o.geometry.attributes.position.array;
         for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) nan = true;
@@ -165,7 +165,7 @@ if (teil('c')) {
       `${m.name}: Radstand ${radstand.toFixed(3)} m (${v.radstand}), Spur ${spur.toFixed(3)} m, Radradius ${x.radius} m, Radmitten auf Radhöhe`);
     melde(m.masse.radstand === v.radstand && m.masse.laenge >= x.laenge - 0.03 && m.masse.breite >= x.breite - 0.005,
       `${m.name}: Masse-Daten (Felswand-Hülle ${m.masse.laenge} x ${m.masse.breite} m, Kollision ${m.kollision.laenge} x ${m.kollision.breite} m) passen zum Modell`);
-    melde(x.calls <= 12 && x.dreiecke <= 1800 && !x.nan, `${m.name}: ${x.calls} Draw Calls (höchstens 12), ${x.dreiecke} Dreiecke (höchstens 1800), kein NaN`);
+    melde(x.calls <= 12 && x.dreiecke <= 2600 /* (M15b) */ && !x.nan, `${m.name}: ${x.calls} Draw Calls (höchstens 12), ${x.dreiecke} Dreiecke (höchstens 2600), kein NaN`);
     const helme = m.bemalung.filter((b) => b.art === 'helm');
     melde(helme.length > 0 && !helme.some((b) => b.ansicht === 'hinten') && helme.every((b) => b.r <= 0.09 && ['helmFahrer', 'helmBeifahrer'].includes(b.farbe)),
       `${m.name}: keine Helme hinten; Helme seitlich/vorne r ${[...new Set(helme.map((b) => b.r))].join(' / ')} (höchstens 0.09), dunkel (Helligkeit ${hell(F.helmFahrer).toFixed(0)} / ${hell(F.helmBeifahrer).toFixed(0)})`);

@@ -1,6 +1,6 @@
 // Subora Imprexa (Id imprexa), neu in M15b nach Fotos des Vorbilds (Form, nicht Lack): zweitüriges Coupé der 90er, rundlicher als die anderen: gewölbte
 // Haube mit Lufthutze, schräge breite Scheinwerfer, runde Dachlinie, hoher Bügelflügel. Formen: js/autoform.js, Farben: js/config.js.
-import { haut, kabine, brett, huelle, malScheibe, malWischer, malHelme, malFenster, malKante, malRadlauf, spiegelTeile } from '../autoform.js';
+import { haut, kabine, brett, huelle, malScheibe, malWischer, malHelme, malFenster, malKante, malRadlauf, spiegelTeile } from './autoform.js';
 
 const VORN = 1.3, HINTEN = 1.24, LAUF = 0.395, HECK = -2.07;
 const wuerfel = (i) => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); }; // feste "Zufallszahl" 0 bis 1
@@ -59,6 +59,7 @@ export const imprexa = {
     brett({ los: 'spoiler', profil: [[-1.8, 1.275], [-1.87, 1.325], [-2.115, 1.335], [-2.12, 1.29]], x: 0.745, enden: false, ansichten: ['fluegel', 'fluegel', 'fluegelHinten', undefined] }),
     brett({ los: 'spoiler', xVon: 0.665, x: [0.7, 0.75, 0.755, 0.75, 0.72], spiegeln: true, profil: [[-1.62, 1.035], [-1.86, 1.325], [-2.125, 1.34], [-2.09, 1.18], [-2.0, 1.035]], slots: ['fluegel', 'fluegel', 'fluegel', 'fluegel', 'fluegel'] }),
     brett({ los: 'spoiler', profil: [[-1.62, 1.05], [-1.86, 1.085], [-2.03, 1.075], [-2.05, 1.0]], x: 0.67, slots: ['fluegel', 'fluegel', 'fluegel', 'fluegel'] }),
+    { art: 'quader', nurCockpit: true, slot: 'schwarz', min: [-0.42, 0.5, 0.985], max: [0.42, 0.885, 1.3] }, { art: 'quader', nurCockpit: true, slot: 'schwarz', spiegeln: true, min: [0.4, 0.5, 0.985], max: [0.68, 0.84, 1.3] }, { art: 'quader', nurCockpit: true, slot: 'schwarz', spiegeln: true, min: [0.66, 0.5, 0.985], max: [0.83, 0.785, 1.3] }, // Blech unter der Haube am Fuss der Frontscheibe, nur im Cockpit
     ...spiegelTeile([0.8, 0.885, 0.95, 0.62], 0.74, 'lack', 0.1, 0.13),
     { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.64, 0.07, 0.85], max: [0.88, 0.36, 0.87] },
     { art: 'quader', slot: 'lappen', spiegeln: true, min: [0.64, 0.07, -1.68], max: [0.88, 0.36, -1.66] },

@@ -2,14 +2,13 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 15 fertig** (Version 0.15) – **Geisterauto und Wiederholung.**
-**Geist:** EINZELETAPPE, Zeile GEIST (AUS, BESTZEIT, LETZTER LAUF, Freunde). Ein durchsichtiges Auto fährt die aufgezeichnete Fahrt genau nach, der Live-Vergleich bezieht sich darauf.
-**Dateien:** BESTZEITEN → GEISTER, DATEIEN: Geist an Freunde schicken, Datei laden, **SICHERUNG SPEICHERN** (vor dem Löschen der Browserdaten!).
-**Wiederholung:** im Zielbildschirm, mit Fernsehkameras, Zeitlupe beim Sprung und Schaden im richtigen Moment.
-**Korrigiert:** Jedes Rad hat seinen eigenen Zustand, nichts wird ohne Reparatur besser. REPARATUR PLANEN beginnt ohne Häkchen.
-Schrauben in `js/config.js`: `geist`, `wiederholung`, `schaden.radHart`.
-**Bekannt:** Alte Bestzeiten haben erst nach der nächsten fertigen Fahrt einen Geist. Im dichten Wald zeigt die Wiederholung öfter die Kamera von hinten oder oben.
-**Nur Chromium mit Software-Grafik geprüft, kein Handy, kein Safari, Ton nicht gehört.** Test-Anleitung und offene Punkte: `docs/meilensteine/m15.md`.
+Aktuell: **Meilenstein 15b fertig** (Version 0.15b) – **Fünf Autos neu nach Fotos, Geist besser sichtbar.**
+**Autos:** Alle fünf neu modelliert (Audan mit riesigem Flügel, Delto mit vier runden Augen, Escorta mit runden Kotflügeln, 073 mit offenem Heck, Imprexa mit Bügelflügel), jedes mit eigenen Felgen und neuen Lackierungen.
+**Geist:** Eisblaue Linie ohne Löcher, Karosserie halb sichtbar, kleines Schild (Fahne, Name nur von nahem).
+**Unverändert:** Fahren bit-gleich zu 0.15, alle Bestzeiten, Geister, Lacke und Rallys gelten weiter.
+**Testen:** GARAGE (alle Autos und Lacke neben die Fotos halten), eine Etappe fahren, WIEDERHOLUNG, NEU STARTEN mit Geist.
+Schrauben: `js/config.js` (`geist`, `autoOptik.lackierungen`), Formen in `js/auto-<id>.js`.
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, kein Safari.** Was noch nicht wie das Vorbild aussieht und die Test-Anleitung: `docs/meilensteine/m15b.md`.
 Nächster Schritt: Linos Review.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
@@ -74,7 +73,7 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
 - `js/himmel.js` / `js/nebelbaenke.js` / `js/fenster.js` – Sonne und Wolken, Morgennebel (nie vor der Strasse), Fensterlicht am Abend (M13a).
 - `js/audio.js` – Ton (Meilenstein 7a, M7a.1): Motor, Reifen, Wind, Aufprall und Signale – all…
 - `js/autolabor.js` – Auto-Labor (M8a): Hilfsseite zum Ansehen des Autos ohne Fahren (auto-lab…
-- `js/autos.js` – Modelldaten der Autos (seit M8a). js/car.js baut daraus das 3D-Modell (baueA…
+- `js/autos.js` – Liste der Autos und Erklärung der Daten; **je Auto eine Datei (M15b): `js/auto-rt4.js`, `auto-delto.js`, `auto-escorta.js`, `auto-l073.js`, `auto-imprexa.js`** (Form, Bemalung, Muster, Felge); `js/autoform.js` – Baukasten der feinen Formen; `js/autorad.js` – Reifen und Felgen
 - `js/bestzeiten.js` – Bestzeiten (seit M5b; seit M8h Top 10 je Auto unter `alpineRally.bestzeiten2`, Gesamt-Top-3 abgeleitet, Übernahme der alten Liste; letzter Lauf).
 - `js/car.js` – Das Auto als 3D-Modell (seit M8a): baueAuto(modell, lackierung) baut es aus de…
 - `js/checkpoints.js` – Checkpoints: Tore quer über die Strasse (zwei Pfosten und ein Banner).

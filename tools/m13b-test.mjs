@@ -89,7 +89,7 @@ if (teil('k')) {
         A.renderer.render(A.szene, A.kamera); const a = A.renderer.info.render.calls; A.autoModell.objekt.visible = false; A.renderer.render(A.szene, A.kamera); const b = A.renderer.info.render.calls; A.autoModell.objekt.visible = true; return a - b; };
       return { o, dreiecke: zaehle(), heck: aufrufe('heck'), haube: aufrufe('haube'), cockpit: aufrufe('cockpit'), gespeichert: JSON.parse(localStorage.getItem('alpineRally.einstellungen')).batterie }; }); await s.schliessen();
     const soll = { 'tag/auto': false, 'tag/an': true, 'tag/aus': false, 'nacht/auto': true, 'nacht/an': true, 'nacht/aus': false }, ok = Object.entries(soll).every(([k, v]) => r.o[k][0] === v && r.o[k][1]);
-    melde(ok && r.dreiecke <= 1800 && r.heck <= 12 && r.haube <= 12 && r.cockpit <= 13 && r.gespeichert === 'an' && !s.fehler.length, `${auto}: AUTO nur nachts, AN immer, AUS nie, Reichweite folgt; ${r.dreiecke} Dreiecke, Aufrufe mit allem an: Heck ${r.heck}, Haube ${r.haube}, Cockpit ${r.cockpit}`);
+    melde(ok && r.dreiecke <= 2600 /* (M15b) */ && r.heck <= 12 && r.haube <= 12 && r.cockpit <= 13 && r.gespeichert === 'an' && !s.fehler.length, `${auto}: AUTO nur nachts, AN immer, AUS nie, Reichweite folgt; ${r.dreiecke} Dreiecke, Aufrufe mit allem an: Heck ${r.heck}, Haube ${r.haube}, Cockpit ${r.cockpit}`);
   });
 }
 if (teil('y')) {
@@ -131,7 +131,7 @@ if (teil('m')) {
   const { pruefeStrecke } = await import(path.join(WURZEL, 'js/streckenpruefung.js')); for (const st of STRECKEN) { const d = (await import(path.join(WURZEL, `strecken/${st}.js`))).default, a = (await import(path.join(ALT, `strecken/${st}.js`))).default, f = pruefeStrecke(d, { voll: true }), ohne = (x) => { const c = JSON.parse(JSON.stringify(x)); delete c.tageszeiten.nacht; delete c.wetter; return JSON.stringify(c); }; melde(!f.length && ohne(d) === ohne(a), `${st}: Streckenprüfer ${f.length ? f.join(' | ') : 'ok'}, ausser dem neuen Satz "nacht" jede Zahl gleich (revision ${d.revision || 1})`); }
 }
 if (teil('v')) {
-  titel('(v) Version, Dateien von Physik und Ton'); const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')); melde(['0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14', '0.15'].includes(VERSION), `Version ${VERSION}`);
+  titel('(v) Version, Dateien von Physik und Ton'); const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js')); melde(['0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14', '0.15', '0.15b'].includes(VERSION), `Version ${VERSION}`);
   const anders = /* (M14: federung, kollision, hud und bei Schäden geänderte Dateien fehlen hier; dass ohne Schaden alles gleich fährt und aussieht, prüft m14-test b und px) */ ['js/querung.js', 'js/sprung.js', 'js/getriebe.js', 'js/wand.js', 'js/kameras.js', 'js/pacenotes.js', 'js/track.js', 'js/netz.js'] /* (M13c: physics.js, audio.js, bestzeiten.js: neue Felder für Regen, siehe m13c-test a, k, e) */.filter((d) => lies(WURZEL, d) !== lies(ALT, d)); melde(!anders.length, `Physik, Kollision, Kameras, HUD, Pace-Notes, Ton, Bestzeiten: ${anders.length ? `ANDERS: ${anders}` : 'Zeichen für Zeichen gleich'}`);
 }
 if (teil('t')) {

@@ -40,7 +40,7 @@ function machDurchsichtig(auto, deck) {
 // aRad: Lenkachse eines Rads (x, z) und Art (0 Karosserie, 1 Rad hinten, 2 Rad vorne)
 const RICHTUNGEN = [ // [x, y, dunkel]: zuerst die blaue Linie (halbe und ganze Breite), dann der dunkle Rand
   ...[[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [1, 0], [-1, 0], [0, 1], [0, -1], [0.75, 0.75], [-0.75, 0.75], [0.75, -0.75], [-0.75, -0.75]].map((r) => [...r, 0]),
-  ...[[1, 0], [-1, 0], [0, 1], [0, -1], [0.75, 0.75], [-0.75, 0.75], [0.75, -0.75], [-0.75, -0.75]].map((r) => [...r, 1])];
+  ...[[0.85, 0.85], [-0.85, 0.85], [0.85, -0.85], [-0.85, -0.85]].map((r) => [...r, 1])];
 const LAGE_GLSL = /* glsl */ `
   attribute vec3 aRad; uniform mat4 uKarosse; uniform float uLenk;
   vec3 lage(float gross) { // Ecke im Auto: Karosserie federt, Vorderräder lenken (gross: Räder etwas kleiner, sie stehen sonst je nach Drehung vor oder hinter dem echten)
@@ -49,13 +49,15 @@ const LAGE_GLSL = /* glsl */ `
     return vec3(aRad.x, 0.33, aRad.y) + (vec3(aRad.x + q.x, p.y, aRad.y + q.y) - vec3(aRad.x, 0.33, aRad.y)) * gross;
   }`;
 function baueUmriss(auto) {
-  const pos = [], rad = [], index = [], ecken = new Map(), sp = auto.modell.schwerpunktHoehe, dazu = (g, x, y, z, sx, art) => {
+  const pos = [], rad = [], index = [], ecken = new Map(), sp = auto.modell.schwerpunktHoehe, dazu = (g, x, y, z, sx, art, ohne = []) => {
     const P = g.attributes.position; for (let i = 0; i < P.count; i++) {
+      if (ohne.some(([a, b]) => i >= a && i < b)) continue; // (Schmutzlappen: von der Seite dünner als ein Bildpunkt, das gäbe Stummel)
       const a = P.getX(i) * sx + x, b = P.getY(i) + y, c = P.getZ(i) + z, k = `${art}|${x}|${z}|${Math.round(a * 200)}|${Math.round(b * 200)}|${Math.round(c * 200)}`; let n = ecken.get(k);
       if (n === undefined) { n = pos.length / 3; ecken.set(k, n); pos.push(a, b, c); rad.push(x, z, art); } index.push(n);
+      if (sx < 0 && i % 3 === 2) { const l = index.length; [index[l - 1], index[l - 2]] = [index[l - 2], index[l - 1]]; } // (gespiegeltes Rad: Reihenfolge der Ecken drehen, sonst wäre innen aussen)
     }
   };
-  for (const m of auto.teilMeshes) if (m.name !== 'auto-batterie') dazu(m.geometry, 0, -sp, 0, 1, 0);
+  for (const m of auto.teilMeshes) if (m.name !== 'auto-batterie') dazu(m.geometry, 0, -sp, 0, 1, 0, m.name === 'auto-karosserie' ? auto.netze.lappen : []);
   for (const r of auto.raeder) { const p = r.lenk.position; dazu(r.dreh.geometry, p.x, p.y, p.z, r.dreh.scale.x, r.vorne ? 2 : 1); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aRad', new THREE.Float32BufferAttribute(rad, 3));
   g.setAttribute('aRichtung', new THREE.InstancedBufferAttribute(new Float32Array(RICHTUNGEN.flat()), 3)); g.setIndex(index); g.instanceCount = RICHTUNGEN.length;
@@ -71,11 +73,11 @@ function baueUmriss(auto) {
         gl_Position.xy += aRichtung.xy * (aRichtung.z > 0.5 ? uPixel.w : uPixel.z) * 2.0 / uPixel.xy * gl_Position.w; vDunkel = aRichtung.z;
       }`,
     fragmentShader: 'uniform vec3 uBlau; uniform vec3 uDunkel; uniform vec2 uStark; varying float vDunkel;\nvoid main() { gl_FragColor = vDunkel > 0.5 ? vec4(uDunkel, uStark.y) : vec4(uBlau, uStark.x);\n#include <colorspace_fragment>\n}',
-    transparent: true, side: THREE.DoubleSide, ...stencil(THREE.NotEqualStencilFunc, THREE.ReplaceStencilOp),
+    transparent: true, ...stencil(THREE.NotEqualStencilFunc, THREE.ReplaceStencilOp),
   });
   const gs = new THREE.BufferGeometry(); for (const n of ['position', 'aRad']) gs.setAttribute(n, g.attributes[n]); gs.setIndex(g.index);
-  const schablone = new THREE.Mesh(gs, new THREE.ShaderMaterial({ uniforms: gemeinsam, vertexShader: `${LAGE_GLSL}\nvoid main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(lage(0.97), 1.0); }`, fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
-    colorWrite: false, transparent: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4, ...stencil(THREE.AlwaysStencilFunc, THREE.ReplaceStencilOp) }));
+  const schablone = new THREE.Mesh(gs, new THREE.ShaderMaterial({ uniforms: gemeinsam, vertexShader: `${LAGE_GLSL}\nvoid main() { // (Räder ein wenig weiter weg: das echte dreht sich, seine Felge soll nie dahinter verschwinden)\n  vec4 p = modelViewMatrix * vec4(lage(0.96), 1.0); gl_Position = projectionMatrix * p; if (aRad.z > 0.5) { vec4 n = projectionMatrix * vec4(p.xyz * (1.0 + 0.07 / length(p.xyz)), 1.0); gl_Position.z = n.z / n.w * gl_Position.w; } }`, fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
+    colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4, ...stencil(THREE.AlwaysStencilFunc, THREE.ReplaceStencilOp) }));
   schablone.name = 'geist-schablone'; schablone.frustumCulled = false; schablone.renderOrder = -0.6; schablone.matrixAutoUpdate = false; auto.objekt.add(schablone);
   const netz = new THREE.Mesh(g, mat); netz.name = 'geist-umriss'; netz.frustumCulled = false; netz.renderOrder = -0.58; netz.matrixAutoUpdate = false; auto.objekt.add(netz);
   const u = mat.uniforms;
@@ -117,6 +119,7 @@ export function baueGeist({ szene, kamera, renderer, hoehe }) {
       const ende = klemme((leser.dauer + G.bleibt - zeit) / 0.6, 0, 1), w1 = weich(G.nah, G.fern, d);
       deck.value = dk < G.wegAb ? 0 : (G.deckNah + (G.deckFern - G.deckNah) * w1) * ende;
       renderer.getDrawingBufferSize(P); umriss.bild(dk < G.wegAb ? 0 : (G.umriss.nah + (G.umriss.fern - G.umriss.nah) * w1) * weich(G.wegAb, G.wegAb + 1, dk) * ende, o.lenk, P.x, P.y);
+      auto.objekt.scale.setScalar(Math.max(1, G.umriss.mindest * dk / (kamera.projectionMatrix.elements[5] * 90 * auto.modell.masse.breite))); // (sehr weit weg etwas grösser, sonst bliebe kein ganzer Bildpunkt übrig)
       auto.objekt.visible = deck.value > 0.03 && dk < G.sichtweite; S.abstand = d; S.kameraWeg = dk; if (auto.objekt.visible) misst();
       // Schildchen: steht ein Hügel dazwischen? (fünf Mal je Sekunde nachsehen)
       pruefUhr -= dt; if (pruefUhr <= 0) { pruefUhr = 0.2; frei = true; for (let i = 1; i < 12 && frei; i++) { const f = i / 12; if (hoehe(K.x + (o.x - K.x) * f, K.z + (o.z - K.z) * f) > K.y + (o.y + 1.8 - K.y) * f + 0.2) frei = false; } }
