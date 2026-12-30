@@ -1,7 +1,7 @@
 // Rally (M13d): Plan würfeln, Spielstand prüfen und speichern, Zwischenstand rechnen. Keine Anzeige, kein Spiel:
 // js/rallyfahrt.js führt durch die Rally, js/rallyseiten.js zeichnet die Seiten, js/gegner.js rechnet die Gegner.
 //
-// Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, faktor (Stärke der Gegner beim Start, M13e), pech (1 = Gegner können Pannen haben, M14; fehlt bei älteren), auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
+// Spielstand (localStorage "alpineRally.rally"): { v, seed, laenge, stufe, faktor (Stärke der Gegner beim Start, M13e), pech (1 = Gegner können Pannen haben, M14; fehlt bei älteren), altBis (M16b: so viele Etappen wurden noch auf der Sierra von 0.16a gefahren, dort gelten die alten Gegnerzeiten; fehlt = alle), auto, lack, batterie, etappen: [{ strecke, zeit, wetter }],
 //   nr (laufende Etappe ab 0), phase, zeiten: [{ zeit, strafe }] (Hundertstel), neustart (1 = noch da), begonnen, strafe (für die laufende
 //   Etappe, Hundertstel), hinweis ('neustart' | 'strafe' nach einem Abbruch), schmutz (am Etappenstart), schmutzZiel,
 //   schaden (am Etappenstart), schadenZiel (M14, js/schaden.js; null oder nicht da = heil),
@@ -42,7 +42,7 @@ export function wuerflePlan(seed, laenge) {
 }
 
 export function neueRally({ laenge, stufe, auto, lack = null, batterie = 'auto', seed = Math.floor(Math.random() * 0xffffffff) }) {
-  return { v: VERSION, seed: seed >>> 0, laenge, stufe, faktor: R.stufen[stufe], pech: 1, auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
+  return { v: VERSION, seed: seed >>> 0, laenge, stufe, faktor: R.stufen[stufe], pech: 1, altBis: 0, auto, lack, batterie, etappen: wuerflePlan(seed, laenge), nr: 0, phase: 'plan', zeiten: [],
     neustart: 1, begonnen: false, strafe: 0, hinweis: null, schmutz: { ...SAUBER }, schmutzZiel: null, schaden: null, schadenZiel: null, reparatur: null, eingetragen: null };
 }
 
@@ -55,6 +55,7 @@ export function gueltig(r) {
     if (r.v !== VERSION || !ganz(r.seed, 0, 0xffffffff) || !ALLE_LAENGEN.includes(r.laenge) || !STUFEN.includes(r.stufe) || !Object.keys(AUTO_MODELLE).includes(r.auto)) return false;
     if (r.faktor !== undefined && !(Number.isFinite(r.faktor) && r.faktor > 0.5 && r.faktor < 2)) return false;
     if (r.pech !== undefined && r.pech !== 1) return false;
+    if (r.altBis !== undefined && !ganz(r.altBis, 0, r.laenge)) return false;
     if (!(r.lack === null || typeof r.lack === 'string') || !['auto', 'an', 'aus'].includes(r.batterie) || !PHASEN.includes(r.phase)) return false;
     if (r.etappen.length !== r.laenge || !r.etappen.every((e) => STRECKEN.some((s) => s.id === e.strecke) && ZEITEN.includes(e.zeit) && ['trocken', 'regen'].includes(e.wetter))) return false;
     const fertig = r.phase === 'plan' || r.phase === 'fahrt' ? r.nr : r.nr + 1;
@@ -84,7 +85,7 @@ export function baueSpeicher(probe = false) {
       let text = imTab();
       if (text == null) try { text = ort().getItem(name); } catch { text = null; }
       if (text == null) return { rally: null, kaputt: false };
-      try { const r = JSON.parse(text); if (gueltig(r)) { ergaenze(r.schaden); ergaenze(r.schadenZiel); return { rally: r, kaputt: false }; } } catch { /* kein JSON */ }
+      try { const r = JSON.parse(text); if (gueltig(r)) { if (r.altBis === undefined) r.altBis = r.zeiten.length; /* (M16b: Rally aus 0.16a oder älter) */ ergaenze(r.schaden); ergaenze(r.schadenZiel); return { rally: r, kaputt: false }; } } catch { /* kein JSON */ }
       S.loesche(); return { rally: null, kaputt: true };
     },
     loesche() { try { ort().removeItem(name); } catch { /* gesperrt */ } if (imTab() != null) window.name = 'alpineRally'; },
@@ -117,7 +118,7 @@ export function imZiel(r, sekunden, schmutz, schaden = null) {
 // Der eine Neustart (Pause oder Zielbildschirm): nur die neue Zeit zählt
 export function nochmals(r) {
   if (r.neustart <= 0) return false;
-  r.neustart = 0; r.zeiten.length = r.nr; r.schmutzZiel = null; r.schadenZiel = null; beginne(r); return true;
+  r.neustart = 0; r.zeiten.length = r.nr; if (r.altBis > r.nr) r.altBis = r.nr; r.schmutzZiel = null; r.schadenZiel = null; beginne(r); return true;
 }
 // Begonnene Etappe nicht beendet: kostet den Neustart, sonst Strafzeit (jedes Mal). Wird beim Fortsetzen gerechnet
 export function abbruchBuchen(r) {
@@ -134,7 +135,7 @@ export function naechsteEtappe(r) {
 // --- Zwischenstand (Hundertstel) -----------------------------------------------------------------
 let merk = { seed: null };
 export function gegner(r) { // je Etappe die Liste aus js/gegner.js (einmal gerechnet)
-  if (merk.seed !== r.seed || merk.auto !== r.auto || merk.stufe !== r.stufe || merk.faktor !== r.faktor || merk.pech !== r.pech || merk.laenge !== r.laenge || merk.plan !== r.etappen) merk = { seed: r.seed, auto: r.auto, stufe: r.stufe, faktor: r.faktor, pech: r.pech, laenge: r.laenge, plan: r.etappen, l: r.etappen.map((_, i) => etappenZeiten(r, i)) };
+  if (merk.seed !== r.seed || merk.auto !== r.auto || merk.stufe !== r.stufe || merk.faktor !== r.faktor || merk.pech !== r.pech || merk.altBis !== r.altBis || merk.laenge !== r.laenge || merk.plan !== r.etappen) merk = { seed: r.seed, auto: r.auto, stufe: r.stufe, faktor: r.faktor, pech: r.pech, altBis: r.altBis, laenge: r.laenge, plan: r.etappen, l: r.etappen.map((_, i) => etappenZeiten(r, i)) };
   return merk.l;
 }
 const summe = (l) => l.reduce((a, b) => a + b, 0);

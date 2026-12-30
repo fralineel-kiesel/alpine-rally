@@ -261,7 +261,7 @@ if (teil('u1')) {
 if (teil('e2')) {
   titel('(e2) Version 0.12a.2, keine neue revision, Bestzeiten unangetastet');
   const v = /VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(WURZEL, 'js/config.js'), 'utf8'))[1], rev = (n, w = WURZEL) => /revision: (\d+)/.exec(fs.readFileSync(path.join(w, 'strecken', `${n}.js`), 'utf8'))[1], lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8');
-  melde(['0.12a.2', '0.12b', '0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14', '0.15', '0.16a'].includes(v) /* (M12b) */ && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
+  melde(['0.12a.2', '0.12b', '0.13a', '0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14', '0.15', '0.16a', '0.16b'].includes(v) /* (M12b) */ && rev('skigebiet') === '6', `Version ${v}, revision Alpen ${rev('alpen')}, Finnland ${rev('finnland')}, Skigebiet ${rev('skigebiet')}`);
   const ohneZeiten = (t) => t.replace(/\n  \/\/ --- Tageszeiten \(M13a[\s\S]*?\n  tageszeiten: \{[\s\S]*?\n  \},\n/, '').replace(/\n  wetter: [^\n]*/, ''); // („Erwartung alt“, M13a: neues Feld tageszeiten, nur Aussehen; Bestzeiten mit Tageszeit prüft m13a z)
   if (ALT) melde(['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/querung.js'].every((d) => ohneZeiten(lies(WURZEL, d)) === lies(ALT, d)), 'Strecken (ohne Tageszeiten), Fahrphysik und Querungen: Dateien Zeichen für Zeichen wie in 0.12a.1'); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
 }

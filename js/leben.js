@@ -45,6 +45,7 @@ export const HAUS_TYPEN = {
   scheune: { stadel: true, tor: true, wand: 'bretterRot', giebel: 'bretterRot', dach: 'dachDunkel', fenster: 'hfensterWeiss', kanten: 'kanteWeiss' },
   // M16a (Sierra Seca): Finca (weiss verputzt, Ziegeldach) und ihre Ruine (Feldsteinmauern ohne Dach, eigene Bauweise)
   finca: { stadel: false, wand: 'putz', giebel: 'putz', dach: 'dachZiegel', fenster: 'ffenster', kanten: null },
+  casa: { stadel: false, stock: true, wand: 'putzWeiss', giebel: 'putzWeiss', dach: 'dachZiegel', fenster: 'ffenster', kanten: null, wandHell: 1.3 }, // M16b: weisses Dorfhaus, zwei Stockwerke
   ruine: { stadel: false, ruine: true, wand: 'feldstein', giebel: 'feldstein', dach: 'dachZiegel', fenster: 'ffenster', kanten: null },
   saunahuette: { stadel: false, klein: true, wand: 'bretter', giebel: 'bretterQuer', dach: 'dachDunkel', fenster: 'hfensterWeiss', kanten: null, wandHell: 0.55 },
 };
@@ -142,7 +143,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
   const VERSATZ = [[0, 0], [3, 0], [-3, 0], [0, 2], [0, -1.5], [6, 0], [-6, 0], [3, 2], [-3, 2], [0, 4], [6, 3], [-6, 3], [9, 0], [-9, 0], [0, 6]];
   // M11c.1: Steht das gebaute Objekt in einer freien Zone (Streckenfeld freiraeume, z. B. Sicht auf die Absturzkante), wird
   // es nach dem Bauen wieder entfernt (Form und Kollision; die Zufallsfolge und die Plätze aller anderen Objekte bleiben gleich)
-  const FREI = baueFreiraum(S), freiEntfernt = [];
+  const FREI = baueFreiraum(S, true), freiEntfernt = [];
   const haeuserListe = []; // (M13b: gebaute Häuser, für die Dorflampen)
   function versuche(name, fn) {
     const hl0 = haeuserListe.length;
@@ -364,7 +365,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
     if (stadel) {
       // auf Steinblöcken (Luft unter dem Boden), Bretter mit Lücken
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]]) quader(a * ta - 0.25, a * ta + 0.25, -0.3, sockel, b * lb - 0.25, b * lb + 0.25, 'steinmauer', 0.95);
-    } else quader(-ta - 0.08, ta + 0.08, -0.4, sockel, -lb - 0.08, lb + 0.08, T.wand === 'putz' ? 'feldstein' : 'steinmauer', 1);
+    } else quader(-ta - 0.08, ta + 0.08, -0.4, sockel, -lb - 0.08, lb + 0.08, T.wand.startsWith('putz') ? 'feldstein' : 'steinmauer', 1);
     quader(-ta, ta, sockel, sockel + H, -lb, lb, { seite: T.wand, oben: 'keins' }, T.wandHell ?? (stadel ? 0.92 : 1));
     if (T.kanten) for (const a of [-1, 1]) for (const b of [-1, 1]) quader(a * ta - 0.09, a * ta + 0.09, sockel, sockel + H, b * lb - 0.09, b * lb + 0.09, T.kanten, 1); // weisse Eckbretter
     // Giebel (Dreiecke an den Enden b = ±lb) und Dach
@@ -397,6 +398,7 @@ export function baueLeben(szene, strecke, welt, { pflanzen, rand, kuehe }) {
       flaeche(fa, -0.45 - lb * 0.15, 0.45 - lb * 0.15, sockel, sockel + 1.85, 'htuer');
       for (const b of [-lb * 0.62, lb * 0.45]) flaeche(fa, b - 0.55, b + 0.55, sockel + 0.95, sockel + 1.6, T.fenster, 1.05);
       flaeche(-fa, -0.5, 0.5, sockel + 0.95, sockel + 1.55, T.fenster, 0.95);
+      if (T.stock && H > 4.4) { for (const b of [-lb * 0.62, 0, lb * 0.62]) flaeche(fa, b - 0.5, b + 0.5, sockel + 3.3, sockel + 4.1, T.fenster, 1.05); for (const b of [-lb - 0.02, lb + 0.02]) viereck([-0.5, sockel + 3.3, b], [0.5, sockel + 3.3, b], [0.5, sockel + 4, b], [-0.5, sockel + 4, b], T.fenster, 0.9); } // (M16b)
       for (const b of [-lb - 0.02, lb + 0.02]) viereck([-0.5, sockel + 1.0, b], [0.5, sockel + 1.0, b], [0.5, sockel + 1.6, b], [-0.5, sockel + 1.6, b], T.fenster, 0.9);
       // Kamin aus Stein
       quader(-0.3 - ta * 0.3, 0.3 - ta * 0.3, yt + dach * 0.5, yf + 0.7, lb * 0.4 - 0.3, lb * 0.4 + 0.3, 'steinmauer', 0.9);

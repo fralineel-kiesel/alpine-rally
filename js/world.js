@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { STRECKE } from './streckenlader.js';
 import { wasserFlaechen, wasserSchnitt, imWasser, uferAnstieg, flussAbstand, nahSee } from './wasser.js';
+import { tunnelAn, baueTunnel } from './tunnel.js'; // M16b: Felstunnel (Streckendatei tunnel)
+import { schluchtAn, baueSchlucht } from './schlucht.js'; // M16b: Schlucht mit Brücke (Streckendatei schluchten)
 import { absturzAn, baueAbsturzKanten } from './absturz.js'; // M11c: Absturzkanten (Streckendatei absturzkanten)
 import { planeEisseen } from './eissee.js';
 import { breiteAn } from './breite.js'; // M11b: Breite je Abschnitt
@@ -201,6 +203,9 @@ export function baueWelt(szene, strecke, netz) {
   // M11c: Absturzkanten: Gelände hinter der Kante ausheben (ohne Streckenfeld: aus, nichts wird gerechnet)
   const ABSTURZ = absturzAn && netz ? baueAbsturzKanten(strecke, netz.halbBei) : null;
   welt.absturz = ABSTURZ;
+  const SCHLUCHT = schluchtAn ? baueSchlucht(strecke) : null; // M16b
+  welt.schlucht = SCHLUCHT;
+  const TUNNEL = tunnelAn ? baueTunnel(strecke) : null; welt.tunnel = TUNNEL;
   function hoehe(x, z) {
     const basis = basisHoehe(x, z);
     // Gewichtetes Mittel: Strassenhöhe + Profil, je näher desto wichtiger
@@ -252,6 +257,7 @@ export function baueWelt(szene, strecke, netz) {
     if (BOESCHUNG && minD < BOESCHUNG.reichweite + 6) h = boeschungUnten(x, z, h); // M10b.2
     if (EIS.an && EIS.naheXZ(x, z)) h = seeFlach(x, z, h); // M11a.1
     if (ABSTURZ) h = ABSTURZ.graben(x, z, h); // M11c: hinter der Absturzkante steil hinab
+    if (SCHLUCHT) h = SCHLUCHT.graben(x, z, h); // M16b
     return h;
   }
 
@@ -387,6 +393,7 @@ export function baueWelt(szene, strecke, netz) {
             const geroell = glatt(fern.geroell, fern.geroell + 0.06, fbm(x / 45, z / 45, 77)) * glatt(0.95, 0.85, ny);
             tmp.lerp(cGeroell, weit * geroell * 0.7);
           }
+          if (SCHLUCHT) SCHLUCHT.farbe(x, z, tmp, cErde); // M16b
           const jj = 0.94 + jitter(x, z) * 0.1;
           const k = (j * N + i) * 3;
           farben[k] = tmp.r * jj; farben[k + 1] = tmp.g * jj; farben[k + 2] = tmp.b * jj;
@@ -433,6 +440,8 @@ export function baueWelt(szene, strecke, netz) {
     if (fx >= fz) return h00 + fx * (h10 - h00) + fz * (h11 - h10);
     return h00 + fz * (h01 - h00) + fx * (h11 - h01);
   };
+  welt.koernung = koernung;
+  if (SCHLUCHT) { const roh = welt.gelaendeRoh = welt.gelaendeHoehe; welt.gelaendeHoehe = (x, z) => SCHLUCHT.boden(x, z) ?? roh(x, z); } // M16b: Platte am Rand und Felswand (eigenes Netz)
   // M13a.1: Kachel an einer Stelle { hs, N, schritt, ox, oz } (js/bodennetz.js legt damit die Schatten genau auf die gezeichneten Dreiecke)
   welt.kachelGroesse = T;
   welt.gelaendeKachel = (x, z) => kacheln[begrenze(Math.floor((z - Z0) / T), 0, KZ - 1) * KX + begrenze(Math.floor((x - X0) / T), 0, KX - 1)];
@@ -719,9 +728,11 @@ export function baueWelt(szene, strecke, netz) {
       [{ lat: h, dy: 0, u: 1 }, { lat: h + s.bankett, dy: -0.35, u: 0 }],
     ];
     const teile = [], teileGras = [];
+    // M16b: auf der Schluchtbrücke gibt es kein Bankett (dort liegen Randsteine)
+    const ohneBruecke = (l) => { if (!SCHLUCHT) return l; let aus = l; for (const k of SCHLUCHT.alle) aus = aus.flatMap((t) => (t.bis <= k.von || t.von >= k.bis ? [t] : [{ von: t.von, bis: Math.floor(k.von) }, { von: Math.ceil(k.bis), bis: t.bis }].filter((x) => x.bis > x.von))); return aus; };
     for (const [belag, stuecke] of [['asphalt', asphaltStuecke], ...Object.entries(nebenStuecke)]) {
       // M3b: Wiesenweg mit grasigem Rand statt erdigem Bankett (eigenes Band, gleiche Form)
-      for (const st of stuecke) (BL[belag].grasRand ? teileGras : teile).push({ weg: etappeWeg, ...st, quer: bankQuer(BL[belag].breite / 2), anpassen: unterAsphaltOderEcke });
+      for (const st of ohneBruecke(stuecke)) (BL[belag].grasRand ? teileGras : teile).push({ weg: etappeWeg, ...st, quer: bankQuer(BL[belag].breite / 2), anpassen: unterAsphaltOderEcke });
     }
     if (teileGras.length) {
       szene.add(alsBoden(new THREE.Mesh(baueBand(teileGras, BANKETT_LAENGE),
@@ -922,6 +933,8 @@ export function baueWelt(szene, strecke, netz) {
   const STAMM = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]];
   welt.imFels = function (x, z, r = 0) {
     if (WASSER.an && imWasser(WASSER, x, z, r)) return true; // M10b: im Wasser steht auch nichts
+    if (TUNNEL && TUNNEL.drin(x, z, r + 1)) return true;
+    if (SCHLUCHT && SCHLUCHT.frei(x, z, r)) return true; // M16b: in der Schlucht und am Rand auch nicht
     if (EIS.an && EIS.naheXZ(x, z)) { // M11a.1: auf dem Eissee (und knapp daneben) steht nichts
       strecke.abfrage(x, z, qe);
       if (EIS.bei(qe.s, qe.seite).see && EIS.bei(qe.s, qe.seite).draussen < r + CONFIG.eissee.freiRand) return true;

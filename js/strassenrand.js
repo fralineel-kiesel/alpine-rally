@@ -384,7 +384,7 @@ export function planeStrassenrand(strecke, welt, pflanzenHindernisse = [], krone
     return true;
   }
   // Schild aufstellen: schaut zur Strasse etwas vor ihm (dort kommt der Fahrer her)
-  const FREI = baueFreiraum(strecke); // (ohne Streckenfeld: leer, nichts wird geprüft)
+  const FREI = baueFreiraum(strecke, true); // (ohne Streckenfeld: leer, nichts wird geprüft)
   function stelle(ort, art, tafeln, gruppe = null) {
     if (!ort) return null;
     if (FREI.an && FREI.drin(ort.x, ort.z, 0.5)) return null; // M11c.1: freie Zone (z. B. Sicht auf die Absturzkante): kein Schild

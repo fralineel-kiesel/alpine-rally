@@ -388,6 +388,7 @@ export const TEXTE = {
   'ziel.weitester': { de: 'WEITESTER {w} M', en: 'LONGEST {w} M' },
   'ziel.sprungRekord': { de: 'REKORD!', en: 'RECORD!' },
   'ziel.abstuerze': { de: 'ABSTÜRZE {n}', en: 'FALLS {n}' }, // M11c: über die Absturzkante (Skigebiet)
+  'ziel.getroffen': { de: 'TIERE UND LEUTE GETROFFEN {n}', en: 'ANIMALS AND PEOPLE HIT {n}' }, // M16b (Sierra)
   'ziel.skifahrer': { de: 'SKIFAHRER GETROFFEN {n}', en: 'SKIERS HIT {n}' }, // M11c: querende Skifahrer getroffen
   'ziel.strafzeit': { de: 'STRAFZEIT +{s} S', en: 'PENALTY +{s} S' }, // M11c: nur wenn grösser 0
   'ziel.hoechster': { de: 'HÖCHSTER {h} M', en: 'HIGHEST {h} M' },
@@ -488,6 +489,12 @@ export const TEXTE = {
   'schaden.licht.1': { de: 'SCHEINWERFER KAPUTT', en: 'HEADLIGHT BROKEN' },
   'schaden.licht.2': { de: 'BEIDE SCHEINWERFER KAPUTT', en: 'BOTH HEADLIGHTS BROKEN' },
   'hud.absturz': { de: 'ABSTURZ!', en: 'OVER THE EDGE!' }, // M11c: über die Absturzkante (Zeit läuft weiter wie im Wasser)
+  'hud.treffer.ziegen': { de: 'ZIEGE +{s} S', en: 'GOAT +{s} S' }, // M16b: Tiere und Zuschauer auf der Strasse (Strafzeit)
+  'hud.treffer.schafe': { de: 'SCHAF +{s} S', en: 'SHEEP +{s} S' },
+  'hud.treffer.hirte': { de: 'HIRTE +{s} S', en: 'SHEPHERD +{s} S' },
+  'hud.treffer.esel': { de: 'ESEL +{s} S', en: 'DONKEY +{s} S' },
+  'hud.treffer.stiere': { de: 'STIER +{s} S', en: 'BULL +{s} S' },
+  'hud.treffer.leute': { de: 'ZUSCHAUER +{s} S', en: 'SPECTATOR +{s} S' },
   'hud.skifahrer': { de: 'SKIFAHRER +{s} S', en: 'SKIER +{s} S' }, // M11c: Skifahrer getroffen (Strafzeit)
   // M6: Live-Vergleich (kleines Etikett vor der Zahl) und Taste H
   'hud.vergleichBest': { de: 'BEST', en: 'BEST' },

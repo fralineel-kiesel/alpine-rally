@@ -70,12 +70,18 @@ import { baueEisseen } from './eissee.js';
 import { baueSkipiste, baueSkigruppen } from './skipiste.js';
 import { baueFangnetze } from './fangnetz.js'; // M11b: Fangnetze (Skigebiet)
 import { baueTafelberge } from './tafelberge.js'; // M16a: Tafelberge (Sierra Seca)
+import { baueSierraKulisse } from './sierrakulisse.js'; // M16b: Windmühlen, Burg, Western, Geier, Dampfzug (Sierra)
+import { baueHindernisse } from './hindernisse.js'; // M16b: Tiere und Zuschauer auf der Strasse (Sierra)
+import { baueDorf } from './dorf.js'; // M16b: Torbogen, Kirche, Dorffest (Sierra)
+import { tunnelAn, baueTunnelOptik } from './tunnel.js'; // M16b: Felstunnel (Sierra)
+import { baueSchluchtOptik } from './schlucht.js'; // M16b: Schlucht mit Brücke (Sierra)
 import { baueAbsturzOptik } from './absturz.js'; // M11c: Absturzkanten (Skigebiet)
+import { baueAusweichen } from './ausweichen.js'; // M16b: Fahrlinie für Demofahrt und Testfahrer (nur Sierra)
 import { baueQuerungen } from './querung.js'; // M11c: querende Skifahrer (Skigebiet)
 import { baueSkigebietDeko } from './skigebiet.js'; // M11b: Tribüne, Pistenkreuzungen (Skigebiet)
 import { baueSeilbahn } from './seilbahn.js'; // M11b: Gondelbahn (Skigebiet)
 import { baueFelsgruppen } from './felsgruppen.js'; // M11c.1: Felsgruppen (Verdeckung für Skifahrer, Skigebiet)
-import { baueTon, materialVon, materialNr } from './audio.js';
+import { baueTon, materialVon, materialNr, SIERRA_ORTE } from './audio.js';
 import { nachEtappenwahl } from './etappenwahl.js';
 import { baueWasser, wasserTiefe, nahSee } from './wasser.js';
 import { baueSchatten } from './schatten.js';
@@ -185,6 +191,7 @@ szene.fog = new THREE.Fog(CONFIG.farben.dunst, CONFIG.nebel.start, CONFIG.nebel.
 // flache hellblaue Fläche unter den Bergen. Gilt für alle Materialien mit Nebel.
 // M13a: je Tageszeit eine eigene Dichte (js/tageszeit.js)
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor )', nebelShader());
+if (tunnelAn) THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('fogFactor * (', 'fogFactor * (1.0 - tunnelTief(kegelOrt()) * uKegel[24].y) * ('); // M16b: im Tunnel kein Dunst und kein Sandstaub
 const l = CONFIG.licht;
 const umgebungslicht = new THREE.AmbientLight(l.umgebungFarbe, l.umgebungStaerke);
 szene.add(umgebungslicht);
@@ -233,9 +240,10 @@ function nebenwegSperrenZeigen(kamPos) {
 const leben = baueLeben(szene, strecke, welt, { pflanzen, rand: strassenrand, kuehe });
 // M10b.2: Kunst-Schatten (nur Strecken mit dem Feld "schatten", seit M10d auch die Alpen): Bäume, Rentiere/Kühe,
 // Zuschauer, Häuser, dazu das Auto
+const schattenQuellen = []; // (M16b: Tiere und Tor kommen später dazu, zugeschnitten wird erst in bodenFertig)
 const schatten = (() => {
   if (!STRECKE.schatten) return baueSchatten(szene, strecke, welt, [], null);
-  const Q = [], bb = CONFIG.schatten.baumBreite;
+  const Q = schattenQuellen, bb = CONFIG.schatten.baumBreite;
   for (const t of pflanzen.tannen.concat(pflanzen.laubbaeume)) Q.push({ x: t.x, z: t.z, h: t.h, b: t.b * bb });
   for (const k of kuehe.kuehe) Q.push({ x: k.x, z: k.z, h: 1.3 * (k.groesse || 1), b: 1.1 * (k.groesse || 1) });
   // M10d: Steine und Felsbrocken (nur wenn die Strecke es will: Alpen; Finnland unverändert)
@@ -270,6 +278,15 @@ strassenrand.hindernisse.push(...fangnetze.hindernisse);
 const tafelberge = baueTafelberge(szene, strecke, welt); // M16a: grosse Wegmarken, reine Deko (ohne Feld in der Streckendatei: nichts)
 const skigebietDeko = baueSkigebietDeko(szene, strecke, netz, welt); // M11b: reine Deko, keine Kollision
 const absturzOptik = baueAbsturzOptik(szene, strecke, welt.absturz, welt, netz.halbBei); // M11c.1: Hangband, niedrige Stangen, Warndreieck (ohne Kanten: nichts)
+const schluchtOptik = baueSchluchtOptik(szene, strecke, welt.schlucht, welt); // M16b (ohne Daten: nichts)
+strassenrand.hindernisse.push(...schluchtOptik.hindernisse);
+const tunnelOptik = baueTunnelOptik(szene, strecke, welt.tunnel, welt); // M16b (ohne Daten: nichts)
+strassenrand.hindernisse.push(...tunnelOptik.hindernisse);
+const dorf = baueDorf(szene, strecke, welt); // M16b (ohne Daten: nichts)
+strassenrand.hindernisse.push(...dorf.hindernisse); SIERRA_ORTE.musik = dorf.musik || null;
+let tiereUhr = 0; const tiere = baueHindernisse(szene, strecke, welt); // M16b (ohne Daten: nichts)
+for (const a of tiere.alle) schattenQuellen.push({ x: a.x, z: a.z, h: a.art === 'stiere' || a.art === 'leute' || a.art === 'hirte' ? 1.8 : 1.1, b: a.art === 'stiere' ? 1.6 : 0.8 });
+const sierraKulisse = baueSierraKulisse(szene, strecke, welt); if (sierraKulisse.zug) SIERRA_ORTE.zug = sierraKulisse.zug; // M16b (ohne Daten: nichts)
 const querungen = baueQuerungen(szene, strecke, netz, welt); // M11c: querende Skifahrer an den Pistenkreuzungen (ohne Daten: nichts)
 const seilbahn = baueSeilbahn(szene, strecke, netz, welt); // M11b: Masten, Seil, fahrende Gondeln (M11c.1: Stationen mit Kollision)
 strassenrand.hindernisse.push(...seilbahn.hindernisse);
@@ -284,6 +301,12 @@ const staub = baueStaub(szene); // Staub auf Schotter (M3a) und Wiesenweg (M3b)
 const gischt = baueStaub(szene, CONFIG.wetter.gischt, 'gischt'); // M13c: Gischt bei Regen
 // M16a: Sandsturm: Gefälle der Strasse beim Auto und ihre Höhe unter der Kamera (die Sandschwaden treiben knapp über dem Boden)
 const sandHang = [0, 0, 0], qSand = {};
+// M16b: Tunnel je Bild: Dunkelheit im Shader an (nur in der Nähe), Innenraum dunkler, kein Sand in der Röhre, Hall
+function tunnelBild() {
+  const T = welt.tunnel, C = CONFIG.tunnel, a = T.tiefe(physik.x, physik.z), k = T.tiefe(kamera.position.x, kamera.position.z), nah = (kamera.position.x - T.x) ** 2 + (kamera.position.z - T.z) ** 2 < C.sichtAb * C.sichtAb;
+  lampen.tunnel(T, nah, a, k); tageszeit.innen(kams.imCockpit ? a : 0); ton.hall(a);
+  if (regen.an) { regen.tropfen.visible = k < 0.5; if (regen.schwaden) regen.schwaden.visible = k < 0.5; }
+}
 function sandBoden() {
   const S = strecke, i = S.abfrage(physik.x, physik.z, qSand).i, a = Math.max(0, i - 10), b = Math.min(S.anzahl - 1, i + 30), g = (S.py[b] - S.py[a]) / Math.max(1, S.s[b] - S.s[a]);
   sandHang[0] = S.tx[i] * g; sandHang[1] = S.tz[i] * g; sandHang[2] = S.py[i] + (kamera.position.x - S.px[i]) * sandHang[0] + (kamera.position.z - S.pz[i]) * sandHang[1];
@@ -332,12 +355,12 @@ const reflektoren = baueReflektoren({
     { meshes: strassenrand.meshes, atlas: strassenrand.atlas, wahl: 'strassenrand' }, { meshes: absperrungen.meshes || [], atlas: absperrungen.atlas, wahl: 'absperrungen' },
     { meshes: startZiel.meshes, atlas: startZiel.atlas, wahl: 'startZiel' }, { meshes: leben.meshes, atlas: leben.atlas, wahl: 'leben' },
   ].map((t) => ({ ...t, namen: t.atlas ? t.atlas.namen : [] })),
-  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
+  ganz: [...checkpoints.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, schluchtOptik.tafel, tunnelOptik.tafel, ...skipiste.meshes.filter((m) => m.name === 'pistenstangen')],
   schwach: fangnetze.meshes.map((m) => m.material), schneewall, felder: skigebietDeko.an ? { meshes: skigebietDeko.meshes, anzahl: 11 } : null,
 });
 const lampen = baueLampen({ kamera, auto: () => auto, zeit: () => (tageszeit ? tageszeit.zeit : HEUTE), nass: () => wetter.nass, batterie: () => (rallyF && rallyF.batterie) || einstellungen.batterie }); // (M13d: in der Rally gilt deren Wahl)
 // M13b: Pfosten, Lampen, Fackeln, Flutlicht (stehen nur nachts da)
-const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
+const nachtwelt = baueNachtwelt(szene, { strecke, netz, welt, sperren: pflanzen.sperren || [], reflexe: reflektoren.orte, leben, startZiel, seilbahn, skipiste, kuehe, dorf, lampenAn: () => { lampen.karte = true; } }); // M13b: Scheinwerfer
 let tageszeit = null; // (gleich darunter gebaut)
 const regen = baueRegen(szene, { strecke, netz, welt, himmel: () => himmel, lampen, art: NASS_ART }); // M13c, M16a: Sandsturm
 tageszeit = baueTageszeit({ rauch: schadenFlug.rauch, regen, gischt, szene, sonne, umgebung: umgebungslicht, welt, schatten, staub, nebelbaenke, himmel, fenster, lampen, nachtwelt, auto: () => auto });
@@ -461,6 +484,8 @@ const optik = { neigX: 0, neigZ: 0 }; // Neigung zum Gelände (seit M8a: Nicken 
 // M11d: Kameras HECK (unten, kameraFuehren), VOGEL und HAUBE (js/kameras.js); STANDARD-KAMERA gilt ab neustart()
 const haubeHoch = { vor: 0, hoch: 0, blickNeigung: 0 };
 const kams = baueKameras({
+  // M16b: Vogelperspektive an engen Stellen (Tunnel, Torbogen): u = so weit unten (0..1), Höhe und Abstand dort
+  enge: welt.tunnel || dorf.tor ? (() => { const E = { u: 0, hoch: 0, naeher: 0 }; return (x, z) => { const a = welt.tunnel ? welt.tunnel.tauchen(x, z) : 0, b = dorf.tor ? dorf.tor.tauchen(x, z) : 0, V = b > a ? CONFIG.dorf.tor.vogel : CONFIG.tunnel.vogel; E.u = Math.max(a, b); E.hoch = V.hoch; E.naeher = V.naeher; return E; }; })() : null,
   kamera, physik, flug, auto: () => auto, bodenHoehe: (x, z) => bodenHoehe(x, z), korrektur: (p, u) => kameraKorrektur(p, u),
   steigung: () => Math.tan(optik.neigX),
   // Baumkronen für die Vogelperspektive (Kreis halbe Bildbreite × 0.4, Fuss im Gelände)
@@ -617,7 +642,7 @@ function neustart() {
   stat.aufpralle = 0; stat.hoechstTempo = 0; stat.resetsBasis = rueck.anzahl; stat.letzterAufprall = -1e9;
   stat.spruenge = 0; stat.weitester = 0; stat.hoechster = 0; stat.laengste = 0; // M10c
   stat.abstuerze = 0; stat.skifahrer = 0; stat.strafzeit = 0; // M11c
-  querungen.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen
+  querungen.zuruecksetzen(); tiere.zuruecksetzen(); sierraKulisse.zuruecksetzen(); // M11c: alle Skifahrer wieder auf den Beinen (M16b: Tiere und Leute an ihrem Platz)
   skipiste.zuruecksetzen(); // M11d: Deko-Skifahrer wieder am Anfang (jeder Lauf gleich)
   lauf.countdown = 0; lauf.go = 0; lauf.zielWarte = 0; lauf.zielErledigt = false; lauf.ergebnis = null;
   // M7a: Ton – alle Schichten weich aus, nichts bleibt hängen
@@ -845,6 +870,15 @@ function physikSchritt(dt, e, nurFahren = false) {
       ton.skifahrerTreffer(); // M11c.1: dazu ein kurzer „Hoppla“-Ton
     }
   }
+  // M16b: Tiere und Zuschauer auf der Strasse (js/hindernisse.js): Treffer wie bei den Skifahrern, je Art andere Strafsekunden
+  if (tiere.an && !nurFahren) {
+    const h = tiere.schritt(querZeit(), q2.s, physik.tempo, physik.x, physik.z, Math.sin(physik.richtung), Math.cos(physik.richtung), CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, fliegt);
+    if (h) {
+      const k = Math.pow(1 - tiere.verlust, h.zahl); physik.vx *= k; physik.vz *= k; physik.vVor *= k;
+      if (rennen.zustand === 'laeuft') { rennen.zeit += h.strafe; stat.skifahrer += h.zahl; stat.strafzeit += h.strafe; zeigeMeldung(t(`hud.treffer.${h.art}`, { s: h.strafe }), 'rot'); aufnahme.ereignis({ art: 'strafe', s: h.strafe }); }
+      tonW = Math.max(tonW, 4); tonArt = WEICH; ton.laut(h.art === 'hirte' ? 'leute' : h.art, h.x, h.z, 1, 1.15); ton.skifahrerTreffer();
+    }
+  }
   if (q2.wandSeite && Math.sign(q2.seite) !== q2.wandSeite && q2.wandStaerke > 0.3) {
     // Abhang auf der anderen Seite
     const ueber = Math.abs(q2.seite) - g.abhangGrenze;
@@ -942,7 +976,7 @@ function physikSchritt(dt, e, nurFahren = false) {
 
   // M10b.2: Wasser (nur Strecken mit Wasser)
   if (welt.wasser.an && !flug.inLuft) wasserSchritt(dt, q2); // (M10c: in der Luft über dem Wasser nichts)
-  if (welt.absturz && !flug.inLuft) absturzSchritt(dt, q2); // M11c: Absturzkanten (nur Strecken mit absturzkanten)
+  if ((welt.absturz || welt.schlucht) && !flug.inLuft) absturzSchritt(dt, q2); // M11c: Absturzkanten (nur Strecken mit absturzkanten)
 
   // R-Countdown abgelaufen: zurück auf die Strassenmitte, Tempo 0
   if (rueck.rest > 0) {
@@ -1016,10 +1050,10 @@ function absturzSchritt(dt, q) {
     return;
   }
   if (rennen.zustand !== 'laeuft') return;
-  const d = welt.absturz.hinter(q.s, q.seite, q.abstand);
+  const d = welt.schlucht ? welt.schlucht.hinter(physik.x, physik.z) : welt.absturz.hinter(q.s, q.seite, q.abstand); // (M16b: Schlucht)
   if (d != null && d > A.ausloesen) {
     const zurueck = begrenze(wasserBad.sicherS - A.zurueckMehr, q.s - 20, q.s); // nie weiter vorne, höchstens 20 m zurück (M11c.1: zurueckMehr)
-    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: bodenHoehe(physik.x, physik.z), kante: welt.absturz.bei(q.s, q.seite) };
+    absturz.letzter = { s: q.s, weg: wasserBad.sicherS, zurueck, zeit: rennen.zeit, y0: welt.schlucht ? welt.schlucht.hoeheAm(physik.x, physik.z) : bodenHoehe(physik.x, physik.z), kante: welt.schlucht ? null : welt.absturz.bei(q.s, q.seite) };
     absturz.liste.push(absturz.letzter); absturz.anzahl++;
     stat.abstuerze++;
     wasserBad.aktiv = true; wasserBad.art = 'absturz'; wasserBad.t = 0; wasserBad.versetzt = false;
@@ -1396,6 +1430,8 @@ function kameraKorrektur(pos, ueberBoden = 1.0) {
   // nicht unter das Gelände
   const boden = bodenHoehe(pos.x, pos.z) + ueberBoden;
   if (pos.y < boden) pos.y = boden;
+  if (welt.tunnel) welt.tunnel.kamera(pos); // M16b: in der Röhre bleiben
+  if (dorf.tor) dorf.tor.kamera(pos);
 }
 
 // --- Spielschleife ---
@@ -1413,8 +1449,9 @@ const menue = baueMenue({
   klang: (art, wert) => ton.menue(art, wert), // M7a: Menü-Töne
 });
 // Demo-Fahrt: fährt mit physikSchritt(..., nurFahren = true), schreibt also nichts in den Rennstand
+const ausweichen = baueAusweichen(strecke); // M16b
 const demo = baueDemo({
-  strecke, welt, physik, getriebe, kamera,
+  strecke, welt, physik, getriebe, kamera, ausweichen,
   fahrSchritt: (dt, e) => physikSchritt(dt, e, true), kameraKorrektur: (p) => kameraKorrektur(p, 0.4),
 });
 ETAPPEN[0].laenge = (strecke.zielS - strecke.startS) / 1000;
@@ -1503,7 +1540,7 @@ function zielErreicht() {
       rekord: r.neu && !!r.bisher, ersterRekord: r.neu && !r.bisher, rekordBisher: r.bisher ? r.bisher.weite : null };
   }
   // M11c: Gefahren im Skigebiet (nur Strecken mit Absturzkanten oder querenden Skifahrern; sonst kein Eintrag, Zielbildschirm wie bisher)
-  if (welt.absturz || querungen.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit };
+  if (welt.absturz || welt.schlucht || querungen.an || tiere.an) lauf.ergebnis.gefahren = { abstuerze: stat.abstuerze, skifahrer: stat.skifahrer, strafzeit: stat.strafzeit, tiere: tiere.an };
   if (rallyF && rallyF.aktiv) rallyF.imZiel(rennen.endZeit); // M13d: sofort speichern
   ton.fanfare(false); // M7a: kurze Fanfare beim Überfahren der Ziellinie (neue Bestzeit: die lange zum Zielbildschirm)
   if (ablauf.zustand === 'rennen') spielTick('ziel'); // M9a.1
@@ -1531,7 +1568,7 @@ const wieder = baueWiederholung({
   strecke, kamera, boden: bodenHoehe, fels: (x, z) => welt.felsHoehe(x, z), halb: (s) => netz.halbBei(s), frei: (x, z, r) => kollision.frei(x, z, r),
   wasser: (x, z) => (welt.wasser.an ? wasserTiefe(welt.wasser, x, z, bodenHoehe(x, z)) : -1), baeume: () => [...deko.nadelbaeume, ...(pflanzen.laubbaeume || [])], bauten: () => [...leben.belegt, ...(startZiel.belegt || [])],
   dinge: () => [...(pflanzen.steine || []), ...(pflanzen.felsen || []), ...(pflanzen.staemme || [])].map((h) => ({ x: h.x, z: h.z, y: h.y, h: h.h || 1.4, r: (h.b || 1.6) / 2 })).concat(kuehe.hindernisse.map((h) => ({ x: h.x, z: h.z, r: h.r, h: 1.7 }))),
-  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
+  netze: () => [...strassenrand.meshes, ...(absperrungen.meshes || []), ...startZiel.meshes, ...leben.meshes, ...fangnetze.meshes, ...(skigebietDeko.meshes || []), ...seilbahn.meshes, absturzOptik.stangenMesh, absturzOptik.tafelMesh, ...schluchtOptik.meshes, ...tunnelOptik.meshes, ...dorf.meshes, ...sierraKulisse.meshes, ...checkpoints.meshes, ...skipiste.meshes, felsgruppen.mesh, ...(eisseen.meshes || [])],
 });
 const WE = { gas: 0, bremse: 0, lenkung: 0, handbremse: false }, WO = {}, wq = {}; let wiederVorher = null, wiederNr = 0, wiederLeser = null, wiederLaut = 1, wiederStrafe = 0, wiederUhr = 0, wiederSchnitt = -1, wiederVV = 0, wiederAlt = -1;
 const wiederKameras = () => ['tv', ...KAMERA_MODI.filter((k) => k !== 'cockpit' || auto.innenraum)];
@@ -1539,7 +1576,7 @@ const zahlenVon = (o) => Object.fromEntries(Object.entries(o).filter(([, w]) => 
 function wiederStart() {
   if (ablauf.zustand !== 'ziel' || !aufnahme.brauchbar) return; geistFertig(); aufnahme.ende(); geist.waehle(null); const L = flug.letzteLandung;
   wiederVorher = { physik: zahlenVon(physik), getriebe: zahlenVon(getriebe), flug: zahlenVon(flug), landung: { ...L }, licht: { ...lichtEin }, ton: { ...tonEingabe }, untergrund, s: rennen.letztesS, dreck: { ...dreck }, schaden: schaden.stand(), schadenAn: schaden.an, kamera: kams.modus, hell: umgebungslicht.intensity };
-  schaden.setze(FE.anfang || null, false); schadenFlug.leeren(); dreck.menge = 0; dreck.hoch = false; wand.strafeAus(); querungen.zuruecksetzen(); staub.leeren(); gischt.leeren(); federung.reset();
+  schaden.setze(FE.anfang || null, false); schadenFlug.leeren(); dreck.menge = 0; dreck.hoch = false; wand.strafeAus(); querungen.zuruecksetzen(); tiere.zuruecksetzen(); sierraKulisse.zuruecksetzen(); staub.leeren(); gischt.leeren(); federung.reset();
   if (tageszeit.zeit === 'nacht') umgebungslicht.intensity *= CONFIG.wiederholung.nachtHell;
   wiederNr = 0; wiederStrafe = 0; wiederUhr = 0; wiederSchnitt = -1; wiederAlt = -1; wiederLeser = baueLeser({ reihen: aufnahme.reihen, n: aufnahme.n, takt: aufnahme.takt }); wieder.wahl = 'tv'; wieder.start(wiederLeser, Math.min(wiederLeser.dauer, aufnahme.zielZeit + CONFIG.wiederholung.ausrollen)); ablauf.wechsle('wiederholung');
 }
@@ -1561,6 +1598,7 @@ function wiederBild(dt) {
   const hand = (o.bits & FBIT.hand) !== 0; WE.gas = lichtEin.gas = tonEingabe.gas = o.gang < 0 ? 0 : o.gas; WE.handbremse = lichtEin.handbremse = tonEingabe.handbremse = hand; WE.bremse = lichtEin.bremse = tonEingabe.bremse = !hand && o.bits & FBIT.bremse ? 1 : 0;
   untergrund = welt.bodenBei(o.x, o.z).art; strecke.abfrage(o.x, o.z, wq); rennen.letztesS = wq.s;
   if (querungen.an) { const n = querungen.schritt(zeit, wq.s, wq.abstand, o.tempo, o.x, o.z, si, co, CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, luft); if (n) ton.skifahrerTreffer(); }
+  if (tiere.an) { const h = tiere.schritt(zeit, wq.s, o.tempo, o.x, o.z, si, co, CONFIG.kollision.autoLaenge, CONFIG.kollision.autoBreite, luft); if (h) { ton.laut(h.art === 'hirte' ? 'leute' : h.art, h.x, h.z, 1, 1.15); ton.skifahrerTreffer(); } } // M16b
   for (const E = aufnahme.ereignisse; wiederNr < E.length && E[wiederNr].t <= zeit; wiederNr++) {
     const x = E[wiederNr];
     if (x.art === 'stoss') { if (x.wucht > tonInfo.wucht) { tonInfo.wucht = x.wucht; tonInfo.art = x.stoff; } if (x.wucht > 4) wolken().stoss(o.x, bodenHoehe(o.x, o.z), o.z, Math.round(Math.min(10, x.wucht)), 0.3 + Math.min(0.7, x.wucht / 20), untergrund); kams.stoss(Math.min(1, x.wucht / CONFIG.kamera.modi.haube.ruckWucht)); }
@@ -2082,6 +2120,8 @@ function schleife(jetzt) {
     if (skipiste.an || querungen.an || seilbahn.an || skigruppen.an) { renderer.getDrawingBufferSize(skiPx); skiPx.x = skiPx.y / 2 / Math.tan(kamera.fov * Math.PI / 360); }
     skipiste.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x, kamera); // M11a.1: Skifahrer (Pause: steht still; M11c.1: Sichtweite ab Kamera; M11d: Lift-Schlange)
     skigruppen.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11d: stehende Gruppen
+    if (sierraKulisse.an) sierraKulisse.aktualisiere(dtWelt, tiereUhr, def.welt === 'demo' ? strecke.abfrage(physik.x, physik.z, qDemo).s : rennen.letztesS, kamera.position.x, kamera.position.z, physik.x, physik.z, physik.tempo, ton.laut); // M16b
+    if (tiere.an) { tiereUhr += dtWelt; tiere.aktualisiere(querZeit(), tiereUhr, kamera.position.x, kamera.position.z, physik.x, physik.z); if (dtWelt > 0 && def.welt === 'rennen') tiere.toene(dtWelt, kamera.position.x, kamera.position.z, ton.laut); } // M16b
     if (querungen.an) querungen.aktualisiere(querZeit(), kamera.position.x, kamera.position.z, skiPx.x); // M11c: querende Skifahrer (Rennzeit: Pause steht still)
     seilbahn.aktualisiere(dtWelt, kamera.position.x, kamera.position.z, skiPx.x); // M11b: Gondeln (Pause: stehen still; M11c.1: Grössenstufe)
     nebenwegSperrenZeigen(kamera.position);
@@ -2094,6 +2134,7 @@ function schleife(jetzt) {
     if (regen.gewitter(dtWelt) && (def.welt === 'rennen' || def.welt === 'wiederholung')) ton.donner(1);
     if (wetter.nass && NASS_ART !== 'sandsturm' && auto.innenraum && kams.imCockpit && auto.innenraum.scheibe.bild(dtWelt) && def.welt === 'rennen') ton.wischer();
     regen.aktualisiere(dtWelt, kamera, renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo', def.welt === 'demo' || kams.modus === 'heck' || kams.modus === 'vogel', wetter.nass && NASS_ART === 'sandsturm' ? sandBoden() : null); // M13c
+    if (welt.tunnel) tunnelBild(); // M16b
     lampen.bild(renderer.domElement.width, renderer.domElement.height, kams.imCockpit && def.welt !== 'demo'); // M13b
     if (geist.aktiv) geist.bild(dtWelt, aufnahme.zeit, rennen.zustand !== 'bereit', physik.x, physik.z, auto.lampenStand); // M15
     renderer.render(szene, kamera);
@@ -2330,6 +2371,8 @@ window.__alpineRally = {
   absturz, absturzOptik, querungen, querZeit, // M11c (Tests): Abstürze (Liste je Absturz), Optik der Kanten, Skifahrer
   eisseen, skipiste, skigruppen, // M11a.1 (M11d: skigruppen) (Tests): Eisseen (Plan: welt.eisseen), Skipiste
   tafelberge, // M16a (Tests)
+  schluchtOptik, tunnelOptik, dorf, tiere, sierraKulisse, // M16b (Tests)
+  ausweichen, // M16b (Testfahrer): Linie um die Hindernisse
   fangnetze, skigebietDeko, seilbahn, felsgruppen, // M11b (Tests): Fangnetze, Tribüne und Pistenkreuzungen, Seilbahn
   autoAuf, // M10c.1 (Tests): AUTO-Auflösung
   kams, kameraWechseln, // M11d (Tests): Kameras (modus, setze, naechste, info)

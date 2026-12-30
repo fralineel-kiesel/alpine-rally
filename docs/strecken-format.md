@@ -150,6 +150,20 @@ Alles freiwillig; Alpen, Finnland und Skigebiet nutzen nichts davon und bleiben 
 | `fangnetze[].art: 'mauer'` | Trockenmauer (`CONFIG.fangnetz.mauer`), wirkt wie ein Zaun; `abstand` = Meter hinter dem Bankett (freiwillig). Sperrt Abkürzungen durch offenes Gelände, Kontrolle `node tools/sand-abkuerzungen.mjs --strecke <id>` |
 | `wetter: 'sandsturm'` | statt Regen kommt ein Sandsturm: Griff `CONFIG.wetter.boden.sandsturm`, Aussehen je Tageszeit `CONFIG.wetter.aussehen.sandsturm`, Körner und Schwaden `CONFIG.wetter.sandkoerner` / `.schwaden`, Ton `CONFIG.wetter.ton.sandsturm`. Keine Wischer, Pfützen, Gischt, kein Gewitter. Im Register `js/strecken.js` dasselbe Wort bei `nass` eintragen (Zeichen in Rally und Geister-Liste) |
 
+## Schlucht, Tunnel, Dorf, Tiere, Kulisse (seit M16b, Sierra Seca)
+
+Alles freiwillig; Alpen, Finnland und Skigebiet nutzen nichts davon und bleiben Bit für Bit gleich.
+
+| Feld | Inhalt |
+|---|---|
+| `schluchten` | `[{ s, breite, tiefe?, seed? }]`: Schlucht quer unter der Strasse mit Brücke ohne Geländer (`js/schlucht.js`, Werte `CONFIG.schlucht`). `s` = Mitte, `breite` = Länge der Brücke (30–150 m). Die Strasse muss dort gerade und eben sein, kein Checkpoint, kein Sprung. Neben der Brücke und aus dem Sand über die Kante: Absturz wie bei `absturzkanten`. Pace-Note ABGRUND |
+| `tunnel` | `{ von, bis, breite?, hoehe?, seed? }`: Felsrippe mit Röhre (`js/tunnel.js`, Werte `CONFIG.tunnel`), 40–200 m, fast gerade. Innen zu jeder Tageszeit dunkel (gerechnet in `js/scheinwerfer.js`), Licht schaltet der Fahrer. Pace-Note TUNNEL |
+| `dorf` | `{ tor: { s, breite }, mauer, kirche: { s, seite, lat }, girlanden: [Meter], buehne, staende: [[s, seite, lat, Farbe]], musik: [s, seitlich] }` (`js/dorf.js`, Werte `CONFIG.dorf`): enges Tor (`breite` = Öffnung, 3.4–6 m) mit Dorfmauer (Wand), Kirche, Fest. Häuser weiter in `leben.wiesenweg.haeuser` (neuer Typ `casa` = weiss, zwei Stockwerke ab `hoehe` 4.4), Leute in `leben.fans.spots`. Pace-Note ENGES TOR |
+| `hindernisse` | `[{ art, s, luecke, orte: [[längs, quer, Blick in Grad, Art?]] }]`: Tiere und Zuschauer auf der Strasse (`js/hindernisse.js`, Werte `CONFIG.hindernisse`), `art`: `ziegen`, `schafe`, `esel`, `stiere`, `leute` (einzeln auch `hirte`). `luecke` = Mitte der Lücke (m neben der Strassenmitte, + rechts), darin steht mindestens 1.4 m links und rechts niemand. Nicht in Sprungzonen. Eigene Pace-Note mit Pfeil zur Lücke. Kontrolle: `node tools/m16b-test.mjs --nur e` |
+| `fahrlinie` | `{ rampe, schnellAb, schnellBis, orte: [[s, lat, vor, nach]] }`: Linie von Testfahrer und Demofahrt neben der Mitte (`js/ausweichen.js`), für jedes Hindernis ein Eintrag. Ab `schnellAb` m/s lenken sie genauer. Kein Einfluss auf den Spieler |
+| `kulisse` | `{ windmuehlen, burg, western, geier, ohneLaeufer, zug }` (`js/sierrakulisse.js`, Werte `CONFIG.sierraKulisse`), reine Optik, weiter als 45 m neben der Strasse. `zug`: Gleis parallel zur Strasse (`s0` = Punkt, dessen Richtung gilt, `von`/`bis`, `lat`), wartet bei `halt`, fährt ab, wenn das Auto bei `los` ist |
+| `freiraeume[].nurNatur`, `.vor` | `nurNatur: true` = nur Bäume, Steine und Sträucher weg, Häuser und Leute bleiben; `vor` = Mitte des Rechtecks so viele Meter geradeaus weiter |
+
 ## Skigebiet-Gefahren: freie Zonen, Start/Ziel-Breite (seit M11c)
 
 Alles freiwillig; Alpen und Finnland nutzen nichts davon und bleiben Bit für Bit gleich.

@@ -141,8 +141,8 @@ if (teil('m')) {
 if (teil('v')) {
   titel('(v) Version, revision, Fahrphysik-Dateien, Streckendateien');
   const lies = (w, d) => fs.readFileSync(path.join(w, d), 'utf8'), { VERSION } = await import(path.join(WURZEL, 'js/config.js'));
-  melde(['0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14', '0.15', '0.16a'].includes(VERSION), `Version ${VERSION}`);
-  const gleich = /* (M14: federung, kollision, hud und bei Schäden geänderte Dateien fehlen hier; dass ohne Schaden alles gleich fährt und aussieht, prüft m14-test b und px) */ ['js/querung.js', 'js/sprung.js', 'js/getriebe.js', 'js/wand.js', 'js/kameras.js', 'js/pacenotes.js', 'js/track.js', 'js/netz.js'] /* („Erwartung alt“, M13b: Tageszeit, Himmel und der neue Satz "nacht" in den Streckendateien; geprüft in m13b-test, m) */.filter((d) => lies(WURZEL, d) !== lies(ALT, d)); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
+  melde(['0.13a.1', '0.13b', '0.13c', '0.13d', '0.13e', '0.13f', '0.14', '0.15', '0.16a', '0.16b'].includes(VERSION), `Version ${VERSION}`);
+  const gleich = /* (M14: federung, kollision, hud und bei Schäden geänderte Dateien fehlen hier; dass ohne Schaden alles gleich fährt und aussieht, prüft m14-test b und px) */ ['js/querung.js', 'js/sprung.js', 'js/getriebe.js', 'js/wand.js', /* (M16b: kameras und pacenotes haben neue Teile nur für die Sierra; dass sie sonst gleich bleiben, prüft m16b-test y) */ 'js/track.js', 'js/netz.js'] /* („Erwartung alt“, M13b: Tageszeit, Himmel und der neue Satz "nacht" in den Streckendateien; geprüft in m13b-test, m) */.filter((d) => lies(WURZEL, d) !== lies(ALT, d)); // (M13c: physics.js, audio.js und bestzeiten.js haben neue Felder für Regen; dass trocken alles gleich fährt und klingt, prüft m13c-test a und k)
   melde(!gleich.length, `Physik, Kollision, Kameras, HUD, Pace-Notes, Ton, Bestzeiten, Tageszeiten, alle drei Streckendateien: ${gleich.length ? `ANDERS: ${gleich}` : 'Zeichen für Zeichen gleich'}`);
 }
 // ===================================================================== Regression

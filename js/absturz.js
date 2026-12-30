@@ -192,7 +192,7 @@ export function baueAbsturzOptik(szene, strecke, kantenInfo, welt, halbBei) {
 
 // Warndreieck „Abgrund“ als Pixel-Bild (24 x 21): rot umrandetes weisses Dreieck, darin eine Kante mit Abbruch und ein Auto,
 // das hinunterfällt (Piktogramm, kein Text)
-function warnTextur() {
+export function warnTextur() {
   const B = 24, H = 21, l = leinwand(B, H), C = CONFIG.absturz.tafel;
   const rot = hexZuRgb(C.rot), weiss = hexZuRgb(C.weiss), schwarz = hexZuRgb(C.schwarz);
   for (let y = 0; y < H; y++) {

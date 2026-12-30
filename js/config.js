@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.16a';
+export const VERSION = '0.16b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -477,7 +477,7 @@ export const CONFIG = {
       staub: { anzahl: 110, farbe: '#d8c8a8', hell: 0.35, box: [15, 3, 15], wind: [0.25, 0.05, 0.1], gross: 0.028 },
       schnee: { anzahl: 420, farbe: '#ffffff', hell: 0.8, box: [17, 4, 17], wind: [0.5, -0.55, 0.3], gross: 0.045 },
     },
-    schein: { dorf: 0.55, bogen: 0.6, container: 0.35, zelt: 0.4, station: 0.7, flut: 0.75, fackel: 0.5, gondel: 0.3 }, // Hof um die Lampen (Meter)
+    schein: { dorf: 0.55, bogen: 0.6, container: 0.35, zelt: 0.4, station: 0.7, flut: 0.75, fackel: 0.5, gondel: 0.3 }, // Hof um die Lampen (Meter; Lichterketten: dorf.girlande.schein)
   },
 
   // --- 3D-Bäume (M13a, js/baeume3d.js) ------------------------------------
@@ -1515,6 +1515,79 @@ export const CONFIG = {
   },
 
   // --- Skigebiet-Deko (M11b, js/skigebiet.js): Tribüne in der Zielarena, Pistenkreuzungen (Schild und Spuren) -------
+  // --- Schlucht mit Brücke (M16b, js/schlucht.js, Streckendatei schluchten, Sierra Seca) -------
+  schlucht: {
+    tiefe: 26,                 // so tief (m) ist sie, wenn die Streckendatei nichts sagt
+    weit: 170,                 // so weit (m) reicht sie links und rechts der Strasse ...
+    gerade: 15,                // ... bis so weit neben der Strasse sind die Kanten gerade (quer zur Strasse)
+    schwung: 26, weiter: 9, zacken: 2.2, // weiter draussen: so weit schwingt sie hin und her, so viel breiter (je Seite), so zackig sind die Kanten (m)
+    rand: 6.5,                 // die Felsplatte am Rand reicht so weit (m) ins Land (darunter liegt das Gelände tiefer)
+    stufe: 24, stufeAb: 26,    // jenseits steigt das Land zu einer Felsstufe an: so hoch (m), ab so weit neben der Strasse. Man sieht sie von weitem
+    schritt: 4,                // Felswand: alle so viele Meter ein Streifen
+    wand: [[0, 0], [0.5, -0.1], [0.9, -0.28], [2.1, -0.31], [2.5, -0.55], [3.8, -0.58], [4.4, -0.82], [9, -0.93], [16, -1]], // Querschnitt: Meter hinter der Kante, Tiefe (Anteil)
+    grundDunkel: 0.5, bach: 2.2, // der Grund ist so viel dunkler als der Sand oben; halbe Breite des Bachs (m)
+    wandZacken: 1.1,           // so unregelmässig ist die Wand (m)
+    tafelVor: 120,             // Warndreieck so viele Meter vor der Brücke
+    ausloesen: 0.3,            // Auto-Mitte so weit (m) hinter der Kante: Absturz
+    // Brücke: Fahrbahn 7 m, dazu die Randsteine: von innen bis halb (m neben der Mitte), so hoch, so lang je Stein; Platte dick, Bogen
+    bruecke: { innen: 3.55, halb: 4.05, hoch: 0.14, stein: 2, dick: 1.1, bogen: 3, pfeiler: 4, stich: 9 },
+    turm: { abstand: 6.6, breite: 1.1, hoch: 3.6 }, // Steinpfeiler an den vier Ecken (Hindernis)
+    farben: { band: ['#c4714a', '#a9502c', '#d9935f', '#8c3f25', '#b8623a', '#7c3b24', '#a5623a', '#b98050'], kante: '#d29a63', stein: '#b99a72', steinHell: '#d8bd92', bach: '#3f8f88', ufer: '#6f7a3a', warnRot: '#d41a1a', warnWeiss: '#f4f0e4' },
+  },
+
+  // --- Felstunnel (M16b, js/tunnel.js, Streckendatei tunnel, Sierra Seca) -------
+  tunnel: {
+    dunkel: 0.016,             // DIE Schraube für die Dunkelheit im Tunnel ohne Licht: Anteil der Tages-Helligkeit (0.005 = schwarz, 0.03 = deutlich heller)
+    dunkelNacht: 0.004,        // ... nachts (dunkler als draussen im Mondlicht)
+    rampe: 13,                 // so weit (m) fällt das Tageslicht an beiden Enden hinein
+    form: [[5.6, -1.2], [5.6, 1.6], [5.0, 4.0], [3.2, 5.9], [0, 6.7]], // halber Querschnitt der Röhre: Meter neben der Mitte, Höhe über der Strasse
+    ring: 3, rauh: 0.9,        // alle so viele Meter ein Ring, so unregelmässig (m) ist der Fels innen
+    rippe: 14, reflektor: 12,  // alle so viele Meter ein Steinbogen, ein Paar Reflektoren (m)
+    breite: 78, hoehe: 19, schritt: 5, // Felsrippe: so weit nach links und rechts, so hoch (m), Streifen
+    kreis: 0.35,               // Kollision: Radius der Kreise in der Wand
+    kameraBreite: 4.3, kameraLuft: 0.75, // Kamera in der Röhre: höchstens so weit neben der Mitte, so viel Luft zur Decke (m)
+    vogel: { hoch: 4.4, naeher: 1.5, ab: 42, bis: 4, raus: [5, 32] }, // Vogelperspektive: taucht ab 42 m davor auf 4.4 m über dem Auto, nach dem Ausgang wieder hoch
+    sichtAb: 420,              // so weit (m) vor dem Tunnel beginnt die Dunkelheit zu rechnen (darüber kostet sie nichts)
+    tafel: { vor: 190, hoch: 2.3, gross: 1.5, blau: '#1c56a8' }, // Schild vor dem Tunnel (Tunnelbogen mit Licht)
+    hall: { pegel: 0.5, zeit: [0.043, 0.071], rueck: 0.46, grenze: 1900 }, // Motor-Hall: Stärke, zwei Echos (s), wie lange sie nachklingen, dumpfer ab (Hz)
+    farben: { innen: ['#8a5a40', '#7a4c36', '#96654a', '#6e4432'], band: ['#a9502c', '#8c3f25', '#c4714a', '#d9935f', '#dcaa74'], bogen: '#d8bd92', rippe: '#a08462', reflektor: '#ffb040', rot: '#d41a1a', weiss: '#f4f0e4' },
+  },
+
+  // --- Dorf mit Torbogen und Fest (M16b, js/dorf.js, Streckendatei dorf, Sierra Seca) -------
+  dorf: {
+    // Tor: Breite der Öffnung steht in der Streckendatei. turm = Breite eines Turms, turmHoch, tief (längs), Bogen ab kaempfer, oben = Unterkante der Glocke (m)
+    tor: { turm: 3.2, turmHoch: 7.4, tief: 2.4, kaempfer: 3.2, bogen: 0.9, oben: 6.2,
+      vogel: { hoch: 2.9, naeher: 2.2, ab: 38, bis: 9, raus: [9, 30] } }, // Vogelperspektive: taucht vor dem Tor und fährt mit hindurch
+    mauer: { hoch: 2.6, dick: 0.6 },
+    kirche: { schiff: 6, first: 8.6, turm: 14 }, // Höhen (m)
+    girlande: { hoch: 5.6, neben: 7.6, schritt: 0.75, wimpel: 0.5, schein: 0.28, lichter: ['#ffd27a', '#ff8a5a', '#fff0b8', '#7ad0ff', '#ff9ad0'] }, // Höhe, Mast neben der Mitte, Abstand der Wimpel (m)
+    farben: { wand: '#f6efe0', sockel: '#c9a06a', ocker: '#dfa64a', ziegel: '#c25a36', fenster: '#2a2420', holz: '#6b4426', brett: '#a87848', glocke: '#b8893a', stange: '#4a4038', seil: '#5a4a38', uhr: '#fdf8ea', birne: '#ffe9a8', box: '#23211f', hose: '#2a2a34', hemd: ['#d8262a', '#f4f0e4', '#2f7ab0'], haut: '#c89468', hut: '#caa45a', gitarre: '#b86a2c',
+      rot: '#d02428', gelb: '#f4c21c', warnRot: '#d41a1a', warnWeiss: '#f4f0e4', wimpel: ['#d8262a', '#f4c21c', '#2f8fd0', '#f07a1c', '#3aa655', '#e85aa0', '#f4f0e4'] },
+  },
+
+  // --- Tiere und Zuschauer auf der Strasse (M16b, js/hindernisse.js, Streckendatei hindernisse, Sierra Seca) -------
+  hindernisse: {
+    strafe: { stiere: 4, sonst: 2 }, // Strafsekunden je Treffer (Tempoverlust wie bei den Skifahrern: querung.wandWinkel)
+    kriechTempo: 15,           // darunter (km/h) gibt es keinen Treffer, sie gehen zur Seite
+    groesse: { stiere: 1.25, esel: 1.3, schafe: 1.4, ziegen: 1.5, leute: 1.15, hirte: 1.2 }, // mal so gross wie gebaut
+    sprung: { dauer: 0.7, hoch: 0.9, weit: 4.5 }, // getroffen: springt in so viel Sekunden so hoch und so weit (m) zur Seite
+    gehen: { dauer: 1.1, weit: 3, ab: 2.6 },      // Schritttempo: ab so vielen Metern vor dem Auto geht es zur Seite
+    sichtweite: 480,           // so weit (m) sind sie zu sehen
+    ton: { weit: 95, alle: [0.9, 2.6] }, // Laute, wenn man näher ist als so viele Meter, alle so viele Sekunden
+  },
+
+  // --- Kulisse der Sierra (M16b, js/sierrakulisse.js, Streckendatei kulisse): reine Optik -------
+  sierraKulisse: {
+    weit: 900,                 // so weit (m) sind Mühlen und Filmkulisse zu sehen (Burg und Viadukt weiter)
+    muehle: { r: 3.4, hoch: 9.5, fluegel: 7.6, tempo: 0.75 }, // Radius, Höhe, Länge der Flügel (m), Drehung (Bogenmass/s)
+    burg: { r: 62, huegel: 27, bau: 1.45 }, // Hügel: Radius, Höhe (m)
+    geier: { gross: 2.4, tempo: 10, weit: 600 }, // Grösse, Flugtempo (m/s), so weit zu sehen
+    laeufer: { zahl: 3, alle: [7, 17], vor: [30, 1.35], lat: 15, tempo: [5, 8.5], gross: [0.7, 1.15] }, // Steppenläufer: alle so viele Sekunden, so weit voraus (m + s mal Tempo), Start neben der Mitte
+    zug: { gross: 1.45, breit: 4.4, bogen: 12, pfeiler: 2.6, stueck: 180, beschl: 1.6, rauch: { zahl: 44, takt: 0.14, leben: 6, steigt: 3.4, gross: 1.2, wind: [0.9, 0.5], farbe: '#d8d2c8' } },
+    farben: { weiss: '#f6efe0', sockel: '#c9a06a', holz: '#6b4426', dach: '#8a4a2c', segel: '#e8dcc0', dunkel: '#2a2420', mauer: '#c0935e', mauerDunkel: '#9a7044', sand: '#c8955c', fels: '#a9552f', kaktus: '#4f7a3c', geier: '#2c2320', geierHell: '#4a3c34', laeufer: '#e0bc72', laeuferDunkel: '#8a6234',
+      stein: '#b08a5e', steinHell: '#cfae80', schiene: '#5a4a42', lok: '#23211f', lokRot: '#a8262a', messing: '#d8a840', rad: '#8a2420', lampe: '#ffe9a8', wagen: ['#8c3a2a', '#c8a05c', '#4a6a5c'], wagenDach: '#5a4a3c', fenster: '#ffdf9a' },
+  },
+
   // Querende Skifahrer an den Pistenkreuzungen (js/querung.js, Streckendatei pistenkreuzungen[].querung). Seit M12a.1 vom Auto
   // ausgelöst (vorher fester Takt): sie warten versteckt nahe an der Strasse und sind da, wenn das Auto ankommt
   querung: {
@@ -2584,6 +2657,10 @@ export const CONFIG = {
     sprungVor: 175,            // "SPRUNG" so viele Meter vor der Absprungkante (Kuppen/Senken in der Sprungzone ersetzt er)
     eisVor: 150,               // M11a: "EIS" (Schneeflocke) so viele Meter vor dem Anfang einer Eisstelle
     abgrundVor: 175,           // M11c: "ABGRUND" so viele Meter vor dem Anfang einer Absturzkante (Streckendatei absturzkanten)
+    schluchtVor: 230,          // M16b: "ABGRUND" so viele Meter vor der Schluchtbrücke (dort ist man schnell)
+    hindernisVor: 210,         // M16b: Tiere und Zuschauer auf der Strasse so viele Meter vorher
+    torVor: 170,               // M16b: "TOR" (enger Torbogen) so viele Meter vorher
+    tunnelVor: 230,            // M16b: "TUNNEL" so viele Meter vor dem Eingang (Zeit, das Licht einzuschalten)
     skifahrerVor: 175,         // M11c: "SKIFAHRER" so viele Meter vor einer Pistenkreuzung mit querenden Skifahrern
 
     // --- Zusammenfassen ---
@@ -2637,6 +2714,7 @@ export const CONFIG = {
       eng: 'ENG', weit: 'WEIT', lang: 'LANG', oeffnet: 'ÖFFNET', ziehtZu: 'ZIEHT ZU',
       schnee: 'SCHNEE', eis: 'EIS', // M11a
       abgrund: 'ABGRUND', skifahrer: 'SKIFAHRER', // M11c
+      tunnel: 'TUNNEL', tor: 'ENGES TOR', ziegen: 'ZIEGEN', schafe: 'SCHAFE', esel: 'ESEL', stiere: 'STIERE', leute: 'ZUSCHAUER', // M16b
     },
   },
 
@@ -2771,9 +2849,9 @@ export const CONFIG = {
       alpen: { zeit: 143.58, auto: 'delto' },      // 2:23.58
       finnland: { zeit: 175.98, auto: 'delto' },   // 2:55.98
       skigebiet: { zeit: 204.41, auto: 'rt4' },    // 3:24.41
-      // VORLÄUFIG (M16a): Lino ist hier noch nicht gefahren. Geschätzt aus dem Testfahrer (262.0 s) mal dem Mittel der drei anderen
+      // VORLÄUFIG (M16b, neuer Verlauf): Lino ist hier noch nicht gefahren. Geschätzt aus dem Testfahrer (268.9 s) mal dem Mittel der drei anderen
       // Strecken (Lino / Testfahrer = 0.88, 1.10, 1.03). Nach deiner ersten guten Fahrt hier deine Zeit in Sekunden und dein Auto eintragen
-      sierra: { zeit: 262.5, auto: 'rt4' },        // 4:22.50
+      sierra: { zeit: 269.4, auto: 'rt4' },        // 4:29.40
     },
     // So schnell ist der Testfahrer mit jedem Auto (Sekunden, tools/m13d-eichung.mjs): Es zählt nur das Verhältnis der Autos zueinander,
     // damit eine Stufe mit jedem Auto etwa gleich schwer ist. (Lanza 073 in Finnland: aus dem vorsichtigen Stil, schneller rutscht er hinaus)
@@ -2781,12 +2859,14 @@ export const CONFIG = {
       alpen: { rt4: 162.7, delto: 162.6, escorta: 164.0, l073: 162.1, imprexa: 162.6 },
       finnland: { rt4: 160.5, delto: 160.6, escorta: 161.3, l073: 162.0, imprexa: 160.2 },
       skigebiet: { rt4: 199.1, delto: 200.0, escorta: 212.0, l073: 213.7, imprexa: 199.5 },
-      sierra: { rt4: 262.0, delto: 263.3, escorta: 263.8, l073: 264.6, imprexa: 262.2 }, // (Lanza 073: wie in Finnland, schneller rutscht er dem Testfahrer weg)
+      sierra: { rt4: 268.9, delto: 269.6, escorta: 270.7, l073: 271.6, imprexa: 268.7 }, // (Escorta und Lanza 073: Abstand zum Audan wie in M16a, mit digitaler Lenkung rutschen sie dem Testfahrer weg)
     },
-    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042, sierra: 1.025 }, // so viel langsamer sind alle bei Regen, Schneesturm, Sandsturm (Testfahrer)
+    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042, sierra: 1.024 }, // so viel langsamer sind alle bei Regen, Schneesturm, Sandsturm (Testfahrer)
     nacht: 1.015,              // ... und in der Nacht
+    // Nicht ändern (M16b): Werte der Sierra aus 0.16a, für schon gefahrene Etappen in Rallys, die damals begonnen haben
+    alt016: { sierra: { anker: { zeit: 262.5, auto: 'rt4' }, autoZeiten: { rt4: 262.0, delto: 263.3, escorta: 263.8, l073: 264.6, imprexa: 262.2 }, nass: 1.025, anteile: [0.216, 0.307, 0.492, 0.633, 0.838] } },
     // Anteil der Etappenzeit bis zu jedem Checkpoint (Testfahrer): daraus kommen die Zwischenzeiten der Gegner
-    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774], sierra: [0.216, 0.307, 0.492, 0.633, 0.838] },
+    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774], sierra: [0.224, 0.315, 0.498, 0.638, 0.841] },
     feld: {
       vorne: 0.01,             // der schnellste Gegner einer Etappe liegt höchstens so weit neben dem Anker (0.01 = 1 %)
       hinten: [0.09, 0.11],    // der langsamste liegt so weit hinter dem Anker
@@ -3592,6 +3672,8 @@ export const CONFIG = {
     },
 
     // --- Schäden (M14, js/schadenton.js) ---
+    // Sierra Seca (M16b, js/sierraton.js): pegel = Lautstärke ganz nah, bis nah (m) voll, weiter weg als weit (m) nicht zu hören; zeit = so viele ms je Bild wird gerechnet
+    sierra: { zeit: 2.5, musik: { pegel: 0.5, nah: 16, weit: 165 }, tier: { pegel: 0.85, nah: 9, weit: 105 }, leute: { pegel: 0.6, nah: 9, weit: 90 }, pfiff: { pegel: 0.5, nah: 60, weit: 520 }, zug: { pegel: 0.34, nah: 25, weit: 260 } },
     schaden: {
       pegel: { scheibe: 0.3, teil: 0.42, platten: 0.5, bremsen: 0.2 },
       stottern: { takt: [0.37, 0.53], dauer: 0.075, tief: 0.2 }, // Motor rot: zwei schiefe Takte (s), so lange (s) setzt er aus, so viel bleibt vom Pegel

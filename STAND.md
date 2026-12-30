@@ -2,15 +2,14 @@
 
 ## Aktuell
 
-Aktuell: **Meilenstein 16a fertig** (Version 0.16a) – **Neue Etappe SIERRA SECA, weniger Touch-Knöpfe.**
-**Etappe:** Spanische Halbwüste, 7.4 km, Schotter und ein Drittel Asphalt, fünf Sprünge, einer davon über 70 m. Tiefsand neben der Strasse, Trockenmauern an engen Kurven, SANDSTURM statt Regen.
-**Touch:** NOTES und LICHT sind weg, SELECT schaltet das Licht. Neue Einstellung HUD AN/AUS (Taste H, bleibt gespeichert).
-**Rally:** Jetzt 4 oder 8 Etappen. Eine angefangene mit 3 oder 6 läuft normal weiter. Gegnerzeiten der Sierra sind geschätzt, bis Lino dort gefahren ist.
-**Unverändert:** Alpen, Finnland und Skigebiet fahren bit-gleich zu 0.15b, alle Bestzeiten, Geister und Rallys gelten weiter.
-**Testen:** FAHREN → EINZELETAPPE → SIERRA SECA, einmal trocken, einmal im SANDSTURM, einmal am ABEND; danach eine Rally mit 4 Etappen.
-Schrauben: `strecken/sierra.js`, `js/config.js` (`untergrund.tiefsand`, `wetter`, `rally.anker.sierra`).
-**Nur Chromium mit Software-Grafik geprüft, kein Handy, kein Safari.** Bericht, Zahlen und Test-Anleitung: `docs/meilensteine/m16a.md`.
-Nächster Schritt: Linos Review, dann M16b (Tunnel, Brücke, Dorf, Tiere auf der Sierra).
+Aktuell: **Meilenstein 16b fertig** (Version 0.16b) – **SIERRA SECA: Slalom, Schlucht, Tunnel, Dorf, Tiere und Kulisse.**
+**Neu auf der Strecke:** schneller Slalom und ein Sprung nach dem Start, Schluchtbrücke ohne Geländer (Absturz), dunkler Felstunnel (Licht mit L oder SELECT), weisses Dorf mit engem Tor und Fest.
+**Auf der Strasse:** Esel, Schafe, Zuschauer, Stiere, Ziegen, immer mit einer Lücke. Treffer: Stier +4 s, alle anderen +2 s. **Daneben:** Dampfzug, Windmühlen, Burg, Filmkulisse.
+**Bestzeiten und Geister der Sierra beginnen neu** (anderer Verlauf). Alpen, Finnland und Skigebiet fahren bit-gleich zu 0.16a, eine angefangene Rally läuft weiter.
+**Testen:** FAHREN → EINZELETAPPE → SIERRA SECA, am Tag, in der NACHT und im SANDSTURM; im Tunnel einmal ohne Licht.
+Schrauben: `strecken/sierra.js`, `js/config.js` (`tunnel.dunkel`, `hindernisse.strafe`, `audio.sierra`, `rally.anker.sierra`).
+**Nur Chromium mit Software-Grafik geprüft, kein Handy, kein Safari, Klänge nicht gehört.** Bericht, Zahlen und Test-Anleitung: `docs/meilensteine/m16b.md`.
+Nächster Schritt: Linos Review und seine Zeit auf der Sierra.
 Konzept und Fahrplan: `KONZEPT.md`. Die alte, lange Stand-Datei (alle Berichte bis M8e) liegt in
 `docs/archiv/STAND-bis-m8e.md` – **nie ganz lesen**, Inhaltsverzeichnis mit Zeilennummern: `docs/archiv/INDEX.md`.
 Ausführliche Berichte ab M8f: `docs/meilensteine/<name>.md`.
@@ -56,6 +55,7 @@ Fahr-Labor im Spiel mit `index.html?fahrlabor=1`, anderes Auto mit `?auto=<id>`.
   `js/rallyfahrt.js` – führt von Etappe zu Etappe (Neuladen); `js/rallyseiten.js` – alle Seiten; `js/service.js` – Service-Park in 3D; `js/zielrampe.js` – Zielrampe in 3D,
   `js/siegerehrung.js` – Titel und Namensschilder darüber; `js/kulisse.js` – Baukasten für beide Bühnen (Himmel, Berge, Zuschauer, Kamerafahrt); `js/autoteile.js` – Haube, Motorraum, lose Räder;
   `js/figur3d.js` – 3D-Figuren aus Klötzchen; `js/profil.js` – Name, Land, Look, Fahnen (alles M13e).
+- **Sierra (M16b):** `js/schlucht.js`, `js/tunnel.js`, `js/dorf.js`, `js/hindernisse.js` (Tiere und Leute, Bilder in `js/tierbild.js`), `js/sierrakulisse.js`, `js/sierraton.js`, `js/ausweichen.js` (Linie von Testfahrer und Demofahrt), `js/bauklotz.js` (Baukasten). Was wo steht: `strecken/sierra.js`.
 - **Geist und Wiederholung (M15):** `js/aufnahme.js` – Fahrt aufzeichnen und weich lesen; `js/geistcode.js` – klein packen; `js/geistspeicher.js` – Geister im Browser, strenge Prüfung;
   `js/geist.js` – das durchsichtige Auto; `js/geistdatei.js` / `js/geistseiten.js` – Dateien, Sicherung und ihre Seiten; `js/wiederholung.js` – Bildregie der Fernsehkameras;
   `js/speicher.js` – schreibt so, dass Bestzeiten Vorrang vor Geistern haben.
@@ -327,7 +327,8 @@ Werkzeuge in `tools/` (nur für Tests, das Spiel lädt sie nicht):
 
 ## Ideen/Vorschläge (nicht umgesetzt)
 
-- (M16a) Sandsturm auch im Service-Park und auf der Zielrampe; Staubfahne der Autos der Gegner am Horizont; Steppenläufer, die über die Strasse rollen.
+- (M16b) Neue Pace-Note-Zeichen (Tunnel, enges Tor, Tiere) in die Legende unter STEUERUNG; zählen, wie viele Tiere man im Leben getroffen hat (Statistik); Dampfzug, der auch in der Wiederholung eine eigene Kamera bekommt.
+- (M16a) Sandsturm auch im Service-Park und auf der Zielrampe; Staubfahne der Autos der Gegner am Horizont.
 - (M15) Wiederholung auch für gespeicherte Geister und nach einer Rally-Etappe; vor- und zurückspulen; Profil und Einstellungen mit in die Sicherung.
 - (M14) Minuten im Service-Park je Stufe (LEICHT 60, SCHWER 35); im Zielbildschirm kurz auflisten, was kaputt ist.
 - (M14) Schaden auch an Zäunen und Leitplanken sehen (verbogen, wo du getroffen hast); kaputte Autos der Gegner im Service-Park nebenan.
