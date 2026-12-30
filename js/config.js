@@ -10,7 +10,7 @@ import { STRECKE } from './streckenlader.js';
 const S = STRECKE, U = S.umgebung, N = S.natur, Z = S.seeds;
 
 // Versionsnummer (Credits im Menü)
-export const VERSION = '0.16a';
+export const VERSION = '0.16b';
 
 export const CONFIG = {
   // --- Bild / Pixel-Look -------------------------------------------
@@ -1580,7 +1580,7 @@ export const CONFIG = {
   sierraKulisse: {
     weit: 900,                 // so weit (m) sind Mühlen und Filmkulisse zu sehen (Burg und Viadukt weiter)
     muehle: { r: 3.4, hoch: 9.5, fluegel: 7.6, tempo: 0.75 }, // Radius, Höhe, Länge der Flügel (m), Drehung (Bogenmass/s)
-    burg: { r: 62, huegel: 20 }, // Hügel: Radius, Höhe (m)
+    burg: { r: 62, huegel: 27, bau: 1.45 }, // Hügel: Radius, Höhe (m)
     geier: { gross: 2.4, tempo: 10, weit: 600 }, // Grösse, Flugtempo (m/s), so weit zu sehen
     laeufer: { zahl: 3, alle: [7, 17], vor: [30, 1.35], lat: 15, tempo: [5, 8.5], gross: [0.7, 1.15] }, // Steppenläufer: alle so viele Sekunden, so weit voraus (m + s mal Tempo), Start neben der Mitte
     zug: { gross: 1.45, breit: 4.4, bogen: 12, pfeiler: 2.6, stueck: 180, beschl: 1.6, rauch: { zahl: 44, takt: 0.14, leben: 6, steigt: 3.4, gross: 1.2, wind: [0.9, 0.5], farbe: '#d8d2c8' } },
@@ -2849,9 +2849,9 @@ export const CONFIG = {
       alpen: { zeit: 143.58, auto: 'delto' },      // 2:23.58
       finnland: { zeit: 175.98, auto: 'delto' },   // 2:55.98
       skigebiet: { zeit: 204.41, auto: 'rt4' },    // 3:24.41
-      // VORLÄUFIG (M16a): Lino ist hier noch nicht gefahren. Geschätzt aus dem Testfahrer (262.0 s) mal dem Mittel der drei anderen
+      // VORLÄUFIG (M16b, neuer Verlauf): Lino ist hier noch nicht gefahren. Geschätzt aus dem Testfahrer (268.9 s) mal dem Mittel der drei anderen
       // Strecken (Lino / Testfahrer = 0.88, 1.10, 1.03). Nach deiner ersten guten Fahrt hier deine Zeit in Sekunden und dein Auto eintragen
-      sierra: { zeit: 262.5, auto: 'rt4' },        // 4:22.50
+      sierra: { zeit: 269.4, auto: 'rt4' },        // 4:29.40
     },
     // So schnell ist der Testfahrer mit jedem Auto (Sekunden, tools/m13d-eichung.mjs): Es zählt nur das Verhältnis der Autos zueinander,
     // damit eine Stufe mit jedem Auto etwa gleich schwer ist. (Lanza 073 in Finnland: aus dem vorsichtigen Stil, schneller rutscht er hinaus)
@@ -2859,12 +2859,14 @@ export const CONFIG = {
       alpen: { rt4: 162.7, delto: 162.6, escorta: 164.0, l073: 162.1, imprexa: 162.6 },
       finnland: { rt4: 160.5, delto: 160.6, escorta: 161.3, l073: 162.0, imprexa: 160.2 },
       skigebiet: { rt4: 199.1, delto: 200.0, escorta: 212.0, l073: 213.7, imprexa: 199.5 },
-      sierra: { rt4: 262.0, delto: 263.3, escorta: 263.8, l073: 264.6, imprexa: 262.2 }, // (Lanza 073: wie in Finnland, schneller rutscht er dem Testfahrer weg)
+      sierra: { rt4: 268.9, delto: 269.6, escorta: 270.7, l073: 271.6, imprexa: 268.7 }, // (Escorta und Lanza 073: Abstand zum Audan wie in M16a, mit digitaler Lenkung rutschen sie dem Testfahrer weg)
     },
-    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042, sierra: 1.025 }, // so viel langsamer sind alle bei Regen, Schneesturm, Sandsturm (Testfahrer)
+    nass: { alpen: 1.062, finnland: 1.048, skigebiet: 1.042, sierra: 1.024 }, // so viel langsamer sind alle bei Regen, Schneesturm, Sandsturm (Testfahrer)
     nacht: 1.015,              // ... und in der Nacht
+    // Nicht ändern (M16b): Werte der Sierra aus 0.16a, für schon gefahrene Etappen in Rallys, die damals begonnen haben
+    alt016: { sierra: { anker: { zeit: 262.5, auto: 'rt4' }, autoZeiten: { rt4: 262.0, delto: 263.3, escorta: 263.8, l073: 264.6, imprexa: 262.2 }, nass: 1.025, anteile: [0.216, 0.307, 0.492, 0.633, 0.838] } },
     // Anteil der Etappenzeit bis zu jedem Checkpoint (Testfahrer): daraus kommen die Zwischenzeiten der Gegner
-    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774], sierra: [0.216, 0.307, 0.492, 0.633, 0.838] },
+    anteile: { alpen: [0.193, 0.555, 0.814], finnland: [0.242, 0.421, 0.645, 0.841], skigebiet: [0.285, 0.535, 0.774], sierra: [0.224, 0.315, 0.498, 0.638, 0.841] },
     feld: {
       vorne: 0.01,             // der schnellste Gegner einer Etappe liegt höchstens so weit neben dem Anker (0.01 = 1 %)
       hinten: [0.09, 0.11],    // der langsamste liegt so weit hinter dem Anker

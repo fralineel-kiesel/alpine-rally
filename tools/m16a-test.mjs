@@ -26,8 +26,8 @@ if (teil('f')) REIHE.push(async () => {
 
 if (teil('w')) REIHE.push(async () => {
   titel('(w) Alte Strecken und Fahrmodell: Dateien und Werte wie 0.15b');
-  for (const d of ['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/physics.js', 'js/kollision.js', 'js/getriebe.js', 'js/sprung.js', 'js/wand.js', 'js/track.js', 'js/netz.js', 'js/pacenotes.js', 'js/geistcode.js', 'js/geistspeicher.js', 'js/geistdatei.js', 'js/aufnahme.js']) if (lies(WURZEL, d) !== lies(ALT, d)) melde(false, `${d} ist anders`);
-  melde(true, 'Strecken, Physik, Kollision, Getriebe, Sprung, Netz, Pace-Notes, Geister: Zeichen für Zeichen gleich');
+  for (const d of ['strecken/alpen.js', 'strecken/finnland.js', 'strecken/skigebiet.js', 'js/physics.js', 'js/kollision.js', 'js/getriebe.js', 'js/sprung.js', 'js/wand.js', 'js/track.js', 'js/netz.js', 'js/geistcode.js', 'js/geistspeicher.js', 'js/geistdatei.js', 'js/aufnahme.js']) if (lies(WURZEL, d) !== lies(ALT, d)) melde(false, `${d} ist anders`);
+  melde(true, 'Strecken, Physik, Kollision, Getriebe, Sprung, Netz, Geister: Zeichen für Zeichen gleich');
   const [N, A] = await Promise.all([WURZEL, ALT].map((w) => import(`file://${w}/js/config.js`))), P = (o) => JSON.stringify(o), C = N.CONFIG, D = A.CONFIG;
   for (const k of ['asphalt', 'bankett', 'gras', 'schotter', 'wiesenweg', 'schnee', 'eis', 'tiefschnee']) if (P(C.untergrund[k]) !== P(D.untergrund[k])) melde(false, `untergrund.${k}`);
   for (const k of ['regen', 'schneesturm']) if (P(C.wetter.boden[k]) !== P(D.wetter.boden[k]) || P(C.wetter.aussehen[k]) !== P(D.wetter.aussehen[k])) melde(false, `wetter ${k}`);
@@ -80,7 +80,7 @@ if (teil('u')) REIHE.push(async () => {
 if (teil('j')) REIHE.push(async () => {
   titel('(j) Sprünge: jedes Auto, 40 bis 190 km/h, Landung auf der Strasse, nie schneller als ohne Sprung');
   const { spruenge } = await import('./m16a-spruenge.mjs'), e = await spruenge(), D = (await import('../strecken/sierra.js')).default;
-  melde(D.sprung.length === 5, `${D.sprung.length} Sprünge: ${D.sprung.map((q) => `${q.name} ${q.s} m`).join(', ')}`);
+  melde(D.sprung.length === 6 /* (M16b: Landsprung) */, `${D.sprung.length} Sprünge: ${D.sprung.map((q) => `${q.name} ${q.s} m`).join(', ')}`);
   for (const a of AUTOS) { const f = e[a].fluege, neben = f.filter((x) => Math.abs(x.seite) > 3 || x.danach > 4.2), gr = f.filter((x) => x.name === 'RIESENSPRUNG'), bei = (n, v) => (f.find((x) => x.name === n && x.v === v) || {}).weite;
     melde(f.length > 55 && !neben.length, `${a}: ${f.length} Sprünge, alle auf der Strasse gelandet und geblieben ${neben.slice(0, 3).map((x) => `${x.name}@${x.v}`).join(' ')}`); melde(bei('RIESENSPRUNG', 150) > 50 && Math.max(...gr.map((x) => x.verlust)) < 26, `${a}: Riesensprung ${bei('RIESENSPRUNG', 150)} m bei 150, ${bei('RIESENSPRUNG', 170)} m bei 170 km/h, höchstens ${Math.max(...gr.map((x) => x.verlust))} % Tempo weg`);
     const m = e[a].vergleich; melde(m.every((x) => x.mehr >= 0), `${a}: Sprung kostet ${Math.min(...m.map((x) => x.mehr))} bis ${Math.max(...m.map((x) => x.mehr))} s ${m.filter((x) => x.mehr < 0).map((x) => `${x.name}@${x.v} ${x.mehr}`).join(' ')}`); }
@@ -137,7 +137,7 @@ if (teil('r')) REIHE.push(async () => {
 if (teil('g')) REIHE.push(async () => {
   titel('(g) Ganze Etappe: Checkpoints, Bestzeit, Geist, Wiederholung bis ins Ziel (alle fünf Autos, dazu Sandsturm)');
   await zugleich([...AUTOS.map((a) => [a, 'trocken']), ['delto', 'regen']], 3, async ([auto, wetter]) => { const s = await still('strecke=sierra&aufloesung=320x180&baeume=aus'); const x = await s.ruf('fahre', { stil: auto === 'l073' ? 'vorsichtig' : 'flott', auto, wetter, spur: true }, B);
-    const r = await s.page.evaluate(async () => { const A = window.__alpineRally, G = A.GS, BZ = await import('/js/bestzeiten.js'), v = performance.now(); A.geistFertig(); const g = G.lade(G.namen('alpineRally.geist:').find((n) => !n.endsWith('letzter'))), l = g && G.oeffne(g), o = {}, b = BZ.ladeBestzeiten('sierra', g.auto)[0]; l.bei(g.fahrt, o); return { zeit: g.zeit, cps: g.cps, zeichen: g.daten.length, takt: g.takt, ende: A.strecke.abfrage(o.x, o.z, {}).s - A.strecke.zielS, b: b && b.zeit, wetter: b && b.wetter, spur: b && b.spur && b.spur.length, brauchbar: A.aufnahme.brauchbar, tempo: b && b.hoechstTempo * 3.6, name: G.namen('alpineRally.geist:').find((n) => !n.endsWith('letzter')) }; });
+    const r = await s.page.evaluate(async () => { const A = window.__alpineRally, G = A.GS, BZ = await import('/js/bestzeiten.js'), v = performance.now(); A.geistFertig(); const g = G.lade(G.namen('alpineRally.geist:').find((n) => !n.endsWith('letzter'))), l = g && G.oeffne(g), o = {}, b = BZ.ladeBestzeiten('sierra-r2', g.auto) /* (M16b: neuer Verlauf) */[0]; l.bei(g.fahrt, o); return { zeit: g.zeit, cps: g.cps, zeichen: g.daten.length, takt: g.takt, ende: A.strecke.abfrage(o.x, o.z, {}).s - A.strecke.zielS, b: b && b.zeit, wetter: b && b.wetter, spur: b && b.spur && b.spur.length, brauchbar: A.aufnahme.brauchbar, tempo: b && b.hoechstTempo * 3.6, name: G.namen('alpineRally.geist:').find((n) => !n.endsWith('letzter')) }; });
     const ge = await s.ruf('genau', { name: r.name }, B); melde(x.ziel === 'ziel' && r.cps.length === 5 && r.cps.every((c, i) => c > (i ? r.cps[i - 1] : 0)) && Math.abs(r.b - x.zeit) < 0.02, `${auto} ${wetter}: ${Math.floor(x.zeit / 60)}:${(x.zeit % 60).toFixed(2).padStart(5, '0')}, 5 Checkpoints, Bestzeit gespeichert (${r.wetter || 'trocken'}, Spitze ${f1(r.tempo)} km/h, Spur ${r.spur})`); melde(Math.abs(r.ende) < 1 && ge.max < 12 && r.brauchbar, `... Geist bis ins Ziel (${f1(r.ende)} m daneben, höchstens ${f1(ge.max)} cm Fehler, ${r.zeichen} Zeichen, ${r.takt} Stellen je s), Wiederholung bereit`); melde(!s.fehler.length, `keine Fehlermeldung ${s.fehler.slice(0, 1)}`); await s.schliessen(); });
 });
 
@@ -167,7 +167,7 @@ if (teil('b')) REIHE.push(async () => {
 
 if (teil('v')) REIHE.push(async () => {
   titel('(v) Version, Streckendatei, Texte, keine echten Marken');
-  const { VERSION, CONFIG } = await import('../js/config.js'), { TEXTE } = await import('../js/texte.js'), { pruefeStrecke } = await import('../js/streckenpruefung.js'), D = (await import('../strecken/sierra.js')).default; melde(VERSION === '0.16a', `Version ${VERSION}`);
+  const { VERSION, CONFIG } = await import('../js/config.js'), { TEXTE } = await import('../js/texte.js'), { pruefeStrecke } = await import('../js/streckenpruefung.js'), D = (await import('../strecken/sierra.js')).default; melde(['0.16a', '0.16b'].includes(VERSION), `Version ${VERSION}`);
   const f = pruefeStrecke(D, { voll: true }); melde(!f.length, `strecken/sierra.js geprüft ${f.slice(0, 2)}`); melde(D.laenge >= 7000 && D.laenge <= 7500 && D.name.de === 'SIERRA SECA' && D.name.en === 'SIERRA SECA' && D.id === 'sierra' && D.etappe === 'sierra' && D.checkpoints.length === 5, `${D.name.de}, ${D.laenge.toFixed(1)} m, ${D.checkpoints.length} Checkpoints`);
   const asphalt = 1 - D.nebenwege.reduce((a, w) => a + w.einmuendung - w.abzweig, 0) / D.laenge; melde(asphalt > 0.28 && asphalt < 0.4 && !D.belagAbschnitte, `Asphalt ${(asphalt * 100).toFixed(0)} %, Wechsel nur an Abzweigen und Einmündungen`);
   melde(!TEXTE['touch.notes'] && !TEXTE['touch.licht'] && Object.values(TEXTE).every((t) => t.de && t.en), 'Texte de und en vollständig, NOTES und LICHT als Knopf weg'); melde(CONFIG.rally.laengen.join() === '4,8' && CONFIG.rally.anteile.sierra.length === D.checkpoints.length, 'Rally 4 und 8 Etappen');

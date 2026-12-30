@@ -110,7 +110,8 @@ Retro-Rallyspiel im Browser, echtes 3D im Pixel-Look (N64/PS1), gefahren auf Sch
 - M15 Geisterauto (Bestzeit, letzter Lauf, Freunde), Geister als Datei und Sicherung, Wiederholung mit Fernsehkameras; Räder einzeln beschädigt, Reparatur ohne Vorauswahl (fertig)
 - M15b Fünf Autos neu nach Fotos mit eigenen Felgen und Lackierungen, Geist mit eisblauer Linie und kleinem Schild (fertig)
 - M16a Neue Etappe SIERRA SECA (7.4 km, Schotter und Asphalt, Tiefsand, Trockenmauern, Riesensprung, Sandsturm, vier Tageszeiten), Rally mit 4 oder 8 Etappen, weniger Touch-Knöpfe (SELECT = Licht), HUD als Einstellung (fertig)
-- **Als Nächstes: Linos Review zu 0.16a, dann M16b** auf derselben Strecke, ohne Linie oder Höhen zu ändern: Felstunnel, Brücke über die Schlucht, weisses Dorf mit Torbogen, Tiere und Zuschauer auf der Strasse, Windmühlen, Burgruine, Western-Kulisse. Die Streckenmeter dafür stehen in `docs/meilensteine/m16a.md`
+- M16b Sierra ausgebaut: Slalom und Landsprung, Schluchtbrücke ohne Geländer, dunkler Felstunnel, weisses Dorf mit engem Tor und Fest, Tiere und Zuschauer auf der Strasse (Stier +4 s, sonst +2 s), Windmühlen, Burg, Filmkulisse, Dampfzug; neue Bestzeiten (`revision: 2`) (fertig)
+- **Als Nächstes: Linos Review zu 0.16b** und seine Zeit auf der Sierra als Anker für die Rally-Gegner
 - Skigebiet später: hellere Piste, steilere Hänge, **Skifahrer nah an der Strasse (offen)**, Statistik-Seite im Menü, optionale Deko (Snowboarder, Pistenschilder, Schneekanonen, Pistenraupe)
 - Ideen: Rückspiegel im Cockpit (optional, kostet ein zweites Bild), Strecken-Editor, Glatteis in schattigen Kehren, Alpen-Deko, Kamera-Abstand einstellbar, Wand-Strafe als Einstellung (mild/mittel/streng) oder als Tempo-Limit, Luftlenkung (von Lino abgelehnt, nur als Idee), Sprungrekord-Anzeige (z. B. in der Etappenwahl), Wasserbad-Zähler in der Fahrtstatistik
 

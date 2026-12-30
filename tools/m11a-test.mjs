@@ -432,7 +432,7 @@ if (teil('u')) {
   // M11b.1: Erwartung alt – Skigebiet jetzt revision 2 (breite Piste, Belag, Rand), Schlüssel skigebiet-r2;
   // M11c: Erwartung alt – revision 3 (Absturzkanten, querende Skifahrer, Strafen), Schlüssel skigebiet-r3)
   // M11c.1: Erwartung alt – revision 4 (glatte Kante, neuer Takt), Schlüssel skigebiet-r4; M12a: revision 5 (neue Kreuzungen), skigebiet-r5; M12a.1: revision 6, skigebiet-r6
-  melde(r.schluessel.join() === 'passstrasse-r2,finnland-r3,skigebiet-r6,sierra' && r.optionen === 4 /* (M16a: Sierra Seca) */, `Schlüssel ${r.schluessel.join(', ')}; Umschalter mit ${r.optionen} Etappen`);
+  melde(r.schluessel.join() === 'passstrasse-r2,finnland-r3,skigebiet-r6,sierra-r2' && r.optionen === 4 /* (M16a: Sierra Seca) */, `Schlüssel ${r.schluessel.join(', ')}; Umschalter mit ${r.optionen} Etappen`);
   melde(r.alpenGleich && r.finnlandGleich && r.gletscher && r.gletscher.includes('delto'), `Skigebiet-Zeit unter „skigebiet-r6“ (${r.gletscher}); Alpen und Finnland unverändert: ${r.alpenGleich} / ${r.finnlandGleich}`);
   melde(/02:50\.50/.test(r.seiten[0]) && !/03:34\.10/.test(r.seiten[0]) && /02:45\.25/.test(r.seiten[1]) && /03:34\.10/.test(r.seiten[2]) && !/02:50\.50|02:45\.25/.test(r.seiten[2]), `keine Vermischung: Alpen „${r.seiten[0].slice(0, 60)}“; Finnland „${r.seiten[1].slice(0, 60)}“; Skigebiet „${r.seiten[2].slice(0, 60)}“`);
   melde(s.fehler.length === 0, `Konsole ohne Fehler (${s.fehler.join(' | ').slice(0, 200)})`);

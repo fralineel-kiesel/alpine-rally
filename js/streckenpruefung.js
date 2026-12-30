@@ -377,6 +377,21 @@ export function pruefeStrecke(d, { voll = false } = {}) {
   }
   if (!Array.isArray(d.beschriftung.wegweiser) || !Array.isArray(d.beschriftung.sponsoren)) fehler('beschriftung', 'wegweiser und sponsoren: Listen erwartet');
 
+  // --- M16b (Sierra Seca): Schlucht, Tunnel, Dorf, Tiere und Zuschauer, Kulisse, Fahrlinie (alles freiwillig) ---
+  const aufStrecke = (s, r = 0) => istZahl(s) && s - r >= 0 && s + r <= d.laenge, sprung = (s, vor, nach) => (Array.isArray(d.sprung) ? d.sprung : []).some((z) => s > z.von - vor && s < z.bis + nach);
+  for (const [i, k] of (Array.isArray(d.schluchten) ? d.schluchten : []).entries()) {
+    if (!(k.breite >= 30 && k.breite <= 150) || !aufStrecke(k.s, k.breite / 2 + 60)) { fehler(`schluchten[${i}]`, '{ s, breite (30 bis 150 m), tiefe } auf der Strecke erwartet'); continue; }
+    if (d.checkpoints.some((c) => Math.abs(c - k.s) < k.breite / 2 + 15)) fehler(`schluchten[${i}]`, 'ein Checkpoint steht auf der Brücke'); if (sprung(k.s, k.breite, k.breite)) fehler(`schluchten[${i}]`, 'liegt in einer Sprungzone');
+  }
+  if (d.tunnel && (!(d.tunnel.bis - d.tunnel.von >= 40 && d.tunnel.bis - d.tunnel.von <= 200) || !aufStrecke(d.tunnel.von) || !aufStrecke(d.tunnel.bis) || d.checkpoints.some((c) => c > d.tunnel.von - 15 && c < d.tunnel.bis + 15) || sprung((d.tunnel.von + d.tunnel.bis) / 2, 50, 50))) fehler('tunnel', '{ von, bis } erwartet: 40 bis 200 m lang, ohne Checkpoint und Sprung');
+  if (d.dorf && (!istObjekt(d.dorf.tor) || !aufStrecke(d.dorf.tor.s, 40) || !(d.dorf.tor.breite >= 3.4 && d.dorf.tor.breite <= 6))) fehler('dorf.tor', '{ s, breite: 3.4 bis 6 m } erwartet (jedes Auto muss durchpassen)');
+  for (const [i, h] of (Array.isArray(d.hindernisse) ? d.hindernisse : []).entries()) {
+    if (!['ziegen', 'schafe', 'esel', 'stiere', 'leute'].includes(h.art) || !aufStrecke(h.s, 30) || !istZahl(h.luecke) || !Array.isArray(h.orte) || !h.orte.every((o) => Array.isArray(o) && o.slice(0, 3).every(istZahl))) { fehler(`hindernisse[${i}]`, '{ art, s, luecke, orte: [[längs, quer, Grad], …] } erwartet'); continue; }
+    if (sprung(h.s, 20, 40)) fehler(`hindernisse[${i}]`, `${h.s} m liegt in einer Sprungzone oder gleich dahinter`); if (h.orte.some(([, q]) => Math.abs(q - h.luecke) < 1.4)) fehler(`hindernisse[${i}]`, 'jemand steht in der Lücke (mindestens 1.4 m neben ihrer Mitte)');
+  }
+  if (d.fahrlinie && (!(d.fahrlinie.rampe > 0) || !(d.fahrlinie.schnellBis > d.fahrlinie.schnellAb) || !Array.isArray(d.fahrlinie.orte))) fehler('fahrlinie', '{ rampe, schnellAb < schnellBis, orte: [[s, lat, vor, nach], …] } erwartet');
+  if (d.kulisse) { for (const k of ['windmuehlen', 'geier']) for (const [i, e] of (d.kulisse[k] || []).entries()) if (!aufStrecke(e.s) || !istZahl(e.lat) || (e.seite !== 1 && e.seite !== -1)) fehler(`kulisse.${k}[${i}]`, '{ s, seite: 1/-1, lat } erwartet'); if (d.kulisse.zug && !(d.kulisse.zug.lat >= 55 && d.kulisse.zug.bis > d.kulisse.zug.von)) fehler('kulisse.zug', 'lat mindestens 55 m, von < bis erwartet (das Gleis darf der Strasse nie zu nahe kommen)'); }
+
   // --- Abkürzungen von Hand ---
   const A = d.abkuerzung;
   for (const k of ['immerSperren', 'immerFrei']) if (!Array.isArray(A[k]) || !A[k].every(istZahl)) fehler(`abkuerzung.${k}`, 'Liste von Streckenmetern erwartet');
